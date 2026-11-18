@@ -1,0 +1,67 @@
+// 每一畫格的 3D 繪製
+import { DRS } from '../app/loop.js';
+import { PRES } from '../app/pres.js';
+import { S } from '../app/settings.js';
+import { clamp, lerp } from '../core/math.js';
+import { BR, M, OVERY } from '../data/court.js';
+import { cursorG } from '../input/devices.js';
+import { humanAim } from '../sim/actions/aim.js';
+import { setPhase } from '../sim/actions/set.js';
+import { predict } from '../sim/ball/physics.js';
+import { WORLD, inMatch, sd, team } from '../sim/world.js';
+import { ballM, ballMesh, ballSpinFx, glow } from './ball.js';
+import { updateCamera } from './camera.js';
+import { poseRig } from './character/animator.js';
+import { blobs, rigs } from './character/rig.js';
+import { aimM, blob, cueM, disc, dropL, meRing, ring, ring2 } from './markers.js';
+import { NP, ptsM } from './particles.js';
+import { fxRender } from './post.js';
+import { RS, cam, renderer } from './renderer.js';
+import { ribbon, updRibbon } from './ribbon.js';
+import { dummy, ray, tmpC } from './scratch.js';
+import { tellD, tellM } from './tell.js';
+import { updTraj } from './trajectory.js';
+
+export function render(dt){
+  if(!renderer)return;
+  // 動態解析度：每格平均超過 19 毫秒（低於約 52 fps）就降低 3D 畫面解析度，順暢優先；夠快時再慢慢調回
+  {const ft=window.__ftEMA,now=performance.now()/1000;if(ft!==undefined&&inMatch()){if(ft>19&&DRS.k>.6&&now-DRS.t>1){DRS.k=Math.max(.6,DRS.k-.12);DRS.t=now;}else if(ft<12.5&&DRS.k<1&&now-DRS.t>4){DRS.k=Math.min(1,DRS.k+.08);DRS.t=now;}}
+    const pr=RS*DRS.k;if(Math.abs(renderer.getPixelRatio()-pr)>.01){renderer.setPixelRatio(pr);renderer._w=0;}}
+  const w=innerWidth,h=innerHeight;if(renderer._w!==w||renderer._h!==h){renderer._w=w;renderer._h=h;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+  updateCamera(dt);
+  cursorG.ok=false;if(true){ray.setFromCamera({x:0,y:0},cam);const d=ray.ray.direction,o=ray.ray.origin;
+    if(d.y<-.01){const k=-o.y/d.y;cursorG.x=o.x+d.x*k;cursorG.z=o.z+d.z*k;}else{cursorG.x=o.x+d.x*40;cursorG.z=o.z+d.z*40;}cursorG.ok=true;}
+  WORLD.players.forEach((p,i)=>rigs[i]&&poseRig(p,rigs[i],dt));
+  // 擋在鏡頭前面的隊友變半透明，看得到自己和球
+  WORLD.players.forEach((p,i)=>{const Rg=rigs[i];if(!Rg)return;const cx=cam.position.x,cz=cam.position.z,dd=Math.hypot(cx-p.x,cz-p.z);let block=false;
+    if(WORLD.human&&!p.human){const hx=WORLD.human.x-cx,hz=WORLD.human.z-cz,L=Math.hypot(hx,hz)||1,t=((p.x-cx)*hx+(p.z-cz)*hz)/L;block=t>0&&t<L-.3&&Math.abs((p.x-cx)*hz-(p.z-cz)*hx)/L<.9;}
+    const fade=!p.human&&(S.cam|0)!==2&&(dd<2.6||block),op=fade?(block?.3:clamp((dd-1.2)/1.4,.2,1)):1;
+    if(Rg.op!==op){Rg.op=op;Rg.g.traverse(o=>{if(o.isMesh&&o!==Rg.aura){const m=o.material;if(m&&!Array.isArray(m)){m.transparent=op<1||!!m.userData.wasT;m.opacity=op*(m.userData.op0??1);m.depthWrite=!m.userData.wasT;}}});}});
+  for(let i=0;i<blobs.length;i++){const p=WORLD.players[i],b=blobs[i];if(!p)continue;b.position.set(lerp(p.ox,p.x,PRES.ALPHA),.018,lerp(p.oz,p.z,PRES.ALPHA));const k=clamp(1-p.y*.35,.45,1);b.scale.set(k,k,1);}
+  const vis=!!WORLD.ball&&WORLD.state!=='menu'&&WORLD.state!=='over';ballMesh.visible=blob.visible=vis;
+  if(vis){if(PRES.ballPop>0)PRES.ballPop=Math.max(0,PRES.ballPop-dt*7);ballMesh.scale.setScalar(1.55*(1+.35*PRES.ballPop));ballMesh.position.set(lerp(WORLD.ball.ox,WORLD.ball.x,PRES.ALPHA),lerp(WORLD.ball.oy,WORLD.ball.y,PRES.ALPHA),lerp(WORLD.ball.oz,WORLD.ball.z,PRES.ALPHA));ballSpinFx(ballMesh,dt);
+    const gc=null;glow.visible=!!gc;
+    if(gc){glow.material.color.set(gc);glow.position.copy(ballMesh.position);glow.scale.setScalar((WORLD.ball.meteor?1.5:1)*(1+.15*Math.sin(WORLD.time*40)));}ballM.emissive.set(gc||'#222');
+    blob.position.set(ballMesh.position.x,.02,ballMesh.position.z);const s=clamp(1.3-WORLD.ball.y*.07,.45,1.3);blob.scale.setScalar(s);
+    const fast=WORLD.state==='play'&&(WORLD.ball.atk||WORLD.ball.serve&&WORLD.ball.drive)&&Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz)>8&&WORLD.ball.trail.length>3;const tc=!!(WORLD.state==='play'&&WORLD.ball.trailC&&WORLD.ball.trail.length>3);ribbon.visible=!!(fast||tc); /* 一定要是 true/false：null 在 three.js 會被當成「顯示」，拖尾就凍在空中 */if(fast||tc){updRibbon(WORLD.ball.trailC||'#ffffff');ribbon.material.opacity=WORLD.ball.trailC?.95:WORLD.ball.atk?.8:.0;}}
+  else{glow.visible=false;ribbon.visible=false;}
+  updTraj();
+  // 預判提示：對方攻手在空中、已經決定落點時才出現；越接近擊球越清楚，但一直都很淡
+  {let hh=null;if(S.tell!=0&&WORLD.state==='play')hh=team(1-WORLD.ME).find(q=>q.y>.15&&q.plan&&q.plan.aim);tellM.visible=tellD.visible=!!hh;
+    if(hh){const tx=sd(WORLD.ME)*hh.plan.aim.d,tz=hh.plan.aim.z,sx=lerp(hh.ox,hh.x,PRES.ALPHA),sz=lerp(hh.oz,hh.z,PRES.ALPHA),dx=tx-sx,dz=tz-sz,L=Math.hypot(dx,dz)||1,k=clamp((hh.airT||0)/.35,0,1);
+      tellM.position.set((sx+tx)/2,.025,(sz+tz)/2);tellM.rotation.set(-Math.PI/2,0,0);tellM.rotation.y=Math.atan2(dx,dz)+Math.PI;tellM.scale.set(hh.plan.k==='tip'?.7:1.1,L,1);
+      tellM.material.opacity=.1+.25*k;tellD.position.set(tx,.026,tz);tellD.scale.setScalar(hh.plan.k==='tip'?.9:1.3);tellD.material.opacity=.06+.14*k;}}
+  let showL=false;
+  const spH=WORLD.human&&setPhase(WORLD.human);   // 舉球時一定標出球到頭上的位置
+  if(vis&&WORLD.state==='play'&&(S.hint||spH)){const L=spH?predict(OVERY):predict(0);if(L){const mine=Math.sign(L.x)===sd(WORLD.ME),out=!spH&&(Math.abs(L.x)>M.half+BR||Math.abs(L.z)>M.wid+BR),you=spH||WORLD.ball.call[WORLD.ME]===WORLD.human&&mine;
+    if(mine||S.hint==2){showL=true;const col=out?'#a6adc2':you?'#ffe14d':mine?'#ff6b7f':'#ffffff',r=.85+Math.min(L.t,1.5)*.6,pl=.7+.3*Math.sin(WORLD.time*14),op=mine?1:.6;
+      for(const m of [ring,disc,ring2])m.position.set(L.x,.03,L.z);ring.scale.setScalar(r);disc.scale.setScalar(r);ring2.scale.setScalar(r*1.08);ring.rotation.z=WORLD.time*2.2;ring2.rotation.z=-WORLD.time*1.4;
+      ring.material.color.set(col);disc.material.color.set(col);ring2.material.color.set(col);ring.material.opacity=op*pl;ring2.material.opacity=.85*op;
+      dropL.visible=WORLD.ball.y>.5;dropL.position.set(ballMesh.position.x,0,ballMesh.position.z);dropL.scale.y=Math.max(.01,ballMesh.position.y);}}}
+  ring.visible=disc.visible=ring2.visible=showL;if(!showL)dropL.visible=false;
+  meRing.visible=false;if(WORLD.human){meRing.position.set(lerp(WORLD.human.ox,WORLD.human.x,PRES.ALPHA),.03,lerp(WORLD.human.oz,WORLD.human.z,PRES.ALPHA));meRing.material.opacity=.55+.3*Math.sin(WORLD.time*5);}
+  const cue=null;cueM.visible=false;if(cue)cueM.position.set(cue.x,.035,cue.z);
+  aimM.visible=WORLD.state==='serve'&&WORLD.server===WORLD.human&&!!WORLD.human;if(aimM.visible){const a=humanAim(WORLD.human.team);aimM.position.set(sd(1-WORLD.human.team)*a.d,.03,a.z);aimM.scale.setScalar(1+.06*Math.sin(WORLD.time*10));aimM.rotation.z=WORLD.time*1.8;}
+  let n=0;for(const q of PRES.parts){if(n>=NP)break;dummy.position.set(q.x,q.y,q.z);dummy.rotation.set(q.t*9,q.t*7,0);dummy.scale.setScalar(q.big?(1.6+(.75-q.t)*7):Math.min(1,q.t*2)+.3);dummy.updateMatrix();ptsM.setMatrixAt(n,dummy.matrix);tmpC.set(q.c);ptsM.setColorAt(n,tmpC);n++;}
+  ptsM.count=n;ptsM.instanceMatrix.needsUpdate=true;if(ptsM.instanceColor)ptsM.instanceColor.needsUpdate=true;
+  fxRender(dt);}

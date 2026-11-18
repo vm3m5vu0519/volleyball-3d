@@ -1,19 +1,34 @@
-// 組裝：把 src/ 裡的程式片段串成單一網頁 dist/volleyball-3d.html（線上版，程式庫走 CDN）
+// 組裝：src/main.js（ES 模組）用 esbuild 打包，塞進 src/shell.html → 單一網頁 dist/volleyball-3d.html（程式庫走 CDN）
 // 另外產生根目錄 test.html（測試用，程式庫改讀 node_modules/three）
+//
+// 打包設定刻意讓輸出等同以前的「串接版」：
+//   format:'esm'＋不搖樹 → 一份平的腳本（沒有外層函式），所有頂層名稱照舊是全域（測試、主控台、連線的名稱清單都能用）
+//   放在一般 <script>（不是 type=module）→ 執行方式和以前一樣
 // 用法：node build.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as esbuild from 'esbuild';
 
 const H = path.dirname(fileURLToPath(import.meta.url));
 const S = path.join(H, 'src');
-const ORDER = ['g0', 'g1', 'g2', 'g3', 'g4', 'g6', 'g7', 'g8', 'g9', 'g10', 'g11', 'g12', 'g15', 'g16', 'g17', 'g13', 'g14', 'g5'];
 
-const read = f => fs.readFileSync(path.join(S, f), 'utf8');
-const sh = read('shell.html');
-const js = ORDER.map(f => read(f + '.js')).join('');
+const r = await esbuild.build({
+  entryPoints: [path.join(S, 'main.js')],
+  bundle: true,
+  format: 'esm',
+  treeShaking: false,
+  write: false,
+  charset: 'utf8',
+  target: 'esnext',
+  legalComments: 'none',
+  logLevel: 'warning',
+});
+const js = r.outputFiles[0].text;
+if (/^\s*(export|import)\s/m.test(js)) throw new Error('打包結果不應該有 import／export');
+
+const sh = fs.readFileSync(path.join(S, 'shell.html'), 'utf8');
 const b = fs.readFileSync(path.join(S, 'Mannequin_F.glb')).toString('base64');
-
 // 用函式當替換值，避免 $ 被當成特殊符號
 const out = sh
   .replace('<script>/*GLB*/</script>', () => '<script>/* CC0 模型：Quaternius Universal Animation Library 2 — Mannequin_F（CC0 1.0） */window.GLB_B64="' + b + '";</script>')

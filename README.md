@@ -4,43 +4,47 @@
 
 ## 怎麼玩
 - **線上／單檔：** 打開 `dist/volleyball-3d.html`（需要連網載入 three.js 和角色模型；角色模型要和 `skins/` 放在同一層，用網址開啟）。
-- **離線包：** `python3 build.py && python3 tools/make_offline.py` 產生 `out/熱血排球3D.7z`，解壓後直接雙擊 `index.html`。
+- **離線包：** `npm run build && python3 tools/make_offline.py` 產生 `out/熱血排球3D.7z`，解壓後直接雙擊 `index.html`。
 
 操作：WASD 移動、滑鼠轉視角、空白鍵跳、左鍵扣球／發球、Shift+左鍵跳發、F 吊球、右鍵接球（移動中按是飛撲）、E 攔網、Q 叫球。
 
 ## 專案結構
+程式碼是 ES 模組，依系統分層（詳見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)），建置時用 esbuild 打包成單一網頁。
+
 | 路徑 | 內容 |
 |---|---|
+| `src/main.js` | 進入點：依固定順序初始化各模組 |
+| `src/core/` | 工具：數學、DOM、localStorage、IndexedDB |
+| `src/data/` | 靜態資料：場地常數、位置、角色、難度、關卡、技能樹、訓練、內建模型、配件 |
+| `src/model/` | 角色領域模型：賽前陣容與外觀、成長（等級／屬性點）、技能樹配點 |
+| `src/sim/` | 核心玩法（不畫畫面）：比賽狀態、球員動作、球的物理、發球／接球／舉球／扣球／攔網、攻防判定、AI、技能、比賽與訓練模式 |
+| `src/input/` | 鍵盤、滑鼠、按鍵綁定、鏡頭角度 |
+| `src/net/` | 多人連線：連線、房間與座位、快照、房主端、成員端 |
+| `src/audio/` | 合成音效 |
+| `src/view/` | 3D 畫面：渲染器、場館、球、角色（骨架、動作、VRM、配件）、特效、鏡頭、HUD |
+| `src/ui/` | DOM 畫面：選單、設定、賽前準備、技能樹、培養、訓練、大廳、套皮編輯器、動作擷取工具 |
+| `src/app/` | 啟動、主迴圈、設定、跨系統狀態、除錯相容層 |
 | `src/shell.html` | 網頁外殼（選單、設定、介面） |
-| `src/g1.js` | 設定、輸入、音效合成 |
-| `src/g2.js` | 球的物理、擊球判定、發球、扣球、AI 落點 |
-| `src/g3.js` | 球員移動、跳躍、飛撲、AI 站位、攔網對決、回合流程 |
-| `src/g4.js` | 場景、角色骨架、動作（慣性過渡、腳步鎖定、手指） |
-| `src/g5.js` | 鏡頭、介面（HUD）、主迴圈 |
-| `src/g6.js`、`g7.js` | 動作擷取工具 |
-| `src/g8.js` | 角色（套皮）編輯器、內建角色清單 |
-| `src/g9.js` | VRM 搖擺骨（頭髮）與節點約束 |
-| `src/g10.js` | 球和場景的互動（彈跳、滾動、撞網、撞牆） |
-| `src/g11.js` | 觀眾、大螢幕、球網擺動、後製（光暈、調色） |
-| `src/g12.js` | 打擊、接球、攔網、落地特效 |
+| `net/server.js` | 多人連線伺服器（Node 18＋，不需要套件） |
 | `skins/` | 內建角色（VRM，副檔名 .vrm.wasm 只是為了讓網頁伺服器能傳送） |
 | `pose/` | 動作擷取用的 MediaPipe Pose 模型 |
-| `tools/` | `vrmshrink.py`（縮小 VRM 貼圖、去掉表情資料）、`make_offline.py`（產生離線包） |
-| `tests/` | 自動測試（見下方） |
+| `tools/` | `vrmshrink.py`、`make_offline.py`（離線包）、`check-layers.mjs`（分層檢查）、`refactor/`（這次重構用的轉換工具） |
+| `tests/node/` | 行為比對器（見下方） |
+| `tests/*.py` | 舊的 Playwright 測試（Python） |
+| `docs/ARCHITECTURE.md` | 架構設計 |
 | `docs/SPEC.md` | 設計規格與每次修改紀錄 |
-| `legacy/volleyball-2d.html` | 2D 版「熱血排球大會」（3 對 3，像素風）。單檔網頁，直接雙擊就能玩；3D 版的 AI 決策（接球分配、舉球選擇、讀攔網扣球）就是參考它寫的 |
+| `legacy/volleyball-2d.html` | 2D 版「熱血排球大會」（3 對 3，像素風）。3D 版的 AI 決策就是參考它寫的 |
 
 ## 建置與測試
 ```bash
-npm install                      # 取得 three（測試用 test.html 讀本機程式庫）
-pip install playwright py7zr && python3 -m playwright install chromium
-python3 build.py                 # 產生 dist/volleyball-3d.html 與 test.html
-python3 -m http.server 8765 &    # 測試都連 http://localhost:8765/test.html
-python3 tests/humsrv.py          # 玩家用滑鼠實際點擊發球，球要過網
-python3 tests/t4.py              # 攔網連跳、飛撲 48 種情境、發球 40 種瞄準×時機
-python3 tests/spec_test.py       # AI 對打 12 分鐘：節奏、每顆發球是否過網、特效有無錯誤
+npm install                      # esbuild、Playwright、three
+npx playwright install chromium
+npm run build                    # 產生 dist/volleyball-3d.html 與 test.html
+npm run compare:quick            # 行為比對（選單＋短比賽，約 1 分鐘）
+npm run compare                  # 完整行為比對（12 個情境，約 30 分鐘）
+npm run serve                    # 在 http://localhost:8765/test.html 提供網頁（給舊的 Python 測試）
 ```
-每次修改後三項都要通過再發佈。
+行為比對器把重構前的版本（commit `835f1f8`）和現在的版本用同樣的亂數種子、時鐘和輸入各跑一次，逐格比對遊戲狀態、3D 與 HUD 像素、存檔和連線訊息（說明見 ARCHITECTURE.md §9.2）。**只整理程式、不改玩法的修改，必須完全一致。**刻意修改玩法時，比對當然會不一樣，這時改用 `--base <新的 commit>` 當基準。
 
 ## 素材授權
 - 千駄谷篠、千駄谷澀、櫻田文莉也、Vita、Vivi、Victoria、髮型範例、暗黑澀：© pixiv Inc.，VRoid Studio 範例模型，CC0

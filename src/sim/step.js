@@ -1,0 +1,91 @@
+// 模擬一格（固定步長）
+import { HOOKS } from '../app/hooks.js';
+import { PRES } from '../app/pres.js';
+import { D, S, saveS } from '../app/settings.js';
+import { SFX } from '../audio/synth.js';
+import { clamp, rnd } from '../core/math.js';
+import { BR, G, HANDUP, M } from '../data/court.js';
+import { INP, clearHits } from '../input/devices.js';
+import { netClearTrig, netEach, withCtx } from '../net/host.js';
+import { missChance, touch, zoneOf } from './actions/pass.js';
+import { doServe, jumpSrv, placeHeld, startToss } from './actions/serve.js';
+import { brain } from './ai/brain.js';
+import { skAI } from './ai/skillAI.js';
+import { BALL_E, BRV, ballCollide, deadBall, spinRoll } from './ball/collide.js';
+import { stepB } from './ball/physics.js';
+import { doShake, say } from './feedback.js';
+import { endMatch } from './modes/match.js';
+import { trainTick } from './modes/training.js';
+import { humanAir, humanInput } from './player/control.js';
+import { updatePlayer } from './player/motor.js';
+import { crossNet, gameOver, setupServe } from './rules/rally.js';
+import { skTick } from './skills/runtime.js';
+import { WORLD, sd, tnet } from './world.js';
+import { syncSeg } from '../ui/settings.js';
+import { CAMN } from '../view/camera.js';
+
+export function update(dt){try{update0(dt);}finally{netClearTrig();}}
+export function update0(dt){
+  WORLD.time+=dt;WORLD.PC={};
+  if(PRES.flash>0)PRES.flash-=dt;if(PRES.shake>0)PRES.shake=Math.max(0,PRES.shake-dt*1.5);
+  PRES.msgs.forEach(m=>m.t-=dt);PRES.msgs=PRES.msgs.filter(m=>m.t>0);
+  PRES.parts.forEach(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.big){q.vx*=.94;q.vz*=.94;q.vy=q.vy*.94-.6*dt;}else q.vy-=9*dt;q.t-=dt;});PRES.parts=PRES.parts.filter(q=>q.t>0&&q.y>-.2);
+  if(WORLD.state==='menu'||WORLD.state==='over')return;
+  if(INP.T('cam')){S.cam=((S.cam|0)+1)%3;saveS();syncSeg();say('鏡頭：'+CAMN[S.cam],'#c9bde0');}
+  humanInput(dt);netEach(()=>humanInput(dt));skTick(dt);skAI();trainTick(dt);brain(0);brain(1);
+  WORLD.players.forEach(p=>p.rc?withCtx(p,()=>updatePlayer(p,dt)):updatePlayer(p,dt));
+  for(let i=0;i<WORLD.players.length;i++)for(let j=i+1;j<WORLD.players.length;j++){const a=WORLD.players[i],b=WORLD.players[j];if(a.team!==b.team)continue;
+    const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>0&&d<.55){const k=(.55-d)/2/d;a.x-=dx*k;a.z-=dz*k;b.x+=dx*k;b.z+=dz*k;}}
+  WORLD.stT+=dt;
+  if(WORLD.state==='serve'){const s=WORLD.server;
+    if(!WORLD.ball.toss)placeHeld();
+    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=rnd()<.15+s.st.pow*.04?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand';startToss(s,s.tk);}
+    if(WORLD.ball.toss){WORLD.ball.vy-=G*dt;WORLD.ball.y+=WORLD.ball.vy*dt;WORLD.ball.x+=WORLD.ball.vx*dt;WORLD.ball.z+=WORLD.ball.vz*dt;
+      if(!s.human){if(jumpSrv(s.tk)&&s.y===0){if(WORLD.time-s.tossAt>.12&&WORLD.ball.vy>2.4){s.vx=tnet(s.team)*(s.tk==='jf'?1.5:2.6);s.vz=0;s.lungeT=.05;}if(WORLD.ball.vy<2.6&&WORLD.ball.vy>0&&s.loadT<=0){s.loadT=.1;s.loadApp=.6;}}
+        if(WORLD.ball.vy<0&&WORLD.ball.y<=s.y+HANDUP+.2&&(!jumpSrv(s.tk)||s.y>.3))doServe(s,s.tk,clamp(.5+rnd()*.45+D(s).q,0,1));}
+      if(WORLD.state==='serve'&&WORLD.ball.y<.7){WORLD.ball.toss=false;WORLD.ball.held=s;placeHeld();say('重新拋球','#a9b0cc');}}
+    clearHits();return;}
+  if(WORLD.state==='point'){deadBall(dt);if(WORLD.stT>3.0){if(gameOver())endMatch();else setupServe(WORLD.serveTeam);}clearHits();return;}
+  if(WORLD.ball.cool>0)WORLD.ball.cool-=dt;
+  const px=WORLD.ball.x,py=WORLD.ball.y,pz=WORLD.ball.z;WORLD.ball.px=px;WORLD.ball.py=py;WORLD.ball.pz=pz;
+  if(WORLD.ball.float>0&&WORLD.ball.y>1){WORLD.ball.vz+=Math.sin(WORLD.time*7+WORLD.ball.fseed)*WORLD.ball.float*1.8*dt;WORLD.ball.vy+=Math.cos(WORLD.time*5+WORLD.ball.fseed)*WORLD.ball.float*.8*dt;}
+  stepB(WORLD.ball,dt);WORLD.PC={};
+  WORLD.ball.trail.push({x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z});if(WORLD.ball.trail.length>30)WORLD.ball.trail.shift();
+  if(px*WORLD.ball.x<=0&&px!==WORLD.ball.x)crossNet(px,py,pz);
+  if(WORLD.state!=='play'){clearHits();return;}
+  if(WORLD.human)humanAir(WORLD.human);netEach(()=>humanAir(WORLD.human));
+  if(WORLD.state!=='play'){clearHits();return;}
+  const order=WORLD.players.slice().sort((a,b)=>(WORLD.ball.call[b.team]===b)-(WORLD.ball.call[a.team]===a));
+  for(const p of order){
+    if(Math.sign(WORLD.ball.x)!==sd(p.team)&&Math.abs(WORLD.ball.x)>.25)continue;
+    if(WORLD.ball.cool>0&&p.team===WORLD.ball.lastTeam)continue;
+    if(WORLD.ball.serve&&p.team===WORLD.ball.lastTeam)continue; /* 同隊發球不能碰（現實也是犯規） */
+    if(WORLD.ball.lastTeam===p.team&&WORLD.ball.lastP===p&&!WORLD.ball.blockTouch)continue;
+    if(p.human&&p.y>.15)continue;
+    const z=zoneOf(p);if(!z)continue;
+    if(p.human){
+      if(p.arm&&!(p.arm==='rcv'&&z.k==='bump'&&p.ready)){const it=p.arm;p.arm=null;touch(p,z,it==='rcv'?'rcv':it);break;}
+      // 擺好接球姿勢：球掉進手臂平台就自動墊起，擺得越早越準
+      if(p.ready&&z.k!=='air'&&WORLD.ball.vy<.5){p.arm=null;touch(p,{k:z.k,q:clamp(z.q*.65+.35*Math.min(1,p.readyT/.3),0,1)},'rcv');break;}
+      // 舉球手把球托給你、你卻沒跳：球掉到身邊時自動接（只會變成過網球）
+      continue;}
+    if(WORLD.ball.lastTeam!==p.team&&p.rolls[WORLD.ball.serial]===undefined)p.rolls[WORLD.ball.serial]=rnd()<missChance(p);
+    // 判定這球會失誤：不是呆站讓球落地，而是去接、但接壞（球亂飛）
+    if(p.rolls[WORLD.ball.serial]){if(p.rolls[WORLD.ball.serial]===true&&z.k!=='air'&&WORLD.ball.y<1.3&&WORLD.ball.vy<0){p.rolls[WORLD.ball.serial]='done';touch(p,{k:z.k,q:z.q,shank:true},'rcv');break;}continue;}
+    if(WORLD.ball.lastTeam!==p.team&&WORLD.ball.letGo&&WORLD.ball.letGo[p.team])continue;
+    if(WORLD.ball.lastTeam!==p.team&&WORLD.ball.call[p.team]&&WORLD.ball.call[p.team]!==p&&WORLD.ball.call[p.team].stun<=0&&WORLD.ball.y>.6)continue;
+    if(z.k==='air'&&WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===1&&WORLD.ball.setter===p&&!p.jset)continue;
+    if(z.k==='air'&&!(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===2)&&!(p.jset&&WORLD.ball.setter===p&&WORLD.ball.touches===1))continue;
+    if(z.k!=='air'&&z.q<.45&&WORLD.ball.y>.6&&WORLD.ball.vy<0&&z.k!=='dig')continue;
+    if(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===2&&WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter===WORLD.human&&WORLD.human.human&&p!==WORLD.human&&WORLD.human.stun<=0&&WORLD.ball.y>.6)continue;
+    if(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===1&&WORLD.ball.setter&&WORLD.ball.setter!==p&&WORLD.ball.setter.stun<=0&&WORLD.ball.y>.6)continue;
+    touch(p,z,z.k==='air'?(p.jset&&WORLD.ball.setter===p&&WORLD.ball.touches===1?(p.jset==='dump'?'tip':'jset'):'atk'):'rcv');break;}
+  // 比賽中撞到廣告牆、網柱：算出界
+  if(WORLD.state==='play'){const ev=ballCollide(WORLD.ball,dt,false);if(ev==='wall'){WORLD.lastLand={x:WORLD.ball.x,z:WORLD.ball.z};HOOKS.point(WORLD.ball.lastTeam===null?1-WORLD.serveTeam:1-WORLD.ball.lastTeam,'出界！');clearHits();return;}}
+  if(WORLD.state==='play'&&WORLD.ball.y<=BRV){
+    const v=-WORLD.ball.vy;WORLD.ball.y=BRV;WORLD.lastLand={x:WORLD.ball.x,z:WORLD.ball.z};SFX.floor();if(typeof HOOKS.landFx==='function')HOOKS.landFx(WORLD.ball.x,WORLD.ball.z,Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz),!!(WORLD.ball.atk||WORLD.ball.heavy||WORLD.ball.serve&&WORLD.ball.drive));HOOKS.burst(WORLD.ball.x,0,WORLD.ball.z,'#e8f4f2',14,3);doShake(.12);
+    // 落地後照真實反彈繼續動（得分鏡頭裡看得到球彈起、滾走）
+    WORLD.ball.vy=v*BALL_E;WORLD.ball.vx*=.85;WORLD.ball.vz*=.85;spinRoll(WORLD.ball);PRES.bounceSnd=WORLD.time;
+    const inside=Math.abs(WORLD.ball.x)<=M.half+BR&&Math.abs(WORLD.ball.z)<=M.wid+BR;
+    if(inside)HOOKS.point(WORLD.ball.x<0?1:0);else HOOKS.point(WORLD.ball.lastTeam===null?1-WORLD.serveTeam:1-WORLD.ball.lastTeam,'出界！');}
+  clearHits();}

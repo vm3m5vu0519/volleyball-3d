@@ -1,0 +1,47 @@
+// 鍵盤、滑鼠狀態與輸入狀態 INP（多人連線房主會暫時換成遠端玩家的）
+import { PRES } from '../app/pres.js';
+import { ensureAudio } from '../audio/synth.js';
+import { $ } from '../core/dom.js';
+import { CAMC } from './camera.js';
+import { ACTS, KB } from './keys.js';
+import { mouseRecent } from './spin.js';
+import { NET } from '../net/session.js';
+import { reqStep } from '../sim/actions/request.js';
+import { setPhase, setTypeStep } from '../sim/actions/set.js';
+import { WORLD, inMatch } from '../sim/world.js';
+import { renderKB, setBind } from '../ui/keybinds.js';
+import { togglePause } from '../ui/pause.js';
+import { closeSettings } from '../ui/settings.js';
+export let g3;
+
+export const INP={capture:null,A:a=>KB[a].some(c=>c&&held[c]),T:a=>KB[a].some(c=>c&&hitK[c]),spinNow:()=>mouseRecent(),spinBtn:()=>INP.T('rcv')&&!INP.T('atk')?1:hitK['m:0']?-1:0};
+
+export const held={};export const hitK={};
+// A/T 用 let：多人連線時主機會暫時換成遠端玩家的輸入
+
+export const isBound=c=>ACTS.some(a=>KB[a].includes(c));
+export const mouse={x:0,y:0,in:false};export const cursorG={x:0,z:0,ok:false};
+export function inputVec(){const f=(INP.A('fwd')?1:0)-(INP.A('back')?1:0),r=(INP.A('right')?1:0)-(INP.A('left')?1:0),bf=CAMC.camFwd,rx=-bf.z,rz=bf.x;
+  let x=bf.x*f+rx*r,z=bf.z*f+rz*r;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}return{x,z,mag:Math.min(1,l)};}
+
+export function clearHits(){for(const k in hitK)delete hitK[k];}
+
+export function init_input_devices(){g3=$('g3');
+addEventListener('keydown',e=>{ensureAudio();
+  if(INP.capture){e.preventDefault();if(e.code==='Escape'){INP.capture=null;renderKB();return;}setBind(INP.capture.a,INP.capture.i,e.code==='Backspace'?'':'k:'+e.code);return;}
+  if(!$('vSet').hidden){if(e.code==='Escape')closeSettings();return;}
+  if(!inMatch())return;const c='k:'+e.code;
+  if(!e.repeat&&KB.pause.includes(c)){togglePause();e.preventDefault();return;}
+  if(PRES.paused)return;if(!held[c])hitK[c]=true;held[c]=true;if(isBound(c))e.preventDefault();});
+addEventListener('keyup',e=>{held['k:'+e.code]=false;});
+addEventListener('mousedown',e=>{ensureAudio();
+  if(INP.capture&&!(e.target.closest&&e.target.closest('.kbtn'))){e.preventDefault();setBind(INP.capture.a,INP.capture.i,'m:'+e.button);return;}
+  if(!inMatch()||PRES.paused||e.target!==g3)return;e.preventDefault();g3.focus();
+  if(document.pointerLockElement!==g3){try{const r=g3.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(err){}}
+  const c='m:'+e.button;if(!held[c])hitK[c]=true;held[c]=true;});
+addEventListener('mouseup',e=>{held['m:'+e.button]=false;});
+// 滾輪：舉球時切換攻擊方式
+addEventListener('wheel',e=>{if(typeof NET!=='undefined'&&NET.client&&inMatch()){NET.trig.add('stype');e.preventDefault();return;}if(!inMatch()||PRES.paused||typeof WORLD.human==='undefined'||!WORLD.human)return;if(WORLD.human.role!=='set'){e.preventDefault();reqStep(WORLD.human,e.deltaY>0?1:-1);return;}if(!setPhase(WORLD.human))return;e.preventDefault();setTypeStep(WORLD.human,e.deltaY>0?1:-1);},{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('blur',()=>{for(const k in held)held[k]=false;});
+}

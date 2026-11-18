@@ -1,0 +1,26 @@
+// 比賽狀態序列化（房主送出的快照）
+import { NET } from './session.js';
+import { WORLD } from '../sim/world.js';
+export let NET_SKIP;
+
+export const NET_DT=1/30;
+export function ser(v,d){if(v===null||v===undefined)return v===null?null:undefined;const ty=typeof v;
+  if(ty==='number')return Number.isInteger(v)?v:Math.round(v*1000)/1000;if(ty==='string'||ty==='boolean')return v;if(ty!=='object')return undefined;
+  if(v.id!==undefined&&v.role&&v.team!==undefined&&v.st)return{__p:v.id};
+  if(d>4)return undefined;
+  if(Array.isArray(v))return v.map(x=>{const s=ser(x,d+1);return s===undefined?null:s;});
+  const pr=Object.getPrototypeOf(v);if(pr!==Object.prototype&&pr!==null)return undefined;
+  const o={};for(const k in v){const s=ser(v[k],d+1);if(s!==undefined)o[k]=s;}return o;}
+export function deser(v){if(v===null||typeof v!=='object')return v;if(v.__p!==undefined)return WORLD.players[v.__p]||null;
+  if(Array.isArray(v))return v.map(deser);const o={};for(const k in v)o[k]=deser(v[k]);return o;}
+export const NET_G=['state','score','serveTeam','server','stT','time','slowT','hitstop','shake','flash','msgs','SERIAL','lastLand','ballPop'];
+export function netSnap(){const P=[];
+  WORLD.players.forEach((p,i)=>{const L=NET.last[i]||(NET.last[i]={}),d={};
+    for(const k in p){if(NET_SKIP.has(k))continue;const s=ser(p[k],1);if(s===undefined)continue;const js=typeof s==='object'&&s!==null?JSON.stringify(s):s;if(L[k]!==js){L[k]=js;d[k]=s;}}
+    P.push(d);});
+  const B={};if(WORLD.ball)for(const k in WORLD.ball){if(k==='trail'||k==='ox'||k==='oy'||k==='oz')continue;const s=ser(WORLD.ball[k],1);if(s!==undefined)B[k]=s;}
+  const G={};for(const k of NET_G){let v;try{v=(0,eval)(k);}catch(e){continue;}G[k]=ser(v,1);}
+  const ev=NET.ev;NET.ev=[];return{t:'s',P,B,G,ev};}
+
+export function init_net_snapshot(){NET_SKIP=new Set(['ch','st','ox','oy','oz','oyaw','holdP','hitS','rc','owner','pname','rolls','diveAim']);
+}

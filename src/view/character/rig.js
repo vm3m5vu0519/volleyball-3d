@@ -1,0 +1,175 @@
+// 建立角色模型（內建人偶／VRM）、重定向、手部、頭部朝向
+import { PRES } from '../../app/pres.js';
+import { S } from '../../app/settings.js';
+import { angDiff, clamp } from '../../core/math.js';
+import { COL } from '../../data/court.js';
+import { ROLES } from '../../data/roles.js';
+import { WORLD } from '../../sim/world.js';
+import { accAttach } from './accessories.js';
+import { blendMocap } from './mocap.js';
+import { ALIAS, HIPY, L1, L2, capsule, findBone } from './skeleton.js';
+import { skinOf } from './skins.js';
+import { vrmSetup } from './vrmRuntime.js';
+import { OUTM, TH, cam, gm, gmS, renderer, scene, tm } from '../renderer.js';
+export let RT, HP, HL, BLOBM, BLOBG;
+
+export let rigs=[];
+export function buildRig(p,sc=scene){
+  const c=COL[p.team],root=new TH.Group(),hips=new TH.Group();hips.position.y=HIPY;root.add(hips);
+  const body=tm(c.shirt),dark=tm(c.dark),skin=tm('#f1c9a5');const simple=[];
+  const add=(par,geo,mat,x=0,y=0,z=0)=>{const o=new TH.Mesh(geo,mat);o.position.set(x,y,z);par.add(o);simple.push(o);return o;};
+  const legs=[-1,1].map(s=>{const th=new TH.Group();th.position.set(s*.092,-.06,0);hips.add(th);add(th,capsule(.075,L1),dark);
+    const kn=new TH.Group();kn.position.y=-L1;th.add(kn);add(kn,capsule(.055,L2),skin);const ft=new TH.Group();ft.position.y=-L2;kn.add(ft);add(ft,new TH.BoxGeometry(.1,.07,.24),dark,0,-.03,.05);return{th,kn,ft};});
+  const spine=new TH.Group();spine.position.y=.03;hips.add(spine);add(spine,new TH.CylinderGeometry(.17,.15,.55,12).translate(0,.28,0),body);
+  const head=new TH.Group();head.position.y=.64;spine.add(head);add(head,new TH.SphereGeometry(.11,14,10),skin,0,.12,0);
+  const arms=[-1,1].map(s=>{const sh=new TH.Group();sh.position.set(s*.205,.48,0);spine.add(sh);add(sh,capsule(.05,.3),skin);const el=new TH.Group();el.position.y=-.3;sh.add(el);add(el,capsule(.04,.27),skin);const hd=new TH.Group();hd.position.y=-.27;el.add(hd);return{sh,el,hd};});
+  const aura=new TH.Mesh(new TH.SphereGeometry(.7,18,14),new TH.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.2,blending:TH.AdditiveBlending,depthWrite:false}));aura.position.y=1;aura.scale.set(.85,1.45,.85);root.add(aura);
+  sc.add(root);const R={g:root,hips,spine,head,legs,arms,aura,simple,pl:p,mw:0};
+  const hair=hairGroup(p);
+  if(!attachGLB(R,p,hair)){head.add(hair);hair.position.y=.12;hair.scale.setScalar(1.05);}
+  return R;}
+// 髮型＋頭帶（v7 的角色辨識度）：掛在頭骨上
+export function hairGroup(p){const g=new TH.Group(),hm=tm(p.ch.hair),st=p.ch.style;
+  const P=(geo,x,y,z,rx=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new TH.Mesh(geo,hm);m.position.set(x,y,z);m.rotation.set(rx,0,rz);m.scale.set(sx,sy,sz);g.add(m);const o=new TH.Mesh(geo,OUTM);o.scale.setScalar(1.08);m.add(o);return m;};
+  P(new TH.SphereGeometry(.112,20,12,0,Math.PI*2,0,Math.PI*.55),0,.005,-.01,-.35);
+  if(st==='spiky')[[-.05,.1,-.02,-.6,-.5],[0,.12,-.04,-.6,0],[.05,.1,-.02,-.6,.5],[-.03,.08,-.09,-.9,-.3],[.035,.07,-.1,-.9,.3]].forEach(([x,y,z,rx,rz])=>P(new TH.ConeGeometry(.04,.13,6),x,y,z,rx,rz));
+  if(st==='buns'){P(new TH.SphereGeometry(.045,10,8),-.08,.08,-.03);P(new TH.SphereGeometry(.045,10,8),.08,.08,-.03);}
+  if(st==='bowl')P(new TH.CylinderGeometry(.118,.118,.05,22,1,true),0,.01,0);
+  if(st==='pony')P(new TH.CylinderGeometry(.04,.015,.3,8).translate(0,-.15,0),0,.04,-.11,.35);
+  if(st==='short'){P(new TH.BoxGeometry(.03,.12,.14),-.1,-.02,-.01);P(new TH.BoxGeometry(.03,.12,.14),.1,-.02,-.01);}
+  const band=new TH.Mesh(new TH.TorusGeometry(.112,.013,6,28),tm(COL[p.team].band));band.position.y=.02;band.rotation.x=Math.PI/2-.25;g.add(band);
+  return g;}
+export function outlineMat(w){const m=new TH.MeshBasicMaterial({color:'#140d22',side:TH.BackSide,skinning:true});
+  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed = vec3( position ) + normal * '+w.toFixed(5)+';');};return m;}
+export function attachGLB(R,p,hair){
+  const sk=skinOf(p),src=sk?sk.gltf:PRES.GLBSRC;
+  if(!src||!TH.SkeletonUtils)return false;
+  const c=COL[p.team],m=TH.SkeletonUtils.clone(src.scene);
+  // 自訂角色：保留原本的貼圖和顏色，只換成卡通光影；預設人偶：用隊伍顏色
+  const toon=(o,mt)=>{if(!mt)return mt;const nm=(mt.name||'')+' '+(o.name||''),flat=/face|eye|mouth|brow|lash/i.test(nm);const n=new TH.MeshToonMaterial({color:mt.color?mt.color.clone():new TH.Color('#fff'),map:mt.map||null,gradientMap:gmS,skinning:!!o.isSkinnedMesh,
+      transparent:!!mt.transparent,opacity:mt.opacity??1,alphaTest:mt.alphaTest||(mt.transparent?.05:0),side:mt.side??TH.FrontSide,emissive:mt.emissive?mt.emissive.clone():undefined,emissiveMap:mt.emissiveMap||null});n.name=mt.name;if(flat&&n.map){n.emissive=new TH.Color('#ffffff');n.emissiveMap=n.map;n.emissiveIntensity=.22;}n.userData.wasT=!!mt.transparent;n.userData.op0=mt.opacity??1;if(mt.transparent)n.depthWrite=false;return n;};
+  m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;
+    if(sk)o.material=Array.isArray(o.material)?o.material.map(mt=>toon(o,mt)):toon(o,o.material);
+    else{const nm=((o.material&&o.material.name)||'')+o.name,joint=/joint|dark|shoe/i.test(nm);o.material=new TH.MeshToonMaterial({color:joint?c.dark:c.shirt,gradientMap:gm,skinning:!!o.isSkinnedMesh});}}});
+  if(sk){hair=null;
+    // 上衣染成隊伍顏色；同一模型依位置換髮色；Seed-san 背後的機械手臂和背包拿掉
+    const HAIRS=['#ffffff','#d9a27a','#f2d27a','#c9b6ff'],hc=new TH.Color(HAIRS[(ROLES.indexOf(p.role)+p.team*2)%4]),tc=new TH.Color(c.shirt).lerp(new TH.Color('#ffffff'),.35);
+    m.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material],nm=o.name+' '+(o.parent?o.parent.name:'');
+      if(/robo_arm/i.test(nm)||ms.some(mt=>/^(backpack|robo_|arm_plastic|armgear|green_emit|anim_logo)/i.test(mt.name||''))){o.visible=false;return;}
+      ms.forEach(mt=>{const n=mt.name||'';if(/tops|huku/i.test(n))mt.color.copy(tc);else if(/hair/i.test(n)){const c0=mt.color,wh=c0.r>.9&&c0.g>.9&&c0.b>.9;if(wh)mt.color.copy(hc);else mt.color.lerp(hc,.15);}});});}
+  const B={};Object.keys(ALIAS).forEach(n=>B[n]=findBone(m,n));
+  if(['Hips','Spine','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot'].some(n=>!B[n]))return false;
+  const outl=[];m.traverse(o=>{if(o.isSkinnedMesh)outl.push(o);});
+  R.g.add(m);m.updateMatrixWorld(true);
+  const wp=n=>B[n].getWorldPosition(new TH.Vector3()),legLen=wp('LeftUpLeg').distanceTo(wp('LeftLeg'))+wp('LeftLeg').distanceTo(wp('LeftFoot'));
+  m.scale.multiplyScalar((L1+L2)/Math.max(1e-4,legLen));m.updateMatrixWorld(true);
+  // 描邊會讓蒙皮網格多畫一次，只在「高」畫質開
+  if(S.gfx==2&&!sk)outl.forEach(o=>{const k=o.clone();k.material=outlineMat(.012/m.scale.x);o.parent.add(k);});
+  const J=[],inv=new TH.Matrix4();
+  const add=(bone,aim,latL,latR,alt)=>{if(!B[bone])return;let tg=B[aim]?wp(aim):alt?alt():null;if(!tg)return;const b=B[bone];inv.copy(b.matrixWorld).invert();
+    const a=tg.applyMatrix4(inv).normalize();let l=null;if(latL&&B[latL]&&B[latR])l=wp(latL).applyMatrix4(inv).sub(wp(latR).applyMatrix4(inv)).normalize();J.push({b,name:bone,a,l,q0:b.quaternion.clone()});};
+  add('Hips','Spine','LeftUpLeg','RightUpLeg');add('Spine','Neck',B.LeftShoulder?'LeftShoulder':'LeftArm',B.RightShoulder?'RightShoulder':'RightArm',()=>B.Head?wp('Head'):null);
+  ['Left','Right'].forEach(s=>{add(s+'Arm',s+'ForeArm');add(s+'ForeArm',s+'Hand');add(s+'Hand',s+'HandMiddle1');add(s+'UpLeg',s+'Leg');add(s+'Leg',s+'Foot');
+    add(s+'Foot',s+'ToeBase',null,null,()=>{const f=wp(s+'Foot');f.y-=.05;f.z+=.14;return f;});});
+  // 關節鉸鏈：手肘、膝蓋只能往一個方向彎。用「鉸鏈軸」固定上臂、前臂、大腿、小腿的扭轉，關節不會往奇怪的方向折
+  {const up=new TH.Vector3(0,1,0),lr=wp('LeftUpLeg').sub(wp('RightUpLeg')).normalize(),fw=new TH.Vector3().crossVectors(lr,up).normalize(),bk=fw.clone().negate(),iv=new TH.Matrix4();
+    const H={LeftArm:['LeftForeArm',fw,'hLA'],LeftForeArm:['LeftHand',fw,'hLA'],RightArm:['RightForeArm',fw,'hRA'],RightForeArm:['RightHand',fw,'hRA'],
+      LeftUpLeg:['LeftLeg',bk,'hLL'],LeftLeg:['LeftFoot',bk,'hLL'],RightUpLeg:['RightLeg',bk,'hRL'],RightLeg:['RightFoot',bk,'hRL']};
+    J.forEach(j=>{const h=H[j.name];if(!h||!B[h[0]])return;const d=wp(h[0]).sub(wp(j.name)).normalize(),hw=new TH.Vector3().crossVectors(d,h[1]);if(hw.lengthSq()<1e-6)return;
+      iv.copy(j.b.matrixWorld).invert();j.l=hw.normalize().transformDirection(iv);j.hk=h[2];});}
+  inv.copy(B.Hips.matrixWorld).invert();const legMid=wp('LeftUpLeg').add(wp('RightUpLeg')).multiplyScalar(.5).applyMatrix4(inv);
+  // 髮型：用綁定姿勢的「左右」與「上」決定方向，掛在頭骨
+  const hb=B.Head||B.Neck;if(hb&&hair){const up=new TH.Vector3(0,1,0),lr=wp('LeftUpLeg').sub(wp('RightUpLeg')).normalize(),fw=new TH.Vector3().crossVectors(lr,up).normalize();
+    const basis=new TH.Matrix4().makeBasis(lr,up,fw),q=new TH.Quaternion().setFromRotationMatrix(basis),hq=hb.getWorldQuaternion(new TH.Quaternion()),hs=hb.getWorldScale(new TH.Vector3());
+    const top=hb.getWorldPosition(new TH.Vector3());top.y+=B.Head?.1:.2;hb.add(hair);hair.position.copy(hb.worldToLocal(top));hair.quaternion.copy(hq.invert().multiply(q));hair.scale.set(1/hs.x,1/hs.y,1/hs.z);}
+  // 手指：記下每節手指的綁定姿勢和「往掌心彎」的軸，之後依動作握拳或張開
+  const fing=[];['Left','Right'].forEach(sd_=>{const hb=B[sd_+'Hand'];if(!hb)return;const hp=hb.getWorldPosition(new TH.Vector3()),down=new TH.Vector3(0,-1,0);
+    hb.traverse(o=>{if(!o.isBone||o===hb)return;const thumb=/thumb/i.test(o.name);if(!o.parent||!o.parent.isBone)return;const a=o.parent===hb?o.getWorldPosition(new TH.Vector3()):o.parent.getWorldPosition(new TH.Vector3()),
+      b=o.children.find(c=>c.isBone),fd=(b?b.getWorldPosition(new TH.Vector3()):o.getWorldPosition(new TH.Vector3())).sub(o===hb?hp:o.getWorldPosition(new TH.Vector3()));
+      if(fd.lengthSq()<1e-8)fd.copy(o.getWorldPosition(new TH.Vector3()).sub(a));fd.normalize();const ax=new TH.Vector3().crossVectors(fd,down);if(ax.lengthSq()<1e-6)return;
+      const pinv=new TH.Matrix4().copy(o.matrixWorld).invert();ax.normalize().transformDirection(pinv);let depth=0;for(let q=o;q&&q!==hb;q=q.parent)depth++;fing.push({b:o,q0:o.quaternion.clone(),ax,k:thumb?[.25,.45,.4][Math.min(2,depth-1)]:[.75,.95,.7][Math.min(2,depth-1)]});});});
+  const hand={};['Left','Right'].forEach(sd_=>{const hb=B[sd_+'Hand'],mb=B[sd_+'HandMiddle1'];if(!hb||!mb)return;const iq=hb.getWorldQuaternion(new TH.Quaternion()).invert();
+    const hw=hb.getWorldPosition(new TH.Vector3()),fw=mb.getWorldPosition(new TH.Vector3()).sub(hw).normalize();let tb=null;hb.traverse(o=>{if(!tb&&o.isBone&&/thumb.?1|thumb.*proximal/i.test(o.name))tb=o;});
+    // 掌心方向用大拇指位置和左右手的手性決定（不依賴模型預設姿勢）：右手 掌心＝大拇指×手指，左手相反
+    let nw=new TH.Vector3(0,-1,0);if(tb){const t=tb.getWorldPosition(new TH.Vector3()).sub(hw);t.addScaledVector(fw,-t.dot(fw));if(t.lengthSq()>1e-8){t.normalize();nw=sd_==='Right'?new TH.Vector3().crossVectors(t,fw):new TH.Vector3().crossVectors(fw,t);}}
+    const fl=fw.clone().applyQuaternion(iq),nl=nw.clone().applyQuaternion(iq);
+    // 手指併攏：食指、無名指、小指的第一節往中指方向收（模型預設手是張開的）
+    const adj=[];hb.traverse(o=>{if(!o.isBone||!/(index|ring|little).?1|(index|ring|little).*proximal/i.test(o.name))return;const ch=o.children.find(c=>c.isBone);if(!ch)return;
+      const op=o.getWorldPosition(new TH.Vector3()),d=ch.getWorldPosition(new TH.Vector3()).sub(op);d.addScaledVector(nw,-d.dot(nw)).normalize();
+      const ang=Math.atan2(new TH.Vector3().crossVectors(d,fw).dot(nw),d.dot(fw));const ax=nw.clone().transformDirection(new TH.Matrix4().copy(o.matrixWorld).invert());adj.push({b:o,ax,ang:ang*1.0});});
+    // 大拇指：往手指方向收、並排朝前（真人墊球兩根大拇指併在一起朝前下）
+    if(tb){const ch=tb.children.find(c=>c.isBone);if(ch){const op=tb.getWorldPosition(new TH.Vector3()),d=ch.getWorldPosition(new TH.Vector3()).sub(op);d.addScaledVector(nw,-d.dot(nw)).normalize();
+      const ang=Math.atan2(new TH.Vector3().crossVectors(d,fw).dot(nw),d.dot(fw));adj.push({b:tb,ax:nw.clone().transformDirection(new TH.Matrix4().copy(tb.matrixWorld).invert()),ang:ang*.75});}}
+    nl.addScaledVector(fl,-nl.dot(fl)).normalize();hand[sd_]={fl,nl,adj};});
+  R.glb={m,B,J,legMid,fing,hand};
+  if(sk){try{accAttach(R,p,sk,m,COL[p.team].shirt);}catch(e){console.warn('配件',e);}}if(sk)R.glb.vx=vrmSetup(R,m,src);R.simple.forEach(o=>o.visible=false);return true;}
+export const PK=['hips','neck','spine','Ls','Rs','Le','Re','Lw','Rw','Lt','Rt','Lh','Rh','Lk','Rk','La','Ra','Lo','Ro','hipX','chestX','hLA','hRA','hLL','hRL'];
+export function handPlatform(R,k){const G=R.glb,B=G&&G.B;if(!B||!G.hand||k<=.001)return;
+  HP.x.set(1,0,0).transformDirection(R.g.matrixWorld);   // 角色的左邊（模型左手在 +X）
+  // 兩隻手的手指朝同一個方向（兩條前臂的平均方向），左手疊在右手掌心上
+  if(!HP.avg)HP.avg=new TH.Vector3();HP.avg.set(0,0,0);for(const sd_ of ['Left','Right']){const F=B[sd_+'ForeArm'],H=B[sd_+'Hand'];if(!F||!H)return;F.getWorldPosition(HP.p1);H.getWorldPosition(HP.p2);HP.avg.add(HP.p2.sub(HP.p1).normalize());}HP.avg.normalize();
+  for(const sd_ of ['Left','Right']){const F=B[sd_+'ForeArm'],H=B[sd_+'Hand'],L=G.hand[sd_];if(!F||!H||!L)continue;const top=sd_==='Left';
+    F.getWorldPosition(HP.p1);H.getWorldPosition(HP.p2);HP.a.subVectors(HP.p2,HP.p1).normalize();
+    // 目標掌心：朝上（扣掉前臂方向的分量）
+    HP.n.copy(HP.u).addScaledVector(HP.a,-HP.u.dot(HP.a)).normalize();
+    // 目標手指：順著前臂、手腕往下約 20°、往身體中線偏約 28°（兩手交疊）；上面那隻手稍微往上，避免兩手互相穿過
+    HP.f.copy(HP.avg).addScaledVector(HP.n,-HP.avg.dot(HP.n)).normalize().multiplyScalar(Math.cos(.3)).addScaledVector(HP.n,-Math.sin(.3)+(top?.12:-.05)).normalize();
+    HP.n.addScaledVector(HP.f,-HP.n.dot(HP.f)).normalize();
+    // 1) 前臂沿自己的軸轉 60%（皮膚扭轉分給前臂，手腕不會像糖果紙一樣擰）
+    H.getWorldQuaternion(HP.q);HP.c.copy(L.nl).applyQuaternion(HP.q);
+    const np=HP.p1.copy(HP.c).addScaledVector(HP.a,-HP.c.dot(HP.a)),tp=HP.p2.copy(HP.n).addScaledVector(HP.a,-HP.n.dot(HP.a));
+    if(np.lengthSq()>1e-6&&tp.lengthSq()>1e-6){np.normalize();tp.normalize();const th=Math.atan2(HP.c.crossVectors(np,tp).dot(HP.a),np.dot(tp));
+      HP.q.setFromAxisAngle(HP.a,th*.6*k);F.getWorldQuaternion(HP.q2);HP.q2.premultiply(HP.q);F.parent.getWorldQuaternion(HP.q).invert();F.quaternion.copy(HP.q.multiply(HP.q2));F.updateMatrixWorld(true);}
+    // 2) 手掌轉到目標：手指方向 f、掌心 n
+    HP.c.crossVectors(L.fl,L.nl);HP.m1.makeBasis(L.fl,L.nl,HP.c);HP.p1.crossVectors(HP.f,HP.n);HP.m2.makeBasis(HP.f,HP.n,HP.p1);
+    HP.m2.multiply(HP.m1.transpose());HP.q2.setFromRotationMatrix(HP.m2);H.getWorldQuaternion(HP.q);HP.q.slerp(HP.q2,k);
+    H.parent.getWorldQuaternion(HP.q2).invert();H.quaternion.copy(HP.q2.multiply(HP.q));
+    for(const f of L.adj||[]){HP.q.setFromAxisAngle(f.ax,f.ang*k);f.b.quaternion.multiply(HP.q);}
+    H.updateMatrixWorld(true);}}
+export function frameQ(a,l,out){RT.y.copy(a).normalize();RT.x.copy(l).addScaledVector(RT.y,-l.dot(RT.y)).normalize();RT.z.crossVectors(RT.x,RT.y);RT.m.makeBasis(RT.x,RT.y,RT.z);return out.setFromRotationMatrix(RT.m);}
+export function retarget(R){
+  const G=R.glb;if(!G)return;R.g.updateMatrixWorld(true);
+  if(!G.P){G.P={};PK.forEach(k=>G.P[k]=new TH.Vector3());}
+  const P=G.P,[aL,aR]=R.arms,[gL,gR]=R.legs,lw=(o,x,y,z,t)=>t.set(x,y,z).applyMatrix4(o.matrixWorld);
+  R.hips.getWorldPosition(P.hips);lw(R.spine,0,.6,0,P.neck);R.spine.getWorldPosition(P.spine);
+  aR.sh.getWorldPosition(P.Ls);aL.sh.getWorldPosition(P.Rs);aR.el.getWorldPosition(P.Le);aL.el.getWorldPosition(P.Re);aR.hd.getWorldPosition(P.Lw);aL.hd.getWorldPosition(P.Rw);
+  lw(aR.hd,0,-.09,0,P.Lt);lw(aL.hd,0,-.09,0,P.Rt);gR.th.getWorldPosition(P.Lh);gL.th.getWorldPosition(P.Rh);gR.kn.getWorldPosition(P.Lk);gL.kn.getWorldPosition(P.Rk);
+  gR.ft.getWorldPosition(P.La);gL.ft.getWorldPosition(P.Ra);lw(gR.ft,0,-.04,.16,P.Lo);lw(gL.ft,0,-.04,.16,P.Ro);
+  P.hipX.set(1,0,0).applyQuaternion(R.hips.getWorldQuaternion(RT.q3));P.chestX.subVectors(P.Ls,P.Rs);
+  P.hLA.set(-1,0,0).applyQuaternion(aR.sh.getWorldQuaternion(RT.q3));P.hRA.set(-1,0,0).applyQuaternion(aL.sh.getWorldQuaternion(RT.q3));P.hLL.set(1,0,0).applyQuaternion(gR.th.getWorldQuaternion(RT.q3));P.hRL.set(1,0,0).applyQuaternion(gL.th.getWorldQuaternion(RT.q3));
+  if(R.mw>0&&R.pl&&R.pl.act)blendMocap(R,P,R.pl,R.mw);
+  const D2=(a,b)=>RT.d.subVectors(P[a],P[b]);
+  const dirOf=n=>{switch(n){case'Hips':return D2('neck','hips');case'Spine':return D2('neck','spine');
+    case'LeftArm':return D2('Le','Ls');case'LeftForeArm':return D2('Lw','Le');case'LeftHand':return D2('Lt','Lw');case'RightArm':return D2('Re','Rs');case'RightForeArm':return D2('Rw','Re');case'RightHand':return D2('Rt','Rw');
+    case'LeftUpLeg':return D2('Lk','Lh');case'LeftLeg':return D2('La','Lk');case'LeftFoot':return D2('Lo','La');case'RightUpLeg':return D2('Rk','Rh');case'RightLeg':return D2('Ra','Rk');case'RightFoot':return D2('Ro','Ra');}return null;};
+  for(const j of G.J){const d=dirOf(j.name);if(!d)continue;d.normalize();const b=j.b;
+    b.parent.getWorldQuaternion(RT.q1);RT.q2.copy(RT.q1).multiply(j.q0);RT.a0.copy(j.a).applyQuaternion(RT.q2);
+    const lat=j.name==='Hips'?P.hipX:j.name==='Spine'?P.chestX:j.hk?P[j.hk]:null;
+    if(j.l&&lat){RT.l0.copy(j.l).applyQuaternion(RT.q2);frameQ(RT.a0,RT.l0,RT.f0);RT.w.copy(d);frameQ(RT.w,lat,RT.f1);RT.rq.copy(RT.f1).multiply(RT.f0.invert());}
+    else RT.rq.setFromUnitVectors(RT.a0,d);
+    RT.rq.multiply(RT.q2);b.quaternion.copy(RT.q1.invert()).multiply(RT.rq);b.updateWorldMatrix(false,false);
+    if(j.name==='Hips'){RT.mid.copy(G.legMid).applyMatrix4(b.matrixWorld);RT.w.addVectors(P.Lh,P.Rh).multiplyScalar(.5).sub(RT.mid);RT.mid.setFromMatrixPosition(b.matrixWorld).add(RT.w);b.parent.worldToLocal(RT.mid);b.position.copy(RT.mid);b.updateWorldMatrix(false,false);}}
+  headLook(R,G);}
+export function headLook(R,G){const hb=G.B.Head;if(!hb)return;if(!G.h0)G.h0=hb.quaternion.clone();hb.quaternion.copy(G.h0);hb.updateMatrixWorld(true);
+  if(!WORLD.ball||!R.pl||!(WORLD.state==='play'||WORLD.state==='serve')||R.pl.dive>0||R.pl.stun>0){if(R.hl)R.hl.y=R.hl.p=0;return;}
+  hb.getWorldPosition(HL.hp);HL.d.set(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z).sub(HL.hp);const L=HL.d.length();if(L<.3)return;
+  const yaw=R.g.rotation.y,ay=clamp(angDiff(yaw,Math.atan2(HL.d.x,HL.d.z)),-.9,.9),pit=clamp(Math.atan2(HL.d.y,Math.hypot(HL.d.x,HL.d.z)),-.4,.6),w=R.pl.y>.2?.4:.75;
+  R.hl=R.hl||{y:0,p:0};R.hl.y+=(ay*w-R.hl.y)*.25;R.hl.p+=(pit*w-R.hl.p)*.25;
+  HL.qy.setFromAxisAngle(HL.up,R.hl.y);HL.ax.set(Math.cos(yaw+R.hl.y),0,-Math.sin(yaw+R.hl.y));HL.qp.setFromAxisAngle(HL.ax,-R.hl.p);
+  hb.getWorldQuaternion(HL.q);HL.q.premultiply(HL.qy).premultiply(HL.qp);hb.parent.getWorldQuaternion(HL.pq);hb.quaternion.copy(HL.pq.invert().multiply(HL.q));hb.updateMatrixWorld(true);}
+export function rebuildRigs(){rigs.forEach(r=>scene.remove(r.g));rigs=WORLD.players.map(p=>buildRig(p));buildBlobs();blobs.forEach(b=>b.visible=!(S.gfx>=1));rigs.forEach(r=>r.g.traverse(o=>{if(o.isSkinnedMesh||o.isMesh&&o.material&&o.material.isMeshToonMaterial)o.castShadow=true;}));
+  rigs.forEach(Rg=>Rg.g.traverse(o=>{if(o.isMesh&&o!==Rg.aura&&o.material&&!Array.isArray(o.material))o.material=o.material.clone();}));
+  // 預先編譯著色器，避免第一次看到角色時頓一下
+  if(renderer)try{renderer.compile(scene,cam);}catch(e){}}export let blobs=[];
+export function buildBlobs(){blobs.forEach(b=>scene.remove(b));blobs=WORLD.players.map(()=>{const m=new TH.Mesh(BLOBG,BLOBM);m.rotation.x=-Math.PI/2;m.renderOrder=1;scene.add(m);return m;});}
+
+export function init_view_character_rig(){
+RT={q1:new TH.Quaternion(),q2:new TH.Quaternion(),q3:new TH.Quaternion(),f0:new TH.Quaternion(),f1:new TH.Quaternion(),rq:new TH.Quaternion(),
+  a0:new TH.Vector3(),l0:new TH.Vector3(),d:new TH.Vector3(),x:new TH.Vector3(),y:new TH.Vector3(),z:new TH.Vector3(),m:new TH.Matrix4(),w:new TH.Vector3(),mid:new TH.Vector3()};
+// 墊球手型（真人：前臂內側朝上、手掌朝上、一手疊在另一手掌心、大拇指並排朝前下、手腕微往下）
+// 原本只控制手臂往哪伸，沒有前臂旋轉和手腕，所以兩手掌會直立貼在一起像拍手。這裡在套到模型之後：先把前臂沿自己的軸轉（掌心朝上），再把手掌轉到目標方向
+HP={a:new TH.Vector3(),n:new TH.Vector3(),f:new TH.Vector3(),c:new TH.Vector3(),u:new TH.Vector3(0,1,0),x:new TH.Vector3(),q:new TH.Quaternion(),q2:new TH.Quaternion(),m1:new TH.Matrix4(),m2:new TH.Matrix4(),p1:new TH.Vector3(),p2:new TH.Vector3()};
+// 頭看球：影片裡的人物一直盯著球，頭最多轉 50 度、抬 35 度
+HL={d:new TH.Vector3(),hp:new TH.Vector3(),q:new TH.Quaternion(),qy:new TH.Quaternion(),qp:new TH.Quaternion(),pq:new TH.Quaternion(),ax:new TH.Vector3(),up:new TH.Vector3(0,1,0)};
+BLOBM=new TH.MeshBasicMaterial({color:'#000',transparent:true,opacity:.32,depthWrite:false});BLOBG=new TH.CircleGeometry(.42,20);
+}

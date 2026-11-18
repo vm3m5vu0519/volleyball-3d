@@ -1,0 +1,64 @@
+// 鏡頭模式、轉播鏡頭、震動
+import { PRES } from '../app/pres.js';
+import { S } from '../app/settings.js';
+import { clamp, lerp, rnd } from '../core/math.js';
+import { HANDUP, M } from '../data/court.js';
+import { CAMC, camLook } from '../input/camera.js';
+import { predict } from '../sim/ball/physics.js';
+import { jumpProf } from '../sim/player/motion.js';
+import { WORLD, sd, tnet } from '../sim/world.js';
+import { TH, cam } from './renderer.js';
+export let camS, _P, _L, _T, pointLook, camPrev;
+
+// 動作視角（預設）：發球、接球、助跑、空中扣球、攔網、得分各有自己的機位，切換時平滑過去
+export const CAMN=['動作視角','固定視角','轉播'];export let orbit=0;export let camShot='';export let camShotT=0;
+export function cueInfo(){if(!WORLD.human||WORLD.state!=='play'||!WORLD.ball.setInfo||WORLD.ball.setInfo.hitter!==WORLD.human||WORLD.ball.lastTeam!==WORLD.human.team||WORLD.ball.touches!==2)return null;
+  const app=WORLD.human.y>0?WORLD.human.app:WORLD.human.run,J=jumpProf(WORLD.human,app),Lh=predict(HANDUP+J.hApex-.05);if(!Lh||Math.sign(Lh.x)!==sd(WORLD.human.team))return null;
+  return{x:Lh.x-tnet(WORLD.human.team)*.3,z:Lh.z,toJump:Lh.t-J.tApex,hy:HANDUP+J.hApex};}
+export function shotFor(){const h=WORLD.human;if(!h)return'ground';
+  if(WORLD.state==='point')return camShot||'ground';
+  if(WORLD.state==='serve')return WORLD.server===h?'serve':'wait';
+  if(h.y>.2){const blk=Math.abs(h.x)<1.6&&WORLD.ball.lastTeam!==h.team&&Math.sign(WORLD.ball.x)!==sd(h.team);return blk?'block':'air';}
+  if(h.dive>0||h.rec>0)return'dive';
+  if(cueInfo())return'approach';
+  if(WORLD.state==='play'&&WORLD.ball.lastTeam!==h.team&&WORLD.ball.call&&WORLD.ball.call[h.team]===h)return'receive';
+  if(WORLD.state==='play'&&WORLD.ball.setter===h&&WORLD.ball.touches===1&&WORLD.ball.lastTeam===h.team)return'set';
+  if(WORLD.state==='play'&&Math.abs(h.x)<4)return'net';
+  return'ground';}
+export const SHOTN={net:'網前',serve:'發球',wait:'等待發球',air:'空中',block:'攔網',dive:'飛撲',approach:'助跑',receive:'接球',set:'舉球',ground:'跑位',point:'得分'};
+// 滑鼠控制鏡頭方向（像開放世界遊戲），每個動作只調整鏡頭的距離、高度、俯角，切換時平滑過去
+// 參考 Free Ball：鏡頭貼在背後偏低、廣角；空中稍微拉高好瞄準
+// [後方距離, 額外高度, 額外俯角, 視角]：依 Free Ball 影片實測（規格表 §4）
+export const SHOTP={serve:[4.2,.1,-.06,66],wait:[4.6,.35,.1,70],receive:[4.6,.35,.1,70],set:[4.4,.35,.1,70],approach:[3.9,.4,.1,70],net:[3.9,.4,.1,70],air:[3.9,.5,.12,70],block:[4.2,.6,.1,70],dive:[4.5,.3,.1,70],point:[4.6,.35,.08,70],ground:[4.6,.35,.1,70]};
+export const cs={d:4.4,l:.2,pt:0,f:62};export let blurPx=0;export let baseFov=70;
+export function updateCamera(dt){
+  camLook(dt);const mode=S.cam|0;let fov=60;const bx=WORLD.ball?lerp(WORLD.ball.ox,WORLD.ball.x,PRES.ALPHA):0;
+  if(WORLD.state==='menu'||WORLD.state==='over'||!WORLD.human){orbit+=dt*.07;_P.set(Math.cos(orbit)*15,5.2,Math.sin(orbit)*11);_L.set(0,1.3,0);camS.p.lerp(_P,1-Math.exp(-dt*3));camS.l.lerp(_L,1-Math.exp(-dt*3));fov=50;camShot='';}
+  else if(mode===2){_P.set(bx*.4,7.6,M.wid+5.4);_L.set(bx*.35,.4,0);camS.p.lerp(_P,1-Math.exp(-dt*5));camS.l.lerp(_L,1-Math.exp(-dt*5));fov=66;camShot='broadcast';} // 轉播鏡頭在場館牆內（牆在 z=M.wid+6）
+  else{const h=WORLD.human,sh=mode===1?(h.y>.2?'air':'ground'):shotFor();if(sh!==camShot){camShot=sh;camShotT=0;}camShotT+=dt;
+    const P=SHOTP[sh]||SHOTP.ground,k=1-Math.exp(-dt*(h.y>0||h.loadT>0?4:2.5));cs.d+=(P[0]-cs.d)*k;cs.l+=(P[1]-cs.l)*k;cs.pt+=(P[2]-cs.pt)*k;cs.f+=(P[3]-cs.f)*k;fov=cs.f;
+    const hx=lerp(h.ox,h.x,PRES.ALPHA),hz=lerp(h.oz,h.z,PRES.ALPHA),hy=lerp(h.oy,h.y,PRES.ALPHA),pt=clamp(CAMC.camPitch+cs.pt,-.2,1.25);
+    _T.set(hx,1.45+hy*.75+cs.l,hz);const fx=Math.sin(CAMC.camYaw)*Math.cos(pt),fy=-Math.sin(pt),fz=Math.cos(CAMC.camYaw)*Math.cos(pt);
+    // 鏡頭方向立即跟滑鼠，只有位置（跳起來、換動作）用很快的平滑，看起來不會卡也不會晃
+    // 得分後鏡頭不轉、不移動，停在得分那一刻的位置看大家慶祝
+    const ptCam=WORLD.state==='point';
+    if(ptCam)camS.ptEnd=WORLD.time;
+    // 得分結束、回到發球站位時，鏡頭位置和方向都用 1 秒慢慢滑過去，不會一下子跳走
+    if(!ptCam){const tr=WORLD.time-(camS.ptEnd??-9)<1.2,kp=1-Math.exp(-dt*(tr?3.5:12));_P.set(_T.x-fx*cs.d,Math.max(.35,_T.y-fy*cs.d),_T.z-fz*cs.d);camS.p.lerp(_P,kp);
+      _L.set(camS.p.x+fx*10,camS.p.y+fy*10,camS.p.z+fz*10);if(tr)camS.l.lerp(_L,1-Math.exp(-dt*4));else camS.l.copy(_L);}
+    // 得分：鏡頭甩過球網，從高空俯看落點，3 秒後甩回發球位置（甩動時加動態模糊）
+    if(false){const L=WORLD.lastLand,side=sd(h.team),a=(WORLD.stT-.3)*.12;
+      // 影片：鏡頭移到網柱旁邊、約 5 公尺高，斜斜往下看網前的球員
+      const zs=Math.sign(L.z)||1;_P.set(L.x*.25+side*1.2*Math.sin(a),4.8,zs*(M.wid+4.2));_L.set(L.x*.55,.8,L.z*.35);
+      const k=WORLD.stT<.7?1-Math.exp(-dt*9):1-Math.exp(-dt*2.5);camS.p.lerp(_P,k);pointLook.lerp(_L,k);camS.l.copy(pointLook);fov=62;}
+    else if(WORLD.state!=='point')pointLook.copy(camS.l);}
+  // （原本鏡頭快速移動時用 CSS 模糊整個畫面，瀏覽器重繪很重、會造成卡頓，拿掉）
+  if(PRES.camKick>0)PRES.camKick=Math.max(0,PRES.camKick-dt*.6);if(PRES.fovKick>0)PRES.fovKick=Math.max(0,PRES.fovKick-dt*30);
+  const s=PRES.shake>0?PRES.shake*.15:0;cam.position.set(camS.p.x+(rnd()-.5)*s,camS.p.y+(rnd()-.5)*s,camS.p.z+(rnd()-.5)*s);cam.position.y-=PRES.camKick*Math.sin(Math.min(1,PRES.camKick/.11)*Math.PI);cam.lookAt(camS.l);
+  const f=fov-(PRES.slowT>0||PRES.bulletT>0?4:0);baseFov+=(f-baseFov)*Math.min(1,dt*8);const nf=baseFov+PRES.fovKick;if(Math.abs(cam.fov-nf)>.01){cam.fov=nf;cam.updateProjectionMatrix();}
+  CAMC.camFwd=mode===2?{x:0,z:-1}:{x:Math.sin(CAMC.camYaw),z:Math.cos(CAMC.camYaw)};}
+
+export function init_view_camera(){
+camS={p:new TH.Vector3(-16,4,0),l:new TH.Vector3(0,1.5,0)};
+_P=new TH.Vector3();_L=new TH.Vector3();_T=new TH.Vector3();pointLook=new TH.Vector3();camPrev=new TH.Vector3();
+}

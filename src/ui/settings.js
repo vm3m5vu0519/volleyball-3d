@@ -1,0 +1,25 @@
+// 設定頁
+import { PRES } from '../app/pres.js';
+import { S, saveS } from '../app/settings.js';
+import { AMB } from '../audio/synth.js';
+import { $ } from '../core/dom.js';
+import { STAT } from '../data/characters.js';
+import { INP } from '../input/devices.js';
+import { inMatch } from '../sim/world.js';
+import { renderKB } from './keybinds.js';
+import { show } from './screens.js';
+import { rebuildRigs } from '../view/character/rig.js';
+import { applyGfx } from '../view/renderer.js';
+
+export function syncSeg(){document.querySelectorAll('.seg[data-k]').forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-pressed',String(String(S[k])===b.dataset.v)));});}
+export let setFromPause=false;
+export function openSettings(){setFromPause=inMatch();if(setFromPause){PRES.paused=true;$('vPause').hidden=true;}INP.capture=null;renderKB();$('vSet').hidden=false;$('vSet').querySelector('.opt').focus();}
+export function closeSettings(){INP.capture=null;$('vSet').hidden=true;if(setFromPause)show('vPause');}
+export function statBars(base,add){return Object.keys(STAT).map(k=>{const b=base[k],x=add&&add[k]||0;
+  return `<span>${STAT[k]}</span><i><em style="width:${Math.min(100,(b+x)*100/12)}%"></em><b style="width:${b*100/12}%"></b></i><span>${b+x}</span>`;}).join('');}
+export function press(box,v){box.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));}
+
+export function init_ui_settings(){
+document.querySelectorAll('.seg[data-k]').forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{S[k]=k==='diff'?b.dataset.v:+b.dataset.v;saveS();syncSeg();if(k==='gfx'){applyGfx();rebuildRigs();}if(k==='sound'&&AMB)AMB.gain.value=.028*(+S.sound||0);}));});syncSeg();
+$('bBack').onclick=closeSettings;$('bPSet').onclick=openSettings;
+}

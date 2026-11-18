@@ -377,3 +377,33 @@ net/host 訂閱所有可重播的事件；net/client 把收到的事件重新 `e
 | 舊測試依賴全域名稱 | `app/debug.js` 相容層，搬完再逐步改測試 |
 | 舊存檔（vb-growth、v3d-acc、fb-prep） | `model/repository.js` 讀舊格式、寫新格式；保留讀舊格式的程式至少到下一個大版本 |
 | VRM 皮膚用 IndexedDB，Node 測試沒有 | `core/storage` 介面；Node 用記憶體版 |
+
+---
+
+## 12. 目前進度（2026-11-18）
+
+| 階段 | 狀態 | 說明 |
+|---|---|---|
+| 0. 工具 | ✅ | `build.mjs`、行為比對器（12 個情境）、`tools/refactor/analyze.mjs` |
+| 1. 狀態收攏 | ✅ | 跨檔重新指派的 50 個名稱收進 `WORLD`／`PRES`／`CAMC`／`INP`／`HOOKS`（1590 處參照，作用域分析改寫） |
+| 3. ES 模組 | ✅ | 105 個模組，目錄照 §3；esbuild 打包 |
+| 2. 事件匯流排 | 待做 | 原本排在模組之前；實際上 `HOOKS` 已經解決「函式被包裝替換」的問題，事件匯流排改成和第 4、6 階段一起做 |
+| 4. Intent | 待做 | |
+| 5. 角色建模 | 部分 | 資料、成長、技能樹、陣容已分到 `data/`、`model/`；屬性換算公式（`deriveMechanics`）還散在 `sim/player/*` |
+| 6. 網路層 | 部分 | 已拆成 `net/transport`、`session`、`snapshot`、`host`、`client` 和 `ui/lobby`；房主端仍靠 `withCtx` 暫換輸入（第 4 階段拿掉） |
+
+### 3. 的實作方式（為什麼 main.js 是一串 init 呼叫）
+ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著 import 關係改變（THREE 物件建立順序 → 物件 id → 透明物件的繪製順序；事件註冊順序）。所以：
+- 模組頂層只放跟順序無關的東西：`function` 宣告、沒有副作用的常數（字面值、箭頭函式）。
+- 其他頂層程式照原本的全域順序放進 `init_<模組>()` 片段；同一個模組在原順序裡不連續時會有第 2、3 段（例如 `init_view_ball_2`）。
+- `main.js` 依原順序呼叫全部 57 段 → 執行順序和拆分前一模一樣。
+- 狀態容器的初始值（`WORLD.players=[]` 等 40 個）經過遞移分析，確認原位置之前沒有任何會執行的程式碰到它們，直接寫進容器的物件字面值。
+- 打包用 ESM 格式、不搖樹，輸出是平的腳本：頂層名稱仍是全域，舊測試和主控台照常可用。
+
+轉換工具：`tools/refactor/modularize.mjs`（引擎）＋ `tools/refactor/layout.mjs`（每個名稱放哪個模組、每個模組的說明）。之後再搬動程式就直接改模組檔案，不再用這兩個工具。
+
+### 還沒解決的分層違規
+`node tools/check-layers.mjs -v` 會列出全部（目前 118 處），主要是：
+- `sim → view／audio／ui`：模擬直接呼叫特效（`fxSpawn`、`hitFx`）、音效（`SFX`）、動作片段（`actKey`）、頁面（`show`）→ 第 2 階段改成事件
+- `sim → input`：模擬直接讀按鍵（`INP.A/T`、`hitK`、`cursorG`）→ 第 4 階段改成 Intent
+- `* → app`：`PRES`、`HOOKS`、`S`、`MATCH` 放在 `app/`，被各層共用

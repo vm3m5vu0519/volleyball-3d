@@ -1,0 +1,160 @@
+// HUD：比分、準星、提示、攔網牆、技能、要球、訓練
+import { PRES } from '../app/pres.js';
+import { MATCH } from '../app/settings.js';
+import { clamp, lerp } from '../core/math.js';
+import { BR, BUMPY, COL, HANDUP, NETH, OVERY } from '../data/court.js';
+import { DRILLS } from '../data/drills.js';
+import { ROLE } from '../data/roles.js';
+import { g3, mouse } from '../input/devices.js';
+import { k1 } from '../input/keys.js';
+import { TS } from '../model/loadout.js';
+import { NET } from '../net/session.js';
+import { REQ_N } from '../sim/actions/request.js';
+import { SET_TN, SET_TYPES, setPhase, setTarget, setTypeFor } from '../sim/actions/set.js';
+import { predict } from '../sim/ball/physics.js';
+import { BLK, blockRects } from '../sim/duel/attackBlock.js';
+import { SK_DUR, skOf } from '../sim/skills/runtime.js';
+import { WORLD } from '../sim/world.js';
+import { hctx, hudC } from './hudCanvas.js';
+import { TH, cam } from './renderer.js';
+import { showAim } from './trajectory.js';
+export let _v;
+ // 上旋的下墜在過網後才算（瞄準和過網判定不受影響）
+export function drawBlockWall(g,cw,ch,sc){if(!WORLD.human||WORLD.state!=='play'||!WORLD.ball)return;
+  const atk=WORLD.human.y>.2&&WORLD.ball.lastTeam===WORLD.human.team&&WORLD.ball.touches>=1||WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter===WORLD.human&&WORLD.ball.touches===2;
+  if(!atk)return;const R=blockRects(1-WORLD.human.team);
+  for(const r of R){const pts=[[r.cz-r.hw,r.top],[r.cz+r.hw,r.top],[r.cz+r.hw,r.hb],[r.cz-r.hw,r.hb]].map(([z,y])=>proj(0,y,z,cw,ch));
+    if(pts.some(q=>!q.ok))continue;
+    g.save();g.globalAlpha=r.wall?.5+.2*Math.sin(WORLD.time*10):.32;g.fillStyle=r.wall?'#7af0c0':'#ff5a4a';g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();g.fill();
+    g.globalAlpha=.8;g.strokeStyle=r.wall?'#bfffe6':'#ffb3a8';g.lineWidth=1.5*sc;g.stroke();
+    // 外緣 30%（打手出界區）用虛線標出
+    g.setLineDash([4*sc,4*sc]);for(const s of [-1,1]){const z=r.cz+s*r.hw*BLK.edge,a=proj(0,r.top,z,cw,ch),bq=proj(0,r.hb,z,cw,ch);if(a.ok&&bq.ok){g.beginPath();g.moveTo(a.x,a.y);g.lineTo(bq.x,bq.y);g.stroke();}}
+    g.setLineDash([]);
+    const ar=[[r.cz-r.aw,r.hb],[r.cz+r.aw,r.hb],[r.cz+r.aw,NETH],[r.cz-r.aw,NETH]].map(([z,y])=>proj(0,y,z,cw,ch));
+    if(!ar.some(q=>!q.ok)){g.globalAlpha=.18;g.fillStyle='#ff5a4a';g.beginPath();ar.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();g.fill();}
+    g.restore();}}
+export function drawSkillMark(g,cw,ch,sc){if(!WORLD.ball||!WORLD.ball.mark||WORLD.state!=='play')return;const m=WORLD.ball.mark,q=proj(m.x,.03,m.z,cw,ch);if(!q.ok)return;
+  const q2=proj(m.x+.5,.03,m.z,cw,ch),r=Math.max(10,Math.abs(q2.x-q.x));g.save();g.strokeStyle=m.c;g.lineWidth=3*sc;g.globalAlpha=.9;
+  g.beginPath();g.ellipse(q.x,q.y,r,r*.35,0,0,Math.PI*2);g.stroke();g.beginPath();g.moveTo(q.x-r*.6,q.y);g.lineTo(q.x+r*.6,q.y);g.moveTo(q.x,q.y-r*.25);g.lineTo(q.x,q.y+r*.25);g.stroke();g.restore();}
+export function drawAces(g,cw,ch,sc){for(const p of WORLD.players){if(!p.ace)continue;const q=proj(lerp(p.ox,p.x,PRES.ALPHA),lerp(p.oy,p.y,PRES.ALPHA)+(p.pname?2.4:2.1),lerp(p.oz,p.z,PRES.ALPHA),cw,ch);if(!q.ok)continue;
+  T2(g,'★',q.x,q.y,15*sc,'#ffd23f');}}
+export function drawReq(g,cw,ch,sc,x1,y0){if(!WORLD.human||WORLD.human.role==='set'||!(WORLD.state==='play'||WORLD.state==='serve'))return;
+  const called=WORLD.time-(WORLD.human.calledAt||-9)<2,rt=WORLD.human.reqType||'auto';
+  const tx=called?`已叫球：${REQ_N[rt]}`:`要球：${REQ_N[rt]}　${k1('call')} 叫球・${k1('stype')}／滾輪 換球種`;
+  g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,x1-tw+6*sc,y0-56*sc,tw,22*sc,11,called?'rgba(20,70,90,.85)':'rgba(8,22,30,.45)');
+  T2(g,tx,x1-3*sc,y0-45*sc,12*sc,called?'#c9f0ff':'#cfe2ea','right');}
+export function drawTrain(g,cw,ch,sc){if(MATCH.mode!=='train')return;const D2=DRILLS[MATCH.drill],s=Math.ceil(MATCH.trainT),tx=`${D2.name}　剩 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}　${D2.unit} ${MATCH.trainN}`;
+  g.font=`800 ${15*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+28;rr(g,cw/2-tw/2,58*sc,tw,30*sc,15,'rgba(8,22,30,.75)');T2(g,tx,cw/2,73*sc,15*sc,'#ffd23f');}
+export function proj(x,y,z,cw,ch){_v.set(x,y,z).project(cam);return{x:(_v.x+1)/2*cw,y:(1-_v.y)/2*ch,ok:_v.z<1&&_v.z>-1};}
+export const PIX='700 "Noto Sans TC","PingFang TC",sans-serif';
+export function T2(g,s,x,y,size,col,align='center'){g.font=`700 ${size}px "Noto Sans TC",sans-serif`;g.textAlign=align;g.textBaseline='middle';g.lineWidth=Math.max(2.5,size/6);g.strokeStyle='rgba(6,18,24,.85)';g.lineJoin='round';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y);}
+export function rr(g,x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill();}
+export function drawHUD$fn(){
+  const dpr=Math.min(devicePixelRatio||1,1.5),cw=innerWidth,ch=innerHeight;
+  if(hudC.width!==Math.round(cw*dpr)||hudC.height!==Math.round(ch*dpr)){hudC.width=Math.round(cw*dpr);hudC.height=Math.round(ch*dpr);}
+  const g=hctx;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);
+  if(PRES.flash>0){g.fillStyle=`rgba(255,255,255,${PRES.flash*1.5})`;g.fillRect(0,0,cw,ch);}
+  if(WORLD.state==='menu'||WORLD.state==='over'||!WORLD.ball)return;
+  const sc=clamp(cw/1280,.7,1.3);
+  drawBlockWall(g,cw,ch,sc);drawSkillMark(g,cw,ch,sc);drawAces(g,cw,ch,sc);drawTrain(g,cw,ch,sc);
+  // ---- 以下全部比照 Free Ball 的畫面指標 ----
+  // 1) 擊球圈：輪到你打的球（來球、托給你的球、發球拋起的球）外面套一圈發光的黃框；進到擊球範圍時框變粗、變亮
+  const bs=ballScreen(cw,ch);
+  if(bs&&mineToHit()){const hot=hitWindow(),pl=.75+.25*Math.sin(WORLD.time*10),r=bs.r*1.45+3*sc;
+    g.save();g.shadowColor='rgba(255,230,60,.95)';g.shadowBlur=(hot?18:10)*sc;g.strokeStyle=hot?'rgba(255,248,170,1)':`rgba(255,226,40,${.85*pl})`;g.lineWidth=Math.max(2.5,(hot?.38:.24)*bs.r);
+    g.beginPath();g.arc(bs.x,bs.y,r,0,7);g.stroke();g.restore();}
+  // 2) 準星：畫面中央一個細的白色大圓（只有發球、扣球、吊球這些能瞄準的時候出現）
+  mouse.x=cw/2;mouse.y=ch/2;
+  if(showAim()){g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=1.5;g.beginPath();g.arc(cw/2,ch/2,ch*.074,0,7);g.stroke();}
+  // 3) 對方攻手頭上的標記：白色圓圈加向下箭頭（看得出球會給誰打，好準備攔網）
+  if(WORLD.state==='play'&&WORLD.ball.lastTeam===1-WORLD.ME&&WORLD.ball.touches===2&&WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter){const hh=WORLD.ball.setInfo.hitter,q=proj(lerp(hh.ox,hh.x,PRES.ALPHA),hh.y+2.55,lerp(hh.oz,hh.z,PRES.ALPHA),cw,ch);
+    if(q.ok)pinMark(g,q.x,q.y,13*sc);}
+  // 3b) 你是舉球手、這一球該你舉：準星對準的攻手頭上黃色標記，下方提示
+  if(WORLD.human&&setPhase(WORLD.human)){const h=setTarget(WORLD.human);if(h){const q=proj(lerp(h.ox,h.x,PRES.ALPHA),h.y+2.55,lerp(h.oz,h.z,PRES.ALPHA),cw,ch);
+      if(q.ok){pinMark(g,q.x,q.y,15*sc);
+        g.save();g.strokeStyle='rgba(255,222,60,.95)';g.lineWidth=3*sc;g.beginPath();g.arc(q.x,q.y-15*sc*1.9,15*sc*1.35,0,7);g.stroke();g.restore();}
+      const ty=setTypeFor(WORLD.human,h),pick=WORLD.human.setPick&&WORLD.human.setPick.s===WORLD.ball.passSer;
+      if(q.ok)T2(g,SET_TN[ty],q.x,q.y-15*sc*3.6,13*sc,'#ffe46b');
+      const tip=`托給：${h.ch.name}（${ROLE[h.role].name}）${pick?'':'・看準星'}　${k1('s1')}/${k1('s2')}/${k1('s3')} 選人　${k1('atk')} 舉球　${k1('tip')} 二次吊球`;
+      g.font=`700 ${14*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tip).width+30;rr(g,cw/2-tw/2,ch*.78,tw,32*sc,16,'rgba(8,22,30,.78)');T2(g,tip,cw/2,ch*.78+16*sc,14*sc,'#ffe46b');
+      // 攻擊方式：四格，目前選的亮起來；實際會打的方式（自動判斷或一傳太差改托）標在最後
+      {const L=SET_TYPES,bw=64*sc,bh=26*sc,x0=cw/2-(L.length*bw)/2,y0=ch*.78+38*sc;rr(g,x0-8*sc,y0-4*sc,L.length*bw+16*sc,bh+8*sc,8,'rgba(8,22,30,.7)');
+        L.forEach((t,i)=>{const on=(WORLD.human.setType||'auto')===t,x=x0+i*bw;if(on)rr(g,x+2*sc,y0,bw-4*sc,bh,6,'rgba(255,214,90,.9)');T2(g,SET_TN[t],x+bw/2,y0+bh/2+1,13*sc,on?'#1a1206':'#e6eef2');});
+        T2(g,`${k1('stype')}／滾輪 切換　→ 這球：${SET_TN[ty]}${WORLD.human.setType==='quick'&&h.role!=='mb'&&ty==='fast'?'（左右攻打不到快攻）':''}`,cw/2,y0+bh+16*sc,12*sc,'#cfe2ea');}}}
+  // 3c) 還沒輪到舉球時：顯示預先選好的下一球（可以在對方發球、進攻時就先決定）
+  else if(WORLD.human&&WORLD.human.role==='set'&&(WORLD.state==='play'||WORLD.state==='serve')){const pk=WORLD.human.setPick&&WORLD.human.setPick.s===-1?{oh:'左攻',mb:'中間',op:'右攻'}[WORLD.human.setPick.r]:'看準星';
+    const tx=`下一球：${SET_TN[WORLD.human.setType||'auto']}・${pk}　（${k1('stype')} 切換方式、${k1('s1')}/${k1('s2')}/${k1('s3')} 先選人）`;g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+24;rr(g,cw/2-tw/2,ch*.86,tw,24*sc,12,'rgba(8,22,30,.6)');T2(g,tx,cw/2,ch*.86+12*sc,12*sc,'#e6eef2');}
+  // 4) 比分：上方中間兩塊斜切的隊伍色牌子，只有數字
+  {const w=76*sc,h=28*sc,y=6,cx=cw/2,sl=9*sc,panel=(x0,dir,col,txt)=>{g.beginPath();if(dir<0){g.moveTo(x0-w,y);g.lineTo(x0,y);g.lineTo(x0,y+h);g.lineTo(x0-w+sl,y+h);}else{g.moveTo(x0,y);g.lineTo(x0+w,y);g.lineTo(x0+w-sl,y+h);g.lineTo(x0,y+h);}g.closePath();
+      const gr=g.createLinearGradient(x0+dir*w,y,x0,y);gr.addColorStop(0,col+'55');gr.addColorStop(1,col+'ee');g.fillStyle=gr;g.fill();T2(g,txt,x0+dir*w*.5,y+h/2+1,18*sc,'#fff');};
+    panel(cx-1,-1,COL[0].shirt,String(WORLD.score[0]));panel(cx+1,1,COL[1].shirt,String(WORLD.score[1]));g.fillStyle='rgba(255,255,255,.8)';g.fillRect(cx-1,y,2,h);}
+  // 判定文字：一行小字
+  {const m=PRES.msgs[PRES.msgs.length-1];if(m){g.globalAlpha=clamp(m.t*2,0,1);T2(g,m.text,cw/2,ch*.13,16*sc,'#ffffff');g.globalAlpha=1;}}
+  // 5) 球不在畫面裡：邊緣出現白色水滴形的球圖示，尖端指向球
+  if(WORLD.state==='play'||WORLD.state==='serve'){_v.set(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z).project(cam);const behind=_v.z>1;let nx=_v.x,ny=_v.y;if(behind){nx=-nx;ny=-ny;if(Math.abs(ny)<.5)ny=-1;}
+    if(behind||Math.abs(nx)>1||Math.abs(ny)>1){const m=Math.max(Math.abs(nx)/.92,Math.abs(ny)/.86,1e-3),ex=(nx/m+1)/2*cw,ey=(1-ny/m)/2*ch,ang=Math.atan2(ey-ch/2,ex-cw/2);ballPin(g,ex,ey,ang,15*sc);}}
+  // 6) 第一次進場的提示：鎖定滑鼠
+  if(document.pointerLockElement!==g3&&WORLD.state!=='point'){const hint='點一下畫面開始操作（滑鼠轉鏡頭）';g.font=`700 ${13*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(hint).width+28;rr(g,cw/2-tw/2,ch-50*sc,tw,30*sc,15,'rgba(8,22,30,.75)');T2(g,hint,cw/2,ch-35*sc,13*sc,'#eef6f7');}
+  // 7) 右下角動作圖示（白色剪影＋按鍵），右邊一個橘色 Q 方塊，最右側是技能量表
+  {const srv=WORLD.state==='serve'&&WORLD.server===WORLD.human,acts=srv?['serve','jserve']:['spike','tip','dig','block'],keyOf={spike:'atk',tip:'tip',dig:'rcv',block:'block',serve:'atk',jserve:'atk'},
+      bw2=56*sc,bh2=70*sc,y0=ch-bh2-8*sc,x1=cw-30*sc,x0=x1-acts.length*bw2-24*sc;
+    const nowA=srv?'serve':WORLD.human.y>0?(WORLD.ball.lastTeam!==WORLD.ME&&Math.abs(WORLD.human.x)<1.8?'block':'spike'):WORLD.state==='play'&&WORLD.ball.lastTeam!==WORLD.ME?'dig':'';
+    rr(g,x0-6*sc,y0-4*sc,x1-x0+8*sc,bh2+8*sc,4,'rgba(40,24,14,.45)');
+    acts.forEach((a,i)=>{const x=x0+i*bw2,on=a===nowA;if(on)rr(g,x,y0,bw2-4*sc,bh2,4,'rgba(255,214,150,.28)');icon(g,a,x+bw2/2-2*sc,y0+26*sc,20*sc,on);keyGlyph(g,k1(keyOf[a]),x+bw2/2-2*sc,y0+57*sc,1.15*sc,a==='jserve');});
+    // 技能：量表＋按鍵（滿了會閃），發動中顯示技能名稱和剩餘秒數
+    const SKD=skOf(WORLD.human),sk=WORLD.human.sk||0,full=sk>=100,pul=full?.6+.4*Math.sin(WORLD.time*8):1,skc=SKD?SKD.col:'#ff7a1a';
+    rr(g,x1-19*sc,y0+18*sc,16*sc,16*sc,2,full||WORLD.human.skOn?skc:'rgba(255,255,255,.25)');keyGlyph(g,k1('skill'),x1-11*sc,y0+57*sc,1.15*sc);
+    const gx=cw-20*sc,gy=ch*.69,gh=ch*.27,fh=(gh-6*sc)*sk/100;rr(g,gx,gy,14*sc,gh,2,'rgba(8,22,30,.55)');
+    if(fh>1){g.globalAlpha=pul;rr(g,gx+3*sc,gy+gh-3*sc-fh,8*sc,fh,2,skc);g.globalAlpha=1;}
+    T2(g,full?'MAX':String(Math.floor(sk)),gx+7*sc,gy-8*sc,11*sc,full?skc:'#eef6f7');
+    if(SKD){const tx=WORLD.human.skOn?`技能中：${SKD.name}（${SK_DUR[WORLD.human.skOn]>0?Math.ceil(WORLD.human.skT)+' 秒':(TS[WORLD.human.skOn]&&TS[WORLD.human.skOn].when||'')}）`:full?`${k1('skill')} 發動：${SKD.name}`:`技能：${SKD.name}`;
+      g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,x1-tw+6*sc,y0-30*sc,tw,22*sc,11,WORLD.human.skOn||full?'rgba(8,22,30,.78)':'rgba(8,22,30,.45)');
+      T2(g,tx,x1-3*sc,y0-19*sc,12*sc,WORLD.human.skOn||full?skc:'#cfe2ea','right');}drawReq(g,cw,ch,sc,x1,y0);}
+  // 技能發動中的球員：腳下一圈淡淡的光環
+  for(const p of WORLD.players){if(!p.skOn)continue;const S2=skOf(p),px=lerp(p.ox,p.x,PRES.ALPHA),pz=lerp(p.oz,p.z,PRES.ALPHA),q=proj(px,.05,pz,cw,ch);if(!q.ok)continue;
+    const q2=proj(px+.55,.05,pz,cw,ch),r=Math.max(8,Math.abs(q2.x-q.x));g.save();g.globalAlpha=.55+.25*Math.sin(WORLD.time*6);g.strokeStyle=S2.col;g.lineWidth=2.5*sc;g.beginPath();g.ellipse(q.x,q.y,r,r*.35,0,0,Math.PI*2);g.stroke();g.restore();}
+  // 多人連線：其他真人玩家頭上顯示名字
+  if(NET.on)for(const p of WORLD.players){if(!p.pname||p===WORLD.human)continue;const q=proj(lerp(p.ox,p.x,PRES.ALPHA),lerp(p.oy,p.y,PRES.ALPHA)+2.05,lerp(p.oz,p.z,PRES.ALPHA),cw,ch);if(!q.ok)continue;
+    g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(p.pname).width+14*sc;rr(g,q.x-tw/2,q.y-10*sc,tw,19*sc,9,'rgba(8,22,30,.7)');T2(g,p.pname,q.x,q.y,12*sc,COL[p.team].ui);}}
+// 球在畫面上的位置和半徑
+export function ballScreen(cw,ch){if(!WORLD.ball)return null;const bx=lerp(WORLD.ball.ox,WORLD.ball.x,PRES.ALPHA),by=lerp(WORLD.ball.oy,WORLD.ball.y,PRES.ALPHA),bz=lerp(WORLD.ball.oz,WORLD.ball.z,PRES.ALPHA);const q=proj(bx,by,bz,cw,ch);if(!q.ok)return null;
+  const d=cam.position.distanceTo(_v.set(bx,by,bz)),r=(BR*1.15*1.55)/Math.max(.1,d)*(ch/2)/Math.tan(cam.fov*Math.PI/360);return{x:q.x,y:q.y,r:Math.max(4,r)};}
+// 這顆球現在是不是輪到你打
+export function mineToHit(){if(!WORLD.human)return false;
+  if(WORLD.state==='serve')return WORLD.server===WORLD.human;
+  if(WORLD.state!=='play')return false;
+  if(WORLD.ball.lastTeam!==WORLD.ME&&WORLD.ball.call[WORLD.ME]===WORLD.human){const L=predict(BUMPY);return !!L&&L.t<1.1;}
+  if(WORLD.ball.lastTeam===WORLD.ME&&WORLD.ball.touches===2&&WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter===WORLD.human)return true;
+  if(setPhase(WORLD.human))return true;
+  return false;}
+export function hitWindow(){if(WORLD.state==='serve')return WORLD.ball.toss&&Math.abs(WORLD.ball.y-(WORLD.human.y+HANDUP+.15))<.6;
+  if(setPhase(WORLD.human)){const L=predict(OVERY);return !!L&&L.t<.4&&Math.hypot(L.x-WORLD.human.x,L.z-WORLD.human.z)<1.3;}
+  if(WORLD.human.y>.15){const d=Math.hypot(WORLD.ball.x-WORLD.human.x,WORLD.ball.y-WORLD.human.y-HANDUP,WORLD.ball.z-WORLD.human.z);return d<1.2;}
+  const L=predict(BUMPY);return !!L&&L.t<.35&&Math.hypot(L.x-WORLD.human.x,L.z-WORLD.human.z)<1.4;}
+export function pinMark(g,x,y,r){g.save();g.shadowColor='rgba(255,255,255,.8)';g.shadowBlur=6;g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=r*.28;g.beginPath();g.arc(x,y-r*1.9,r,0,7);g.stroke();
+  g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.moveTo(x-r*.55,y-r*.65);g.lineTo(x+r*.55,y-r*.65);g.lineTo(x,y+r*.15);g.closePath();g.fill();g.restore();}
+export function drawBallGlyph(g,x,y,r){g.fillStyle='#fff';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle='rgba(70,80,96,.9)';g.lineWidth=Math.max(1,r*.12);g.beginPath();g.arc(x,y,r,0,7);g.stroke();
+  g.beginPath();g.arc(x-r*.95,y+r*.1,r*1.05,-.95,.85);g.stroke();g.beginPath();g.arc(x+r*.35,y-r*1.15,r*1.05,1.15,2.55);g.stroke();g.beginPath();g.arc(x+r*.55,y+r*1.05,r*1.05,3.6,4.9);g.stroke();}
+export function ballPin(g,x,y,ang,r){g.save();g.translate(x,y);g.rotate(ang+Math.PI/2);g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.arc(0,0,r,Math.PI*.15,Math.PI*.85,true);g.lineTo(0,r*1.75);g.closePath();
+  g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=4;g.fill();g.restore();g.save();drawBallGlyph(g,x,y,r*.72);g.restore();}
+// 動作剪影（白色小人）
+export function icon(g,a,x,y,s,on){g.save();g.translate(x,y);g.scale(s/12,s/12);g.strokeStyle=g.fillStyle=on?'#fff':'rgba(255,255,255,.88)';g.lineWidth=2.4;g.lineCap=g.lineJoin='round';
+  const L=(...p)=>{g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke();},H=(cx,cy,r=2.2)=>{g.beginPath();g.arc(cx,cy,r,0,7);g.fill();},B=(cx,cy)=>{g.lineWidth=1.4;g.beginPath();g.arc(cx,cy,2.4,0,7);g.stroke();g.lineWidth=2.4;};
+  if(a==='spike'||a==='jserve'){H(1,-7);L(0,-4,-2,4);L(-2,4,-6,8,-5,11);L(-2,4,2,8,4,11);L(0,-3,5,-8,7,-11);L(0,-3,-5,-1);B(-7,-10);}
+  else if(a==='tip'){H(1,-7);L(0,-4,-1,4);L(-1,4,-4,8,-4,11);L(-1,4,3,8,4,11);L(0,-3,2,-9,3,-12);L(0,-3,-4,0);B(6,-11);}
+  else if(a==='dig'){H(-3,-5);L(-2,-2,2,4);L(2,4,-2,8,-1,11);L(2,4,7,7,8,11);L(-1,-1,6,1);B(9,-2);}
+  else if(a==='block'){H(0,-5);L(0,-2,0,5);L(0,5,-3,11);L(0,5,3,11);L(0,-1,-3,-8,-3,-11);L(0,-1,3,-8,3,-11);g.lineWidth=1;L(-10,-6,10,-6);L(-10,-2,10,-2);for(let i=-9;i<=9;i+=4.5)L(i,-6,i,-2);}
+  else if(a==='serve'){H(0,-7);L(0,-4,0,4);L(0,4,-3,11);L(0,4,3,11);L(0,-3,-4,-9);L(0,-3,4,0);B(-5,-12);}
+  g.restore();}
+// 按鍵圖示：滑鼠鍵畫成滑鼠，其他是小方塊字
+export function keyGlyph(g,k,x,y,sc,shift){const mL=/滑鼠左鍵|左鍵/.test(k),mR=/滑鼠右鍵|右鍵/.test(k);g.save();
+  if(mL||mR){const w=8*sc,h=11*sc;g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=1.2;rr(g,x-w/2,y-h/2,w,h,4*sc,'rgba(255,255,255,0)');g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,4*sc);g.stroke();
+    g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.roundRect(mL?x-w/2:x,y-h/2,w/2,h*.42,[mL?4*sc:0,mL?0:4*sc,0,0]);g.fill();
+    if(shift){g.font=`700 ${8*sc}px "Noto Sans TC",sans-serif`;g.textAlign='right';g.textBaseline='middle';g.fillText('⇧',x-w/2-2*sc,y);}}
+  else{const t=k.length>2?k.slice(0,2):k;rr(g,x-7*sc,y-7*sc,14*sc,14*sc,2,'rgba(255,255,255,.85)');g.fillStyle='#1a1a1a';g.font=`700 ${9*sc}px "Noto Sans TC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+.5);}
+  g.restore();}
+
+export function init_view_hud(){
+
+_v=new TH.Vector3();
+}
