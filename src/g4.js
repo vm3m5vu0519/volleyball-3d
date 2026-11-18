@@ -125,7 +125,7 @@ const meRing=flat(new TH.RingGeometry(.42,.52,32),'#ffcf3a',.85),cueM=flat(new T
 const RBN=22,ribGeo=new TH.BufferGeometry();ribGeo.setAttribute('position',new TH.BufferAttribute(new Float32Array(RBN*6),3));{const idx=[];for(let i=0;i<RBN-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}ribGeo.setIndex(idx);}
 const ribbon=new TH.Mesh(ribGeo,new TH.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.75,side:TH.DoubleSide,depthWrite:false,blending:TH.AdditiveBlending}));ribbon.frustumCulled=false;scene.add(ribbon);
 const _ra=new TH.Vector3(),_rb=new TH.Vector3(),_rc=new TH.Vector3();
-function updRibbon(col){const T=ball.trail,N=Math.min(T.length,RBN),P=ribGeo.attributes.position.array,base=T.length-N;
+function updRibbon(col){const T=WORLD.ball.trail,N=Math.min(T.length,RBN),P=ribGeo.attributes.position.array,base=T.length-N;
   for(let i=0;i<RBN;i++){const k=Math.min(i,N-1),t=T[base+k],tn=T[base+Math.min(k+1,N-1)],tp=T[base+Math.max(k-1,0)];
     _ra.set(tn.x-tp.x,tn.y-tp.y,tn.z-tp.z).normalize();_rb.set(t.x-cam.position.x,t.y-cam.position.y,t.z-cam.position.z);_rc.crossVectors(_ra,_rb).normalize();const w=BR*1.05*(k/(N-1||1));
     P[i*6]=t.x+_rc.x*w;P[i*6+1]=t.y+_rc.y*w;P[i*6+2]=t.z+_rc.z*w;P[i*6+3]=t.x-_rc.x*w;P[i*6+4]=t.y-_rc.y*w;P[i*6+5]=t.z-_rc.z*w;}
@@ -165,7 +165,7 @@ function fuzzyBone(root,n){const side=n.startsWith('Left')?'l':n.startsWith('Rig
     s=s.replace(/left|right|左|右/g,'').replace(/(^|[^a-z])[lr]([^a-z]|$)/g,'$1$2').replace(/^[._\s-]+|[._\s-]+$/g,'');
     if(part==='UpLeg'&&/lower|low|calf|knee/.test(s))return;if(part==='Arm'&&/fore|lower|low/.test(s))return;
     if(pats.some(p=>p.test(s)))best=o;});return best;}
-let GLBSRC=null;
+PRES.GLBSRC=null;
 function capsule(r,l){return new TH.CylinderGeometry(r,r*.85,l,10).translate(0,-l/2,0);}
 let rigs=[];
 function buildRig(p,sc=scene){
@@ -196,7 +196,7 @@ function hairGroup(p){const g=new TH.Group(),hm=tm(p.ch.hair),st=p.ch.style;
 function outlineMat(w){const m=new TH.MeshBasicMaterial({color:'#140d22',side:TH.BackSide,skinning:true});
   m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed = vec3( position ) + normal * '+w.toFixed(5)+';');};return m;}
 function attachGLB(R,p,hair){
-  const sk=skinOf(p),src=sk?sk.gltf:GLBSRC;
+  const sk=skinOf(p),src=sk?sk.gltf:PRES.GLBSRC;
   if(!src||!TH.SkeletonUtils)return false;
   const c=COL[p.team],m=TH.SkeletonUtils.clone(src.scene);
   // 自訂角色：保留原本的貼圖和顏色，只換成卡通光影；預設人偶：用隊伍顏色
@@ -312,19 +312,19 @@ function retarget(R){
 // 頭看球：影片裡的人物一直盯著球，頭最多轉 50 度、抬 35 度
 const HL={d:new TH.Vector3(),hp:new TH.Vector3(),q:new TH.Quaternion(),qy:new TH.Quaternion(),qp:new TH.Quaternion(),pq:new TH.Quaternion(),ax:new TH.Vector3(),up:new TH.Vector3(0,1,0)};
 function headLook(R,G){const hb=G.B.Head;if(!hb)return;if(!G.h0)G.h0=hb.quaternion.clone();hb.quaternion.copy(G.h0);hb.updateMatrixWorld(true);
-  if(!ball||!R.pl||!(state==='play'||state==='serve')||R.pl.dive>0||R.pl.stun>0){if(R.hl)R.hl.y=R.hl.p=0;return;}
-  hb.getWorldPosition(HL.hp);HL.d.set(ball.x,ball.y,ball.z).sub(HL.hp);const L=HL.d.length();if(L<.3)return;
+  if(!WORLD.ball||!R.pl||!(WORLD.state==='play'||WORLD.state==='serve')||R.pl.dive>0||R.pl.stun>0){if(R.hl)R.hl.y=R.hl.p=0;return;}
+  hb.getWorldPosition(HL.hp);HL.d.set(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z).sub(HL.hp);const L=HL.d.length();if(L<.3)return;
   const yaw=R.g.rotation.y,ay=clamp(angDiff(yaw,Math.atan2(HL.d.x,HL.d.z)),-.9,.9),pit=clamp(Math.atan2(HL.d.y,Math.hypot(HL.d.x,HL.d.z)),-.4,.6),w=R.pl.y>.2?.4:.75;
   R.hl=R.hl||{y:0,p:0};R.hl.y+=(ay*w-R.hl.y)*.25;R.hl.p+=(pit*w-R.hl.p)*.25;
   HL.qy.setFromAxisAngle(HL.up,R.hl.y);HL.ax.set(Math.cos(yaw+R.hl.y),0,-Math.sin(yaw+R.hl.y));HL.qp.setFromAxisAngle(HL.ax,-R.hl.p);
   hb.getWorldQuaternion(HL.q);HL.q.premultiply(HL.qy).premultiply(HL.qp);hb.parent.getWorldQuaternion(HL.pq);hb.quaternion.copy(HL.pq.invert().multiply(HL.q));hb.updateMatrixWorld(true);}
-function rebuildRigs(){rigs.forEach(r=>scene.remove(r.g));rigs=players.map(p=>buildRig(p));buildBlobs();blobs.forEach(b=>b.visible=!(S.gfx>=1));rigs.forEach(r=>r.g.traverse(o=>{if(o.isSkinnedMesh||o.isMesh&&o.material&&o.material.isMeshToonMaterial)o.castShadow=true;}));
+function rebuildRigs(){rigs.forEach(r=>scene.remove(r.g));rigs=WORLD.players.map(p=>buildRig(p));buildBlobs();blobs.forEach(b=>b.visible=!(S.gfx>=1));rigs.forEach(r=>r.g.traverse(o=>{if(o.isSkinnedMesh||o.isMesh&&o.material&&o.material.isMeshToonMaterial)o.castShadow=true;}));
   rigs.forEach(Rg=>Rg.g.traverse(o=>{if(o.isMesh&&o!==Rg.aura&&o.material&&!Array.isArray(o.material))o.material=o.material.clone();}));
   // 預先編譯著色器，避免第一次看到角色時頓一下
   if(renderer)try{renderer.compile(scene,cam);}catch(e){}}
 const BLOBM=new TH.MeshBasicMaterial({color:'#000',transparent:true,opacity:.32,depthWrite:false}),BLOBG=new TH.CircleGeometry(.42,20);let blobs=[];
-function buildBlobs(){blobs.forEach(b=>scene.remove(b));blobs=players.map(()=>{const m=new TH.Mesh(BLOBG,BLOBM);m.rotation.x=-Math.PI/2;m.renderOrder=1;scene.add(m);return m;});}
-let ALPHA=1;
+function buildBlobs(){blobs.forEach(b=>scene.remove(b));blobs=WORLD.players.map(()=>{const m=new TH.Mesh(BLOBG,BLOBM);m.rotation.x=-Math.PI/2;m.renderOrder=1;scene.add(m);return m;});}
+PRES.ALPHA=1;
 // 腳步鎖定：腳踩在地上的那段時間，把腳釘在踩下去的位置，用兩節骨的 IK 調整大腿和膝蓋，跑步、側移時腳不會在地上滑
 const FL={w:new TH.Vector3(),l:new TH.Vector3(),m:new TH.Matrix4()};
 function footLock(p,R,dt,onFeet){if(window.__nofl)return;R.fl=R.fl||[{on:0,k:0,W:new TH.Vector3()},{on:0,k:0,W:new TH.Vector3()}];
@@ -353,14 +353,14 @@ const _fq=new TH.Quaternion();
 // 人體關節範圍（弧度）：手肘只能往前彎、膝蓋只能往後彎、肩膀往後最多約 55°、大腿往後最多約 40°
 const JLIM={eL:[-2.5,0],eR:[-2.5,0],kL:[0,2.5],kR:[0,2.5],aLx:[-3.15,.95],aRx:[-3.15,.95],tL:[-2.3,.7],tR:[-2.3,.7],aLz:[-1.3,.75],aRz:[-.75,1.3],sx:[-.45,1.1]};
 function poseRig(p,R,dt){
-  const a=ALPHA,[aL,aR]=R.arms,[gL,gR]=R.legs;
+  const a=PRES.ALPHA,[aL,aR]=R.arms,[gL,gR]=R.legs;
   R.g.position.set(lerp(p.ox,p.x,a),lerp(p.oy,p.y,a),lerp(p.oz,p.z,a));R.g.rotation.y=angLerp(p.oyaw??p.yaw,p.yaw,a);
   const air=p.y>0,sp=Math.hypot(p.vx,p.vz),run=sp>.12&&!air&&p.dive<=0&&p.stun<=0&&p.rec<=0;const strideL=clamp(1.15+.38*sp,1.3,3.8),phrT=2*Math.PI*Math.max(sp,.8)/strideL;R.phr=lerp(R.phr??phrT,phrT,1-Math.exp(-dt*6));R.ph=(R.ph||0)+dt*R.phr;
   R.rwv=lerp(R.rwv??0,run?clamp((sp-.12)/.9,0,1):0,1-Math.exp(-dt*9));const runW=R.rwv,rw=runW*runW*(3-2*runW);   // 起步、停下時從站姿平順混到跑步姿勢
   const T={pt:0,hy:HIPY,sx:.22,sy:0,tL:-.38,tR:-.38,kL:.75,kR:.75,aLx:-.55,aLz:-.14,aRx:-.55,aRz:.14,eL:-1.15,eR:-1.15};
-  if(state==='menu'){T.sx=.05;T.tL=T.tR=-.05;T.kL=T.kR=.1;T.aLx=T.aRx=.05;T.eL=T.eR=-.25;}
+  if(WORLD.state==='menu'){T.sx=.05;T.tL=T.tR=-.05;T.kL=T.kR=.1;T.aLx=T.aRx=.05;T.eL=T.eR=-.25;}
   // 得分慶祝（不跳）：贏的一方握拳、雙手舉高、拍手、雙拳收在胸前；輸的一方雙手插腰或手撐膝蓋。每個人錯開一點時間開始
-  if(state==='point'&&!air){const i=players.indexOf(p),t=Math.max(0,stT-.12-(i%4)*.09),win=p.team===window.ptWin,pump=.5+.5*Math.sin(t*6.2-1.57),v=i%4;
+  if(WORLD.state==='point'&&!air){const i=WORLD.players.indexOf(p),t=Math.max(0,WORLD.stT-.12-(i%4)*.09),win=p.team===window.ptWin,pump=.5+.5*Math.sin(t*6.2-1.57),v=i%4;
     T.tL=T.tR=-.08;T.kL=T.kR=.16;T.sx=.06;T.sy=0;T.aLx=T.aRx=.05;T.aLz=-.12;T.aRz=.12;T.eL=T.eR=-.3;
     if(t>0){if(win){if(v===0){T.aRx=lerp(-2.5,-1.45,pump);T.aRz=.3;T.eR=-2.05;T.aLx=-.35;T.eL=-.7;T.sx=.16;T.tL=T.tR=-.3;T.kL=T.kR=.38;T.sy=-.12;}
         else if(v===1){T.aLx=T.aRx=-2.7;T.aLz=-.42;T.aRz=.42;T.eL=T.eR=-.22;T.sx=-.1;T.sy=.08*Math.sin(t*3);}
@@ -379,8 +379,8 @@ function poseRig(p,R,dt){
     const sw=Math.sin(R.ph);T.sy=.1*sw;R.bnc=.03*Math.min(1,sp/4)*sw*sw;
     for(const k in T)if(T0[k]!==undefined)T[k]=lerp(T0[k],T[k],rw);R.bnc*=rw;}else R.bnc=0;
   const pose=p.stun>0?'stun':p.dive>0?'dive':p.rec>0?'getup':p.swing>0?p.pose:'';
-  const blk=air&&Math.abs(p.x)<1.4&&state==='play'&&ball&&ball.lastTeam!==p.team&&Math.sign(ball.x)!==sd(p.team);
-  const hitter=air&&!blk&&ball&&((state==='play'&&(p.human||(ball.setInfo&&ball.setInfo.hitter===p)))||(state==='serve'&&server===p));
+  const blk=air&&Math.abs(p.x)<1.4&&WORLD.state==='play'&&WORLD.ball&&WORLD.ball.lastTeam!==p.team&&Math.sign(WORLD.ball.x)!==sd(p.team);
+  const hitter=air&&!blk&&WORLD.ball&&((WORLD.state==='play'&&(p.human||(WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter===p)))||(WORLD.state==='serve'&&WORLD.server===p));
   // 接球姿勢：雙腳開、蹲低、手臂伸直在身前
   // 接球姿勢（前臂墊球）：骨盆前傾、背打直往前約 30 度、膝蓋在腳尖上方；雙臂伸直往前下方約 40 度，兩手靠攏成平台
   if(p.ready&&!air&&!pose){T.pt=.35;T.tL=T.tR=-1.05-T.pt;T.kL=T.kR=1.45;T.sx=.18;T.aLx=T.aRx=-1.2;T.aLz=.24;T.aRz=-.24;T.eL=T.eR=-.04;}
@@ -398,10 +398,10 @@ function poseRig(p,R,dt){
   else if(pose==='bump'||pose==='dig'){const f=p.swing>.18;T.pt=.3;T.tL=T.tR=(f?-1.1:-.8)-T.pt;T.kL=T.kR=f?1.55:1.15;T.sx=.25;T.aLx=T.aRx=(f?-1.1:-1.35)-.55;T.aLz=.24;T.aRz=-.24;T.eL=T.eR=-.03;}
   else if(pose==='over'){T.aLx=T.aRx=-2.05;T.aLz=-.48;T.aRz=.48;T.eL=T.eR=-.95;T.sx=-.08;T.kL=T.kR=.45;T.tL=T.tR=-.22;}
   // 發球動作（aL＝拋球手，aR＝擊球手；拋球手那側的腳在前）
-  if(state==='serve'&&server===p&&!air){const jt=ball.toss&&jumpSrv(ball.tossKind);
-    if(!ball.toss){const b=Math.sin(time*2.2)*.03;T.aLx=-1.05+b;T.aLz=.32;T.eL=-.75;T.aRx=-.25;T.aRz=-.05;T.eR=-.55;T.tL=-.32;T.kL=.38;T.tR=.14;T.kR=.12;T.sx=.14;T.sy=-.08;}
-    else if(jt){const up=ball.vy>2.4;if(up){T.aLx=T.aRx=-2.6;T.eL=T.eR=-.15;T.sx=.1;}else{T.aLx=T.aRx=.9;T.eL=T.eR=-.15;T.sx=.4;}}
-    else{const ta=time-(p.tossAt||time),k=clamp(ta/.28,0,1),c=clamp((ta-.15)/.35,0,1);
+  if(WORLD.state==='serve'&&WORLD.server===p&&!air){const jt=WORLD.ball.toss&&jumpSrv(WORLD.ball.tossKind);
+    if(!WORLD.ball.toss){const b=Math.sin(WORLD.time*2.2)*.03;T.aLx=-1.05+b;T.aLz=.32;T.eL=-.75;T.aRx=-.25;T.aRz=-.05;T.eR=-.55;T.tL=-.32;T.kL=.38;T.tR=.14;T.kR=.12;T.sx=.14;T.sy=-.08;}
+    else if(jt){const up=WORLD.ball.vy>2.4;if(up){T.aLx=T.aRx=-2.6;T.eL=T.eR=-.15;T.sx=.1;}else{T.aLx=T.aRx=.9;T.eL=T.eR=-.15;T.sx=.4;}}
+    else{const ta=WORLD.time-(p.tossAt||WORLD.time),k=clamp(ta/.28,0,1),c=clamp((ta-.15)/.35,0,1);
       T.aLx=lerp(-1.05,-2.95,k);T.aLz=lerp(.32,.08,k);T.eL=lerp(-.75,-.05,k);
       T.aRx=lerp(-.4,-2.45,c);T.aRz=lerp(0,.75,c);T.eR=lerp(-.6,-1.55,c);T.sy=lerp(-.08,.42,c);T.sx=lerp(.12,-.18,c);
       T.tL=-.3;T.kL=.32;T.tR=lerp(.14,.02,c);T.kR=lerp(.12,.38,c);}}
@@ -410,8 +410,8 @@ function poseRig(p,R,dt){
     if(k<.18){T.aRx=-2.9;T.aRz=.28;T.eR=-.08;T.aLx=-1.4;T.eL=-1.1;T.sx=.05;T.sy=.1;}
     else{const f=clamp((k-.18)/.5,0,1);T.aRx=lerp(-2.6,-.7,f);T.aRz=lerp(.1,-.35,f);T.eR=lerp(-.1,-.35,f);T.aLx=lerp(-1.2,-.5,f);T.eL=-1.15;T.sx=lerp(.15,.38,f);T.sy=lerp(.05,-.3,f);T.tR=lerp(.05,-.45,f);T.kR=lerp(.3,.55,f);T.tL=.1;T.kL=.2;}}
   // 手去碰球：接球姿勢或墊球時，球靠近就把雙臂平台對準球（簡化的手臂 IK），接觸那一刻手真的在球的位置
-  if((p.ready||pose==='bump'||pose==='dig')&&!air&&ball&&state==='play'){const bx=ball.x-p.x,bz=ball.z-p.z,fd=Math.sin(p.yaw)*bx+Math.cos(p.yaw)*bz,dist=Math.hypot(bx,bz,ball.y-1);
-    if(fd>.1&&dist<1.8&&ball.y<1.7){const sy=1.1,dy=ball.y-sy,k=clamp((1.8-dist)/1.0,0,1),world=-Math.atan2(fd,-dy),tor=T.pt+T.sx;
+  if((p.ready||pose==='bump'||pose==='dig')&&!air&&WORLD.ball&&WORLD.state==='play'){const bx=WORLD.ball.x-p.x,bz=WORLD.ball.z-p.z,fd=Math.sin(p.yaw)*bx+Math.cos(p.yaw)*bz,dist=Math.hypot(bx,bz,WORLD.ball.y-1);
+    if(fd>.1&&dist<1.8&&WORLD.ball.y<1.7){const sy=1.1,dy=WORLD.ball.y-sy,k=clamp((1.8-dist)/1.0,0,1),world=-Math.atan2(fd,-dy),tor=T.pt+T.sx;
       const want=clamp(world-tor,-2.4,-.4);T.aLx=T.aRx=lerp(T.aLx,want,k);T.eL=T.eR=lerp(T.eL,-.02,k);}}
   if(pose==='dive'){const k=1-p.dive/(p.diveT||.5);
     if(k<.22){T.pt=.6;T.hy=.72;T.sx=.25;T.aLx=T.aRx=-1.4;T.eL=T.eR=-.2;T.tL=-1.05;T.kL=1.2;T.tR=.35;T.kR=.5;}
@@ -446,13 +446,13 @@ function poseRig(p,R,dt){
   aL.sh.rotation.set(C.aLx,0,C.aLz);aR.sh.rotation.set(C.aRx,0,C.aRz);aL.el.rotation.x=C.eL;aR.el.rotation.x=C.eR;
   footLock(p,R,dt,onFeet);
   const au=null;
-  R.aura.visible=!!au;if(au){R.aura.material.color.set(au);R.aura.material.opacity=.14+.07*Math.sin(time*12);}
+  R.aura.visible=!!au;if(au){R.aura.material.color.set(au);R.aura.material.opacity=.14+.07*Math.sin(WORLD.time*12);}
   // 真人動作：接球姿勢、等球時循環；其他動作由遊戲事件觸發
-  if(!p.act&&MOCAP.ready&&!air&&p.dive<=0&&p.stun<=0&&(p.ready||(state==='play'&&!p.human&&ball&&ball.call&&ball.call[p.team]===p&&ball.lastTeam!==p.team))){const c=MOCAP.ready;playAct(p,'ready',clipKey(c),{hold:clipKey(c),until:()=>!(p.ready||(state==='play'&&ball&&ball.call&&ball.call[p.team]===p&&ball.lastTeam!==p.team))||p.y>0});}
+  if(!p.act&&MOCAP.ready&&!air&&p.dive<=0&&p.stun<=0&&(p.ready||(WORLD.state==='play'&&!p.human&&WORLD.ball&&WORLD.ball.call&&WORLD.ball.call[p.team]===p&&WORLD.ball.lastTeam!==p.team))){const c=MOCAP.ready;playAct(p,'ready',clipKey(c),{hold:clipKey(c),until:()=>!(p.ready||(WORLD.state==='play'&&WORLD.ball&&WORLD.ball.call&&WORLD.ball.call[p.team]===p&&WORLD.ball.lastTeam!==p.team))||p.y>0});}
   R.mw=tickAct(p,dt);
   if(R.glb){retarget(R);
     // 手指：跑步握鬆拳、接球（前臂墊球）手掌攤平併攏、扣球攔網張開、平常微彎
-    const ct=run?1.05:(p.ready||pose==='bump'||pose==='dig')?.42:(pose==='spike'||pose==='serve'||pose==='block'||air)?.12:(state==='serve'&&server===p&&!ball.toss)?.55:.42;
+    const ct=run?1.05:(p.ready||pose==='bump'||pose==='dig')?.42:(pose==='spike'||pose==='serve'||pose==='block'||air)?.12:(WORLD.state==='serve'&&WORLD.server===p&&!WORLD.ball.toss)?.55:.42;
     R.fc=lerp(R.fc??ct,ct,1-Math.exp(-dt*14));const F=R.glb.fing;if(F)for(const f of F){_fq.setFromAxisAngle(f.ax,R.fc*f.k);f.b.quaternion.copy(f.q0).multiply(_fq);}
     {const on=(p.ready||pose==='bump'||pose==='dig')&&!air;R.hk=lerp(R.hk||0,on?1:0,1-Math.exp(-dt*14));handPlatform(R,R.hk);}
     vrmPost(R,dt);}

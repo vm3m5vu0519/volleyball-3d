@@ -5,7 +5,7 @@
 const SKINS={};let skinDB=null;
 const SK_ROLES=['oh','mb','op','set'];
 if(!prep.skins)prep.skins={};
-function skinOf(p){if(!p||p.noSkin)return null;const id=p.skinId||(p.team===ME?prep.skins[p.role]:OPP_SKIN[p.role]);return id&&SKINS[id]&&SKINS[id].gltf?SKINS[id]:null;}
+function skinOf(p){if(!p||p.noSkin)return null;const id=p.skinId||(p.team===WORLD.ME?prep.skins[p.role]:OPP_SKIN[p.role]);return id&&SKINS[id]&&SKINS[id].gltf?SKINS[id]:null;}
 function idb(){return new Promise((ok,no)=>{if(skinDB)return ok(skinDB);try{const r=indexedDB.open('vb-skins',1);
   r.onupgradeneeded=()=>r.result.createObjectStore('skins',{keyPath:'id'});r.onsuccess=()=>{skinDB=r.result;ok(skinDB);};r.onerror=()=>no(r.error);}catch(e){no(e);}});}
 function idbAll(){return idb().then(db=>new Promise((ok,no)=>{const q=db.transaction('skins').objectStore('skins').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>no(q.error);}));}
@@ -48,11 +48,11 @@ async function skinBuf(b){if(location.protocol!=='file:'){try{const r=await fetc
   await skinScript(b);const d=window.__SKB[b.id];if(!d)throw 0;delete window.__SKB[b.id];return b64buf(d);}
 async function loadBuiltins(){const use=new Set([...Object.values(prep.skins||{}),...Object.values(OPP_SKIN)]),L=[...BUILTIN].sort((a,b)=>use.has(b.id)-use.has(a.id));for(const b of L){if(window.__skinOnlyUsed&&!use.has(b.id))continue;try{const data=await skinBuf(b);const s=await parseSkin({id:b.id,name:b.name,data});s.builtin=1;s.credit=b.credit;SKINS[b.id]=s;}catch(e){}
     // 場上用到的角色都載好就先換上，其他角色在背景慢慢載
-    if(use.has(b.id)&&[...use].every(id=>SKINS[id])&&GLBSRC)rebuildRigs();}
-  if(GLBSRC)rebuildRigs();if(!$('vSkin').hidden){skRender();skRig();}}
+    if(use.has(b.id)&&[...use].every(id=>SKINS[id])&&PRES.GLBSRC)rebuildRigs();}
+  if(PRES.GLBSRC)rebuildRigs();if(!$('vSkin').hidden){skRender();skRig();}}
 async function loadSkins(){loadBuiltins();try{const all=await idbAll();for(const r of all){try{SKINS[r.id]=await parseSkin(r);}catch(e){SKINS[r.id]={id:r.id,name:r.name,gltf:null,miss:['讀不到檔案'],size:r.data.byteLength};}}}catch(e){}
   let ch=false;for(const r of SK_ROLES)if(prep.skins[r]&&!/^b-/.test(prep.skins[r])&&!SKINS[prep.skins[r]]){delete prep.skins[r];if(prep.skinPin)delete prep.skinPin[r];ch=true;}if(ch)savePrep();
-  if(Object.keys(SKINS).length&&GLBSRC)rebuildRigs();}
+  if(Object.keys(SKINS).length&&PRES.GLBSRC)rebuildRigs();}
 // ---------- 頁面 ----------
 const SKX={rend:null,sc:null,cam:null,rig:null,p:null,sel:null,mode:'auto',t:0,orbit:0,drag:null};
 function openSkin(){show('vSkin');skInit3D();skRender();if(!SKX.sel){const k=Object.keys(SKINS).find(k=>SKINS[k].gltf);SKX.sel=k||null;}skRig();accPanel();}
@@ -96,17 +96,17 @@ function skInit3D(){if(SKX.rend||!renderer)return;const c=$('skView');try{SKX.re
   c.addEventListener('pointerdown',e=>{SKX.drag=e.clientX;c.setPointerCapture(e.pointerId);});c.addEventListener('pointermove',e=>{if(SKX.drag!==null){SKX.orbit-=(e.clientX-SKX.drag)*.01;SKX.drag=e.clientX;}});
   c.addEventListener('pointerup',()=>SKX.drag=null);}
 function skRig(){if(!SKX.sc)return;if(SKX.rig)SKX.sc.remove(SKX.rig.g);SKX.rig=null;
-  const p=mkP(ME||0,prep.role,charOf(prep.role,prep.chars[prep.role]),false);p.x=p.z=p.y=p.ox=p.oz=p.oy=0;p.yaw=p.oyaw=0;p.skinId=SKX.sel||'__none';
+  const p=mkP(WORLD.ME||0,prep.role,charOf(prep.role,prep.chars[prep.role]),false);p.x=p.z=p.y=p.ox=p.oz=p.oy=0;p.yaw=p.oyaw=0;p.skinId=SKX.sel||'__none';
   SKX.p=p;SKX.rig=buildRig(p,SKX.sc);SKX.rig.aura.visible=false;}
 function skFrame(dt){if(!SKX.rend||$('vSkin').hidden)return;const c=$('skView'),w=c.clientWidth,h=c.clientHeight;if(!w)return;
   if(SKX.rend._w!==w||SKX.rend._h!==h){SKX.rend._w=w;SKX.rend._h=h;SKX.rend.setSize(w,h,false);SKX.cam.aspect=w/h;SKX.cam.updateProjectionMatrix();}
-  if(!SKX.rig||(GLBSRC&&!SKX.rig.glb))skRig();if(!SKX.rig)return;
+  if(!SKX.rig||(PRES.GLBSRC&&!SKX.rig.glb))skRig();if(!SKX.rig)return;
   if(SKX.drag===null)SKX.orbit+=dt*.3;SKX.cam.position.set(Math.sin(SKX.orbit)*4.6,1.5,Math.cos(SKX.orbit)*4.6);SKX.cam.lookAt(0,1.15,0);
   const p=SKX.p;SKX.t+=dt;const m=SKX.mode==='auto'?['stand','run','ready','spike','bump'][Math.floor(SKX.t/2.4)%5]:SKX.mode,k=SKX.t%2.4;
   p.ready=m==='ready';p.charging=false;p.y=0;p.vy=0;p.swing=0;p.pose='';p.vx=0;p.vz=m==='run'?5.5:0;
   if(m==='spike'){const tt=k-.4;if(tt>0&&tt<1.1){p.y=Math.max(0,4.6*tt-7*tt*tt);p.vy=4.6-14*tt;if(tt<.5)p.charging=true,p.power=tt*2;else{p.pose='spike';p.swing=.3;}}else if(tt<=0&&tt>-.2)p.loadT=.1;}
   if(m==='bump'&&k>.8&&k<1.3){p.pose='bump';p.swing=.3;}
-  p.oy=p.y;const st=state;state='menu';try{poseRig(p,SKX.rig,dt);}catch(e){}state=st;p.vz=0;if(p.loadT>0)p.loadT=0;
+  p.oy=p.y;const st=WORLD.state;WORLD.state='menu';try{poseRig(p,SKX.rig,dt);}catch(e){}WORLD.state=st;p.vz=0;if(p.loadT>0)p.loadT=0;
   SKX.rend.render(SKX.sc,SKX.cam);}
 $('mSkin').onclick=openSkin;
 loadSkins();
@@ -126,7 +126,7 @@ const ACCG={};   // 匯入的 GLB：id → 解析好的場景
 function accIdb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('vb-acc',1);r.onupgradeneeded=()=>r.result.createObjectStore('acc',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}catch(e){no(e);}});}
 async function accLoadGlbs(){try{const db=await accIdb();const all=await new Promise((ok,no)=>{const q=db.transaction('acc').objectStore('acc').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>no(q.error);});
   for(const r of all)await new Promise(ok=>{try{new TH.GLTFLoader().parse(r.data.slice(0),'',g=>{ACCG[r.id]=g.scene;ok();},()=>ok());}catch(e){ok();}});}catch(e){}
-  if(Object.keys(ACCG).length){if(GLBSRC)rebuildRigs();if(!$('vSkin').hidden)skRig();}}
+  if(Object.keys(ACCG).length){if(PRES.GLBSRC)rebuildRigs();if(!$('vSkin').hidden)skRig();}}
 // 量模型：每根骨頭（取權重最大的那根）收一份頂點樣本，存成模型座標，同一個角色共用
 const GC=[TH.BufferAttribute.prototype.getX,TH.BufferAttribute.prototype.getY,TH.BufferAttribute.prototype.getZ,TH.BufferAttribute.prototype.getW];
 function accMeasure(sk,m){if(sk._accPts)return sk._accPts;m.updateMatrixWorld(true);const inv=new TH.Matrix4().copy(m.matrixWorld).invert(),pts={},v=new TH.Vector3();
@@ -242,7 +242,7 @@ function accBuild(sk,m,B,A){const pts=accMeasure(sk,m),out=[],mw=new TH.Matrix4(
     const P0=W(bone),off=it.p||[0,0,0];g.quaternion.setFromRotationMatrix(new TH.Matrix4().makeBasis(rt,up,fw));g.position.copy(P0).addScaledVector(rt,off[0]).addScaledVector(up,off[1]).addScaledVector(fw,off[2]);put(g,bone);}
   return out;}
 // ---------- 外觀頁的配件面板 ----------
-let accT=0;function accChanged(){accSave();skRig();clearTimeout(accT);accT=setTimeout(()=>{if(GLBSRC)rebuildRigs();},350);}
+let accT=0;function accChanged(){accSave();skRig();clearTimeout(accT);accT=setTimeout(()=>{if(PRES.GLBSRC)rebuildRigs();},350);}
 function accPanel(){const box=$('skAcc');if(!box)return;const id=SKX.sel;if(!id||!SKINS[id]||!SKINS[id].gltf){box.innerHTML='<p class="sub">先在左邊選一個角色。</p>';return;}
   const A=accOf(id);box.innerHTML='';const name=document.createElement('p');name.className='sub';name.textContent=`正在設定「${SKINS[id].name}」（每個角色分開存）`;box.appendChild(name);
   const grid=document.createElement('div');grid.className='accGrid';box.appendChild(grid);
@@ -282,14 +282,14 @@ function pvInit(){if(PV.rend||!renderer)return;const c=$('pView');try{PV.rend=ne
   c.addEventListener('pointerdown',e=>{PV.drag=e.clientX;c.setPointerCapture(e.pointerId);});c.addEventListener('pointermove',e=>{if(PV.drag!==null){PV.orbit-=(e.clientX-PV.drag)*.01;PV.drag=e.clientX;}});
   c.addEventListener('pointerup',()=>PV.drag=null);}
 function pvSkinOf(r,cid){return(cid===prep.chars[r]&&prep.skins[r])||CHAR_SKIN[cid]||'__none';}
-function pvMakeP(r,cid){const p=mkP(ME||0,r,charOf(r,cid),false);p.x=p.z=p.y=p.ox=p.oz=p.oy=0;p.yaw=p.oyaw=0;p.skinId=pvSkinOf(r,cid);p.num=[4,1,7,3][ROLES.indexOf(r)]+(ME?8:0);return p;}
+function pvMakeP(r,cid){const p=mkP(WORLD.ME||0,r,charOf(r,cid),false);p.x=p.z=p.y=p.ox=p.oz=p.oy=0;p.yaw=p.oyaw=0;p.skinId=pvSkinOf(r,cid);p.num=[4,1,7,3][ROLES.indexOf(r)]+(WORLD.ME?8:0);return p;}
 function pvShow(r,cid){pvInit();PV.role=r;PV.cid=cid;const c=charOf(r,cid);
   $('pvInfo').innerHTML=`<div class="pvN"><b></b><span></span></div><div class="pvR"></div><div class="pvT"></div><div class="stats">${statBars(c.st,growthAdd(cid))}</div>${growthHTML(cid)}`;
   $('pvInfo').querySelector('b').textContent=c.name;$('pvInfo').querySelector('.pvN span').textContent=c.type;
   $('pvInfo').querySelector('.pvR').textContent=`${ROLE[r].name}${r===prep.role?'・你操控':''}${PV.sc?'':'（這個瀏覽器無法顯示 3D）'}`;$('pvInfo').querySelector('.pvT').textContent=c.note;
   pvRig();}
 function pvRig(){if(!PV.sc)return;if(PV.rig)PV.sc.remove(PV.rig.g);PV.rig=null;if(!PV.role)return;PV.p=pvMakeP(PV.role,PV.cid);PV.rig=buildRig(PV.p,PV.sc);PV.rig.aura.visible=false;}
-function pvPose(p,R,dt){p.ready=false;p.charging=false;p.y=0;p.vy=0;p.swing=0;p.pose='';p.vx=0;p.vz=0;p.oy=0;const st=state;state='menu';try{poseRig(p,R,dt);}catch(e){}state=st;}
+function pvPose(p,R,dt){p.ready=false;p.charging=false;p.y=0;p.vy=0;p.swing=0;p.pose='';p.vx=0;p.vz=0;p.oy=0;const st=WORLD.state;WORLD.state='menu';try{poseRig(p,R,dt);}catch(e){}WORLD.state=st;}
 // 頭像：用同一個畫布在 160×160 的畫面外渲染、讀回像素
 function pvThumb(r,cid){const sid=CHAR_SKIN[cid];if(!PV.sc||!sid||!SKINS[sid]||!SKINS[sid].gltf)return false;
   const p=pvMakeP(r,cid);p.skinId=sid;const R=buildRig(p,PV.sc);R.aura.visible=false;if(PV.rig)PV.rig.g.visible=false;PV.fl.visible=false;

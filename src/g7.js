@@ -61,10 +61,10 @@ function mcInit3D(){if(MCX.rend||!renderer)return;try{MCX.rend=new TH.WebGLRende
   MCX.rend.setPixelRatio(Math.min(devicePixelRatio||1,1.5));MCX.sc=new TH.Scene();MCX.sc.background=new TH.Color('#1a1330');
   MCX.sc.add(new TH.HemisphereLight('#fbf6ee','#4a3a66',1));const dl=new TH.DirectionalLight('#fff',.5);dl.position.set(2,5,3);MCX.sc.add(dl);
   const gr=new TH.GridHelper(4,8,'#5a4a7a','#2c2147');MCX.sc.add(gr);MCX.cam=new TH.PerspectiveCamera(40,4/3,.05,50);}
-function mcRig(){if(MCX.rig){MCX.sc.remove(MCX.rig.g);}const p=mkP(ME||0,'oh',charOf('oh',prep.chars.oh),false);p.x=p.z=p.y=0;p.ox=p.oz=p.oy=0;p.yaw=p.oyaw=0;MCX.dp=p;MCX.rig=buildRig(p,MCX.sc);MCX.rig.aura.visible=false;MCX.rig.g.rotation.y=0;}
+function mcRig(){if(MCX.rig){MCX.sc.remove(MCX.rig.g);}const p=mkP(WORLD.ME||0,'oh',charOf('oh',prep.chars.oh),false);p.x=p.z=p.y=0;p.ox=p.oz=p.oy=0;p.yaw=p.oyaw=0;MCX.dp=p;MCX.rig=buildRig(p,MCX.sc);MCX.rig.aura.visible=false;MCX.rig.g.rotation.y=0;}
 function mcFrame(dt){if($('vMocap').hidden||!MCX.rend)return;const c=$('mcView'),w=c.clientWidth,h=c.clientHeight;if(!w)return;
   if(MCX.rend._w!==w||MCX.rend._h!==h){MCX.rend._w=w;MCX.rend._h=h;MCX.rend.setSize(w,h,false);MCX.cam.aspect=w/h;MCX.cam.updateProjectionMatrix();}
-  if(!MCX.rig||(GLBSRC&&!MCX.rig.glb))mcRig();
+  if(!MCX.rig||(PRES.GLBSRC&&!MCX.rig.glb))mcRig();
   MCX.orbit+=dt*.25;MCX.cam.position.set(Math.sin(MCX.orbit)*3.4,1.5,Math.cos(MCX.orbit)*3.4);MCX.cam.lookAt(0,.95,0);
   const R=MCX.rig,p=MCX.dp;R.g.updateMatrixWorld(true);
   if(MCX.clip){const D=clipDur(MCX.clip);MCX.t=(MCX.t+dt)%(D+.4);p.act={slot:'__prev',t:Math.min(MCX.t,D),w:1};MOCAP.__prev=MCX.clip;R.mw=1;}else{p.act=null;R.mw=0;}

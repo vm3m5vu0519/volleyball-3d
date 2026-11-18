@@ -58,8 +58,8 @@ function autoInvest(id){const g=treeOf(id);g.sp=autoSpend(g.tree,charRole(id),g.
 function bestAct(tree){const L=TSK.filter(s=>s.act&&tree[s.id]).sort((a,b)=>b.tier-a.tier||(tree[b.id]-tree[a.id]));return L.length?L[0].id:null;}
 // ---------- 比賽中 ----------
 // 對手（和多人連線）的球員：照強度給一套自動配好的技能樹，和玩家隊伍同一套規則
-function oppLevel(){if(MATCH.mode==='stage')return[1,3,6,9,12,15][MATCH.stage]||1;if(MATCH.mode==='net')return 4;const d=MATCH.diff[1-ME];return{easy:1,normal:3,hard:6,hell:9}[d]||3;}
-function treeApply(){for(const p of players){if(p.team===ME&&MATCH.mode!=='net'&&p.ch&&p.ch.id){const g=treeOf(p.ch.id);p.tree=Object.assign({},g.tree);p.eq=g.eq&&g.tree[g.eq]?g.eq:bestAct(g.tree);}
+function oppLevel(){if(MATCH.mode==='stage')return[1,3,6,9,12,15][MATCH.stage]||1;if(MATCH.mode==='net')return 4;const d=MATCH.diff[1-WORLD.ME];return{easy:1,normal:3,hard:6,hell:9}[d]||3;}
+function treeApply(){for(const p of WORLD.players){if(p.team===WORLD.ME&&MATCH.mode!=='net'&&p.ch&&p.ch.id){const g=treeOf(p.ch.id);p.tree=Object.assign({},g.tree);p.eq=g.eq&&g.tree[g.eq]?g.eq:bestAct(g.tree);}
     else{const t={},a=ROLE_ACT[p.role];t[a]=1;autoSpend(t,p.role,oppLevel()-1+(p.ace?2:0));p.tree=t;p.eq=bestAct(t);}}}
 const pr=(p,id)=>p&&p.tree?(p.tree[id]||0):0;
 const pStat=(p,k)=>p&&p.st?p.st[k]:5;

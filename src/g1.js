@@ -59,7 +59,7 @@ let AC=null,MASTER=null,NOISE=null,AMB=null;
 function ensureAudio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
   MASTER=AC.createDynamicsCompressor();MASTER.threshold.value=-14;MASTER.ratio.value=4;MASTER.connect(AC.destination);
   const n=AC.sampleRate*1.5,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NOISE=b;ambience();}
-function spot3(){try{if(typeof cam==='undefined'||!ball)return{pan:0,vol:1};const v=new THREE.Vector3(ball.x,ball.y,ball.z),dist=cam.position.distanceTo(v);v.project(cam);
+function spot3(){try{if(typeof cam==='undefined'||!WORLD.ball)return{pan:0,vol:1};const v=new THREE.Vector3(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z),dist=cam.position.distanceTo(v);v.project(cam);
   return{pan:clamp(v.x*.8,-.9,.9),vol:clamp(1.25-dist/22,.35,1)};}catch(e){return{pan:0,vol:1};}}
 function out(vol,pan){const g=AC.createGain();g.gain.value=vol*(+S.sound||0);let node=g;if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(MASTER);}else g.connect(MASTER);return node;}
 function nz(dst,t,dur,type,f,q,peak,att=.002){const s=AC.createBufferSource();s.buffer=NOISE;s.playbackRate.value=.9+Math.random()*.2;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;
@@ -110,47 +110,47 @@ function keyName(c){if(!c)return'—';const t=c[0],v=c.slice(2);
   const map={Space:'空白',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Escape:'Esc',Enter:'Enter',Tab:'Tab',ShiftLeft:'左 Shift',ShiftRight:'右 Shift',ControlLeft:'左 Ctrl',ControlRight:'右 Ctrl',AltLeft:'左 Alt',AltRight:'右 Alt'};
   if(map[v])return map[v];if(v.startsWith('Key'))return v.slice(3);if(v.startsWith('Digit'))return v.slice(5);return v;}
 const k1=a=>keyName(KB[a].find(Boolean)||'');
-let capture=null;
+INP.capture=null;
 function renderKB(){const box=$('kbList');box.innerHTML='';
   ACTS.forEach(a=>{const l=document.createElement('span');l.textContent=ACT_LABEL[a];box.appendChild(l);
-    [0,1].forEach(i=>{const b=document.createElement('button');const c=KB[a][i],w=capture&&capture.a===a&&capture.i===i;
-      b.className='kbtn'+(w?' wait':c?'':' empty');b.textContent=w?'請按鍵…':keyName(c);b.onclick=e=>{e.stopPropagation();capture={a,i};renderKB();};box.appendChild(b);});});}
-function setBind(a,i,c){if(c)ACTS.forEach(x=>[0,1].forEach(j=>{if(KB[x][j]===c&&!(x===a&&j===i))KB[x][j]='';}));KB[a][i]=c;capture=null;store('fb-keys2',KB);renderKB();}
-$('kbReset').onclick=()=>{KB=JSON.parse(JSON.stringify(DEFAULT_KEYS));capture=null;store('fb-keys2',KB);renderKB();};
+    [0,1].forEach(i=>{const b=document.createElement('button');const c=KB[a][i],w=INP.capture&&INP.capture.a===a&&INP.capture.i===i;
+      b.className='kbtn'+(w?' wait':c?'':' empty');b.textContent=w?'請按鍵…':keyName(c);b.onclick=e=>{e.stopPropagation();INP.capture={a,i};renderKB();};box.appendChild(b);});});}
+function setBind(a,i,c){if(c)ACTS.forEach(x=>[0,1].forEach(j=>{if(KB[x][j]===c&&!(x===a&&j===i))KB[x][j]='';}));KB[a][i]=c;INP.capture=null;store('fb-keys2',KB);renderKB();}
+$('kbReset').onclick=()=>{KB=JSON.parse(JSON.stringify(DEFAULT_KEYS));INP.capture=null;store('fb-keys2',KB);renderKB();};
 
 // ---------------- 輸入 ----------------
 const held={},hitK={},g3=$('g3');
 // A/T 用 let：多人連線時主機會暫時換成遠端玩家的輸入
-let A=a=>KB[a].some(c=>c&&held[c]),T=a=>KB[a].some(c=>c&&hitK[c]);
+INP.A=a=>KB[a].some(c=>c&&held[c]);INP.T=a=>KB[a].some(c=>c&&hitK[c]);
 const isBound=c=>ACTS.some(a=>KB[a].includes(c));
-const inMatch=()=>['serve','play','point'].includes(state);
+const inMatch=()=>['serve','play','point'].includes(WORLD.state);
 addEventListener('keydown',e=>{ensureAudio();
-  if(capture){e.preventDefault();if(e.code==='Escape'){capture=null;renderKB();return;}setBind(capture.a,capture.i,e.code==='Backspace'?'':'k:'+e.code);return;}
+  if(INP.capture){e.preventDefault();if(e.code==='Escape'){INP.capture=null;renderKB();return;}setBind(INP.capture.a,INP.capture.i,e.code==='Backspace'?'':'k:'+e.code);return;}
   if(!$('vSet').hidden){if(e.code==='Escape')closeSettings();return;}
   if(!inMatch())return;const c='k:'+e.code;
   if(!e.repeat&&KB.pause.includes(c)){togglePause();e.preventDefault();return;}
-  if(paused)return;if(!held[c])hitK[c]=true;held[c]=true;if(isBound(c))e.preventDefault();});
+  if(PRES.paused)return;if(!held[c])hitK[c]=true;held[c]=true;if(isBound(c))e.preventDefault();});
 addEventListener('keyup',e=>{held['k:'+e.code]=false;});
 addEventListener('mousedown',e=>{ensureAudio();
-  if(capture&&!(e.target.closest&&e.target.closest('.kbtn'))){e.preventDefault();setBind(capture.a,capture.i,'m:'+e.button);return;}
-  if(!inMatch()||paused||e.target!==g3)return;e.preventDefault();g3.focus();
+  if(INP.capture&&!(e.target.closest&&e.target.closest('.kbtn'))){e.preventDefault();setBind(INP.capture.a,INP.capture.i,'m:'+e.button);return;}
+  if(!inMatch()||PRES.paused||e.target!==g3)return;e.preventDefault();g3.focus();
   if(document.pointerLockElement!==g3){try{const r=g3.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(err){}}
   const c='m:'+e.button;if(!held[c])hitK[c]=true;held[c]=true;});
 addEventListener('mouseup',e=>{held['m:'+e.button]=false;});
 // 滾輪：舉球時切換攻擊方式
-addEventListener('wheel',e=>{if(typeof NET!=='undefined'&&NET.client&&inMatch()){NET.trig.add('stype');e.preventDefault();return;}if(!inMatch()||paused||typeof human==='undefined'||!human)return;if(human.role!=='set'){e.preventDefault();reqStep(human,e.deltaY>0?1:-1);return;}if(!setPhase(human))return;e.preventDefault();setTypeStep(human,e.deltaY>0?1:-1);},{passive:false});
+addEventListener('wheel',e=>{if(typeof NET!=='undefined'&&NET.client&&inMatch()){NET.trig.add('stype');e.preventDefault();return;}if(!inMatch()||PRES.paused||typeof WORLD.human==='undefined'||!WORLD.human)return;if(WORLD.human.role!=='set'){e.preventDefault();reqStep(WORLD.human,e.deltaY>0?1:-1);return;}if(!setPhase(WORLD.human))return;e.preventDefault();setTypeStep(WORLD.human,e.deltaY>0?1:-1);},{passive:false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('blur',()=>{for(const k in held)held[k]=false;});
 const mouse={x:0,y:0,in:false},cursorG={x:0,z:0,ok:false};
-let camYaw=Math.PI/2,camPitch=.3,camFwd={x:1,z:0};
+CAMC.camYaw=Math.PI/2;CAMC.camPitch=.3;CAMC.camFwd={x:1,z:0};
 // 開放世界式視角：滑鼠直接轉鏡頭（點一下畫面會鎖定游標）；畫面中央的準星就是扣球、發球的落點
 // 只在滑鼠鎖定時轉鏡頭（沒鎖定時游標會停在畫面邊緣，轉起來很怪）；忽略鎖定瞬間偶發的大跳動；用很短的平滑讓轉動不會太猛
-let camYawT=Math.PI/2,camPitchT=.3,lockT=0;
-document.addEventListener('pointerlockchange',()=>{lockT=performance.now();camYawT=camYaw;camPitchT=camPitch;});
-g3.addEventListener('mousemove',e=>{mouse.in=true;if(!inMatch()||paused||document.pointerLockElement!==g3)return;
+CAMC.camYawT=Math.PI/2;CAMC.camPitchT=.3;let lockT=0;
+document.addEventListener('pointerlockchange',()=>{lockT=performance.now();CAMC.camYawT=CAMC.camYaw;CAMC.camPitchT=CAMC.camPitch;});
+g3.addEventListener('mousemove',e=>{mouse.in=true;if(!inMatch()||PRES.paused||document.pointerLockElement!==g3)return;
   const mx=e.movementX||0,my=e.movementY||0;if(performance.now()-lockT<120||Math.abs(mx)>180||Math.abs(my)>180)return;
-  camYawT-=mx*.0017*S.sens;camPitchT=clamp(camPitchT+my*.0013*S.sens,-.2,1.05);});
-function camLook(dt){const k=1-Math.exp(-dt*18);camYaw+=angDiff(camYaw,camYawT)*k;camPitch+=(camPitchT-camPitch)*k;}
+  CAMC.camYawT-=mx*.0017*S.sens;CAMC.camPitchT=clamp(CAMC.camPitchT+my*.0013*S.sens,-.2,1.05);});
+function camLook(dt){const k=1-Math.exp(-dt*18);CAMC.camYaw+=angDiff(CAMC.camYaw,CAMC.camYawT)*k;CAMC.camPitch+=(CAMC.camPitchT-CAMC.camPitch)*k;}
 g3.addEventListener('mouseleave',()=>{mouse.in=false;});
-function inputVec(){const f=(A('fwd')?1:0)-(A('back')?1:0),r=(A('right')?1:0)-(A('left')?1:0),bf=camFwd,rx=-bf.z,rz=bf.x;
+function inputVec(){const f=(INP.A('fwd')?1:0)-(INP.A('back')?1:0),r=(INP.A('right')?1:0)-(INP.A('left')?1:0),bf=CAMC.camFwd,rx=-bf.z,rz=bf.x;
   let x=bf.x*f+rx*r,z=bf.z*f+rz*r;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}return{x,z,mag:Math.min(1,l)};}

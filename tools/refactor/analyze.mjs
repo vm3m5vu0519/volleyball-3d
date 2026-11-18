@@ -8,9 +8,9 @@ import * as acorn from 'acorn';
 import * as eslintScope from 'eslint-scope';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const ORDER = ['g1', 'g2', 'g3', 'g4', 'g6', 'g7', 'g8', 'g9', 'g10', 'g11', 'g12', 'g15', 'g16', 'g17', 'g13', 'g14', 'g5'];
+export const ORDER = ['g0', 'g1', 'g2', 'g3', 'g4', 'g6', 'g7', 'g8', 'g9', 'g10', 'g11', 'g12', 'g15', 'g16', 'g17', 'g13', 'g14', 'g5'];
 
-export function load(files = ORDER, dir = path.join(ROOT, 'src')) {
+export function load(files = ORDER, dir = process.env.VB_SRC || path.join(ROOT, 'src')) {
   const parts = []; let off = 0;
   for (const f of files) { const s = fs.readFileSync(path.join(dir, f + '.js'), 'utf8'); parts.push({ f, start: off, end: off + s.length, src: s }); off += s.length; }
   const code = parts.map(p => p.src).join('');

@@ -21,7 +21,7 @@ function fxSpawn(o){if(FX2.live.length>400){const old=FX2.live.shift();scene.rem
   Object.assign(m.userData,{t:0,life:o.life||.4,s0:o.s0||.3,s1:o.s1??o.s0,a0:o.a??1,vx:o.vx||0,vy:o.vy||0,vz:o.vz||0,g:o.g||0,rot:o.rot||0,spin:o.spin||0,flat:!!o.flat,fade:o.fade||'out',drag:o.drag||0});
   scene.add(m);FX2.live.push(m);return m;}
 const _fxq=new TH.Quaternion(),_fxz=new TH.Vector3(0,0,1);
-function fx2Frame(dt){
+function fx2Frame$fn(dt){
   for(let i=FX2.live.length-1;i>=0;i--){const m=FX2.live[i],u=m.userData;u.t+=dt;const k=u.t/u.life;
     if(k>=1){scene.remove(m);FX2.live.splice(i,1);FX2.pool.push(m);continue;}
     u.vy-=u.g*dt;if(u.drag){const d=Math.exp(-u.drag*dt);u.vx*=d;u.vy*=d;u.vz*=d;}m.position.x+=u.vx*dt;m.position.y+=u.vy*dt;m.position.z+=u.vz*dt;
@@ -29,11 +29,11 @@ function fx2Frame(dt){
     m.material.opacity=u.a0*(u.fade==='in-out'?Math.sin(k*Math.PI):u.fade==='late'?(k<.5?1:1-(k-.5)*2):1-k);
     if(!u.flat){m.quaternion.copy(cam.quaternion);u.rot+=u.spin*dt;_fxq.setFromAxisAngle(_fxz,u.rot);m.quaternion.multiply(_fxq);}}
   // 球的殘影：扣球、跳發這種重球，球後面留下 4 顆漸淡的影子
-  const fast=ball&&state==='play'&&(ball.atk||ball.serve&&ball.drive)&&Math.hypot(ball.vx,ball.vy,ball.vz)>11&&ball.trail.length>8&&S.gfx>=1;
+  const fast=WORLD.ball&&WORLD.state==='play'&&(WORLD.ball.atk||WORLD.ball.serve&&WORLD.ball.drive)&&Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz)>11&&WORLD.ball.trail.length>8&&S.gfx>=1;
   if(!FX2.ghosts.length&&typeof ballMesh!=='undefined'){for(let i=0;i<4;i++){const g=new TH.Mesh(ballMesh.geometry,new TH.MeshBasicMaterial({color:'#ffffff',transparent:true,depthWrite:false,blending:TH.AdditiveBlending,map:ballMesh.material.map||null}));g.visible=false;scene.add(g);FX2.ghosts.push(g);}}
-  FX2.ghosts.forEach((g,i)=>{g.visible=!!fast;if(!fast)return;const tp=ball.trail[Math.max(0,ball.trail.length-3-i*2)];g.position.set(tp.x,tp.y,tp.z);g.scale.setScalar(ballMesh.scale.x*(1-.08*i));g.quaternion.copy(ballMesh.quaternion);g.material.opacity=.32-.07*i;g.material.color.set(ball.atk?'#ffe7a0':'#cfe9ff');});
+  FX2.ghosts.forEach((g,i)=>{g.visible=!!fast;if(!fast)return;const tp=WORLD.ball.trail[Math.max(0,WORLD.ball.trail.length-3-i*2)];g.position.set(tp.x,tp.y,tp.z);g.scale.setScalar(ballMesh.scale.x*(1-.08*i));g.quaternion.copy(ballMesh.quaternion);g.material.opacity=.32-.07*i;g.material.color.set(WORLD.ball.atk?'#ffe7a0':'#cfe9ff');});
   // 飛撲滑地：腳下揚起灰塵
-  FX2.dustT-=dt;if(FX2.dustT<=0&&S.gfx>=1){FX2.dustT=.05;for(const p of players)if(p.dive>0&&p.y<=.05&&Math.hypot(p.vx,p.vz)>1.5)fxSpawn({tex:'puff',add:false,col:'#efe2d2',x:p.x+(rnd()-.5)*.3,y:.15,z:p.z+(rnd()-.5)*.3,s0:.3,s1:.9,life:.55,a:.3,vy:.4,rot:rnd()*6});}
+  FX2.dustT-=dt;if(FX2.dustT<=0&&S.gfx>=1){FX2.dustT=.05;for(const p of WORLD.players)if(p.dive>0&&p.y<=.05&&Math.hypot(p.vx,p.vz)>1.5)fxSpawn({tex:'puff',add:false,col:'#efe2d2',x:p.x+(rnd()-.5)*.3,y:.15,z:p.z+(rnd()-.5)*.3,s0:.3,s1:.9,life:.55,a:.3,vy:.4,rot:rnd()*6});}
   // 畫面閃光、色差慢慢退
   FX2.imp=Math.max(0,FX2.imp-dt*6);FX2.ca=Math.max(0,FX2.ca-dt*4);FX2.lines=Math.max(0,FX2.lines-dt);
   if(FX&&FX.grade){FX.grade.uniforms.imp.value=FX2.imp;FX.grade.uniforms.ca.value=FX2.ca;}}
@@ -46,7 +46,7 @@ function fxImpact(x,y,z,col,big){
   fxSpawn({tex:'ring',col,x,y,z,s0:.2,s1:2.2*big,life:.3,a:.9});
   if(big>1.2)fxSpawn({tex:'ring',col:'#ffffff',x,y,z,s0:.1,s1:3.4*big,life:.42,a:.5});}
 // p：誰打的；act：pass/set/spike/tip/over；q：好壞 0–1；k：接球型態（bump/dig/over/air）；v：來球速度
-function hitFx(p,act,q,k,v,wasAtk){if(S.gfx<1&&!p.human)return;const x=ball.x,y=ball.y,z=ball.z,perfect=q>.82,me=p.human;
+function hitFx$fn(p,act,q,k,v,wasAtk){if(S.gfx<1&&!p.human)return;const x=WORLD.ball.x,y=WORLD.ball.y,z=WORLD.ball.z,perfect=q>.82,me=p.human;
   if(act==='spike'){const col=perfect?'#ffd23f':'#ffffff',big=perfect?1.6:1.15;fxImpact(x,y,z,col,big);fxSparks(x,y,z,perfect?'#ffcf4a':'#ffffff',perfect?22:12,6);
     if(me){FX2.imp=perfect?1:.6;FX2.ca=perfect?1:.55;FX2.lines=perfect?.45:.3;FX2.lineCol=perfect?'#fff2b0':'#ffffff';}else if(perfect){FX2.ca=.35;}}
   else if(act==='tip'){fxSpawn({tex:'ring',col:'#c9f0ff',x,y,z,s0:.15,s1:.9,life:.25,a:.8});fxSparks(x,y,z,'#ffffff',5,2);}
@@ -60,10 +60,10 @@ function hitFx(p,act,q,k,v,wasAtk){if(S.gfx<1&&!p.human)return;const x=ball.x,y=
     if(perfect){fxSparks(x,y,z,'#ffd23f',10,3);fxSpawn({tex:'star',col:'#ffe27a',x,y,z,s0:.3,s1:1.1,life:.22,rot:rnd()*6,spin:2,depth:false});}
     if(k==='dig'){fxSpawn({tex:'ring',flat:true,col:'#ffffff',x:p.x,y:.03,z:p.z,s0:.4,s1:2.2,life:.4,a:.6});}
     if(me&&hard){FX2.imp=.35;FX2.ca=.3;}}}
-function blockFx(x,y,z,kind){const col=kind==='stuff'?'#7af0c0':kind==='tool'?'#ff8a2a':'#c9f0ff';fxImpact(x,y,z,col,kind==='stuff'?1.7:1.1);fxSparks(x,y,z,col,kind==='stuff'?20:10,5);
-  if(typeof netHit==='function')netHit(z,y-.3,(ball.vx>0?1:-1)*4);if(kind==='stuff'){FX2.imp=.7;FX2.ca=.6;}}
+function blockFx$fn(x,y,z,kind){const col=kind==='stuff'?'#7af0c0':kind==='tool'?'#ff8a2a':'#c9f0ff';fxImpact(x,y,z,col,kind==='stuff'?1.7:1.1);fxSparks(x,y,z,col,kind==='stuff'?20:10,5);
+  if(typeof netHit==='function')netHit(z,y-.3,(WORLD.ball.vx>0?1:-1)*4);if(kind==='stuff'){FX2.imp=.7;FX2.ca=.6;}}
 // 落地：重球打到地板＝地面衝擊環、灰塵、裂痕；輕球只有一點粉塵
-function landFx(x,z,v,heavy){const big=heavy?clamp(v/18,1,1.8):.7;
+function landFx$fn(x,z,v,heavy){const big=heavy?clamp(v/18,1,1.8):.7;
   fxSpawn({tex:'ring',flat:true,col:heavy?'#ffe7a0':'#ffffff',x,y:.03,z,s0:.3,s1:(heavy?3.4:1.6)*big,life:heavy?.5:.35,a:heavy?.9:.5});
   if(heavy){fxSpawn({tex:'ring',flat:true,col:'#ffffff',x,y:.035,z,s0:.2,s1:5*big,life:.7,a:.4});fxSpawn({tex:'crack',flat:true,add:false,col:'#ffffff',x,y:.02,z,s0:1.1*big,s1:1.25*big,life:3.2,a:.75,fade:'late'});
     fxSpawn({tex:'star',col:'#ffffff',x,y:.2,z,s0:.5,s1:2*big,life:.2,rot:rnd()*6,depth:false});fxSparks(x,.15,z,'#fff2c0',14,5,1.4);}
@@ -73,10 +73,10 @@ function landFx(x,z,v,heavy){const big=heavy?clamp(v/18,1,1.8):.7;
 function fxHud(g,cw,ch){if(FX2.lines<=0)return;const a=Math.min(1,FX2.lines/.3),cx=cw/2,cy=ch/2,R=Math.hypot(cw,ch)/2;g.save();g.globalAlpha=.55*a;g.fillStyle=FX2.lineCol;
   for(let i=0;i<70;i++){const t=(i/70)*Math.PI*2+Math.sin(i*12.9898)*.05,r0=R*(.55+.2*((i*7)%5)/5),w=.006+.006*((i*3)%4)/4;
     g.beginPath();g.moveTo(cx+Math.cos(t-w)*R*1.1,cy+Math.sin(t-w)*R*1.1);g.lineTo(cx+Math.cos(t)*r0,cy+Math.sin(t)*r0);g.lineTo(cx+Math.cos(t+w)*R*1.1,cy+Math.sin(t+w)*R*1.1);g.fill();}g.restore();}
-{const _dh=drawHUD;drawHUD=function(){_dh.apply(this,arguments);try{const cw=innerWidth,ch=innerHeight;fxHud(hctx,cw,ch);}catch(e){}};}
+{const _dh=HOOKS.drawHUD;HOOKS.drawHUD=function(){_dh.apply(this,arguments);try{const cw=innerWidth,ch=innerHeight;fxHud(hctx,cw,ch);}catch(e){}};}
 // 保護：特效出任何錯都不能影響比賽本身
-{const W=f=>function(){try{return f.apply(this,arguments);}catch(e){if(!W.n){W.n=1;console.warn('特效錯誤',e);}}};hitFx=W(hitFx);blockFx=W(blockFx);landFx=W(landFx);}
+{const W=f=>function(){try{return f.apply(this,arguments);}catch(e){if(!W.n){W.n=1;console.warn('特效錯誤',e);}}};HOOKS.hitFx=W(HOOKS.hitFx);HOOKS.blockFx=W(HOOKS.blockFx);HOOKS.landFx=W(HOOKS.landFx);}
 // 舊的方塊粒子（白色小方塊，接球時會放大成一塊塊白色方塊，看起來像破圖）改成柔和的光點和粉塵
-{const _cloud=cloud,_burst=burst;
-  cloud=function(x,y,z){if(S.gfx<1)return _cloud(x,y,z);};   // 接球的粉塵已由 hitFx 處理
-  burst=function(x,y,z,c,n=10,s=3){if(S.gfx<1)return _burst(x,y,z,c,n,s);try{fxSparks(x,y+.05,z,c,Math.min(14,Math.ceil(n*.6)),s*.9);}catch(e){}};}
+{const _cloud=HOOKS.cloud,_burst=HOOKS.burst;
+  HOOKS.cloud=function(x,y,z){if(S.gfx<1)return _cloud(x,y,z);};   // 接球的粉塵已由 hitFx 處理
+  HOOKS.burst=function(x,y,z,c,n=10,s=3){if(S.gfx<1)return _burst(x,y,z,c,n,s);try{fxSparks(x,y+.05,z,c,Math.min(14,Math.ceil(n*.6)),s*.9);}catch(e){}};}

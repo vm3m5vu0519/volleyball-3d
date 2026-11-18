@@ -129,7 +129,9 @@ async function pageState(page) {
     // 兩邊測試伺服器的連接埠不同：大廳預設網址會帶到 → 遮掉
     document.querySelectorAll('input').forEach(i => { if (i.value.includes(location.host)) i.value = i.value.replace(location.host, 'HOST'); });
     const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); }
-    return { dom: document.body.innerHTML.split(location.host).join('HOST'), ls: JSON.stringify(Object.keys(ls).sort().map(k => [k, ls[k]])) };
+    // DOM 比對不含 <script> 的內容（程式碼本身一定會變），只比畫面結構和文字
+    const body = document.body.cloneNode(true); body.querySelectorAll('script').forEach(s => s.textContent = '');
+    return { dom: body.innerHTML.split(location.host).join('HOST'), ls: JSON.stringify(Object.keys(ls).sort().map(k => [k, ls[k]])) };
   }).then(async r => ({ dom: FNV(r.dom), ls: FNV(r.ls), shot: FNV((await page.screenshot({ animations: 'disabled', caret: 'hide' })).toString('base64')), raw: r }));
 }
 

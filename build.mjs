@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const H = path.dirname(fileURLToPath(import.meta.url));
 const S = path.join(H, 'src');
-const ORDER = ['g1', 'g2', 'g3', 'g4', 'g6', 'g7', 'g8', 'g9', 'g10', 'g11', 'g12', 'g15', 'g16', 'g17', 'g13', 'g14', 'g5'];
+const ORDER = ['g0', 'g1', 'g2', 'g3', 'g4', 'g6', 'g7', 'g8', 'g9', 'g10', 'g11', 'g12', 'g15', 'g16', 'g17', 'g13', 'g14', 'g5'];
 
 const read = f => fs.readFileSync(path.join(S, f), 'utf8');
 const sh = read('shell.html');
