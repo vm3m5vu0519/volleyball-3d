@@ -6,6 +6,7 @@ import { ACTS, KB } from './keys.js';
 import { mouseRecent } from './spin.js';
 import { NET } from '../net/session.js';
 import { reqStep } from '../sim/actions/request.js';
+import { srvStep } from '../sim/actions/serve.js';
 import { setPhase, setTypeStep } from '../sim/actions/set.js';
 import { PRES } from '../sim/pres.js';
 import { WORLD, inMatch } from '../sim/world.js';
@@ -41,7 +42,7 @@ addEventListener('mousedown',e=>{ensureAudio();
   const c='m:'+e.button;if(!held[c])hitK[c]=true;held[c]=true;});
 addEventListener('mouseup',e=>{held['m:'+e.button]=false;});
 // 滾輪：舉球時切換攻擊方式
-addEventListener('wheel',e=>{if(typeof NET!=='undefined'&&NET.client&&inMatch()){NET.trig.add('stype');e.preventDefault();return;}if(!inMatch()||PRES.paused||typeof WORLD.human==='undefined'||!WORLD.human)return;if(WORLD.human.role!=='set'){e.preventDefault();reqStep(WORLD.human,e.deltaY>0?1:-1);return;}if(!setPhase(WORLD.human))return;e.preventDefault();setTypeStep(WORLD.human,e.deltaY>0?1:-1);},{passive:false});
+addEventListener('wheel',e=>{if(typeof NET!=='undefined'&&NET.client&&inMatch()){NET.trig.add('stype');e.preventDefault();return;}if(!inMatch()||PRES.paused||typeof WORLD.human==='undefined'||!WORLD.human)return;if(WORLD.state==='serve'&&WORLD.server===WORLD.human&&WORLD.ball&&!WORLD.ball.toss){e.preventDefault();srvStep(WORLD.human,e.deltaY>0?1:-1);return;}if(WORLD.human.role!=='set'){e.preventDefault();reqStep(WORLD.human,e.deltaY>0?1:-1);return;}if(!setPhase(WORLD.human))return;e.preventDefault();setTypeStep(WORLD.human,e.deltaY>0?1:-1);},{passive:false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('blur',()=>{for(const k in held)held[k]=false;});
 }

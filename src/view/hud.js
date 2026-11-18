@@ -8,6 +8,7 @@ import { k1 } from '../input/keys.js';
 import { TS } from '../model/loadout.js';
 import { NET } from '../net/session.js';
 import { REQ_N } from '../sim/actions/request.js';
+import { SERVEN, SRV_ORDER } from '../sim/actions/serve.js';
 import { SET_TN, SET_TYPES, setPhase, setTarget, setTypeFor } from '../sim/actions/set.js';
 import { predict } from '../sim/ball/physics.js';
 import { BLK, blockRects } from '../sim/duel/attackBlock.js';
@@ -27,7 +28,7 @@ export function drawBlockWall(g,cw,ch,sc){if(!WORLD.human||WORLD.state!=='play'|
     if(pts.some(q=>!q.ok))continue;
     g.save();g.globalAlpha=r.wall?.5+.2*Math.sin(WORLD.time*10):.32;g.fillStyle=r.wall?'#7af0c0':'#ff5a4a';g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();g.fill();
     g.globalAlpha=.8;g.strokeStyle=r.wall?'#bfffe6':'#ffb3a8';g.lineWidth=1.5*sc;g.stroke();
-    // 外緣 30%（打手出界區）用虛線標出
+    // 外緣 45%（打手出界區）用虛線標出
     g.setLineDash([4*sc,4*sc]);for(const s of [-1,1]){const z=r.cz+s*r.hw*BLK.edge,a=proj(0,r.top,z,cw,ch),bq=proj(0,r.hb,z,cw,ch);if(a.ok&&bq.ok){g.beginPath();g.moveTo(a.x,a.y);g.lineTo(bq.x,bq.y);g.stroke();}}
     g.setLineDash([]);
     const ar=[[r.cz-r.aw,r.hb],[r.cz+r.aw,r.hb],[r.cz+r.aw,NETH],[r.cz-r.aw,NETH]].map(([z,y])=>proj(0,y,z,cw,ch));
@@ -84,6 +85,10 @@ export function drawHUD$fn(){
   // 3c) 還沒輪到舉球時：顯示預先選好的下一球（可以在對方發球、進攻時就先決定）
   else if(WORLD.human&&WORLD.human.role==='set'&&(WORLD.state==='play'||WORLD.state==='serve')){const pk=WORLD.human.setPick&&WORLD.human.setPick.s===-1?{oh:'左攻',mb:'中間',op:'右攻'}[WORLD.human.setPick.r]:'看準星';
     const tx=`下一球：${SET_TN[WORLD.human.setType||'auto']}・${pk}　（${k1('stype')} 切換方式、${k1('s1')}/${k1('s2')}/${k1('s3')} 先選人）`;g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+24;rr(g,cw/2-tw/2,ch*.86,tw,24*sc,12,'rgba(8,22,30,.6)');T2(g,tx,cw/2,ch*.86+12*sc,12*sc,'#e6eef2');}
+  // 3d) 輪到你發球：發球類型四格（R／滾輪切換）
+  if(WORLD.human&&WORLD.state==='serve'&&WORLD.server===WORLD.human&&WORLD.ball&&!WORLD.ball.toss){const L=SRV_ORDER,cur=WORLD.human.srvType||'stand',bw=64*sc,bh=26*sc,x0=cw/2-(L.length*bw)/2,y0=ch*.7;rr(g,x0-8*sc,y0-4*sc,L.length*bw+16*sc,bh+8*sc,8,'rgba(8,22,30,.7)');
+    L.forEach((t,i)=>{const on=cur===t,x=x0+i*bw;if(on)rr(g,x+2*sc,y0,bw-4*sc,bh,6,'rgba(255,214,90,.9)');T2(g,SERVEN[t],x+bw/2,y0+bh/2+1,13*sc,on?'#1a1206':'#e6eef2');});
+    T2(g,`${k1('stype')}／滾輪 切換　${k1('atk')} 發這一種　${k1('mod')}＋${k1('atk')} 跳發　${k1('rcv')} 跳飄`,cw/2,y0+bh+16*sc,12*sc,'#cfe2ea');}
   // 4) 比分：上方中間兩塊斜切的隊伍色牌子，只有數字
   {const w=76*sc,h=28*sc,y=6,cx=cw/2,sl=9*sc,panel=(x0,dir,col,txt)=>{g.beginPath();if(dir<0){g.moveTo(x0-w,y);g.lineTo(x0,y);g.lineTo(x0,y+h);g.lineTo(x0-w+sl,y+h);}else{g.moveTo(x0,y);g.lineTo(x0+w,y);g.lineTo(x0+w-sl,y+h);g.lineTo(x0,y+h);}g.closePath();
       const gr=g.createLinearGradient(x0+dir*w,y,x0,y);gr.addColorStop(0,col+'55');gr.addColorStop(1,col+'ee');g.fillStyle=gr;g.fill();T2(g,txt,x0+dir*w*.5,y+h/2+1,18*sc,'#fff');};

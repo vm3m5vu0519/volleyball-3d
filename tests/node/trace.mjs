@@ -135,7 +135,8 @@ async function pageState(page) {
   }).then(async r => ({ dom: FNV(r.dom), ls: FNV(r.ls), shot: FNV((await page.screenshot({ animations: 'disabled', caret: 'hide' })).toString('base64')), raw: r }));
 }
 
-export async function runScenario(browser, url, name, { dumpAt } = {}) {
+// before／after：情境開始前、結束後在頁面裡執行的程式（統計用），after 的結果放在 extra
+export async function runScenario(browser, url, name, { dumpAt, before, after, steps } = {}) {
   const sc = SCENARIOS[name], su = sc.setup;
   const { ctx, page, errs } = await openPage(browser);
   await page.goto(url);
@@ -153,11 +154,13 @@ export async function runScenario(browser, url, name, { dumpAt } = {}) {
   await settle(page);
   await page.evaluate(`(()=>{const su=${JSON.stringify(su)};if(su.ai&&human)human.human=false;S.win=su.win||999;(${FIX_RIGS})();
     if(!su.ai&&!human)throw new Error('沒有真人球員：情境設定錯誤');})()`);
-  const opts = { steps: sc.steps, renderEvery: sc.renderEvery, seed: sc.seed, keys: sc.keys || [], dumpAt: dumpAt ?? -1, stopOnOver: true };
+  if (before) await page.evaluate(before);
+  const opts = { steps: steps || sc.steps, renderEvery: sc.renderEvery, seed: sc.seed, keys: sc.keys || [], dumpAt: dumpAt ?? -1, stopOnOver: true };
   const r = await page.evaluate(([src, o]) => (0, eval)('(' + src + ')')(o), [DRIVER, opts]).catch(e => ({ fatal: String(e).slice(0, 500) }));
+  const extra = after && !r.fatal ? await page.evaluate(after).catch(e => String(e)) : undefined;
   const end = r.fatal ? {} : await pageState(page);
   await ctx.close();
-  return { ...r, end: { dom: end.dom, ls: end.ls, shot: end.shot }, endRaw: end.raw, errs };
+  return { ...r, extra, end: { dom: end.dom, ls: end.ls, shot: end.shot }, endRaw: end.raw, errs };
 }
 
 // 選單畫面巡覽：每一步之後比對 DOM、存檔和截圖

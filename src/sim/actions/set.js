@@ -1,6 +1,6 @@
 // 舉球：選攻手、球種、舉球流程
 import { clamp, rnd } from '../../core/math.js';
-import { HANDUP, M, OVERY } from '../../data/court.js';
+import { G, HANDUP, M, OVERY } from '../../data/court.js';
 import { pr, skM, skRk } from '../../model/loadout.js';
 import { setErrMul } from '../../model/mechanics.js';
 import { doOver, doTip } from './attack.js';
@@ -74,12 +74,18 @@ export function doSet(p,q){
     type=w==='quick'?(pq>=.45||SKs?'quick':pq>=.3?'fast':'safe'):w==='fast'?(pq>=.3||SKs?'fast':'safe'):'high';
     if(type!==w)say(`一傳不夠好，${REQ_N[w]}改成${{high:'高球',fast:'平快',quick:'快攻',safe:'修正球'}[type]}`,'#a9b0cc');}
   if(p.role==='set'&&p.ch.id==='s2'&&rnd()<.12&&WORLD.ball.passQ>.6&&!h.human){doTip(p,.8);return;}
-  const lane=type==='quick'?{d:.7,z:h.human?clamp(h.z,-M.wid+.6,M.wid-.6):clamp(h.z,-1,1.2)}:type==='safe'?{d:1.6,z:clamp(h.z,-3,3)}:
+  const laneOf=type=>type==='quick'?{d:.7,z:h.human?clamp(h.z,-M.wid+.6,M.wid-.6):clamp(h.z,-1,1.2)}:type==='safe'?{d:1.6,z:clamp(h.z,-3,3)}:
     type==='fast'?{d:1.0,z:(h.role==='oh'?-3.4:h.role==='op'?3.4:clamp(h.z,-2,2))*.92}:
     h.human?{d:1.05,z:clamp(h.z,-M.wid+.5,M.wid-.5)}:{d:1.05,z:h.role==='oh'?-3.4:h.role==='op'?3.4:clamp(h.z,-2,2)};
+  let lane=laneOf(type);
   const hitY=HANDUP+jumpProf(h,.6).hApex-.1;
+  let apex=Math.max(hitY+(type==='fast'?.6:.45),type==='quick'?3.25:type==='safe'?4.5:type==='fast'?3.45:4.0);
+  // 托給玩家攻手：球在空中的時間不夠玩家反應＋助跑＋起跳（例如網前爭球後馬上就舉）時，快攻／平快改成高球，再不夠就托得更高
+  if(h.human){const J=jumpProf(h,.6),need=()=>Math.max(0,Math.hypot(h.x-sdt*lane.d,h.z-lane.z)-1.2)/spd(h)+J.tApex+.5,fly=a=>Math.sqrt(2*Math.max(0,a-WORLD.ball.y)/G)+Math.sqrt(2*Math.max(0,a-hitY)/G);
+    if(fly(apex)<need()){if(type==='quick'||type==='fast'){type='high';lane=laneOf(type);apex=Math.max(apex,hitY+.45,4.0);}
+      let n=0;while(fly(apex)<need()&&apex<7){apex+=.1;n++;}if(n>2||type==='high')say('來不及助跑：托高一點','#a9b0cc');}}
   let err=(1-q)*1.3*setErrMul(p)+(1-WORLD.ball.passQ)*.3;if(p.role!=='set')err=err*1.5+.25;if(SKs)err=0;
   if(type==='fast')err*=1.35;
-  lobTo(sdt*Math.max(.45,lane.d+(rnd()-.5)*err),hitY,lane.z+(rnd()-.5)*err*1.6,Math.max(hitY+(type==='fast'?.6:.45),type==='quick'?3.25:type==='safe'?4.5:type==='fast'?3.45:4.0));
+  lobTo(sdt*Math.max(.45,lane.d+(rnd()-.5)*err),hitY,lane.z+(rnd()-.5)*err*1.6,apex);
   finishSet(p,h,type);}
 export function finishSet(p,h,type){WORLD.ball.setInfo={hitter:h,type};if(p._skToss){WORLD.ball.setInfo.boost=p._skToss;p._skToss=0;WORLD.ball.trailC='#ffd23f';HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',22,4);say('神準舉球！','#ffd23f',true);}const CALL={high:'高球',quick:'快攻',safe:'修正球',fast:'平快'};talk(p,(h.human?'給你・':'')+CALL[type]+'！');IO.SFX.set();}

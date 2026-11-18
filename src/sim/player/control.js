@@ -3,7 +3,7 @@ import { clamp, lerp } from '../../core/math.js';
 import { BUMPY, HANDUP, OVERY } from '../../data/court.js';
 import { touch } from '../actions/pass.js';
 import { REQ_N, reqStep } from '../actions/request.js';
-import { doServe, jumpSrv, srvContact, startToss } from '../actions/serve.js';
+import { SERVEN, doServe, jumpSrv, srvContact, srvStep, startToss } from '../actions/serve.js';
 import { setPhase, setTypeStep } from '../actions/set.js';
 import { predict } from '../ball/physics.js';
 import { say, talk } from '../feedback.js';
@@ -32,11 +32,12 @@ export function humanAir(p){
 export function humanInput(dt){
   const p=WORLD.human;if(!p)return;
   if(INTENT.cur.T('call')&&(WORLD.state==='play'||WORLD.state==='serve')){p.calledAt=WORLD.time;talk(p,'給我！'+(p.reqType&&p.reqType!=='auto'?REQ_N[p.reqType]:''));IO.SFX.call();}
-  if(p.role!=='set'&&INTENT.cur.T('stype'))reqStep(p,1); // 攻擊手：R／滾輪 決定要哪種球
+  if(p.role!=='set'&&INTENT.cur.T('stype')&&!(WORLD.state==='serve'&&WORLD.server===p))reqStep(p,1); // 攻擊手：R／滾輪 決定要哪種球
   if(INTENT.cur.T('skill')){if(!skActivate(p)&&!p.skOn)say('技能量表還沒滿（'+Math.floor(p.sk||0)+'%）','#a9b0cc');}
   if(WORLD.state==='serve'&&WORLD.server===p){
-    if(!WORLD.ball.toss&&(INTENT.cur.T('atk')||INTENT.cur.T('rcv'))&&WORLD.time-(p.tossAt||-9)>.35){startToss(p,INTENT.cur.T('rcv')&&!INTENT.cur.T('atk')?'jf':INTENT.cur.A('mod')?'jump':'stand');if(WORLD.ball.tossKind==='jump')say('跳發！','#fff');else if(WORLD.ball.tossKind==='jf')say('跳飄球！','#fff');}
-    else if(WORLD.ball.toss&&(INTENT.cur.T('atk')||INTENT.cur.T('rcv'))&&WORLD.time-p.tossAt>.15){const kind=jumpSrv(WORLD.ball.tossKind)&&p.y>.2?WORLD.ball.tossKind:'stand',c=srvContact(p,'stand'),f=tnet(p.team),hx=p.x+f*.3,hy=p.y+HANDUP+.12,d=Math.hypot(WORLD.ball.y-hy,(WORLD.ball.x-hx)*.7,(WORLD.ball.z-c.z)*.5);
+    if(!WORLD.ball.toss&&INTENT.cur.T('stype'))srvStep(p,1);
+    if(!WORLD.ball.toss&&(INTENT.cur.T('atk')||INTENT.cur.T('rcv'))&&WORLD.time-(p.tossAt||-9)>.35){startToss(p,INTENT.cur.T('rcv')&&!INTENT.cur.T('atk')?'jf':INTENT.cur.A('mod')?'jump':(p.srvType||'stand'));const tk=WORLD.ball.tossKind;if(tk!=='stand')say((tk==='jf'?'跳飄球':SERVEN[tk])+'！','#fff');}
+    else if(WORLD.ball.toss&&(INTENT.cur.T('atk')||INTENT.cur.T('rcv'))&&WORLD.time-p.tossAt>.15){const tk=WORLD.ball.tossKind,kind=jumpSrv(tk)?(p.y>.2?tk:'stand'):tk,c=srvContact(p,'stand'),f=tnet(p.team),hx=p.x+f*.3,hy=p.y+HANDUP+.12,d=Math.hypot(WORLD.ball.y-hy,(WORLD.ball.x-hx)*.7,(WORLD.ball.z-c.z)*.5);
       // 發球判定：球在擊球手附近 1.4 公尺內都打得到，越接近手（球在最佳高度）越好
       if(d<1.4){WORLD.ball.x=lerp(WORLD.ball.x,hx,.6);WORLD.ball.y=lerp(WORLD.ball.y,hy,.7);doServe(p,kind,clamp(1-d/1.4,0,1));}}
     // 跳發：拋出後自動助跑兩步、起跳

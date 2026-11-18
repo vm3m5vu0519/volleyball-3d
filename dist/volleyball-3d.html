@@ -1518,6 +1518,13 @@ function startToss(p, kind) {
   p.tossAt = WORLD.time;
 }
 var SERVEN = { stand: "飄球", jump: "跳發", jfloat: "平飄", jf: "跳飄" };
+var SRV_ORDER = ["stand", "jump", "jfloat", "jf"];
+function srvStep(p, dir) {
+  const i = Math.max(0, SRV_ORDER.indexOf(p.srvType || "stand"));
+  p.srvType = SRV_ORDER[(i + dir + SRV_ORDER.length) % SRV_ORDER.length];
+  if (p === WORLD.human) say("發球：" + SERVEN[p.srvType], "#c9f0ff");
+  IO.SFX.call && IO.SFX.call();
+}
 function netY() {
   const b = { x: WORLD.ball.x, y: WORLD.ball.y, z: WORLD.ball.z, vx: WORLD.ball.vx, vy: WORLD.ball.vy, vz: WORLD.ball.vz, float: WORLD.ball.float, fseed: WORLD.ball.fseed };
   let px = b.x;
@@ -1624,7 +1631,7 @@ function doServe(p, kind, q) {
 }
 
 // src/sim/duel/attackBlock.js
-var BLK = { handH: 0.42, tipH: 0.08, armK: 0.55, edge: 0.7 };
+var BLK = { handH: 0.42, tipH: 0.08, armK: 0.55, edge: 0.55, spinZ: 0.45 };
 function attackPower(p, q, SK) {
   const jf = clamp(p.y / Math.max(0.3, p.jumpH || 0.9), 0, 1);
   return attackPowerBase(p) + (p.app || 0) * 2.5 + jf * 2 + q * 3 + (SK === "power" ? 2 + skRk(p, "power") * 0.6 * skM(p, "power") : SK === "precise" ? 1 + skM(p, "precise") : 0) + pr(p, "a_pow") * 0.3;
@@ -1634,7 +1641,7 @@ function blockRects(defT) {
   for (const b of team(defT)) {
     if (b.y < 0.12 || Math.abs(b.x) > 1.15 || b.stun > 0) continue;
     const wall = b.skOn === "wall", apex = 1 - Math.min(1, Math.abs(b.vy) / 3);
-    const hw = blockHalfWidth(b) * (1 + 0.04 * pr(b, "b_reach")) + (wall ? (0.08 + 0.03 * skRk(b, "wall")) * skM(b, "wall") : 0), top = b.y + HANDUP + 0.3 + apex * 0.06 + (wall ? 0.05 : 0);
+    const hw = (blockHalfWidth(b) * (1 + 0.04 * pr(b, "b_reach")) + (wall ? (0.08 + 0.03 * skRk(b, "wall")) * skM(b, "wall") : 0)) * (0.7 + 0.3 * apex), top = b.y + HANDUP + 0.3 + apex * 0.06 + (wall ? 0.05 : 0);
     R.push({ b, cz: b.z, hw, top, hb: top - BLK.handH, aw: hw * BLK.armK, apex, wall, pen: clamp(1 - Math.abs(b.x) / 1.15, 0, 1) });
   }
   return R;
@@ -1652,17 +1659,24 @@ function blockZone(R, zc, yc) {
   return best;
 }
 function blockStrength(r, R, zc) {
-  let B = blockStrengthBase(r.b) + r.apex * 3 + r.pen * 1.2 + (r.wall ? (2 + skRk(r.b, "wall")) * skM(r.b, "wall") : 0) + pr(r.b, "b_str") * 0.5 + rnd() * 2.5;
-  for (const o of R) if (o !== r && Math.abs(zc - o.cz) < o.hw + 0.25) B += 1.2;
+  let B = blockStrengthBase(r.b) + r.apex * 3 + r.pen * 1.2 + (r.wall ? (2 + skRk(r.b, "wall")) * skM(r.b, "wall") : 0) + pr(r.b, "b_str") * 0.5 + rnd() * 2;
+  for (const o of R) if (o !== r && Math.abs(zc - o.cz) < o.hw + 0.25) B += 1;
   return B;
 }
 function blockResolve(zc, yc, atkT, defT) {
   const R = blockRects(defT);
   if (!R.length) return false;
-  const Z = blockZone(R, zc, yc);
-  if (!Z) return false;
-  const { r, k, u } = Z, b = r.b, P = WORLD.ball.tip ? 2 : WORLD.ball.power || 6;
-  let B = blockStrength(r, R, zc);
+  const sh = WORLD.ball.atk ? (WORLD.ball.spS || 0) * BLK.spinZ * (Math.sign(WORLD.ball.vx) || -sd(defT)) : 0, Z = blockZone(R, zc + sh, yc);
+  if (!Z) {
+    if (sh && blockZone(R, zc, yc)) {
+      WORLD.ball.vz += sh * 4;
+      say("旋球繞過攔網！", "#c9bde0", true);
+    }
+    return false;
+  }
+  const { r, k, u } = Z, b = r.b, au = Math.abs(u), v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz) || 1, ang = Math.min(1, Math.atan2(Math.abs(WORLD.ball.vz), Math.abs(WORLD.ball.vx))), steep = clamp(-WORLD.ball.vy / v, 0, 1), hpos = clamp((yc - r.hb) / (r.top - r.hb), 0, 1);
+  const P = WORLD.ball.tip ? 2 : (WORLD.ball.power || 6) + clamp((v - 22) * 0.12, -1, 1.5);
+  let B = blockStrength(r, R, zc + sh) - (au * au * 1.5 + hpos * 1.2 + Math.sin(ang) * 3) + 0.5;
   if (r.wall) skTake(b, ["wall"]);
   if (skTake(b, ["kill"])) {
     B += 3 * skM(b, "kill");
@@ -1708,7 +1722,7 @@ function blockResolve(zc, yc, atkT, defT) {
     return true;
   }
   if (k === "edge") {
-    const pt = clamp(0.22 + (P - B) * 0.06 + (WORLD.ball.toolAim ? 0.22 : 0) + (Math.abs(u) - BLK.edge) * 1.1 + (WORLD.ball.skPower ? 0.15 : 0) + 0.06 * pr(WORLD.ball.attacker, "a_tool") - 0.06 * pr(b, "b_soft"), 0.05, 0.85);
+    const pt = clamp(0.4 + (P - B) * 0.05 + (WORLD.ball.toolAim ? 0.2 : 0) + (au - BLK.edge) * 1.2 + Math.sin(ang) * 0.6 + (WORLD.ball.skPower ? 0.15 : 0) + 0.06 * pr(WORLD.ball.attacker, "a_tool") - 0.06 * pr(b, "b_soft"), 0.15, 0.9);
     if (rnd() < pt) {
       const outward = Math.sign(u) === Math.sign(r.cz || u) || Math.abs(r.cz) > M.wid - 1.6;
       WORLD.ball.x = sd(defT) * 0.15;
@@ -1738,7 +1752,7 @@ function blockResolve(zc, yc, atkT, defT) {
   return contest(B);
   function contest(Bv, arm) {
     const d = Bv - P + (rnd() - 0.5) * 3;
-    if (d > 2.6) {
+    if (d > 2.6 - steep * r.pen) {
       WORLD.ball.x = sd(atkT) * 0.15;
       own(sd(atkT) * 3.5, -2.5);
       WORLD.ball.drive = true;
@@ -5217,7 +5231,7 @@ function renderHelp() {
     { t: "進攻", sub: "球托給你時", rows: [[`${K("jump")} → ${air}${K("atk")}`, "扣球：按下去就一定打得到，在跳躍最高點出手最強"], ["準星", "畫面中央的準星指到哪裡，球就往哪裡打"], ["攔網牆", "起跳後網上會出現對方攔網手的紅色矩形：打縫隙或頭上＝乾淨過網；虛線外側＝可能打手出界；打正中間要看力量"], ["力量", "助跑越長、跳越高、在最高點出手，球越重越難攔"], ["旋球", "空中按滑鼠左鍵＝左旋扣球、右鍵＝右旋扣球（球會往那邊彎），鍵盤扣球鍵＝不旋；出手前滑鼠甩動會再加旋轉，往下甩＝上旋"], [`${K("call")}`, "要球：舉球員會把下一球舉給你"], [`${K("stype")}／滾輪`, "要哪種球：自動／高球／平快／快攻（快攻要先衝到網前、早一點起跳；一傳不好會降級）"], [`${air}${K("tip")}`, "輕打：把球輕輕推到準星位置"], [K("call"), "叫球：要舉球手托給你"]] },
     { t: "舉球", sub: "你選舉球手時，隊友一傳後輪到你", rows: [["黃圈", "地上的黃圈是球落到頭上的位置，跑過去（一傳會傳高一點，球飛過來時畫面變慢，慢的程度在設定「舉球思考時間」調整）"], ["準星", "對準要托給的攻手（頭上出現黃色標記）"], [K("atk"), "舉球（差一點會自動跨一步）"], [`${K("jump")} → ${air}${K("rcv")}`, "跳舉：一傳靠網又高時跳起來，在空中按右鍵托球，節奏更快"], [`${K("jump")} → ${air}${K("atk")}`, "二次攻擊：跳起來按左鍵直接扣過網"], [`${K("jump")} → ${air}${K("tip")}`, "二次球：舉球員直接吊過網"], [`${K("s1")}${K("s2")}${K("s3")}`, "直接指定托給左攻／中間／右攻（不按就看準星）；對方發球或進攻時就能先選好下一球"], [`${K("stype")}／滾輪`, "切換攻擊方式：自動、高球（最穩）、平快（低平快，攔網來不及）、快攻（只有中間手，托在身邊、第一時間打；選左右攻會改成平快）；一傳太差時會改托修正高球"], [K("tip"), "二次吊球：直接把球推過網"], [`${hold}${K("rcv")}`, "墊球舉：比較保險，但沒那麼準"]] },
     { t: "接球・防守", rows: [[`${hold}${K("rcv")}`, "接球姿勢：球掉進手臂就自動墊給舉球手"], [`<i>跑動中</i>${K("rcv")}`, "球太遠時飛撲"], [`<i>網前</i>${K("block")}`, "攔網：對方攻手起跳時按，原地起跳、手自動舉高、會往球的位置橫移"]] },
-    { t: "發球", sub: "輪到你發球時", rows: [[K("atk"), "拋球，球到手上方再按一次"], [`${hold}${K("mod")}＋${K("atk")}`, "跳發：快又重"], [K("rcv"), "跳飄球：右鍵拋球，自動助跑起跳，在空中再按一次（左右鍵都可以）。球不旋轉、弧線平、會飄，最難接"], ["準星", "發球落點"]] },
+    { t: "發球", sub: "輪到你發球時", rows: [[K("stype") + "／滾輪", "切換發球類型：飄球、跳發、平飄、跳飄（畫面上會顯示目前選的）"], [K("atk"), "拋球（發目前選的類型），球到手上方再按一次"], [`${hold}${K("mod")}＋${K("atk")}`, "跳發：快又重"], [K("rcv"), "跳飄球：右鍵拋球，自動助跑起跳，在空中再按一次（左右鍵都可以）。球不旋轉、弧線平、會飄，最難接"], ["準星", "發球落點"]] },
     { t: "技能", sub: "右下角量表滿了才能用", rows: [[K("skill"), "發動技能：在「球員培養」技能樹裡挑一個主動技能帶上場（不綁位置，威力看那一欄對應的能力）"], ["集氣", "碰到球、得分、每打完一球都會集氣；一場至少能放一兩次"]] },
     { t: "其他", rows: [[K("pause"), "暫停（Esc 也會放開滑鼠；多人連線時不會暫停）"]] }
   ];
@@ -6018,13 +6032,31 @@ function doSet(p, q) {
     doTip(p, 0.8);
     return;
   }
-  const lane = type === "quick" ? { d: 0.7, z: h.human ? clamp(h.z, -M.wid + 0.6, M.wid - 0.6) : clamp(h.z, -1, 1.2) } : type === "safe" ? { d: 1.6, z: clamp(h.z, -3, 3) } : type === "fast" ? { d: 1, z: (h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(h.z, -2, 2)) * 0.92 } : h.human ? { d: 1.05, z: clamp(h.z, -M.wid + 0.5, M.wid - 0.5) } : { d: 1.05, z: h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(h.z, -2, 2) };
+  const laneOf = (type2) => type2 === "quick" ? { d: 0.7, z: h.human ? clamp(h.z, -M.wid + 0.6, M.wid - 0.6) : clamp(h.z, -1, 1.2) } : type2 === "safe" ? { d: 1.6, z: clamp(h.z, -3, 3) } : type2 === "fast" ? { d: 1, z: (h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(h.z, -2, 2)) * 0.92 } : h.human ? { d: 1.05, z: clamp(h.z, -M.wid + 0.5, M.wid - 0.5) } : { d: 1.05, z: h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(h.z, -2, 2) };
+  let lane = laneOf(type);
   const hitY = HANDUP + jumpProf(h, 0.6).hApex - 0.1;
+  let apex = Math.max(hitY + (type === "fast" ? 0.6 : 0.45), type === "quick" ? 3.25 : type === "safe" ? 4.5 : type === "fast" ? 3.45 : 4);
+  if (h.human) {
+    const J = jumpProf(h, 0.6), need = () => Math.max(0, Math.hypot(h.x - sdt * lane.d, h.z - lane.z) - 1.2) / spd(h) + J.tApex + 0.5, fly = (a) => Math.sqrt(2 * Math.max(0, a - WORLD.ball.y) / G) + Math.sqrt(2 * Math.max(0, a - hitY) / G);
+    if (fly(apex) < need()) {
+      if (type === "quick" || type === "fast") {
+        type = "high";
+        lane = laneOf(type);
+        apex = Math.max(apex, hitY + 0.45, 4);
+      }
+      let n = 0;
+      while (fly(apex) < need() && apex < 7) {
+        apex += 0.1;
+        n++;
+      }
+      if (n > 2 || type === "high") say("來不及助跑：托高一點", "#a9b0cc");
+    }
+  }
   let err = (1 - q) * 1.3 * setErrMul(p) + (1 - WORLD.ball.passQ) * 0.3;
   if (p.role !== "set") err = err * 1.5 + 0.25;
   if (SKs) err = 0;
   if (type === "fast") err *= 1.35;
-  lobTo(sdt * Math.max(0.45, lane.d + (rnd() - 0.5) * err), hitY, lane.z + (rnd() - 0.5) * err * 1.6, Math.max(hitY + (type === "fast" ? 0.6 : 0.45), type === "quick" ? 3.25 : type === "safe" ? 4.5 : type === "fast" ? 3.45 : 4));
+  lobTo(sdt * Math.max(0.45, lane.d + (rnd() - 0.5) * err), hitY, lane.z + (rnd() - 0.5) * err * 1.6, apex);
   finishSet(p, h, type);
 }
 function finishSet(p, h, type) {
@@ -6187,6 +6219,11 @@ function init_input_devices() {
       return;
     }
     if (!inMatch() || PRES.paused || typeof WORLD.human === "undefined" || !WORLD.human) return;
+    if (WORLD.state === "serve" && WORLD.server === WORLD.human && WORLD.ball && !WORLD.ball.toss) {
+      e.preventDefault();
+      srvStep(WORLD.human, e.deltaY > 0 ? 1 : -1);
+      return;
+    }
     if (WORLD.human.role !== "set") {
       e.preventDefault();
       reqStep(WORLD.human, e.deltaY > 0 ? 1 : -1);
@@ -7837,6 +7874,16 @@ function drawHUD$fn() {
     rr(g, cw / 2 - tw / 2, ch * 0.86, tw, 24 * sc, 12, "rgba(8,22,30,.6)");
     T2(g, tx, cw / 2, ch * 0.86 + 12 * sc, 12 * sc, "#e6eef2");
   }
+  if (WORLD.human && WORLD.state === "serve" && WORLD.server === WORLD.human && WORLD.ball && !WORLD.ball.toss) {
+    const L = SRV_ORDER, cur = WORLD.human.srvType || "stand", bw = 64 * sc, bh = 26 * sc, x0 = cw / 2 - L.length * bw / 2, y0 = ch * 0.7;
+    rr(g, x0 - 8 * sc, y0 - 4 * sc, L.length * bw + 16 * sc, bh + 8 * sc, 8, "rgba(8,22,30,.7)");
+    L.forEach((t, i) => {
+      const on = cur === t, x = x0 + i * bw;
+      if (on) rr(g, x + 2 * sc, y0, bw - 4 * sc, bh, 6, "rgba(255,214,90,.9)");
+      T2(g, SERVEN[t], x + bw / 2, y0 + bh / 2 + 1, 13 * sc, on ? "#1a1206" : "#e6eef2");
+    });
+    T2(g, `${k1("stype")}／滾輪 切換　${k1("atk")} 發這一種　${k1("mod")}＋${k1("atk")} 跳發　${k1("rcv")} 跳飄`, cw / 2, y0 + bh + 16 * sc, 12 * sc, "#cfe2ea");
+  }
   {
     const w = 76 * sc, h = 28 * sc, y = 6, cx = cw / 2, sl = 9 * sc, panel = (x0, dir, col, txt) => {
       g.beginPath();
@@ -8308,6 +8355,10 @@ function touch(p, z, intent) {
     return;
   }
   const wasAtk = fresh && (WORLD.ball.atk || WORLD.ball.serve), heavy = fresh && WORLD.ball.heavy, v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz);
+  if (fresh && WORLD.ball.serve && z.k === "air" && (intent === "atk" || intent === "tip") && Math.abs(p.x) < 3 && WORLD.ball.y - BR > NETH) {
+    fault(1 - t, "攻擊發球犯規");
+    return;
+  }
   if (fresh) {
     WORLD.ball.touches = 0;
     WORLD.ball.setInfo = null;
@@ -8393,7 +8444,7 @@ function touch(p, z, intent) {
     if (WORLD.ball.serve || wasAtk) trainEv("pass", p, q);
   }
   if (act === "set") perf(p, "set");
-  if (WORLD.state === "play" && (p.human || act === "spike")) {
+  if (WORLD.state === "play" && act !== "pass" && (p.human || act === "spike")) {
     const lab = q > 0.82 ? ["PERFECT", "#ffd23f"] : q > 0.5 ? ["GOOD", "#3ee0a0"] : ["BAD", "#a9b0cc"];
     pop(p, lab[0], lab[1]);
   }
@@ -8406,19 +8457,26 @@ function touch(p, z, intent) {
     else PRES.camKick = z.k === "over" ? 0.05 : 0.11;
   }
 }
+var PASS_G = { A: ["A 到位", "#ffd23f"], B: ["B 偏一點", "#3ee0a0"], C: ["C 偏很多", "#ffb347"], D: ["D 接壞了", "#a9b0cc"] };
+var passGrade = (q) => q > 0.72 ? "A" : q > 0.48 ? "B" : q > 0.24 ? "C" : "D";
 function doPass(p, q, wasAtk) {
-  const t = p.team, sdt = sd(t), err = (1 - q) * 2.6;
-  const st = team(t).find((x) => x.role === "set" && x !== p && x.stun <= 0), ss = st && Math.abs(st.x) < 3.2 ? { d: clamp(Math.abs(st.x), 0.6, 2.4), z: clamp(st.z, -M.wid + 0.6, M.wid - 0.6) } : SPOT.set.a;
-  let tx = sdt * Math.max(0.5, ss.d + (rnd() - 0.3) * err * 0.85), tz = ss.z + (rnd() - 0.5) * err * 1.6, apex = 2.85 + (1 - q) * 0.5;
+  const t = p.team, sdt = sd(t), g = passGrade(q), ss = SPOT.set.a;
+  const st = team(t).find((x) => x.role === "set" && x !== p && x.stun <= 0);
+  const off = { A: 0.25 * rnd(), B: 1 + rnd(), C: 2.2 + rnd() * 1.8, D: 3 + rnd() * 3 }[g];
+  const a = (g === "B" || g === "C") && rnd() < 0.2 ? Math.PI * (0.75 + rnd() * 0.5) : (rnd() - 0.5) * Math.PI * 1.2;
+  let tx = sdt * clamp(ss.d + off * Math.cos(a), 0.4, M.half + 0.5), tz = clamp(ss.z + off * Math.sin(a), -M.wid - (g === "D" ? 0.8 : -0.3), M.wid + (g === "D" ? 0.8 : -0.3));
+  let apex = { A: 2.85, B: 3.05, C: 3.4, D: 3 + rnd() * 1.6 }[g];
   if (st && st.human) apex += 1.9;
-  if (q < 0.2 && rnd() < 0.35) {
+  if (g === "D" && q < 0.2 && rnd() < 0.35) {
     tx = sd(1 - t) * (1 + rnd() * 2);
     say("一傳直接過網！", "#a9b0cc");
   }
-  lobTo(tx, 0, clamp(tz, -M.wid + 0.3, M.wid - 0.3), apex);
+  lobTo(tx, 0, tz, apex);
   WORLD.ball.passQ = q;
+  WORLD.ball.passG = g;
   IO.SFX.hit();
   HOOKS.cloud(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z);
+  if (WORLD.state === "play") pop(p, PASS_G[g][0], PASS_G[g][1]);
   const mb = team(t).find((x) => x.role === "mb" && !x.human && x !== p && x.stun <= 0);
   if (mb && q > 0.6 && rnd() < 0.35) WORLD.ball.quickMB = mb;
   WORLD.ball.fastPlan = q > 0.62 && rnd() < 0.3 && !(st && st.human);
@@ -8933,17 +8991,18 @@ function humanInput(dt) {
     talk(p, "給我！" + (p.reqType && p.reqType !== "auto" ? REQ_N[p.reqType] : ""));
     IO.SFX.call();
   }
-  if (p.role !== "set" && INTENT.cur.T("stype")) reqStep(p, 1);
+  if (p.role !== "set" && INTENT.cur.T("stype") && !(WORLD.state === "serve" && WORLD.server === p)) reqStep(p, 1);
   if (INTENT.cur.T("skill")) {
     if (!skActivate(p) && !p.skOn) say("技能量表還沒滿（" + Math.floor(p.sk || 0) + "%）", "#a9b0cc");
   }
   if (WORLD.state === "serve" && WORLD.server === p) {
+    if (!WORLD.ball.toss && INTENT.cur.T("stype")) srvStep(p, 1);
     if (!WORLD.ball.toss && (INTENT.cur.T("atk") || INTENT.cur.T("rcv")) && WORLD.time - (p.tossAt || -9) > 0.35) {
-      startToss(p, INTENT.cur.T("rcv") && !INTENT.cur.T("atk") ? "jf" : INTENT.cur.A("mod") ? "jump" : "stand");
-      if (WORLD.ball.tossKind === "jump") say("跳發！", "#fff");
-      else if (WORLD.ball.tossKind === "jf") say("跳飄球！", "#fff");
+      startToss(p, INTENT.cur.T("rcv") && !INTENT.cur.T("atk") ? "jf" : INTENT.cur.A("mod") ? "jump" : p.srvType || "stand");
+      const tk = WORLD.ball.tossKind;
+      if (tk !== "stand") say((tk === "jf" ? "跳飄球" : SERVEN[tk]) + "！", "#fff");
     } else if (WORLD.ball.toss && (INTENT.cur.T("atk") || INTENT.cur.T("rcv")) && WORLD.time - p.tossAt > 0.15) {
-      const kind = jumpSrv(WORLD.ball.tossKind) && p.y > 0.2 ? WORLD.ball.tossKind : "stand", c = srvContact(p, "stand"), f = tnet(p.team), hx = p.x + f * 0.3, hy = p.y + HANDUP + 0.12, d = Math.hypot(WORLD.ball.y - hy, (WORLD.ball.x - hx) * 0.7, (WORLD.ball.z - c.z) * 0.5);
+      const tk = WORLD.ball.tossKind, kind = jumpSrv(tk) ? p.y > 0.2 ? tk : "stand" : tk, c = srvContact(p, "stand"), f = tnet(p.team), hx = p.x + f * 0.3, hy = p.y + HANDUP + 0.12, d = Math.hypot(WORLD.ball.y - hy, (WORLD.ball.x - hx) * 0.7, (WORLD.ball.z - c.z) * 0.5);
       if (d < 1.4) {
         WORLD.ball.x = lerp(WORLD.ball.x, hx, 0.6);
         WORLD.ball.y = lerp(WORLD.ball.y, hy, 0.7);
