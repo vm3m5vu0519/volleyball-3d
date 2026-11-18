@@ -388,9 +388,9 @@ net/host 訂閱所有可重播的事件；net/client 把收到的事件重新 `e
 | 1. 狀態收攏 | ✅ | 跨檔重新指派的 50 個名稱收進 `WORLD`／`PRES`／`CAMC`／`INP`／`HOOKS`（1590 處參照，作用域分析改寫） |
 | 3. ES 模組 | ✅ | 105 個模組，目錄照 §3；esbuild 打包 |
 | 2. 事件匯流排 | 部分 | 原本排在模組之前；實際上 `HOOKS` 已經解決「函式被包裝替換」的問題，事件匯流排改成和第 4、6 階段一起做 |
-| 4. Intent | 部分 | 模擬讀輸入改走 `IO`（相依方向正確）；真正的 Intent 還沒做 |
+| 4. Intent | ✅ | 模擬讀玩家輸入只透過 `sim/intent.js` 的 `INTENT.cur`（按住／剛按下／鏡頭角度／前方／準星／旋球）；本機意圖 `input/local.js`、遠端意圖 `net/host.js` 的 `remoteIntent`；拿掉 `withCtx`（不再暫換全域的按鍵、鏡頭、準星）。AI 仍直接寫球員欄位（改成產生 Intent 會改變行為，留到之後） |
 | 5. 角色建模 | ✅ | 身分與基礎屬性 `data/characters.js`；成長 `model/growth.js`；技能樹 `data/skilltree.js`＋`model/loadout.js`；外觀與陣容 `model/lineup.js`＋`data/skins.js`＋`view/character/*`；**機制 `model/mechanics.js`**（31 個屬性換算公式集中，模擬層不再直接拿屬性算數字）；套用到場上球員 `sim/modes/roster.js` |
-| 6. 網路層 | 部分 | 已拆成 `net/transport`、`session`、`snapshot`、`host`、`client` 和 `ui/lobby`；房主端仍靠 `withCtx` 暫換輸入（第 4 階段拿掉） |
+| 6. 網路層 | ✅ | `net/transport`、`session`、`snapshot`、`host`（遠端意圖、事件記錄、送快照）、`client`（送意圖、套用快照、內插）＋ `ui/lobby`；協定與訊息內容不變 |
 
 ### 3. 的實作方式（為什麼 main.js 是一串 init 呼叫）
 ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著 import 關係改變（THREE 物件建立順序 → 物件 id → 透明物件的繪製順序；事件註冊順序）。所以：
@@ -410,4 +410,5 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 - `node tools/check-layers.mjs`：**0 處違反**；`npm run build` 會先跑嚴格檢查，之後新增的程式不能再破壞分層。
 
 ### 接下來
-- **事件匯流排／Intent（第 2、4 階段的後半）**：`IO` 讓相依方向正確了，但模擬仍然「直接呼叫」特效和讀按鍵。要做到真正的 Intent（真人、遠端、AI 都產生同一種輸入，拿掉 `withCtx`），需要改寫 `sim/player/control.js`、`sim/actions/*` 讀 `IO.INP`、`IO.CAMC`、`IO.cursorG`、`WORLD.human` 的地方。
+- **事件匯流排（第 2 階段後半）**：特效、音效現在透過 `HOOKS`／`IO` 呼叫，房主端用「包裝函式」記錄成連線事件（`net/host.js` 的 `netWrapFx`）。改成正式的事件匯流排對單機行為沒有差別，主要好處在連線（只送模擬層發出的事件、事件格式固定），建議和下一版連線協定一起做。
+- **之後可以做的連線改進**（會改變連線訊息或手感，需要另外決定）：明確的快照欄位表與量化（降頻寬）、成員端預測自己的球員、AI 改成產生 Intent、伺服器當房主（`sim/` 已經不依賴畫面，換一份 `IO` 就能在 Node 跑）。

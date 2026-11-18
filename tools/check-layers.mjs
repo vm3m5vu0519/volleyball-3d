@@ -29,6 +29,18 @@ for (const f of files) {
   const s = fs.readFileSync(f, 'utf8').replace(/\/\/[^\n]*/g, '').replace(/\bIO\.\w+/g, 'IO');
   for (const [re, what] of [[/\bTHREE\.|\bTH\./, 'THREE'], [/\bdocument\./, 'document'], [/\blocalStorage\b/, 'localStorage']]) if (re.test(s)) add(`${L} 用到 ${what}`, show(f));
 }
+// 漏了 import：用到某個模組 export 的名稱卻沒有 import（esbuild 會當成瀏覽器的全域變數，不會報錯，執行時才出事）
+{
+  const { listModules, exportIndex, read } = await import('./refactor/relink.mjs');
+  const acorn = await import('acorn'), eslintScope = await import('eslint-scope');
+  const idx = exportIndex();
+  for (const m of listModules()) {
+    const ast = acorn.parse(read(m), { ecmaVersion: 'latest', sourceType: 'module', ranges: true });
+    const sm = eslintScope.analyze(ast, { ecmaVersion: 2022, sourceType: 'module' });
+    const miss = [...new Set(sm.globalScope.through.map(r => r.identifier.name))].filter(x => idx.has(x) && idx.get(x) !== m);
+    if (miss.length) add('漏了 import', `${m}: ${miss.join(' ')}`);
+  }
+}
 let n = 0;
 for (const [k, list] of [...bad.entries()].sort()) { n += list.length; console.log(`${k}（${list.length}）`); if (process.argv.includes('-v')) for (const x of list) console.log('    ' + x); }
 console.log(n ? `共 ${n} 處違反分層（-v 看細節）` : '分層檢查通過');

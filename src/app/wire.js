@@ -1,11 +1,13 @@
 // 把各層接起來（模組載入時執行，早於所有 init）
 import { SFX, nz, play, tn } from '../audio/synth.js';
 import { CAMC } from '../input/camera.js';
-import { INP, clearHits, cursorG, g3, inputVec } from '../input/devices.js';
+import { g3 } from '../input/devices.js';
 import { k1 } from '../input/keys.js';
-import { netClearTrig, netEach, withCtx } from '../net/host.js';
+import { localIntent } from '../input/local.js';
+import { eachRemote, remoteConsume, remoteIntent } from '../net/host.js';
 import { NET } from '../net/session.js';
 import { HOOKS } from '../sim/hooks.js';
+import { INTENT } from '../sim/intent.js';
 import { IO } from '../sim/ports.js';
 import { netOver } from '../ui/lobby.js';
 import { releasePointer, showResults } from '../ui/results.js';
@@ -27,9 +29,8 @@ Object.assign(HOOKS,{drawHUD:drawHUD$fn,fx2Frame:fx2Frame$fn,hitFx:hitFx$fn,bloc
 // 模擬層的 IO：依來源分組
 // audio/synth.js：SFX、nz、play、tn
 // input/camera.js：CAMC
-// input/devices.js：INP、clearHits、cursorG、g3、inputVec
+// input/devices.js：g3
 // input/keys.js：k1
-// net/host.js：netClearTrig、netEach、withCtx
 // net/session.js：NET
 // ui/lobby.js：netOver
 // ui/results.js：releasePointer、showResults
@@ -43,4 +44,7 @@ Object.assign(HOOKS,{drawHUD:drawHUD$fn,fx2Frame:fx2Frame$fn,hitFx:hitFx$fn,bloc
 // view/fx/skillFx.js：skillFx
 // view/netMesh.js：netHit
 // view/renderer.js：TH、cam
-for(const [k,get] of Object.entries({CAMC:()=>CAMC,releasePointer:()=>releasePointer,showResults:()=>showResults,CAMN:()=>CAMN,INP:()=>INP,MOCAP:()=>MOCAP,NET:()=>NET,SFX:()=>SFX,TH:()=>TH,actKey:()=>actKey,cam:()=>cam,clearHits:()=>clearHits,clipKey:()=>clipKey,cursorG:()=>cursorG,fxSpawn:()=>fxSpawn,g3:()=>g3,inputVec:()=>inputVec,k1:()=>k1,landMark:()=>landMark,netClearTrig:()=>netClearTrig,netEach:()=>netEach,netHit:()=>netHit,netOver:()=>netOver,nz:()=>nz,play:()=>play,playAct:()=>playAct,rebuildRigs:()=>rebuildRigs,show:()=>show,skillFx:()=>skillFx,syncSeg:()=>syncSeg,tn:()=>tn,withCtx:()=>withCtx}))Object.defineProperty(IO,k,{get,enumerable:true});
+for(const [k,get] of Object.entries({CAMC:()=>CAMC,CAMN:()=>CAMN,MOCAP:()=>MOCAP,NET:()=>NET,SFX:()=>SFX,TH:()=>TH,actKey:()=>actKey,cam:()=>cam,clipKey:()=>clipKey,fxSpawn:()=>fxSpawn,g3:()=>g3,k1:()=>k1,landMark:()=>landMark,netHit:()=>netHit,netOver:()=>netOver,nz:()=>nz,play:()=>play,playAct:()=>playAct,rebuildRigs:()=>rebuildRigs,releasePointer:()=>releasePointer,show:()=>show,showResults:()=>showResults,skillFx:()=>skillFx,syncSeg:()=>syncSeg,tn:()=>tn}))Object.defineProperty(IO,k,{get,enumerable:true});
+
+// 玩家輸入：本機意圖，房主端的遠端意圖（sim/intent.js）
+INTENT.local=localIntent;INTENT.cur=localIntent;INTENT.eachRemote=eachRemote;INTENT.remoteOf=remoteIntent;INTENT.remoteConsume=remoteConsume;

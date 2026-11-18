@@ -1,19 +1,22 @@
 // 房主端：遠端玩家輸入、特效事件記錄、定時送快照
 import { SFX } from '../audio/synth.js';
-import { CAMC } from '../input/camera.js';
-import { INP, cursorG } from '../input/devices.js';
 import { NET } from './session.js';
 import { NET_DT, netSnap, ser } from './snapshot.js';
 import { netSend } from './transport.js';
 import { HOOKS } from '../sim/hooks.js';
+import { withIntent } from '../sim/intent.js';
 import { WORLD } from '../sim/world.js';
 
-// 跑遊戲邏輯時，暫時把「玩家」「按鍵」「鏡頭」「準星」換成那位遠端玩家的，原本的單人程式碼就能直接用
-export function withCtx(p,fn){const rc=p.rc,sv=[WORLD.human,INP.A,INP.T,CAMC.camYaw,CAMC.camPitch,CAMC.camFwd,cursorG.x,cursorG.z,cursorG.ok,INP.spinNow,INP.spinBtn];
-  INP.spinNow=()=>rc.sp||[0,0];INP.spinBtn=()=>rc.trig.has('rcv')&&!rc.trig.has('atk')?1:rc.trig.has('_sl')?-1:0;WORLD.human=p;INP.A=a=>rc.held.has(a);INP.T=a=>rc.trig.has(a);CAMC.camYaw=rc.cy;CAMC.camPitch=rc.cp;CAMC.camFwd={x:rc.cf[0],z:rc.cf[1]};cursorG.x=rc.cg[0];cursorG.z=rc.cg[1];cursorG.ok=!!rc.cg[2];
-  try{return fn();}finally{WORLD.human=sv[0];INP.A=sv[1];INP.T=sv[2];CAMC.camYaw=sv[3];CAMC.camPitch=sv[4];CAMC.camFwd=sv[5];cursorG.x=sv[6];cursorG.z=sv[7];cursorG.ok=sv[8];INP.spinNow=sv[9];INP.spinBtn=sv[10];}}
-export function netEach(fn){if(!NET.host)return;for(const p of WORLD.players)if(p.rc)withCtx(p,fn);}
-export function netClearTrig(){if(NET.host)for(const p of WORLD.players)if(p.rc)p.rc.trig.clear();}
+// 遠端玩家的意圖（介面見 sim/intent.js）：由收到的 'in' 訊息（p.rc）組成，欄位每次都讀當下的值
+const RI=new WeakMap();
+export function remoteIntent(p){const rc=p.rc;if(!rc)return null;let it=RI.get(rc);
+  if(!it)RI.set(rc,it={A:a=>rc.held.has(a),T:a=>rc.trig.has(a),get yaw(){return rc.cy;},get pitch(){return rc.cp;},get fwd(){return{x:rc.cf[0],z:rc.cf[1]};},
+    get aim(){return{x:rc.cg[0],z:rc.cg[1],ok:!!rc.cg[2]};},spinNow:()=>rc.sp||[0,0],spinBtn:()=>rc.trig.has('rcv')&&!rc.trig.has('atk')?1:rc.trig.has('_sl')?-1:0,consume:()=>rc.trig.clear()});
+  return it;}
+// 房主：用每位遠端玩家的意圖各跑一次 fn
+export function eachRemote(fn){if(!NET.host)return;for(const p of WORLD.players)if(p.rc)withIntent(p,remoteIntent(p),fn);}
+// 每個模擬步驟結束：遠端玩家這段時間的「按下」用完了
+export function remoteConsume(){if(NET.host)for(const p of WORLD.players)if(p.rc)p.rc.trig.clear();}
 // 特效和音效是「事件」，房主發生時記下來，跟狀態一起送出，其他人收到再播一次
 export function netWrapFx(){
   const wrap=(name,get,set)=>{const f=get();if(typeof f!=='function'||f.__net)return;const w=function(...a){if(NET.host&&NET.started)NET.ev.push([name,a.map(x=>ser(x,1))]);return f.apply(this,a);};w.__net=1;w.__orig=f;set(w);};

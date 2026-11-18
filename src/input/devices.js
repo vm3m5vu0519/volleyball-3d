@@ -1,4 +1,4 @@
-// 鍵盤、滑鼠狀態與輸入狀態 INP（多人連線房主會暫時換成遠端玩家的）
+// 本機鍵盤、滑鼠狀態與輸入狀態 INP（模擬透過 input/local.js 的本機意圖讀取）
 import { ensureAudio } from '../audio/synth.js';
 import { $ } from '../core/dom.js';
 import { CAMC } from './camera.js';
@@ -17,7 +17,7 @@ export let g3;
 export const INP={capture:null,A:a=>KB[a].some(c=>c&&held[c]),T:a=>KB[a].some(c=>c&&hitK[c]),spinNow:()=>mouseRecent(),spinBtn:()=>INP.T('rcv')&&!INP.T('atk')?1:hitK['m:0']?-1:0};
 
 export const held={};export const hitK={};
-// A/T 用 let：多人連線時主機會暫時換成遠端玩家的輸入
+// A：按住、T：這一格剛按下（hitK 每個模擬步驟結束清掉）
 
 export const isBound=c=>ACTS.some(a=>KB[a].includes(c));
 export const mouse={x:0,y:0,in:false};export const cursorG={x:0,z:0,ok:false};

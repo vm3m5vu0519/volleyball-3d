@@ -1,6 +1,7 @@
 // 每一格更新球員：移動、跳躍、硬直
 import { angDiff, angLerp, clamp } from '../../core/math.js';
 import { M, PG } from '../../data/court.js';
+import { INTENT, moveOf } from '../intent.js';
 import { doJump } from './jump.js';
 import { pGravK, spd } from './motion.js';
 import { IO } from '../ports.js';
@@ -19,10 +20,10 @@ export function updatePlayer(p,dt){
   else if(p.dive>0){p.dive-=dt;if(p.dive<=0){p.rec=.15;p.vx=p.vz=0;}}
   else if(p.rec>0){p.rec-=dt;p.vx*=.8;p.vz*=.8;}
   else if(p.lungeT>0){p.lungeT-=dt;dvx=p.vx;dvz=p.vz;}
-  else if(p.human){if(WORLD.state==='point')dvx=dvz=0;else{const iv=IO.inputVec(),s=spd(p)*(p.ready?.62:1)*(p.loadT>0?.3:1)*(p.landT>0?.45:1);dvx=iv.x*s;dvz=iv.z*s;}}
+  else if(p.human){if(WORLD.state==='point')dvx=dvz=0;else{const iv=moveOf(INTENT.cur),s=spd(p)*(p.ready?.62:1)*(p.loadT>0?.3:1)*(p.landT>0?.45:1);dvx=iv.x*s;dvz=iv.z*s;}}
   else{const dx=p.tx-p.x,dz=p.tz-p.z,l=Math.hypot(dx,dz),s=spd(p);if(l>.06){dvx=dx/l*Math.min(s,l*5);dvz=dz/l*Math.min(s,l*5);}}
   if(p.dive<=0&&p.stun<=0){
-    if(p.y>0){if(p.human){const iv=IO.inputVec();p.vx+=iv.x*3.2*dt;p.vz+=iv.z*3.2*dt;}}
+    if(p.y>0){if(p.human){const iv=moveOf(INTENT.cur);p.vx+=iv.x*3.2*dt;p.vz+=iv.z*3.2*dt;}}
     else{const k=Math.min(1,dt*(p.human?24:16));p.vx+=(dvx-p.vx)*k;p.vz+=(dvz-p.vz)*k;}}
   if(p.stun>0||p.dive>0){p.vx*=1-dt*1.2;p.vz*=1-dt*1.2;}
   p.x+=p.vx*dt;p.z+=p.vz*dt;
@@ -37,6 +38,6 @@ export function updatePlayer(p,dt){
   else if(WORLD.state==='play'&&Math.sign(WORLD.ball.x)===s&&Math.hypot(WORLD.ball.x-p.x,WORLD.ball.z-p.z)<3.5&&p.y===0)want=Math.atan2(WORLD.ball.x-p.x,WORLD.ball.z-p.z);
   else if(sp>2.5&&p.y===0&&(p.vx*tnet(p.team))>-sp*.3)want=Math.atan2(p.vx,p.vz);
   if(!p.human&&p.y>0&&p.plan&&p.plan.aim){p.airT=(p.airT||0)+dt;want=Math.atan2(sd(1-p.team)*p.plan.aim.d-p.x,p.plan.aim.z-p.z);}
-  if(p.human&&p.dive<=0){if(p.y>0)want=IO.CAMC.camYaw;else if(p.ready&&WORLD.state==='play')want=Math.atan2(WORLD.ball.x-p.x,WORLD.ball.z-p.z);else if(sp>.5)want=Math.atan2(p.vx,p.vz);else want=p.yaw;}
+  if(p.human&&p.dive<=0){if(p.y>0)want=INTENT.cur.yaw;else if(p.ready&&WORLD.state==='play')want=Math.atan2(WORLD.ball.x-p.x,WORLD.ball.z-p.z);else if(sp>.5)want=Math.atan2(p.vx,p.vz);else want=p.yaw;}
   else if(Math.abs(angDiff(toNet,want))>1.7)want=toNet+Math.sign(angDiff(toNet,want))*1.7;
   p.yaw=angLerp(p.yaw,want,Math.min(1,dt*(p.dive>0?20:p.human?16:12)));}

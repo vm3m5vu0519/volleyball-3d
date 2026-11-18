@@ -1024,13 +1024,34 @@ var aiBlockTimingSpread = (p) => 0.34 - p.st.blk * 0.022;
 var aiTouchSkill = (p, k) => (k === "air" ? p.st.pow : k === "over" ? p.st.set : p.st.rcv) * 0.035;
 var attackIQ = (p) => (p.st.pow + p.st.jmp) / 20;
 
-// src/sim/ports.js
-var IO = {};
+// src/sim/intent.js
+var INTENT = { cur: null, local: null, eachRemote: null, remoteOf: null, remoteConsume: null };
+function withIntent(p, it, fn) {
+  const sh = WORLD.human, sc = INTENT.cur;
+  WORLD.human = p;
+  INTENT.cur = it;
+  try {
+    return fn();
+  } finally {
+    WORLD.human = sh;
+    INTENT.cur = sc;
+  }
+}
+function moveOf(it) {
+  const f = (it.A("fwd") ? 1 : 0) - (it.A("back") ? 1 : 0), r = (it.A("right") ? 1 : 0) - (it.A("left") ? 1 : 0), bf = it.fwd, rx = -bf.z, rz = bf.x;
+  let x = bf.x * f + rx * r, z = bf.z * f + rz * r;
+  const l = Math.hypot(x, z);
+  if (l > 1) {
+    x /= l;
+    z /= l;
+  }
+  return { x, z, mag: Math.min(1, l) };
+}
 
 // src/sim/actions/aim.js
 function humanAim(t) {
   const so = sd(1 - t);
-  let x = IO.cursorG.ok ? IO.cursorG.x : so * 5, z = IO.cursorG.ok ? IO.cursorG.z : 0;
+  let x = INTENT.cur.aim.ok ? INTENT.cur.aim.x : so * 5, z = INTENT.cur.aim.ok ? INTENT.cur.aim.z : 0;
   if (Math.sign(x) !== so || Math.abs(x) < 1) x = so * Math.max(1.2, Math.abs(x));
   return { d: clamp(Math.abs(x), 1.2, M.half - 0.4), z: clamp(z, -M.wid + 0.4, M.wid - 0.4) };
 }
@@ -1051,7 +1072,7 @@ function aiAim(t) {
 // src/sim/actions/spin.js
 function spinFrom(p, t) {
   if (p.human) {
-    const [dx, dy] = IO.INP.spinNow();
+    const [dx, dy] = INTENT.cur.spinNow();
     const s = clamp((p.spinReq || 0) * 0.85 + dx / 220, -1, 1), tp = clamp(0.35 + dy / 260, 0, 1);
     p.spinReq = 0;
     return { s, t: tp };
@@ -1179,6 +1200,9 @@ function predict(yT) {
   }
   return WORLD.PC[k] = r;
 }
+
+// src/sim/ports.js
+var IO = {};
 
 // src/data/difficulty.js
 var DIFF = { easy: { miss: 1.7, blk: 0.4, spd: 0.88, q: -0.15, read: 0.5, err: 1.6 }, normal: { miss: 1, blk: 0.75, spd: 1, q: 0, read: 1, err: 1 }, hard: { miss: 0.55, blk: 1, spd: 1.08, q: 0.1, read: 1.6, err: 0.6 }, hell: { miss: 0.3, blk: 1.2, spd: 1.15, q: 0.2, read: 2.2, err: 0.35 } };
@@ -2056,40 +2080,37 @@ function crossNet(px, py, pz) {
 var HOOKS = { burst: burst$fn, cloud: cloud$fn, point: point$fn };
 
 // src/net/host.js
-function withCtx(p, fn) {
-  const rc = p.rc, sv = [WORLD.human, INP.A, INP.T, CAMC.camYaw, CAMC.camPitch, CAMC.camFwd, cursorG.x, cursorG.z, cursorG.ok, INP.spinNow, INP.spinBtn];
-  INP.spinNow = () => rc.sp || [0, 0];
-  INP.spinBtn = () => rc.trig.has("rcv") && !rc.trig.has("atk") ? 1 : rc.trig.has("_sl") ? -1 : 0;
-  WORLD.human = p;
-  INP.A = (a) => rc.held.has(a);
-  INP.T = (a) => rc.trig.has(a);
-  CAMC.camYaw = rc.cy;
-  CAMC.camPitch = rc.cp;
-  CAMC.camFwd = { x: rc.cf[0], z: rc.cf[1] };
-  cursorG.x = rc.cg[0];
-  cursorG.z = rc.cg[1];
-  cursorG.ok = !!rc.cg[2];
-  try {
-    return fn();
-  } finally {
-    WORLD.human = sv[0];
-    INP.A = sv[1];
-    INP.T = sv[2];
-    CAMC.camYaw = sv[3];
-    CAMC.camPitch = sv[4];
-    CAMC.camFwd = sv[5];
-    cursorG.x = sv[6];
-    cursorG.z = sv[7];
-    cursorG.ok = sv[8];
-    INP.spinNow = sv[9];
-    INP.spinBtn = sv[10];
-  }
+var RI = /* @__PURE__ */ new WeakMap();
+function remoteIntent(p) {
+  const rc = p.rc;
+  if (!rc) return null;
+  let it = RI.get(rc);
+  if (!it) RI.set(rc, it = {
+    A: (a) => rc.held.has(a),
+    T: (a) => rc.trig.has(a),
+    get yaw() {
+      return rc.cy;
+    },
+    get pitch() {
+      return rc.cp;
+    },
+    get fwd() {
+      return { x: rc.cf[0], z: rc.cf[1] };
+    },
+    get aim() {
+      return { x: rc.cg[0], z: rc.cg[1], ok: !!rc.cg[2] };
+    },
+    spinNow: () => rc.sp || [0, 0],
+    spinBtn: () => rc.trig.has("rcv") && !rc.trig.has("atk") ? 1 : rc.trig.has("_sl") ? -1 : 0,
+    consume: () => rc.trig.clear()
+  });
+  return it;
 }
-function netEach(fn) {
+function eachRemote(fn) {
   if (!NET.host) return;
-  for (const p of WORLD.players) if (p.rc) withCtx(p, fn);
+  for (const p of WORLD.players) if (p.rc) withIntent(p, remoteIntent(p), fn);
 }
-function netClearTrig() {
+function remoteConsume() {
   if (NET.host) {
     for (const p of WORLD.players) if (p.rc) p.rc.trig.clear();
   }
@@ -6684,6 +6705,27 @@ function cheer() {
   s.stop(t + 1.9);
 }
 
+// src/input/local.js
+var localIntent = {
+  A: (a) => INP.A(a),
+  T: (a) => INP.T(a),
+  get yaw() {
+    return CAMC.camYaw;
+  },
+  get pitch() {
+    return CAMC.camPitch;
+  },
+  get fwd() {
+    return CAMC.camFwd;
+  },
+  get aim() {
+    return cursorG;
+  },
+  spinNow: () => INP.spinNow(),
+  spinBtn: () => INP.spinBtn(),
+  consume: () => clearHits()
+};
+
 // src/ui/results.js
 function releasePointer() {
   if (document.pointerLockElement) document.exitPointerLock();
@@ -8099,7 +8141,12 @@ function init_view_hud() {
 
 // src/app/wire.js
 Object.assign(HOOKS, { drawHUD: drawHUD$fn, fx2Frame: fx2Frame$fn, hitFx: hitFx$fn, blockFx: blockFx$fn, landFx: landFx$fn });
-for (const [k, get] of Object.entries({ CAMC: () => CAMC, releasePointer: () => releasePointer, showResults: () => showResults, CAMN: () => CAMN, INP: () => INP, MOCAP: () => MOCAP, NET: () => NET, SFX: () => SFX, TH: () => TH, actKey: () => actKey, cam: () => cam, clearHits: () => clearHits, clipKey: () => clipKey, cursorG: () => cursorG, fxSpawn: () => fxSpawn, g3: () => g3, inputVec: () => inputVec, k1: () => k1, landMark: () => landMark, netClearTrig: () => netClearTrig, netEach: () => netEach, netHit: () => netHit, netOver: () => netOver, nz: () => nz, play: () => play, playAct: () => playAct, rebuildRigs: () => rebuildRigs, show: () => show, skillFx: () => skillFx, syncSeg: () => syncSeg, tn: () => tn, withCtx: () => withCtx })) Object.defineProperty(IO, k, { get, enumerable: true });
+for (const [k, get] of Object.entries({ CAMC: () => CAMC, CAMN: () => CAMN, MOCAP: () => MOCAP, NET: () => NET, SFX: () => SFX, TH: () => TH, actKey: () => actKey, cam: () => cam, clipKey: () => clipKey, fxSpawn: () => fxSpawn, g3: () => g3, k1: () => k1, landMark: () => landMark, netHit: () => netHit, netOver: () => netOver, nz: () => nz, play: () => play, playAct: () => playAct, rebuildRigs: () => rebuildRigs, releasePointer: () => releasePointer, show: () => show, showResults: () => showResults, skillFx: () => skillFx, syncSeg: () => syncSeg, tn: () => tn })) Object.defineProperty(IO, k, { get, enumerable: true });
+INTENT.local = localIntent;
+INTENT.cur = localIntent;
+INTENT.eachRemote = eachRemote;
+INTENT.remoteOf = remoteIntent;
+INTENT.remoteConsume = remoteConsume;
 
 // src/net/client.js
 function netPlayEv(ev) {
@@ -8881,21 +8928,21 @@ function humanAir(p) {
 function humanInput(dt) {
   const p = WORLD.human;
   if (!p) return;
-  if (IO.INP.T("call") && (WORLD.state === "play" || WORLD.state === "serve")) {
+  if (INTENT.cur.T("call") && (WORLD.state === "play" || WORLD.state === "serve")) {
     p.calledAt = WORLD.time;
     talk(p, "給我！" + (p.reqType && p.reqType !== "auto" ? REQ_N[p.reqType] : ""));
     IO.SFX.call();
   }
-  if (p.role !== "set" && IO.INP.T("stype")) reqStep(p, 1);
-  if (IO.INP.T("skill")) {
+  if (p.role !== "set" && INTENT.cur.T("stype")) reqStep(p, 1);
+  if (INTENT.cur.T("skill")) {
     if (!skActivate(p) && !p.skOn) say("技能量表還沒滿（" + Math.floor(p.sk || 0) + "%）", "#a9b0cc");
   }
   if (WORLD.state === "serve" && WORLD.server === p) {
-    if (!WORLD.ball.toss && (IO.INP.T("atk") || IO.INP.T("rcv")) && WORLD.time - (p.tossAt || -9) > 0.35) {
-      startToss(p, IO.INP.T("rcv") && !IO.INP.T("atk") ? "jf" : IO.INP.A("mod") ? "jump" : "stand");
+    if (!WORLD.ball.toss && (INTENT.cur.T("atk") || INTENT.cur.T("rcv")) && WORLD.time - (p.tossAt || -9) > 0.35) {
+      startToss(p, INTENT.cur.T("rcv") && !INTENT.cur.T("atk") ? "jf" : INTENT.cur.A("mod") ? "jump" : "stand");
       if (WORLD.ball.tossKind === "jump") say("跳發！", "#fff");
       else if (WORLD.ball.tossKind === "jf") say("跳飄球！", "#fff");
-    } else if (WORLD.ball.toss && (IO.INP.T("atk") || IO.INP.T("rcv")) && WORLD.time - p.tossAt > 0.15) {
+    } else if (WORLD.ball.toss && (INTENT.cur.T("atk") || INTENT.cur.T("rcv")) && WORLD.time - p.tossAt > 0.15) {
       const kind = jumpSrv(WORLD.ball.tossKind) && p.y > 0.2 ? WORLD.ball.tossKind : "stand", c = srvContact(p, "stand"), f = tnet(p.team), hx = p.x + f * 0.3, hy = p.y + HANDUP + 0.12, d = Math.hypot(WORLD.ball.y - hy, (WORLD.ball.x - hx) * 0.7, (WORLD.ball.z - c.z) * 0.5);
       if (d < 1.4) {
         WORLD.ball.x = lerp(WORLD.ball.x, hx, 0.6);
@@ -8918,7 +8965,7 @@ function humanInput(dt) {
     return;
   }
   if (WORLD.state !== "play") return;
-  if (IO.INP.T("jump") && p.y === 0 && p.loadT <= 0) {
+  if (INTENT.cur.T("jump") && p.y === 0 && p.loadT <= 0) {
     const blk = Math.abs(p.x) < 1.6 && WORLD.ball.lastTeam !== p.team;
     if (blk && p.landT <= 0.06) {
       p.landT = 0;
@@ -8930,7 +8977,7 @@ function humanInput(dt) {
       IO.actKey(p, "jump", 0.14);
     }
   }
-  if (IO.INP.T("block") && p.y === 0 && p.landT <= 0.06 && p.loadT <= 0) {
+  if (INTENT.cur.T("block") && p.y === 0 && p.landT <= 0.06 && p.loadT <= 0) {
     p.landT = 0;
     p.vx = p.vz = 0;
     p.blkKey = true;
@@ -8952,7 +8999,7 @@ function humanInput(dt) {
       p.vz += clamp(ez / tt, -4, 4) * dt * 3;
     }
   }
-  p.ready = IO.INP.A("rcv") && p.y === 0 && p.dive <= 0;
+  p.ready = INTENT.cur.A("rcv") && p.y === 0 && p.dive <= 0;
   p.readyT = p.ready ? p.readyT + dt : 0;
   if (p.ready && !(p.lungeT > 0) && WORLD.ball.lastTeam !== p.team && p.lunged !== WORLD.ball.serial) {
     const Lb = predict(BUMPY);
@@ -8973,9 +9020,9 @@ function humanInput(dt) {
     }
   }
   const _jsP = setPhase(p);
-  if (p.y > 0 && !p.hitDone && (IO.INP.T("atk") || IO.INP.T("tip") || IO.INP.T("rcv")) && !p.swingReq) {
-    p.swingReq = IO.INP.T("tip") ? "tip" : _jsP ? IO.INP.T("rcv") && !IO.INP.T("atk") ? "jset" : "atk" : "atk";
-    p.spinReq = IO.INP.T("tip") || _jsP ? 0 : IO.INP.spinBtn();
+  if (p.y > 0 && !p.hitDone && (INTENT.cur.T("atk") || INTENT.cur.T("tip") || INTENT.cur.T("rcv")) && !p.swingReq) {
+    p.swingReq = INTENT.cur.T("tip") ? "tip" : _jsP ? INTENT.cur.T("rcv") && !INTENT.cur.T("atk") ? "jset" : "atk" : "atk";
+    p.spinReq = INTENT.cur.T("tip") || _jsP ? 0 : INTENT.cur.spinBtn();
     p.pressLate = WORLD.ball.vy < 0 && WORLD.ball.y < p.y + HANDUP - 0.1;
     p.charging = true;
     p.chargeT = 0;
@@ -8989,14 +9036,14 @@ function humanInput(dt) {
   }
   if (setPhase(p) || p.role === "set" && (WORLD.state === "play" || WORLD.state === "serve")) {
     const now = setPhase(p);
-    if (IO.INP.T("stype")) setTypeStep(p, 1);
-    for (const [k, r] of [["s1", "oh"], ["s2", "mb"], ["s3", "op"]]) if (IO.INP.T(k)) {
+    if (INTENT.cur.T("stype")) setTypeStep(p, 1);
+    for (const [k, r] of [["s1", "oh"], ["s2", "mb"], ["s3", "op"]]) if (INTENT.cur.T(k)) {
       p.setPick = { s: now ? WORLD.ball.passSer : -1, r };
       IO.SFX.call && IO.SFX.call();
     }
   }
-  if (p.y === 0 && (IO.INP.T("atk") || IO.INP.T("tip"))) {
-    p.arm = IO.INP.T("tip") ? "tip" : "atk";
+  if (p.y === 0 && (INTENT.cur.T("atk") || INTENT.cur.T("tip"))) {
+    p.arm = INTENT.cur.T("tip") ? "tip" : "atk";
     p.armT = 0.3;
     if (setPhase(p) && !(p.lungeT > 0)) {
       const L = predict(OVERY);
@@ -9016,8 +9063,8 @@ function humanInput(dt) {
       }
     }
   }
-  if (IO.INP.T("rcv")) {
-    const L = predict(0.5), iv = IO.inputVec();
+  if (INTENT.cur.T("rcv")) {
+    const L = predict(0.5), iv = moveOf(INTENT.cur);
     if (p.y === 0 && iv.mag > 0.5 && p.dive <= 0 && p.rec <= 0 && tryDive(p)) return;
     const Lb = predict(BUMPY);
     if (p.y === 0 && Lb && Math.sign(Lb.x) === sd(p.team) && Lb.t < 0.55) {
@@ -9075,7 +9122,7 @@ function updatePlayer(p, dt) {
   } else if (p.human) {
     if (WORLD.state === "point") dvx = dvz = 0;
     else {
-      const iv = IO.inputVec(), s2 = spd(p) * (p.ready ? 0.62 : 1) * (p.loadT > 0 ? 0.3 : 1) * (p.landT > 0 ? 0.45 : 1);
+      const iv = moveOf(INTENT.cur), s2 = spd(p) * (p.ready ? 0.62 : 1) * (p.loadT > 0 ? 0.3 : 1) * (p.landT > 0 ? 0.45 : 1);
       dvx = iv.x * s2;
       dvz = iv.z * s2;
     }
@@ -9089,7 +9136,7 @@ function updatePlayer(p, dt) {
   if (p.dive <= 0 && p.stun <= 0) {
     if (p.y > 0) {
       if (p.human) {
-        const iv = IO.inputVec();
+        const iv = moveOf(INTENT.cur);
         p.vx += iv.x * 3.2 * dt;
         p.vz += iv.z * 3.2 * dt;
       }
@@ -9140,7 +9187,7 @@ function updatePlayer(p, dt) {
     want = Math.atan2(sd(1 - p.team) * p.plan.aim.d - p.x, p.plan.aim.z - p.z);
   }
   if (p.human && p.dive <= 0) {
-    if (p.y > 0) want = IO.CAMC.camYaw;
+    if (p.y > 0) want = INTENT.cur.yaw;
     else if (p.ready && WORLD.state === "play") want = Math.atan2(WORLD.ball.x - p.x, WORLD.ball.z - p.z);
     else if (sp > 0.5) want = Math.atan2(p.vx, p.vz);
     else want = p.yaw;
@@ -9153,7 +9200,7 @@ function update(dt) {
   try {
     update0(dt);
   } finally {
-    IO.netClearTrig();
+    INTENT.remoteConsume();
   }
 }
 function update0(dt) {
@@ -9176,20 +9223,23 @@ function update0(dt) {
   });
   PRES.parts = PRES.parts.filter((q) => q.t > 0 && q.y > -0.2);
   if (WORLD.state === "menu" || WORLD.state === "over") return;
-  if (IO.INP.T("cam")) {
+  if (INTENT.cur.T("cam")) {
     S.cam = ((S.cam | 0) + 1) % 3;
     saveS();
     IO.syncSeg();
     say("鏡頭：" + IO.CAMN[S.cam], "#c9bde0");
   }
   humanInput(dt);
-  IO.netEach(() => humanInput(dt));
+  INTENT.eachRemote(() => humanInput(dt));
   skTick(dt);
   skAI();
   trainTick(dt);
   brain(0);
   brain(1);
-  WORLD.players.forEach((p) => p.rc ? IO.withCtx(p, () => updatePlayer(p, dt)) : updatePlayer(p, dt));
+  WORLD.players.forEach((p) => {
+    const it = INTENT.remoteOf(p);
+    it ? withIntent(p, it, () => updatePlayer(p, dt)) : updatePlayer(p, dt);
+  });
   for (let i = 0; i < WORLD.players.length; i++) for (let j = i + 1; j < WORLD.players.length; j++) {
     const a = WORLD.players[i], b = WORLD.players[j];
     if (a.team !== b.team) continue;
@@ -9236,7 +9286,7 @@ function update0(dt) {
         say("重新拋球", "#a9b0cc");
       }
     }
-    IO.clearHits();
+    INTENT.local.consume();
     return;
   }
   if (WORLD.state === "point") {
@@ -9245,7 +9295,7 @@ function update0(dt) {
       if (gameOver()) endMatch();
       else setupServe(WORLD.serveTeam);
     }
-    IO.clearHits();
+    INTENT.local.consume();
     return;
   }
   if (WORLD.ball.cool > 0) WORLD.ball.cool -= dt;
@@ -9263,13 +9313,13 @@ function update0(dt) {
   if (WORLD.ball.trail.length > 30) WORLD.ball.trail.shift();
   if (px * WORLD.ball.x <= 0 && px !== WORLD.ball.x) crossNet(px, py, pz);
   if (WORLD.state !== "play") {
-    IO.clearHits();
+    INTENT.local.consume();
     return;
   }
   if (WORLD.human) humanAir(WORLD.human);
-  IO.netEach(() => humanAir(WORLD.human));
+  INTENT.eachRemote(() => humanAir(WORLD.human));
   if (WORLD.state !== "play") {
-    IO.clearHits();
+    INTENT.local.consume();
     return;
   }
   const order = WORLD.players.slice().sort((a, b) => (WORLD.ball.call[b.team] === b) - (WORLD.ball.call[a.team] === a));
@@ -9319,7 +9369,7 @@ function update0(dt) {
     if (ev === "wall") {
       WORLD.lastLand = { x: WORLD.ball.x, z: WORLD.ball.z };
       HOOKS.point(WORLD.ball.lastTeam === null ? 1 - WORLD.serveTeam : 1 - WORLD.ball.lastTeam, "出界！");
-      IO.clearHits();
+      INTENT.local.consume();
       return;
     }
   }
@@ -9340,7 +9390,7 @@ function update0(dt) {
     if (inside) HOOKS.point(WORLD.ball.x < 0 ? 1 : 0);
     else HOOKS.point(WORLD.ball.lastTeam === null ? 1 - WORLD.serveTeam : 1 - WORLD.ball.lastTeam, "出界！");
   }
-  IO.clearHits();
+  INTENT.local.consume();
 }
 
 // src/ui/mocapTool.js

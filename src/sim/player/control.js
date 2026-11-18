@@ -7,6 +7,7 @@ import { doServe, jumpSrv, srvContact, startToss } from '../actions/serve.js';
 import { setPhase, setTypeStep } from '../actions/set.js';
 import { predict } from '../ball/physics.js';
 import { say, talk } from '../feedback.js';
+import { INTENT, moveOf } from '../intent.js';
 import { diveCan, humanDive, tryDive } from './dive.js';
 import { MAGNET, doJump } from './jump.js';
 import { IO } from '../ports.js';
@@ -30,12 +31,12 @@ export function humanAir(p){
     p.hitDone=true;p.charging=false;const it=p.swingReq;p.swingReq=null;touch(p,{k:'air',q},it);}}
 export function humanInput(dt){
   const p=WORLD.human;if(!p)return;
-  if(IO.INP.T('call')&&(WORLD.state==='play'||WORLD.state==='serve')){p.calledAt=WORLD.time;talk(p,'給我！'+(p.reqType&&p.reqType!=='auto'?REQ_N[p.reqType]:''));IO.SFX.call();}
-  if(p.role!=='set'&&IO.INP.T('stype'))reqStep(p,1); // 攻擊手：R／滾輪 決定要哪種球
-  if(IO.INP.T('skill')){if(!skActivate(p)&&!p.skOn)say('技能量表還沒滿（'+Math.floor(p.sk||0)+'%）','#a9b0cc');}
+  if(INTENT.cur.T('call')&&(WORLD.state==='play'||WORLD.state==='serve')){p.calledAt=WORLD.time;talk(p,'給我！'+(p.reqType&&p.reqType!=='auto'?REQ_N[p.reqType]:''));IO.SFX.call();}
+  if(p.role!=='set'&&INTENT.cur.T('stype'))reqStep(p,1); // 攻擊手：R／滾輪 決定要哪種球
+  if(INTENT.cur.T('skill')){if(!skActivate(p)&&!p.skOn)say('技能量表還沒滿（'+Math.floor(p.sk||0)+'%）','#a9b0cc');}
   if(WORLD.state==='serve'&&WORLD.server===p){
-    if(!WORLD.ball.toss&&(IO.INP.T('atk')||IO.INP.T('rcv'))&&WORLD.time-(p.tossAt||-9)>.35){startToss(p,IO.INP.T('rcv')&&!IO.INP.T('atk')?'jf':IO.INP.A('mod')?'jump':'stand');if(WORLD.ball.tossKind==='jump')say('跳發！','#fff');else if(WORLD.ball.tossKind==='jf')say('跳飄球！','#fff');}
-    else if(WORLD.ball.toss&&(IO.INP.T('atk')||IO.INP.T('rcv'))&&WORLD.time-p.tossAt>.15){const kind=jumpSrv(WORLD.ball.tossKind)&&p.y>.2?WORLD.ball.tossKind:'stand',c=srvContact(p,'stand'),f=tnet(p.team),hx=p.x+f*.3,hy=p.y+HANDUP+.12,d=Math.hypot(WORLD.ball.y-hy,(WORLD.ball.x-hx)*.7,(WORLD.ball.z-c.z)*.5);
+    if(!WORLD.ball.toss&&(INTENT.cur.T('atk')||INTENT.cur.T('rcv'))&&WORLD.time-(p.tossAt||-9)>.35){startToss(p,INTENT.cur.T('rcv')&&!INTENT.cur.T('atk')?'jf':INTENT.cur.A('mod')?'jump':'stand');if(WORLD.ball.tossKind==='jump')say('跳發！','#fff');else if(WORLD.ball.tossKind==='jf')say('跳飄球！','#fff');}
+    else if(WORLD.ball.toss&&(INTENT.cur.T('atk')||INTENT.cur.T('rcv'))&&WORLD.time-p.tossAt>.15){const kind=jumpSrv(WORLD.ball.tossKind)&&p.y>.2?WORLD.ball.tossKind:'stand',c=srvContact(p,'stand'),f=tnet(p.team),hx=p.x+f*.3,hy=p.y+HANDUP+.12,d=Math.hypot(WORLD.ball.y-hy,(WORLD.ball.x-hx)*.7,(WORLD.ball.z-c.z)*.5);
       // 發球判定：球在擊球手附近 1.4 公尺內都打得到，越接近手（球在最佳高度）越好
       if(d<1.4){WORLD.ball.x=lerp(WORLD.ball.x,hx,.6);WORLD.ball.y=lerp(WORLD.ball.y,hy,.7);doServe(p,kind,clamp(1-d/1.4,0,1));}}
     // 跳發：拋出後自動助跑兩步、起跳
@@ -43,14 +44,14 @@ export function humanInput(dt){
     return;}
   if(WORLD.state!=='play')return;
   // 起跳：先在地上蹲一下（0.12 秒），再離地
-  if(IO.INP.T('jump')&&p.y===0&&p.loadT<=0){const blk=Math.abs(p.x)<1.6&&WORLD.ball.lastTeam!==p.team;if(blk&&p.landT<=.06){p.landT=0;p.vx=p.vz=0;doJump(p,false,0);}else if(!blk&&p.landT<=0){p.loadT=.12;p.loadApp=p.run;IO.actKey(p,'jump',.14);}}
+  if(INTENT.cur.T('jump')&&p.y===0&&p.loadT<=0){const blk=Math.abs(p.x)<1.6&&WORLD.ball.lastTeam!==p.team;if(blk&&p.landT<=.06){p.landT=0;p.vx=p.vz=0;doJump(p,false,0);}else if(!blk&&p.landT<=0){p.loadT=.12;p.loadApp=p.run;IO.actKey(p,'jump',.14);}}
   // 攔網：原地立刻起跳，往球過網的位置橫移，手自動舉高
-  if(IO.INP.T('block')&&p.y===0&&p.landT<=.06&&p.loadT<=0){p.landT=0;p.vx=p.vz=0;p.blkKey=true;doJump(p,false,0);}
+  if(INTENT.cur.T('block')&&p.y===0&&p.landT<=.06&&p.loadT<=0){p.landT=0;p.vx=p.vz=0;p.blkKey=true;doJump(p,false,0);}
   if(p.diveQ){if(p.diveQ.s!==WORLD.ball.serial||WORLD.time>p.diveQ.until||!diveCan(p)||p.y>0)p.diveQ=null;else if(p.dive<=0&&p.rec<=0){const L=predict(.45);if(!L||Math.sign(L.x)!==sd(p.team))p.diveQ=null;else if(L.t<=.66)humanDive(p,L);}}
   // 撲出去的前 0.2 秒還能跟著球微調方向（球被碰到改變路線時不會撲空）
   if(p.dive>0&&p.diveT-p.dive<.22&&p.diveAim){const L=predict(.45);if(L&&Math.sign(L.x)===sd(p.team)){const fx=Math.sin(p.yaw)*.85,fz=Math.cos(p.yaw)*.85,ex=L.x-(p.x+fx),ez=L.z-(p.z+fz),tt=Math.max(.12,L.t);
     p.vx+=clamp(ex/tt,-4,4)*dt*3;p.vz+=clamp(ez/tt,-4,4)*dt*3;}}
-  p.ready=IO.INP.A('rcv')&&p.y===0&&p.dive<=0;p.readyT=p.ready?p.readyT+dt:0;
+  p.ready=INTENT.cur.A('rcv')&&p.y===0&&p.dive<=0;p.readyT=p.ready?p.readyT+dt:0;
   // 擺著接球姿勢時，球快到了但偏一點：自動跨一步過去
   if(p.ready&&!(p.lungeT>0)&&WORLD.ball.lastTeam!==p.team&&p.lunged!==WORLD.ball.serial){const Lb=predict(BUMPY);
     if(Lb&&Math.sign(Lb.x)===sd(p.team)&&Lb.t<.42&&Lb.t>.06){const ax=Lb.x-Math.sin(p.yaw)*.3,az=Lb.z-Math.cos(p.yaw)*.3,dd=Math.hypot(ax-p.x,az-p.z);
@@ -58,17 +59,17 @@ export function humanInput(dt){
   // 空中：左鍵＝左旋扣球、右鍵＝右旋扣球、鍵盤扣球鍵＝不旋（滑鼠甩動另外加旋轉）
   // 舉球員跳起來、輪到他托第二球：右鍵＝跳舉（托球）、左鍵＝直接扣過去（不旋）、輕打鍵＝吊二次球
   const _jsP=setPhase(p);
-  if(p.y>0&&!p.hitDone&&(IO.INP.T('atk')||IO.INP.T('tip')||IO.INP.T('rcv'))&&!p.swingReq){p.swingReq=IO.INP.T('tip')?'tip':_jsP?(IO.INP.T('rcv')&&!IO.INP.T('atk')?'jset':'atk'):'atk';p.spinReq=IO.INP.T('tip')||_jsP?0:IO.INP.spinBtn();p.pressLate=WORLD.ball.vy<0&&WORLD.ball.y<p.y+HANDUP-.1;p.charging=true;p.chargeT=0;p.prevD=9;
+  if(p.y>0&&!p.hitDone&&(INTENT.cur.T('atk')||INTENT.cur.T('tip')||INTENT.cur.T('rcv'))&&!p.swingReq){p.swingReq=INTENT.cur.T('tip')?'tip':_jsP?(INTENT.cur.T('rcv')&&!INTENT.cur.T('atk')?'jset':'atk'):'atk';p.spinReq=INTENT.cur.T('tip')||_jsP?0:INTENT.cur.spinBtn();p.pressLate=WORLD.ball.vy<0&&WORLD.ball.y<p.y+HANDUP-.1;p.charging=true;p.chargeT=0;p.prevD=9;
     const c=IO.MOCAP.spike;if(c)IO.playAct(p,'spike',Math.max(0,IO.clipKey(c)-.4),{hold:IO.clipKey(c)-.12});}
   if(p.charging){p.chargeT+=dt;p.power=Math.min(1,p.chargeT/.3);}
   // 舉球：1／2／3 直接指定托給誰（不按就看準星），R 或滾輪切換攻擊方式
   // 舉球員可以提早決定（對方發球／進攻時就先選好下一球給誰、打什麼）
-  if(setPhase(p)||(p.role==='set'&&(WORLD.state==='play'||WORLD.state==='serve'))){const now=setPhase(p);if(IO.INP.T('stype'))setTypeStep(p,1);for(const [k,r] of [['s1','oh'],['s2','mb'],['s3','op']])if(IO.INP.T(k)){p.setPick={s:now?WORLD.ball.passSer:-1,r};IO.SFX.call&&IO.SFX.call();}}
-  if(p.y===0&&(IO.INP.T('atk')||IO.INP.T('tip'))){p.arm=IO.INP.T('tip')?'tip':'atk';p.armT=.3;
+  if(setPhase(p)||(p.role==='set'&&(WORLD.state==='play'||WORLD.state==='serve'))){const now=setPhase(p);if(INTENT.cur.T('stype'))setTypeStep(p,1);for(const [k,r] of [['s1','oh'],['s2','mb'],['s3','op']])if(INTENT.cur.T(k)){p.setPick={s:now?WORLD.ball.passSer:-1,r};IO.SFX.call&&IO.SFX.call();}}
+  if(p.y===0&&(INTENT.cur.T('atk')||INTENT.cur.T('tip'))){p.arm=INTENT.cur.T('tip')?'tip':'atk';p.armT=.3;
     if(setPhase(p)&&!(p.lungeT>0)){const L=predict(OVERY);if(L&&Math.sign(L.x)===sd(p.team)&&L.t<.55&&L.t>.05){const dd=Math.hypot(L.x-p.x,L.z-p.z);
       if(dd>.35&&dd<2.6){const tt=Math.max(.1,L.t-.04);p.vx=(L.x-p.x)/tt;p.vz=(L.z-p.z)/tt;const v=Math.hypot(p.vx,p.vz);if(v>9){p.vx*=9/v;p.vz*=9/v;}p.lungeT=tt;}}}}
-  if(IO.INP.T('rcv')){
-    const L=predict(.5),iv=IO.inputVec();
+  if(INTENT.cur.T('rcv')){
+    const L=predict(.5),iv=moveOf(INTENT.cur);
     if(p.y===0&&iv.mag>.5&&p.dive<=0&&p.rec<=0&&tryDive(p))return;
     const Lb=predict(BUMPY);
     if(p.y===0&&Lb&&Math.sign(Lb.x)===sd(p.team)&&Lb.t<.55){const ax=Lb.x-Math.sin(p.yaw)*.3,az=Lb.z-Math.cos(p.yaw)*.3,dd=Math.hypot(ax-p.x,az-p.z);
