@@ -8466,16 +8466,17 @@ function touch(p, z, intent) {
   if (wasAtk) q *= clamp(1.15 - (v - 13) / 26 + digAbsorb(p), 0.3, 1);
   if (!p.human) q = clamp(q * 0.5 + 0.19 + aiTouchSkill(p, z.k) + (rnd() - 0.5) * 0.6 + D(p).q, 0, 1);
   if (srvK && z.k !== "air") {
-    const hard = (srvK === "jump" ? 0.3 : srvK === "jf" ? 0.35 : 0.1) * (p.human ? 1 : 0.6), mv = Math.hypot(p.vx, p.vz);
+    const hard = (srvK === "jump" ? 0.2 : srvK === "jf" ? 0.24 : 0.08) * (p.human ? 1 : 0.6), mv = Math.hypot(p.vx, p.vz);
     q *= 1 - hard * (1 - clamp(z.q, 0, 1));
     if (mv > 2.5) q *= 1 - hard * 0.35;
-    if (p.human && !p.ready && hard > 0.2) q *= 0.9;
+    if (p.human && !p.ready && hard > 0.15) q *= 0.95;
   }
   if (flt > 1.05) q *= clamp(1.08 - (flt - 1) * 0.75 * (1 - 0.3 * pr(p, "d_float")) + floatResist(p), 0.5, 1);
   if (fresh && z.k !== "air") {
     q = Math.min(1, q + 0.025 * pr(p, "d_pass") + (p.skOn === "eye" ? (0.06 + 0.04 * skRk(p, "eye")) * skM(p, "eye") : 0));
     if (z.k === "dig" && p.skOn === "guard") q = Math.max(q, 0.5);
   }
+  if (p.human && fresh && z.k === "bump" && !z.shank) q = Math.max(q, clamp(0.25 + (z.q - 0.45) * 0.6, 0.1, 0.4));
   if (z.shank) {
     q = 0.03 + rnd() * 0.15;
     pop(p, "接壞了", "#a9b0cc");
@@ -8508,7 +8509,7 @@ function touch(p, z, intent) {
   if (p.pose === "bump") IO.actKey(p, "bump", 0.06);
   else if (p.pose === "over") IO.actKey(p, "set", 0.08);
   else if (p.pose === "spike" && !(p.act && p.act.slot === "spike")) IO.actKey(p, "spike", 0.08);
-  if (act === "pass") doPass(p, q, wasAtk);
+  if (act === "pass") doPass(p, q, wasAtk, z);
   else if (act === "set") doSet(p, q);
   else if (act === "spike") doSpike(p, q, z.late || 0);
   else if (act === "tip") doTip(p, q);
@@ -8535,7 +8536,7 @@ function touch(p, z, intent) {
 }
 var PASS_G = { A: ["A 到位", "#ffd23f"], B: ["B 偏一點", "#3ee0a0"], C: ["C 偏很多", "#ffb347"], D: ["D 接壞了", "#a9b0cc"] };
 var passGrade = (q) => q > 0.72 ? "A" : q > 0.48 ? "B" : q > 0.24 ? "C" : "D";
-function doPass(p, q, wasAtk) {
+function doPass(p, q, wasAtk, z) {
   const t = p.team, sdt = sd(t), g = passGrade(q), ss = SPOT.set.a;
   const st = team(t).find((x) => x.role === "set" && x !== p && x.stun <= 0);
   const off = { A: 0.25 * rnd(), B: 1 + rnd(), C: 2.2 + rnd() * 1.8, D: 3 + rnd() * 3 }[g];
@@ -8543,7 +8544,7 @@ function doPass(p, q, wasAtk) {
   let tx = sdt * clamp(ss.d + off * Math.cos(a), 0.4, M.half + 0.5), tz = clamp(ss.z + off * Math.sin(a), -M.wid - (g === "D" ? 0.8 : -0.3), M.wid + (g === "D" ? 0.8 : -0.3));
   let apex = { A: 2.85, B: 3.05, C: 3.4, D: 3 + rnd() * 1.6 }[g];
   if (st && st.human) apex += 1.9;
-  if (g === "D" && q < 0.2 && rnd() < 0.35) {
+  if (g === "D" && q < 0.15 && rnd() < (p.human && z && z.q > 0.3 ? 0.08 : 0.25)) {
     tx = sd(1 - t) * (1 + rnd() * 2);
     say("一傳直接過網！", "#a9b0cc");
   }

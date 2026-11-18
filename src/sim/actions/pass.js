@@ -59,10 +59,12 @@ export function touch(p,z,intent){
   // AI 品質：來球難度（z.q、球速）＋能力＋比較大的隨機起伏（讓一傳有好有壞，後面的節奏才會不同）
   if(!p.human)q=clamp(q*.5+.19+aiTouchSkill(p,z.k)+(rnd()-.5)*.6+D(p).q,0,1);
   // 接跳發、跳飄：沒站到好位置（球沒到身體正前方）、還在移動、沒擺接球姿勢，接球品質下降得比接一般發球多
-  if(srvK&&z.k!=='air'){const hard=(srvK==='jump'?.3:srvK==='jf'?.35:.1)*(p.human?1:.6),mv=Math.hypot(p.vx,p.vz); /* AI 站位是自動的，影響打六折 */
-    q*=1-hard*(1-clamp(z.q,0,1));if(mv>2.5)q*=1-hard*.35;if(p.human&&!p.ready&&hard>.2)q*=.9;}
+  if(srvK&&z.k!=='air'){const hard=(srvK==='jump'?.2:srvK==='jf'?.24:.08)*(p.human?1:.6),mv=Math.hypot(p.vx,p.vz); /* AI 站位是自動的，影響打六折 */
+    q*=1-hard*(1-clamp(z.q,0,1));if(mv>2.5)q*=1-hard*.35;if(p.human&&!p.ready&&hard>.15)q*=.95;}
   if(flt>1.05)q*=clamp(1.08-(flt-1)*.75*(1-.3*pr(p,'d_float'))+floatResist(p),.5,1);
   if(fresh&&z.k!=='air'){q=Math.min(1,q+.025*pr(p,'d_pass')+(p.skOn==='eye'?(.06+.04*skRk(p,'eye'))*skM(p,'eye'):0));if(z.k==='dig'&&p.skOn==='guard')q=Math.max(q,.5);}
+  // 玩家站對位置（判定品質 z.q 夠好）接一傳：最差也是 C，不會因為球速、跳發等扣分一路掉到接壞過網
+  if(p.human&&fresh&&z.k==='bump'&&!z.shank)q=Math.max(q,clamp(.25+(z.q-.45)*.6,.1,.4));
   if(z.shank){q=.03+rnd()*.15;pop(p,'接壞了','#a9b0cc');}
   if(z.k==='air'&&WORLD.ball.setInfo&&WORLD.ball.setInfo.boost&&WORLD.ball.setInfo.hitter===p)q=Math.min(1,q+WORLD.ball.setInfo.boost); // 神準舉球：攻手品質加一點
   p.swing=.35;
@@ -78,7 +80,7 @@ export function touch(p,z,intent){
   p.pose=act==='spike'||act==='tip'&&z.k==='air'?'spike':z.k==='over'||act==='set'&&z.k!=='bump'?'over':z.k==='dig'?'dig':'bump';
   if(p.pose==='bump')IO.actKey(p,'bump',.06);else if(p.pose==='over')IO.actKey(p,'set',.08);
   else if(p.pose==='spike'&&!(p.act&&p.act.slot==='spike'))IO.actKey(p,'spike',.08);
-  if(act==='pass')doPass(p,q,wasAtk);else if(act==='set')doSet(p,q);else if(act==='spike')doSpike(p,q,z.late||0);else if(act==='tip')doTip(p,q);else doOver(p,q);
+  if(act==='pass')doPass(p,q,wasAtk,z);else if(act==='set')doSet(p,q);else if(act==='spike')doSpike(p,q,z.late||0);else if(act==='tip')doTip(p,q);else doOver(p,q);
   skTouch(p,act,q);if(WORLD.ball.touches===1&&fresh){if(wasAtk)perf(p,'dig');else if(q>.7)perf(p,'goodPass');if(WORLD.ball.serve||wasAtk)trainEv('pass',p,q);}if(act==='set')perf(p,'set');
   if(WORLD.state==='play'&&act!=='pass'&&(p.human||act==='spike')){const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,lab[0],lab[1]);}
   // 頓點：接到、扣到的瞬間整場停一下，你自己的動作停得比較明顯
@@ -89,14 +91,14 @@ export function touch(p,z,intent){
 // 偏的方向大多往後場或兩側，偶爾太貼網；評分會顯示在接球的人頭上
 export const PASS_G={A:['A 到位','#ffd23f'],B:['B 偏一點','#3ee0a0'],C:['C 偏很多','#ffb347'],D:['D 接壞了','#a9b0cc']};
 export const passGrade=q=>q>.72?'A':q>.48?'B':q>.24?'C':'D';
-export function doPass(p,q,wasAtk){
+export function doPass(p,q,wasAtk,z){
   const t=p.team,sdt=sd(t),g=passGrade(q),ss=SPOT.set.a;
   const st=team(t).find(x=>x.role==='set'&&x!==p&&x.stun<=0);
   const off={A:.25*rnd(),B:1+rnd(),C:2.2+rnd()*1.8,D:3+rnd()*3}[g];
   const a=(g==='B'||g==='C')&&rnd()<.2?Math.PI*(.75+rnd()*.5):(rnd()-.5)*Math.PI*1.2; // 0＝往後場、±π/2＝往兩側、π＝貼網
   let tx=sdt*clamp(ss.d+off*Math.cos(a),.4,M.half+.5),tz=clamp(ss.z+off*Math.sin(a),-M.wid-(g==='D'?.8:-.3),M.wid+(g==='D'?.8:-.3));
   let apex={A:2.85,B:3.05,C:3.4,D:3+rnd()*1.6}[g];if(st&&st.human)apex+=1.9; // 玩家舉球：一傳傳高，多一點判斷時間
-  if(g==='D'&&q<.2&&rnd()<.35){tx=sd(1-t)*(1+rnd()*2);say('一傳直接過網！','#a9b0cc');}
+  if(g==='D'&&q<.15&&rnd()<(p.human&&z&&z.q>.3?.08:.25)){ /* 接壞才可能直接過網；玩家有站到位幾乎不會 */tx=sd(1-t)*(1+rnd()*2);say('一傳直接過網！','#a9b0cc');}
   lobTo(tx,0,tz,apex);WORLD.ball.passQ=q;WORLD.ball.passG=g;IO.SFX.hit();HOOKS.cloud(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z);
   if(WORLD.state==='play')pop(p,PASS_G[g][0],PASS_G[g][1]);
   const mb=team(t).find(x=>x.role==='mb'&&!x.human&&x!==p&&x.stun<=0);if(mb&&q>.6&&rnd()<.35)WORLD.ball.quickMB=mb;
