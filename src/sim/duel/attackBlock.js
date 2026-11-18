@@ -54,7 +54,7 @@ export function blockResolve(zc,yc,atkT,defT){
   if(skTake(b,['kill'])){B+=3*skM(b,'kill');pop(b,'攔死！',TS.kill.col);}
   b.swing=.4;b.pose='block';b.touchFx=.8;b.touchN='攔';WORLD.ball.cool=.12;WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.letGo=null;WORLD.ball.spS=0;WORLD.ball.spT=0;WORLD.ball.trail=[];WORLD.PC={};
   const fxAt=(c,n)=>{HOOKS.burst(0,yc,zc,c,n,3);};
-  const own=(vx,vy)=>{WORLD.ball.drive=false;WORLD.ball.vx=vx;WORLD.ball.vy=vy;WORLD.ball.lastTeam=defT;WORLD.ball.lastP=b;WORLD.ball.touches=0;WORLD.ball.blockTouch=true;WORLD.ball.atk=false;WORLD.ball.perfect=false;WORLD.ball.heavy=false;};
+  const own=(vx,vy)=>{WORLD.ball.drive=false;WORLD.ball.vx=vx;WORLD.ball.vy=vy;WORLD.ball.lastTeam=defT;WORLD.ball.lastP=b;WORLD.ball.touches=0;WORLD.ball.blockTouch=true;WORLD.ball.reactT=WORLD.time+.24;WORLD.ball.atk=false;WORLD.ball.perfect=false;WORLD.ball.heavy=false;};
   const res=k=>{BSTAT[k]=(BSTAT[k]||0)+1;if(k!=='stuff')trainEv('block',b,k);};
   // 力量對決：d 越大攔網越穩（手臂區較穩、手掌外緣較不穩）
   let d=B-P+(rnd()-.5)*3+(k==='arm'?1:k==='edge'?-1-.3*pr(WORLD.ball.attacker,'a_tool')+.3*pr(b,'b_soft'):0);
@@ -71,9 +71,11 @@ export function blockResolve(zc,yc,atkT,defT){
   vz+=sS*a*Math.abs(vn)*.18;if(vx*a<0)vy-=sT*Math.abs(vn)*.12;
   {const sp=Math.hypot(vx,vy,vz);if(sp>20){vx*=20/sp;vy*=20/sp;vz*=20/sp;}}
   const back=vx*a<0;WORLD.ball.x=(back?-a:a)*.15;own(vx,vy);WORLD.ball.vz=vz;
+  // 彈回攻方的球：手會吸掉一部分力量，大多落在攻方場內（以前常常直接飛出底線，變成攻方得分）；偶爾還是會彈出去
+  if(back&&(f>.6||rnd()<.85))for(let i=0;i<8;i++){const L=landOf(WORLD.ball);if(L&&Math.abs(L.x)<=M.half-.3&&Math.abs(L.z)<=M.wid-.2)break;WORLD.ball.vx*=.8;WORLD.ball.vz*=.8;if(WORLD.ball.vy>0)WORLD.ball.vy*=.8;}
   if(smash)pop(WORLD.ball.attacker||b,'完美擊球！','#ffd23f');
   // 結果：看球彈到哪裡（落點用同一套飛行模擬預測）
-  if(back&&f>.6&&vy<-1){WORLD.ball.drive=true;WORLD.ball.atk=true;WORLD.ball.power=6;freeze(b.human?.1:.06);
+  if(back&&f>.6&&WORLD.ball.vy<-1){WORLD.ball.drive=true;WORLD.ball.atk=true;WORLD.ball.power=6;freeze(b.human?.1:.06);
     perf(b,'block');trainEv('block',b,'stuff');say('攔網得分！','#7af0c0',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'stuff');pop(b,'BLOCK!','#7af0c0');talk(b,LINES.block);fxAt('#7af0c0',22);doShake(.4);slowmo(.12);IO.SFX.stuff();res('stuff');return true;}
   if(back){say(Math.abs(vz)>4?'碰手彈開！':'攔回！',Math.abs(vz)>4?'#ffb347':'#7af0c0',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'back');pop(b,'BLOCK','#7af0c0');fxAt('#7af0c0',14);doShake(.25);IO.SFX.block();res('back');return true;}
   const L=landOf(WORLD.ball),out=!L||Math.abs(L.z)>M.wid||Math.abs(L.x)>M.half;

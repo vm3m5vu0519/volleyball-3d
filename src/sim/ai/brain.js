@@ -45,9 +45,13 @@ export function brain(t){
     if(!mineTouched&&L0&&WORLD.ball.lastTeam!==null&&(Math.abs(L0.x)>M.half+.12||Math.abs(L0.z)>M.wid+.12)){WORLD.ball.letGo=WORLD.ball.letGo||{};if(WORLD.ball.letGo[t]===undefined)WORLD.ball.letGo[t]=rnd()<clamp(.55+.25*D(mine[0]).read,.3,.95);}
     const letGo=WORLD.ball.letGo&&WORLD.ball.letGo[t];
     const far=mineTouched?6:0;
-    if(!letGo&&L&&Math.sign(L.x)===sdt&&WORLD.ball.lastTeam!==null&&Math.abs(L.x)<M.half+3.5+far&&Math.abs(L.z)<M.wid+3+far){
+    // 球剛碰到攔網：方向突然改變，AI 要一點反應時間（約 0.24 秒）才重新判斷、起步或飛撲
+    const react=WORLD.ball.blockTouch&&WORLD.time<(WORLD.ball.reactT||0);
+    if(!react&&!letGo&&L&&Math.sign(L.x)===sdt&&WORLD.ball.lastTeam!==null&&Math.abs(L.x)<M.half+3.5+far&&Math.abs(L.z)<M.wid+3+far){
       const cand=mine.filter(p=>p.stun<=0&&p.rec<=0&&p.y<.3);
-      const cost=p=>Math.hypot(p.x-L.x,p.z-L.z)/spd(p)+(p.role==='set'?.9:0)-(p.human?.2:0);
+      // 誰去接：先看誰來得及（跑到落點的時間＋還在空中的時間）。舉球員盡量留給第二球，但只有別人來得及時才讓；都來不及就派最快到的
+      const arr=p=>Math.hypot(p.x-L.x,p.z-L.z)/spd(p)+(p.y>0?Math.max(0,(p.vy+Math.sqrt(p.vy*p.vy+2*PG*p.y))/PG):0)-(p.human?.2:0);
+      const cost=p=>arr(p)+(p.role==='set'&&cand.some(q=>q!==p&&q.role!=='set'&&arr(q)<L.t-.05)?.9:0);
       if(cand.length){let ch=cand.reduce((a,b)=>cost(a)<cost(b)?a:b);
         if(ch.human&&Math.hypot(ch.x-L.x,ch.z-L.z)/spd(ch)>L.t+.35){const o2=cand.filter(p=>!p.human);if(o2.length)ch=o2.reduce((a,b)=>cost(a)<cost(b)?a:b);}
         WORLD.ball.call[t]=ch;

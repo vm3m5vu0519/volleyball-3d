@@ -1019,7 +1019,7 @@ var blockHalfWidth = (p) => 0.3 + p.st.blk * 0.022;
 var blockReach = (p) => 0.04 + p.st.blk * 0.015;
 var blockStrengthBase = (p) => p.st.blk * 0.8;
 var aiBlockReadErr = (p) => 0.9 - p.st.blk * 0.05;
-var aiBlockJumpMul = (p) => 0.75 + p.st.blk * 0.025;
+var aiBlockJumpMul = (p) => 1.12 + p.st.blk * 0.025;
 var aiBlockTimingSpread = (p) => 0.34 - p.st.blk * 0.022;
 var aiTouchSkill = (p, k) => (k === "air" ? p.st.pow : k === "over" ? p.st.set : p.st.rcv) * 0.035;
 var attackIQ = (p) => (p.st.pow + p.st.jmp) / 20;
@@ -1740,6 +1740,7 @@ function blockResolve(zc, yc, atkT, defT) {
     WORLD.ball.lastP = b;
     WORLD.ball.touches = 0;
     WORLD.ball.blockTouch = true;
+    WORLD.ball.reactT = WORLD.time + 0.24;
     WORLD.ball.atk = false;
     WORLD.ball.perfect = false;
     WORLD.ball.heavy = false;
@@ -1776,8 +1777,15 @@ function blockResolve(zc, yc, atkT, defT) {
   WORLD.ball.x = (back ? -a : a) * 0.15;
   own(vx, vy);
   WORLD.ball.vz = vz;
+  if (back && (f > 0.6 || rnd() < 0.85)) for (let i = 0; i < 8; i++) {
+    const L3 = landOf(WORLD.ball);
+    if (L3 && Math.abs(L3.x) <= M.half - 0.3 && Math.abs(L3.z) <= M.wid - 0.2) break;
+    WORLD.ball.vx *= 0.8;
+    WORLD.ball.vz *= 0.8;
+    if (WORLD.ball.vy > 0) WORLD.ball.vy *= 0.8;
+  }
   if (smash) pop(WORLD.ball.attacker || b, "完美擊球！", "#ffd23f");
-  if (back && f > 0.6 && vy < -1) {
+  if (back && f > 0.6 && WORLD.ball.vy < -1) {
     WORLD.ball.drive = true;
     WORLD.ball.atk = true;
     WORLD.ball.power = 6;
@@ -8724,9 +8732,11 @@ function brain(t) {
     }
     const letGo = WORLD.ball.letGo && WORLD.ball.letGo[t];
     const far = mineTouched ? 6 : 0;
-    if (!letGo && L && Math.sign(L.x) === sdt && WORLD.ball.lastTeam !== null && Math.abs(L.x) < M.half + 3.5 + far && Math.abs(L.z) < M.wid + 3 + far) {
+    const react = WORLD.ball.blockTouch && WORLD.time < (WORLD.ball.reactT || 0);
+    if (!react && !letGo && L && Math.sign(L.x) === sdt && WORLD.ball.lastTeam !== null && Math.abs(L.x) < M.half + 3.5 + far && Math.abs(L.z) < M.wid + 3 + far) {
       const cand = mine.filter((p) => p.stun <= 0 && p.rec <= 0 && p.y < 0.3);
-      const cost = (p) => Math.hypot(p.x - L.x, p.z - L.z) / spd(p) + (p.role === "set" ? 0.9 : 0) - (p.human ? 0.2 : 0);
+      const arr = (p) => Math.hypot(p.x - L.x, p.z - L.z) / spd(p) + (p.y > 0 ? Math.max(0, (p.vy + Math.sqrt(p.vy * p.vy + 2 * PG * p.y)) / PG) : 0) - (p.human ? 0.2 : 0);
+      const cost = (p) => arr(p) + (p.role === "set" && cand.some((q) => q !== p && q.role !== "set" && arr(q) < L.t - 0.05) ? 0.9 : 0);
       if (cand.length) {
         let ch = cand.reduce((a, b) => cost(a) < cost(b) ? a : b);
         if (ch.human && Math.hypot(ch.x - L.x, ch.z - L.z) / spd(ch) > L.t + 0.35) {

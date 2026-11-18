@@ -40,7 +40,7 @@ export const blockHalfWidth = p => .3 + p.st.blk * .022;           // 攔網手�
 export const blockReach = p => .04 + p.st.blk * .015;              // 攔網手往球移動的距離
 export const blockStrengthBase = p => p.st.blk * .8;               // 攔網力量（對攻擊力判定）基礎
 export const aiBlockReadErr = p => .9 - p.st.blk * .05;            // AI 讀攻擊方向的誤差
-export const aiBlockJumpMul = p => .75 + p.st.blk * .025;          // AI 起跳攔網的機率倍率
+export const aiBlockJumpMul = p => 1.12 + p.st.blk * .025;         // AI 起跳攔網的機率倍率（×難度 blk .75：攔網 5 約 93%，以前約 66%，太常不跳）
 export const aiBlockTimingSpread = p => .34 - p.st.blk * .022;     // AI 起跳時機的誤差
 
 // ── 綜合 ──
