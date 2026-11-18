@@ -1,12 +1,9 @@
 // 技能樹配點、裝備主動技能、自動配點、技能威力倍率
-import { MATCH } from '../app/settings.js';
 import { CHARS } from '../data/characters.js';
 import { ROLES } from '../data/roles.js';
 import { ROLE_ACT, ROLE_BR, TB, TIER_REQ, TSK } from '../data/skilltree.js';
 import { gOf, gSave } from './growth.js';
-import { WORLD } from '../sim/world.js';
 
-export const pc=v=>Math.round(v*100)+'%';
 export const TS={};
 export function charRole(id){for(const r of ROLES)if(CHARS[r].some(c=>c.id===id))return r;return 'oh';}
 // 舊存檔：技能點＝等級−1；送一點在原本位置的技能上並裝備，讓剛開始就有技能可以用
@@ -26,10 +23,6 @@ export function autoPlan(role){const o=[];for(const br of ROLE_BR[role]){const L
 export function autoSpend(tree,role,n){const plan=autoPlan(role);let left=n;for(let pass=0;pass<3&&left>0;pass++)for(const sid of plan){if(left<=0)break;const s=TS[sid],g={sp:left,tree};if(canInvest(g,s)){tree[sid]=(tree[sid]||0)+1;left--;}}return left;}
 export function autoInvest(id){const g=treeOf(id);g.sp=autoSpend(g.tree,charRole(id),g.sp);if(!g.eq||!g.tree[g.eq])g.eq=bestAct(g.tree);gSave();}
 export function bestAct(tree){const L=TSK.filter(s=>s.act&&tree[s.id]).sort((a,b)=>b.tier-a.tier||(tree[b.id]-tree[a.id]));return L.length?L[0].id:null;}
-// 對手（和多人連線）的球員：照強度給一套自動配好的技能樹，和玩家隊伍同一套規則
-export function oppLevel(){if(MATCH.mode==='stage')return[1,3,6,9,12,15][MATCH.stage]||1;if(MATCH.mode==='net')return 4;const d=MATCH.diff[1-WORLD.ME];return{easy:1,normal:3,hard:6,hell:9}[d]||3;}
-export function treeApply(){for(const p of WORLD.players){if(p.team===WORLD.ME&&MATCH.mode!=='net'&&p.ch&&p.ch.id){const g=treeOf(p.ch.id);p.tree=Object.assign({},g.tree);p.eq=g.eq&&g.tree[g.eq]?g.eq:bestAct(g.tree);}
-    else{const t={},a=ROLE_ACT[p.role];t[a]=1;autoSpend(t,p.role,oppLevel()-1+(p.ace?2:0));p.tree=t;p.eq=bestAct(t);}}}
 export const pr=(p,id)=>p&&p.tree?(p.tree[id]||0):0;
 export const pStat=(p,k)=>p&&p.st?p.st[k]:5;
 export function skM(p,sid){const s=TS[sid],b=s&&TB.find(x=>x.id===s.br);return .7+pStat(p,b?b.stat:'pow')*.06;}

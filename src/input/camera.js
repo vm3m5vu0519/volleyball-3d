@@ -1,8 +1,8 @@
 // 鏡頭角度 CAMC 與滑鼠轉鏡頭
-import { PRES } from '../app/pres.js';
-import { S } from '../app/settings.js';
 import { angDiff, clamp } from '../core/math.js';
 import { g3, mouse } from './devices.js';
+import { S } from '../model/settings.js';
+import { PRES } from '../sim/pres.js';
 import { inMatch } from '../sim/world.js';
 
 export const CAMC={camYaw:Math.PI/2,camPitch:.3,camFwd:{x:1,z:0},camYawT:Math.PI/2,camPitchT:.3};

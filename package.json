@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "build": "node build.mjs",
+    "build": "node tools/check-layers.mjs --strict && node build.mjs",
     "serve": "node tests/node/serve.mjs 8765",
     "compare": "node tests/node/compare.mjs",
     "compare:quick": "node tests/node/compare.mjs ui smoke"

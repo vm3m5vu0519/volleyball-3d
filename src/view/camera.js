@@ -1,11 +1,11 @@
 // 鏡頭模式、轉播鏡頭、震動
-import { PRES } from '../app/pres.js';
-import { S } from '../app/settings.js';
 import { clamp, lerp, rnd } from '../core/math.js';
 import { HANDUP, M } from '../data/court.js';
 import { CAMC, camLook } from '../input/camera.js';
+import { S } from '../model/settings.js';
 import { predict } from '../sim/ball/physics.js';
 import { jumpProf } from '../sim/player/motion.js';
+import { PRES } from '../sim/pres.js';
 import { WORLD, sd, tnet } from '../sim/world.js';
 import { TH, cam } from './renderer.js';
 export let camS, _P, _L, _T, pointLook, camPrev;

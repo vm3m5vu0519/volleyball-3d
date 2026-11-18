@@ -1,9 +1,7 @@
 // 扣球、吊球、過網球
-import { HOOKS } from '../../app/hooks.js';
-import { D } from '../../app/settings.js';
-import { SFX } from '../../audio/synth.js';
 import { clamp, rnd } from '../../core/math.js';
 import { LINES, M, NETH } from '../../data/court.js';
+import { D } from '../../data/difficulty.js';
 import { pr, skM, skRk } from '../../model/loadout.js';
 import { humanAim } from './aim.js';
 import { blockRead } from './block.js';
@@ -14,9 +12,10 @@ import { driveTo, lobTo } from '../ball/physics.js';
 import { attackPower } from '../duel/attackBlock.js';
 import { RSTAT } from '../duel/netTouch.js';
 import { doShake, pop, slowmo, talk } from '../feedback.js';
+import { HOOKS } from '../hooks.js';
+import { IO } from '../ports.js';
 import { skTake } from '../skills/runtime.js';
 import { WORLD, sd } from '../world.js';
-import { skillFx } from '../../view/fx/skillFx.js';
 
 export function doSpike(p,q){
   const t=p.team,so=sd(1-t);let plan=null;
@@ -30,12 +29,12 @@ export function doSpike(p,q){
   driveTo(so*d,zz,speed);p.hangT=.18;
   WORLD.ball.atk=true;WORLD.ball.attacker=p;WORLD.ball.toolAim=!!(plan&&plan.k==='tool');WORLD.ball.power=attackPower(p,q,SK);WORLD.ball.skPower=SK==='power';WORLD.ball.trailC=SK==='power'?'#ff9a3c':SK==='precise'?'#5ad1ff':null;
   {const sp=spinFrom(p,t);WORLD.ball.spS=sp.s;WORLD.ball.spT=sp.t;WORLD.ball.spX=Math.sign(WORLD.ball.x)||sd(t);if(p.human&&Math.abs(sp.s)>.35)pop(p,sp.s>0?'右旋':'左旋','#c9bde0');}
-  skillFx(p,SK);WORLD.ball.heavy=q>.85&&p.st.pow>=8;
-  if(q>.82){slowmo(.1);doShake(.35);SFX.sup();HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',22,5);}else{doShake(.12);SFX.spike();HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffffff',10,3);}
+  IO.skillFx(p,SK);WORLD.ball.heavy=q>.85&&p.st.pow>=8;
+  if(q>.82){slowmo(.1);doShake(.35);IO.SFX.sup();HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',22,5);}else{doShake(.12);IO.SFX.spike();HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffffff',10,3);}
   talk(p,LINES.spike);}
 // 輕打：把球輕輕推過攔網，落在準星位置（AI：攔網後方的空檔）
 export function doTip(p,q=.6){
   const t=p.team,so=sd(1-t);let d,z;
   if(p.human){const a=humanAim(t);d=clamp(a.d,1,M.half-.6);z=clamp(a.z,-M.wid+.4,M.wid-.4);}else if(p.tipAim){d=p.tipAim.d;z=p.tipAim.z;p.tipAim=null;}else{d=1.2+rnd()*2.4;z=(rnd()-.5)*2*(M.wid-.8);}
-  d+=(rnd()-.5)*(1-q)*.8;lobTo(so*d,0,z,Math.max(WORLD.ball.y+.45,NETH+.8));WORLD.ball.tip=true;pop(p,'輕打','#ffffff');SFX.hit();}
-export function doOver(p,q){const so=sd(1-p.team);lobTo(so*(4+rnd()*3.5),0,(rnd()-.5)*2*(M.wid-1),4.0);WORLD.ball.free=true;talk(p,'過去！');SFX.hit();}
+  d+=(rnd()-.5)*(1-q)*.8;lobTo(so*d,0,z,Math.max(WORLD.ball.y+.45,NETH+.8));WORLD.ball.tip=true;pop(p,'輕打','#ffffff');IO.SFX.hit();}
+export function doOver(p,q){const so=sd(1-p.team);lobTo(so*(4+rnd()*3.5),0,(rnd()-.5)*2*(M.wid-1),4.0);WORLD.ball.free=true;talk(p,'過去！');IO.SFX.hit();}

@@ -1,6 +1,6 @@
 // 比賽表現統計、賽後經驗值結算
-import { MATCH } from '../../app/settings.js';
 import { gAddXp, gOf, gSave } from '../../model/growth.js';
+import { MATCH } from './config.js';
 import { WORLD, team } from '../world.js';
 
 // 比賽中記錄表現（只記我方）

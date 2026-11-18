@@ -1,13 +1,12 @@
 // 每一畫格的 3D 繪製
-import { DRS } from '../app/loop.js';
-import { PRES } from '../app/pres.js';
-import { S } from '../app/settings.js';
 import { clamp, lerp } from '../core/math.js';
 import { BR, M, OVERY } from '../data/court.js';
 import { cursorG } from '../input/devices.js';
+import { S } from '../model/settings.js';
 import { humanAim } from '../sim/actions/aim.js';
 import { setPhase } from '../sim/actions/set.js';
 import { predict } from '../sim/ball/physics.js';
+import { PRES } from '../sim/pres.js';
 import { WORLD, inMatch, sd, team } from '../sim/world.js';
 import { ballM, ballMesh, ballSpinFx, glow } from './ball.js';
 import { updateCamera } from './camera.js';
@@ -65,3 +64,4 @@ export function render(dt){
   let n=0;for(const q of PRES.parts){if(n>=NP)break;dummy.position.set(q.x,q.y,q.z);dummy.rotation.set(q.t*9,q.t*7,0);dummy.scale.setScalar(q.big?(1.6+(.75-q.t)*7):Math.min(1,q.t*2)+.3);dummy.updateMatrix();ptsM.setMatrixAt(n,dummy.matrix);tmpC.set(q.c);ptsM.setColorAt(n,tmpC);n++;}
   ptsM.count=n;ptsM.instanceMatrix.needsUpdate=true;if(ptsM.instanceColor)ptsM.instanceColor.needsUpdate=true;
   fxRender(dt);}
+export const DRS={k:1,t:0};

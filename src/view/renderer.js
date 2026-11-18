@@ -1,7 +1,7 @@
 // WebGL 渲染器、場景、相機、燈光、材質工具、畫質設定
-import { S } from '../app/settings.js';
 import { M, NETH } from '../data/court.js';
 import { g3 } from '../input/devices.js';
+import { S } from '../model/settings.js';
 import { mergeGeos } from './arena.js';
 import { blobs } from './character/rig.js';
 export let TH, scene, cam, gm, gmS, OUTM, sun;

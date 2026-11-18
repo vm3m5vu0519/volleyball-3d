@@ -1,6 +1,4 @@
 // 多人連線：房間、座位、開賽、訊息分派（房主權威）
-import { PRES } from '../app/pres.js';
-import { MATCH } from '../app/settings.js';
 import { SFX } from '../audio/synth.js';
 import { rnd } from '../core/math.js';
 import { CHARS } from '../data/characters.js';
@@ -9,11 +7,13 @@ import { ROLES } from '../data/roles.js';
 import { CAMC } from '../input/camera.js';
 import { g3 } from '../input/devices.js';
 import { charOf, prep } from '../model/lineup.js';
-import { treeApply } from '../model/loadout.js';
 import { netSend } from './transport.js';
 import { say } from '../sim/feedback.js';
+import { MATCH } from '../sim/modes/config.js';
 import { pickAces } from '../sim/modes/match.js';
+import { treeApply } from '../sim/modes/roster.js';
 import { mkP } from '../sim/player/factory.js';
+import { PRES } from '../sim/pres.js';
 import { setupServe } from '../sim/rules/rally.js';
 import { WORLD, inMatch, sd } from '../sim/world.js';
 import { netStatus, renderNet } from '../ui/lobby.js';

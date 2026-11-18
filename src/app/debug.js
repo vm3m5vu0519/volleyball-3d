@@ -1,8 +1,8 @@
 // 除錯與相容：把狀態容器的欄位掛到 window（window.players＝WORLD.players…），給測試腳本、主控台和連線的名稱清單使用
-import { HOOKS } from './hooks.js';
-import { PRES } from './pres.js';
 import { CAMC } from '../input/camera.js';
 import { INP } from '../input/devices.js';
+import { HOOKS } from '../sim/hooks.js';
+import { PRES } from '../sim/pres.js';
 import { WORLD } from '../sim/world.js';
 
 export function init_app_debug(){

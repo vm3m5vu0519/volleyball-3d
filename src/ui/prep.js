@@ -1,5 +1,4 @@
 // 賽前準備頁、說明頁
-import { MATCH, S, saveS } from '../app/settings.js';
 import { $ } from '../core/dom.js';
 import { CHARS } from '../data/characters.js';
 import { DIFF_N } from '../data/difficulty.js';
@@ -9,6 +8,8 @@ import { g3 } from '../input/devices.js';
 import { k1 } from '../input/keys.js';
 import { GROW } from '../model/growth.js';
 import { prep, savePrep } from '../model/lineup.js';
+import { S, saveS } from '../model/settings.js';
+import { MATCH } from '../sim/modes/config.js';
 import { stageProg } from '../sim/modes/match.js';
 import { newGame } from '../sim/rules/rally.js';
 import { growthAdd } from './growth.js';

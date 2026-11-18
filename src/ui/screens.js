@@ -1,7 +1,7 @@
 // 頁面切換
-import { demo } from '../app/demo.js';
 import { $ } from '../core/dom.js';
 import { g3 } from '../input/devices.js';
+import { demo } from '../sim/modes/demo.js';
 import { renderHelp, renderPrep } from './prep.js';
 
 

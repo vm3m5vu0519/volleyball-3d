@@ -1,7 +1,7 @@
 // 隊伍 AI：接發分配、跑位、進攻、防守
-import { D } from '../../app/settings.js';
 import { clamp, rnd } from '../../core/math.js';
 import { BUMPY, HANDUP, LINES, M, OVERY, PG } from '../../data/court.js';
+import { D } from '../../data/difficulty.js';
 import { chooseSetter } from '../actions/set.js';
 import { aiPlan, planAim } from './planner.js';
 import { predict } from '../ball/physics.js';

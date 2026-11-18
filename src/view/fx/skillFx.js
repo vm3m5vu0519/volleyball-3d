@@ -1,10 +1,10 @@
 // 技能特效、身上光環
-import { HOOKS } from '../../app/hooks.js';
-import { PRES } from '../../app/pres.js';
-import { S } from '../../app/settings.js';
 import { lerp, rnd } from '../../core/math.js';
+import { S } from '../../model/settings.js';
 import { predict } from '../../sim/ball/physics.js';
 import { doShake, say, slowmo } from '../../sim/feedback.js';
+import { HOOKS } from '../../sim/hooks.js';
+import { PRES } from '../../sim/pres.js';
 import { skOf } from '../../sim/skills/runtime.js';
 import { WORLD } from '../../sim/world.js';
 import { fxSpawn } from './particles.js';

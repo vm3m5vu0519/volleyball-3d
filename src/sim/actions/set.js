@@ -1,7 +1,4 @@
 // 舉球：選攻手、球種、舉球流程
-import { HOOKS } from '../../app/hooks.js';
-import { MATCH } from '../../app/settings.js';
-import { SFX } from '../../audio/synth.js';
 import { clamp, rnd } from '../../core/math.js';
 import { HANDUP, M, OVERY } from '../../data/court.js';
 import { pr, skM, skRk } from '../../model/loadout.js';
@@ -9,11 +6,13 @@ import { doOver, doTip } from './attack.js';
 import { REQ_N } from './request.js';
 import { lobTo, predict, sendTo } from '../ball/physics.js';
 import { say, talk } from '../feedback.js';
+import { HOOKS } from '../hooks.js';
+import { MATCH } from '../modes/config.js';
 import { heightAfter, jumpProf, spd, timeToApex } from '../player/motion.js';
+import { IO } from '../ports.js';
 import { spot } from '../rules/rally.js';
 import { skTake } from '../skills/runtime.js';
 import { WORLD, sd, team } from '../world.js';
-import { TH, cam } from '../../view/renderer.js';
 
 export function chooseSetter(t){const tm=team(t).filter(p=>p!==WORLD.ball.lastP&&p.stun<=0);const Ls=predict(OVERY)||{x:WORLD.ball.x,z:WORLD.ball.z,t:1},dist=p=>Math.hypot(p.x-Ls.x,p.z-Ls.z);
   const s=tm.find(p=>p.role==='set');if(s&&dist(s)/spd(s)<(Ls.t||1)+.6)return s;
@@ -23,7 +22,7 @@ export const setMemo=[[],[]];
 // 玩家當舉球手：這一球是不是該你舉（隊友一傳後、你被指定為舉球的人）
 // 舉球的攻擊方式：玩家選（自動＝照一傳和對方攔網判斷）
 export const SET_TYPES=['auto','high','fast','quick'];export const SET_TN={auto:'自動',high:'高球',fast:'平快',quick:'快攻',safe:'修正球'};
-export function setTypeStep(p,k){const i=SET_TYPES.indexOf(p.setType||'auto');p.setType=SET_TYPES[(i+k+SET_TYPES.length)%SET_TYPES.length];SFX.call&&SFX.call();}
+export function setTypeStep(p,k){const i=SET_TYPES.indexOf(p.setType||'auto');p.setType=SET_TYPES[(i+k+SET_TYPES.length)%SET_TYPES.length];IO.SFX.call&&IO.SFX.call();}
 // 實際會托出的方式（一傳太差時快攻、平快做不出來，改托修正高球）
 export function setTypeFor(p,h){let t=p.setType||'auto';const pq=WORLD.ball.passQ??.7;
   if(t==='auto')t=pq<.35?'safe':h.role==='mb'&&pq>.45?'quick':'high';
@@ -34,7 +33,7 @@ export function setPhase(p){return WORLD.state==='play'&&WORLD.ball&&WORLD.ball.
 // 玩家舉球的目標：鏡頭（準星）方向最接近的攻手；中間快攻在空中時直接托快攻
 export function setTarget(p){const cands=team(p.team).filter(x=>x!==p&&x.stun<=0);if(!cands.length)return null;
   if(p.setPick&&p.setPick.s===WORLD.ball.passSer){const c=cands.find(x=>x.role===p.setPick.r);if(c)return c;}
-  const d=cam.getWorldDirection(new TH.Vector3());d.y=0;if(d.lengthSq()<1e-6)return cands[0];d.normalize();
+  const d=IO.cam.getWorldDirection(new IO.TH.Vector3());d.y=0;if(d.lengthSq()<1e-6)return cands[0];d.normalize();
   let best=null,bs=-9;for(const c of cands){const a=spot(c,'a'),tx=c.y>.25?c.x:sd(c.team)*a.d,tz=c.y>.25?c.z:a.z,dx=tx-p.x,dz=tz-p.z,l=Math.hypot(dx,dz)||1,s=(dx*d.x+dz*d.z)/l;if(s>bs){bs=s;best=c;}}
   return best;}
 export function doSet(p,q){
@@ -82,4 +81,4 @@ export function doSet(p,q){
   if(type==='fast')err*=1.35;
   lobTo(sdt*Math.max(.45,lane.d+(rnd()-.5)*err),hitY,lane.z+(rnd()-.5)*err*1.6,Math.max(hitY+(type==='fast'?.6:.45),type==='quick'?3.25:type==='safe'?4.5:type==='fast'?3.45:4.0));
   finishSet(p,h,type);}
-export function finishSet(p,h,type){WORLD.ball.setInfo={hitter:h,type};if(p._skToss){WORLD.ball.setInfo.boost=p._skToss;p._skToss=0;WORLD.ball.trailC='#ffd23f';HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',22,4);say('神準舉球！','#ffd23f',true);}const CALL={high:'高球',quick:'快攻',safe:'修正球',fast:'平快'};talk(p,(h.human?'給你・':'')+CALL[type]+'！');SFX.set();}
+export function finishSet(p,h,type){WORLD.ball.setInfo={hitter:h,type};if(p._skToss){WORLD.ball.setInfo.boost=p._skToss;p._skToss=0;WORLD.ball.trailC='#ffd23f';HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',22,4);say('神準舉球！','#ffd23f',true);}const CALL={high:'高球',quick:'快攻',safe:'修正球',fast:'平快'};talk(p,(h.human?'給你・':'')+CALL[type]+'！');IO.SFX.set();}

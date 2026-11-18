@@ -1,16 +1,14 @@
 // 發球：拋球、跳發、跳飄、站飄、平飄
-import { HOOKS } from '../../app/hooks.js';
-import { SFX } from '../../audio/synth.js';
 import { clamp, rnd } from '../../core/math.js';
 import { BR, G, HANDUP, M, NETH } from '../../data/court.js';
 import { TS, pr, skM } from '../../model/loadout.js';
 import { humanAim } from './aim.js';
 import { driveTo, lobTo, stepB } from '../ball/physics.js';
 import { doShake, pop } from '../feedback.js';
+import { HOOKS } from '../hooks.js';
+import { IO } from '../ports.js';
 import { skTake } from '../skills/runtime.js';
 import { WORLD, sd, team, tnet } from '../world.js';
-import { actKey } from '../../view/character/mocap.js';
-import { fxSpawn } from '../../view/fx/particles.js';
 
 // 發球前球拿在拋球手的掌心（位置從角色骨架讀，上一格算好的）
 export function placeHeld(){const s=WORLD.ball.held,h=s.holdP;if(h&&Math.hypot(h.x-s.x,h.z-s.z)<1.2){WORLD.ball.x=h.x;WORLD.ball.y=h.y+BR*.85;WORLD.ball.z=h.z;}else{WORLD.ball.x=s.x+tnet(s.team)*.32;WORLD.ball.y=1.05;WORLD.ball.z=s.z+.22;}WORLD.ball.vx=WORLD.ball.vy=WORLD.ball.vz=0;}
@@ -40,15 +38,15 @@ export function doServe(p,kind,q){
   const SKa=skTake(p,['ace']),am=SKa?skM(p,'ace'):0;if(SKa){q=Math.max(q,.92);pop(p,'重砲發球！',TS.ace.col);}
   const sc=Math.pow(1-q,1.5)*(kind==='jump'?3:2.4)*(1-.12*pr(p,'s_serve'));d+=(rnd()-.5)*sc;z+=(rnd()-.5)*sc*.8;
   const sv=(1+.02*pr(p,'s_serve'))*(1+.1*am);
-  if(kind==='jump'){let spd=(13+p.st.pow*.7)*(.85+.25*q)*sv;driveTo(so*d,z,spd);if(!p.human)for(let i=0;i<6&&netY()<NETH+.3;i++){spd*=.95;d=Math.min(d+.25,8.6);driveTo(so*d,z,spd);} /* AI 跳發：過網太低就稍微放慢、打深一點 */WORLD.ball.power=p.st.pow*.5;HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',12,3);doShake(.2);SFX.spike();if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q,'air',0,false);}
-  else{if(typeof fxSpawn==='function'){fxSpawn({tex:'ring',col:'#ffffff',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,s0:.15,s1:1.2,life:.28,a:.8});fxSpawn({tex:'glow',col:'#ffffff',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,s0:.7,s1:.2,life:.12,depth:false});}
+  if(kind==='jump'){let spd=(13+p.st.pow*.7)*(.85+.25*q)*sv;driveTo(so*d,z,spd);if(!p.human)for(let i=0;i<6&&netY()<NETH+.3;i++){spd*=.95;d=Math.min(d+.25,8.6);driveTo(so*d,z,spd);} /* AI 跳發：過網太低就稍微放慢、打深一點 */WORLD.ball.power=p.st.pow*.5;HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',12,3);doShake(.2);IO.SFX.spike();if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q,'air',0,false);}
+  else{if(typeof IO.fxSpawn==='function'){IO.fxSpawn({tex:'ring',col:'#ffffff',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,s0:.15,s1:1.2,life:.28,a:.8});IO.fxSpawn({tex:'glow',col:'#ffffff',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,s0:.7,s1:.2,life:.12,depth:false});}
     d=Math.max(d,2.5);driveTo(so*d,z,(12.5+p.st.pow*.3)*sv);WORLD.ball.drive=false;
     // 弧度至少要高過網子 0.35 公尺：落點很近網時自動把弧線拉高
     // 跳飄：跳起來在高點打，弧線最平、飄得最兇；平飄：站著打，弧度低；一般飄球：弧度高
     let ap=kind==='jf'?Math.max(WORLD.ball.y+.08,NETH+.75):kind==='jfloat'?Math.max(WORLD.ball.y+.25,3.15):Math.max(WORLD.ball.y+.5,3.7);const fl=(kind==='jf'?1.35+p.st.pow*.02:1)+(SKa?.3*am:0);
     if(kind==='jf')d=Math.max(d,5.2);
     for(let i=0;i<14;i++){lobTo(so*d,0,z,ap);WORLD.ball.float=fl;if(netY()>NETH+.3)break;ap+=.2;}
-    WORLD.ball.float=fl;SFX.hit();if(kind==='jf'){doShake(.08);if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q*.6,'air',0,false);}}
-  WORLD.ball.lastTeam=t;WORLD.ball.lastP=p;WORLD.ball.touches=0;WORLD.ball.cool=.3;WORLD.state='play';p.swing=jumpSrv(kind)?.35:.5;p.pose=jumpSrv(kind)?'spike':'serve';actKey(p,'serve',.1);
+    WORLD.ball.float=fl;IO.SFX.hit();if(kind==='jf'){doShake(.08);if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q*.6,'air',0,false);}}
+  WORLD.ball.lastTeam=t;WORLD.ball.lastP=p;WORLD.ball.touches=0;WORLD.ball.cool=.3;WORLD.state='play';p.swing=jumpSrv(kind)?.35:.5;p.pose=jumpSrv(kind)?'spike':'serve';IO.actKey(p,'serve',.1);
   const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,SERVEN[kind]+' '+lab[0],lab[1]);}
 

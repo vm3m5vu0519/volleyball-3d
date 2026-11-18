@@ -1,9 +1,9 @@
 // 服飾與配件：量測、材質、號碼布、掛到骨頭上
-import { PRES } from '../../app/pres.js';
 import { $ } from '../../core/dom.js';
 import { clamp, lerp } from '../../core/math.js';
 import { load, store } from '../../core/storage.js';
 import { ACC_DEF, ACC_ITEMS } from '../../data/accessories.js';
+import { PRES } from '../../sim/pres.js';
 import { skRig } from '../../ui/skinEditor.js';
 import { rebuildRigs } from './rig.js';
 import { SKINS } from './skins.js';

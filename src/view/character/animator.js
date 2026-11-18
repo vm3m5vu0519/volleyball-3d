@@ -1,7 +1,7 @@
 // 姿勢：步態、腳步鎖定、關節限制
-import { PRES } from '../../app/pres.js';
 import { angLerp, clamp, lerp } from '../../core/math.js';
 import { jumpSrv } from '../../sim/actions/serve.js';
+import { PRES } from '../../sim/pres.js';
 import { WORLD, sd } from '../../sim/world.js';
 import { MOCAP, clipKey, playAct, tickAct } from './mocap.js';
 import { RT, handPlatform, retarget } from './rig.js';

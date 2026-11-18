@@ -1,10 +1,10 @@
 // 設定頁
-import { PRES } from '../app/pres.js';
-import { S, saveS } from '../app/settings.js';
 import { AMB } from '../audio/synth.js';
 import { $ } from '../core/dom.js';
 import { STAT } from '../data/characters.js';
 import { INP } from '../input/devices.js';
+import { S, saveS } from '../model/settings.js';
+import { PRES } from '../sim/pres.js';
 import { inMatch } from '../sim/world.js';
 import { renderKB } from './keybinds.js';
 import { show } from './screens.js';

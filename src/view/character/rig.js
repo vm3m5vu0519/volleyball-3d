@@ -1,9 +1,9 @@
 // 建立角色模型（內建人偶／VRM）、重定向、手部、頭部朝向
-import { PRES } from '../../app/pres.js';
-import { S } from '../../app/settings.js';
 import { angDiff, clamp } from '../../core/math.js';
 import { COL } from '../../data/court.js';
 import { ROLES } from '../../data/roles.js';
+import { S } from '../../model/settings.js';
+import { PRES } from '../../sim/pres.js';
 import { WORLD } from '../../sim/world.js';
 import { accAttach } from './accessories.js';
 import { blendMocap } from './mocap.js';

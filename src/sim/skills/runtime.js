@@ -1,12 +1,11 @@
 // 技能量表、集氣、發動、持續時間
-import { HOOKS } from '../../app/hooks.js';
-import { SFX } from '../../audio/synth.js';
 import { clamp } from '../../core/math.js';
 import { TSK } from '../../data/skilltree.js';
-import { k1 } from '../../input/keys.js';
 import { TS } from '../../model/loadout.js';
 import { pop, say, talk } from '../feedback.js';
+import { HOOKS } from '../hooks.js';
 import { winPts } from '../modes/match.js';
+import { IO } from '../ports.js';
 import { WORLD } from '../world.js';
 
 // 每個球員一條技能量表（0–100）。碰球、得分、每一回合結束都會集氣；滿了按 Q（AI 自己挑時機）發動。
@@ -17,10 +16,10 @@ export const SK_DUR={};
 export const skRate=()=>25/clamp(winPts(),11,25);
 export function skOf(p){return p&&p.eq?TS[p.eq]:null;}
 export function skGain(p,n){if(!p||p.skOn||!skOf(p))return;const was=p.sk||0;p.sk=Math.min(100,was+n*skRate());
-  if(was<100&&p.sk>=100&&p===WORLD.human){say('技能量表滿了！按 '+k1('skill')+' 發動「'+skOf(p).name+'」','#ffd23f');if(SFX.call)SFX.call();}}
+  if(was<100&&p.sk>=100&&p===WORLD.human){say('技能量表滿了！按 '+IO.k1('skill')+' 發動「'+skOf(p).name+'」','#ffd23f');if(IO.SFX.call)IO.SFX.call();}}
 export function skActivate(p){if(!p||(p.sk||0)<100||p.skOn||WORLD.state==='over')return false;const S2=skOf(p);if(!S2)return false;
   p.sk=0;p.skOn=S2.id;p.skT=SK_DUR[S2.id]||0;pop(p,S2.name,S2.col);talk(p,'看我的！');
-  HOOKS.burst(p.x,1.2+p.y,p.z,S2.col,12,2.2);if(SFX.call)SFX.call();if(p.human)say('技能發動：'+S2.name,S2.col);return true;}
+  HOOKS.burst(p.x,1.2+p.y,p.z,S2.col,12,2.2);if(IO.SFX.call)IO.SFX.call();if(p.human)say('技能發動：'+S2.name,S2.col);return true;}
 // 拿出技能（用掉）：kinds 是這個動作可以用的技能
 export function skTake(p,kinds){if(!p||!p.skOn||!kinds.includes(p.skOn))return null;const k=p.skOn;p.skOn=null;p.skT=0;
   const S2=skOf(p);HOOKS.burst(p.x,1.6+p.y,p.z,S2?S2.col:'#fff',10,2.5);return k;}

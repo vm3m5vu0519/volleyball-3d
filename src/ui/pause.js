@@ -1,12 +1,12 @@
 // 暫停、結算頁按鈕
-import { PRES } from '../app/pres.js';
-import { MATCH } from '../app/settings.js';
 import { $ } from '../core/dom.js';
 import { STAGES } from '../data/stages.js';
 import { held } from '../input/devices.js';
 import { NET, netStart } from '../net/session.js';
 import { netSend } from '../net/transport.js';
+import { MATCH } from '../sim/modes/config.js';
 import { trainStart } from '../sim/modes/training.js';
+import { PRES } from '../sim/pres.js';
 import { newGame } from '../sim/rules/rally.js';
 import { WORLD, inMatch } from '../sim/world.js';
 import { renderNet } from './lobby.js';

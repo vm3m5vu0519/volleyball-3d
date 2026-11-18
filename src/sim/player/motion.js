@@ -1,6 +1,6 @@
 // 球員移動速度、跳躍曲線（屬性怎麼影響動作）
-import { D } from '../../app/settings.js';
 import { PG, PHANGK, PHANGV } from '../../data/court.js';
+import { D } from '../../data/difficulty.js';
 
 export const spd=p=>(5.2+p.st.spd*.34)*(p.human?1.05:D(p).spd*p.skill)*(p.approach?1.25:1);
 // 攔網跳：低、快、幾乎不滯空（真實攔網起跳到落地約 0.6–0.7 秒）；扣球跳才有明顯滯空

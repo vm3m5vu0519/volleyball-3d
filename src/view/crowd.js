@@ -1,6 +1,6 @@
 // 觀眾、LED 看板
-import { S } from '../app/settings.js';
 import { COL, M } from '../data/court.js';
+import { S } from '../model/settings.js';
 import { WORLD } from '../sim/world.js';
 import { FX } from './post.js';
 import { TH, scene } from './renderer.js';

@@ -1,10 +1,8 @@
 // 角色成長：等級、經驗值、屬性點（存在 vb-growth）
-import { MATCH } from '../app/settings.js';
 import { load, store } from '../core/storage.js';
 import { CHARS } from '../data/characters.js';
 import { ROLES } from '../data/roles.js';
 import { treeOf } from './loadout.js';
-import { WORLD } from '../sim/world.js';
 export let GROW;
 // 每個角色（依角色 id）有自己的等級和經驗值，存在 localStorage 'vb-growth'
 //   比賽：依表現給經驗值（得分、好的一傳、攔網、救球、勝利）
@@ -15,8 +13,6 @@ export const STAT_N={pow:'力量',jmp:'跳躍',spd:'速度',rcv:'接球',blk:'�
 export function gOf(id){return GROW[id]||(GROW[id]={lv:1,xp:0,pts:0,add:{},sx:{}});}
 export const xpNeed=lv=>80+lv*40;
 export function gSave(){store('vb-growth',GROW);}
-export function applyGrowth(){if(MATCH.mode==='net')return;for(const p of WORLD.players){if(p.team!==WORLD.ME||!p.ch)continue;const g=GROW[p.ch.id];if(!g)continue;
-  const st=Object.assign({},p.st);for(const k in g.add)if(k in st)st[k]=Math.min(GROW_CAP,st[k]+g.add[k]);p.st=st;p.jumpH=.62+Math.min(10,st.jmp)*.045+Math.max(0,st.jmp-10)*.03;}}
 export function gAddXp(id,n){const g=gOf(id);let up=0;g.xp+=n;treeOf(id);while(g.lv<GROW_MAX_LV&&g.xp>=xpNeed(g.lv)){g.xp-=xpNeed(g.lv);g.lv++;g.pts++;g.sp=(g.sp||0)+1;up++;}if(g.lv>=GROW_MAX_LV)g.xp=0;return up;}
 export function gStatXp(id,k,n){const g=gOf(id);g.sx[k]=(g.sx[k]||0)+n;let up=0;while(g.sx[k]>=100){g.sx[k]-=100;if(gBase(id,k)+(g.add[k]||0)<GROW_CAP){g.add[k]=(g.add[k]||0)+1;up++;}}return up;}
 export function gBase(id,k){for(const r of ROLES){const c=CHARS[r].find(c=>c.id===id);if(c)return c.st[k]||0;}return 0;}

@@ -1,27 +1,22 @@
 // 比賽模式：自由比賽、關卡、王牌、勝利條件、結束
-import { MATCH, S } from '../../app/settings.js';
-import { $ } from '../../core/dom.js';
 import { clamp, rnd } from '../../core/math.js';
 import { load, store } from '../../core/storage.js';
 import { COL } from '../../data/court.js';
 import { DIFF } from '../../data/difficulty.js';
 import { STAGES } from '../../data/stages.js';
 import { prep } from '../../model/lineup.js';
-import { NET } from '../../net/session.js';
+import { S } from '../../model/settings.js';
 import { say } from '../feedback.js';
+import { MATCH } from './config.js';
 import { settleGrowth } from './stats.js';
 import { trainEnd } from './training.js';
+import { IO } from '../ports.js';
 import { WORLD, team } from '../world.js';
-import { netOver } from '../../ui/lobby.js';
-import { show } from '../../ui/screens.js';
 export let stageProg;
 
-export function endMatch(){WORLD.state='over';if(NET.on){netOver();return;}if(document.pointerLockElement)document.exitPointerLock();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];if(win)stageWin();
+export function endMatch(){WORLD.state='over';if(IO.NET.on){IO.netOver();return;}IO.releasePointer();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];if(win)stageWin();
   if(MATCH.mode==='train'){trainEnd();return;}
-  const GR=settleGrowth(win);$('resG').innerHTML=GR.map(o=>`<span>${o.p.ch.name} <b>+${o.xp} XP</b>${o.up?` <em>升級！Lv ${o.lv}</em>`:''}</span>`).join('');
-  const nx=$('bNext');if(nx){nx.hidden=!(MATCH.mode==='stage'&&win&&MATCH.stage+1<STAGES.length);}
-  $('resT').textContent=win?'勝利！':'落敗…';$('resS').textContent=`${WORLD.score[0]} - ${WORLD.score[1]}`;
-  $('resN').textContent=MATCH.mode==='stage'?(win?(MATCH.stage+1>=STAGES.length?'全部關卡破關！你是冠軍！':`第 ${MATCH.stage+1} 關過關！下一關：${STAGES[MATCH.stage+1].name}`):`第 ${MATCH.stage+1} 關「${STAGES[MATCH.stage].name}」落敗，再挑戰一次！`):(win?'漂亮的比賽！':'再來一場！');show('vOver');}
+  const GR=settleGrowth(win);IO.showResults(win,GR);}
 
 export const winPts=()=>MATCH.mode==='stage'?STAGES[MATCH.stage].win:MATCH.mode==='net'?MATCH.win:MATCH.mode==='train'?999:+S.win;
 export function matchSetup(){const opp=1-prep.side;MATCH.diff=['normal','normal'];

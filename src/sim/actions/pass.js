@@ -1,22 +1,21 @@
 // 接球、一傳品質
-import { HOOKS } from '../../app/hooks.js';
-import { PRES } from '../../app/pres.js';
-import { D } from '../../app/settings.js';
-import { SFX } from '../../audio/synth.js';
 import { clamp, rnd } from '../../core/math.js';
 import { BUMPY, HANDUP, M, OVERY } from '../../data/court.js';
+import { D } from '../../data/difficulty.js';
 import { SPOT } from '../../data/roles.js';
 import { pr, skM, skRk } from '../../model/loadout.js';
 import { doOver, doSpike, doTip } from './attack.js';
 import { doSet, setPhase } from './set.js';
 import { lobTo } from '../ball/physics.js';
 import { doShake, freeze, pop, say, talk } from '../feedback.js';
+import { HOOKS } from '../hooks.js';
 import { perf } from '../modes/stats.js';
 import { trainEv } from '../modes/training.js';
+import { IO } from '../ports.js';
+import { PRES } from '../pres.js';
 import { fault } from '../rules/rally.js';
 import { skTouch } from '../skills/runtime.js';
 import { WORLD, sd, team, tnet } from '../world.js';
-import { actKey } from '../../view/character/mocap.js';
 
 
 export function zoneOf(p){
@@ -63,7 +62,7 @@ export function touch(p,z,intent){
   p.swing=.35;
   if(heavy&&q<.55){p.stun=.8;p.vx=-tnet(t)*2.6;p.vz=0;p.vy=2.6;p.pose='stun';
     WORLD.ball.vy=4.5+rnd()*1.5;WORLD.ball.vx=-tnet(t)*(.8+rnd()*1.5);WORLD.ball.vz=(rnd()-.5)*2.5;WORLD.ball.drive=false;WORLD.PC={};
-    pop(p,'被打飛！','#ff8a2a');HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ff8a2a',16,4);doShake(.3);SFX.block();return;}
+    pop(p,'被打飛！','#ff8a2a');HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ff8a2a',16,4);doShake(.3);IO.SFX.block();return;}
   let act;
   // 跳舉：舉球手在空中碰第二球＝舉球（按輕打鍵＝吊二次球）
   if(z.k==='air'&&!fresh&&WORLD.ball.touches===2&&p===WORLD.ball.setter&&intent!=='tip'&&(intent==='jset'||p.human&&p.role==='set'&&intent!=='atk'))act='set';
@@ -71,8 +70,8 @@ export function touch(p,z,intent){
   else if(z.k==='air'&&(intent==='atk'||intent==='tip'||(!p.human&&WORLD.ball.touches>=2&&p!==WORLD.ball.setter)))act=intent==='tip'?'tip':'spike';
   else act=WORLD.ball.touches===1?'pass':WORLD.ball.touches===2?'set':'over';
   p.pose=act==='spike'||act==='tip'&&z.k==='air'?'spike':z.k==='over'||act==='set'&&z.k!=='bump'?'over':z.k==='dig'?'dig':'bump';
-  if(p.pose==='bump')actKey(p,'bump',.06);else if(p.pose==='over')actKey(p,'set',.08);
-  else if(p.pose==='spike'&&!(p.act&&p.act.slot==='spike'))actKey(p,'spike',.08);
+  if(p.pose==='bump')IO.actKey(p,'bump',.06);else if(p.pose==='over')IO.actKey(p,'set',.08);
+  else if(p.pose==='spike'&&!(p.act&&p.act.slot==='spike'))IO.actKey(p,'spike',.08);
   if(act==='pass')doPass(p,q,wasAtk);else if(act==='set')doSet(p,q);else if(act==='spike')doSpike(p,q);else if(act==='tip')doTip(p,q);else doOver(p,q);
   skTouch(p,act,q);if(WORLD.ball.touches===1&&fresh){if(wasAtk)perf(p,'dig');else if(q>.7)perf(p,'goodPass');if(WORLD.ball.serve||wasAtk)trainEv('pass',p,q);}if(act==='set')perf(p,'set');
   if(WORLD.state==='play'&&(p.human||act==='spike')){const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,lab[0],lab[1]);}
@@ -86,7 +85,7 @@ export function doPass(p,q,wasAtk){
   const st=team(t).find(x=>x.role==='set'&&x!==p&&x.stun<=0),ss=st&&Math.abs(st.x)<3.2?{d:clamp(Math.abs(st.x),.6,2.4),z:clamp(st.z,-M.wid+.6,M.wid-.6)}:SPOT.set.a;
   let tx=sdt*Math.max(.5,ss.d+(rnd()-.3)*err*.85),tz=ss.z+(rnd()-.5)*err*1.6,apex=2.85+(1-q)*.5;if(st&&st.human)apex+=1.9; // 玩家舉球：一傳傳高，多一點判斷時間
   if(q<.2&&rnd()<.35){tx=sd(1-t)*(1+rnd()*2);say('一傳直接過網！','#a9b0cc');}
-  lobTo(tx,0,clamp(tz,-M.wid+.3,M.wid-.3),apex);WORLD.ball.passQ=q;SFX.hit();HOOKS.cloud(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z);
+  lobTo(tx,0,clamp(tz,-M.wid+.3,M.wid-.3),apex);WORLD.ball.passQ=q;IO.SFX.hit();HOOKS.cloud(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z);
   const mb=team(t).find(x=>x.role==='mb'&&!x.human&&x!==p&&x.stun<=0);if(mb&&q>.6&&rnd()<.35)WORLD.ball.quickMB=mb;
   WORLD.ball.fastPlan=q>.62&&rnd()<.3&&!(st&&st.human); // AI 舉球員打算托平快：左右攻要提早往前站
   if(wasAtk&&q>.6)talk(p,'接到了！');}

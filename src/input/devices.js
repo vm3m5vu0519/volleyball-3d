@@ -1,5 +1,4 @@
 // 鍵盤、滑鼠狀態與輸入狀態 INP（多人連線房主會暫時換成遠端玩家的）
-import { PRES } from '../app/pres.js';
 import { ensureAudio } from '../audio/synth.js';
 import { $ } from '../core/dom.js';
 import { CAMC } from './camera.js';
@@ -8,6 +7,7 @@ import { mouseRecent } from './spin.js';
 import { NET } from '../net/session.js';
 import { reqStep } from '../sim/actions/request.js';
 import { setPhase, setTypeStep } from '../sim/actions/set.js';
+import { PRES } from '../sim/pres.js';
 import { WORLD, inMatch } from '../sim/world.js';
 import { renderKB, setBind } from '../ui/keybinds.js';
 import { togglePause } from '../ui/pause.js';

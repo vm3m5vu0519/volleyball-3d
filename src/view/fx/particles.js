@@ -1,7 +1,7 @@
 // 打擊、接球、攔網、落地特效
-import { HOOKS } from '../../app/hooks.js';
-import { S } from '../../app/settings.js';
 import { clamp, rnd } from '../../core/math.js';
+import { S } from '../../model/settings.js';
+import { HOOKS } from '../../sim/hooks.js';
 import { WORLD } from '../../sim/world.js';
 import { ballMesh } from '../ball.js';
 import { hctx } from '../hudCanvas.js';

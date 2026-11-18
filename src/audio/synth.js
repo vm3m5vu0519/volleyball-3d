@@ -1,6 +1,6 @@
 // 音效：WebAudio 即時合成、環境音、歡呼
-import { S } from '../app/settings.js';
 import { clamp } from '../core/math.js';
+import { S } from '../model/settings.js';
 import { WORLD } from '../sim/world.js';
 import { cam } from '../view/renderer.js';
 

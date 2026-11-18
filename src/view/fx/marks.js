@@ -1,5 +1,5 @@
 // 落地痕跡
-import { HOOKS } from '../../app/hooks.js';
+import { HOOKS } from '../../sim/hooks.js';
 import { WORLD, sd } from '../../sim/world.js';
 import { FX } from '../post.js';
 import { TH, scene } from '../renderer.js';

@@ -1,10 +1,10 @@
 // 動作擷取工具
-import { PRES } from '../app/pres.js';
 import { SFX } from '../audio/synth.js';
 import { $ } from '../core/dom.js';
 import { clamp } from '../core/math.js';
 import { charOf, prep } from '../model/lineup.js';
 import { mkP } from '../sim/player/factory.js';
+import { PRES } from '../sim/pres.js';
 import { WORLD } from '../sim/world.js';
 import { show } from './screens.js';
 import { DEFAULT_MOCAP, MOCAP, MSLOT, buildClip, clipDur, saveMocap } from '../view/character/mocap.js';

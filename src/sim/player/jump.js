@@ -3,14 +3,14 @@ import { clamp } from '../../core/math.js';
 import { HANDUP, NETH } from '../../data/court.js';
 import { predict } from '../ball/physics.js';
 import { heightAfter, jumpProf, timeToApex } from './motion.js';
+import { IO } from '../ports.js';
 import { WORLD, sd } from '../world.js';
-import { MOCAP, actKey, clipKey, playAct } from '../../view/character/mocap.js';
 
 export function doJump(p,keepV,app){if(p.y>0||p.dive>0||p.rec>0||p.stun>0)return;p.jumpN=(p.jumpN||0)+1;
   // 攔網跳：網前、球不是自己隊的（或按的是攔網鍵）→ 不滯空、落得快
   const blkJ=WORLD.state==='play'&&Math.abs(p.x)<1.6&&WORLD.ball&&(p.blkKey||WORLD.ball.lastTeam!==p.team&&Math.sign(WORLD.ball.x)!==sd(p.team));p.jk=blkJ?'blk':'';p.blkKey=false;
-  if(blkJ&&MOCAP.block){const c=MOCAP.block;playAct(p,'block',Math.max(0,clipKey(c)-.3),{hold:clipKey(c),until:()=>p.y<=0&&p.vy<=0});}
-  else if(!(p.act&&p.act.slot==='jump'))actKey(p,'jump',.02);
+  if(blkJ&&IO.MOCAP.block){const c=IO.MOCAP.block;IO.playAct(p,'block',Math.max(0,IO.clipKey(c)-.3),{hold:IO.clipKey(c),until:()=>p.y<=0&&p.vy<=0});}
+  else if(!(p.act&&p.act.slot==='jump'))IO.actKey(p,'jump',.02);
   p.app=blkJ?0:app??p.run;p.run=0;p.vy=jumpProf(p,p.app,p.jk).v;if(!keepV){p.vx=0;p.vz=0;}else{p.vx*=.5;p.vz*=.5;}p.hitDone=false;p.swingReq=null;p.prevD=9;p.hoverT=0;jumpAssist(p);}
 // 起跳自動修正：攻手對準擊球點、攔網對準球過網的位置；起跳後玩家還能用方向鍵微調
 export function jumpAssist(p){const tA=timeToApex(p)||.3;

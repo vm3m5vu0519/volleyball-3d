@@ -1,8 +1,8 @@
 // 後製：光暈、調色
-import { HOOKS } from '../app/hooks.js';
-import { S } from '../app/settings.js';
 import { rnd } from '../core/math.js';
 import { M } from '../data/court.js';
+import { S } from '../model/settings.js';
+import { HOOKS } from '../sim/hooks.js';
 import { boardFrame, crowdFrame } from './crowd.js';
 import { marksFrame } from './fx/marks.js';
 import { netFrame } from './netMesh.js';

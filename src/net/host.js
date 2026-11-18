@@ -1,11 +1,11 @@
 // 房主端：遠端玩家輸入、特效事件記錄、定時送快照
-import { HOOKS } from '../app/hooks.js';
 import { SFX } from '../audio/synth.js';
 import { CAMC } from '../input/camera.js';
 import { INP, cursorG } from '../input/devices.js';
 import { NET } from './session.js';
 import { NET_DT, netSnap, ser } from './snapshot.js';
 import { netSend } from './transport.js';
+import { HOOKS } from '../sim/hooks.js';
 import { WORLD } from '../sim/world.js';
 
 // 跑遊戲邏輯時，暫時把「玩家」「按鍵」「鏡頭」「準星」換成那位遠端玩家的，原本的單人程式碼就能直接用

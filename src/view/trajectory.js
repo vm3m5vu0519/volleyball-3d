@@ -1,6 +1,6 @@
 // 軌跡預覽
-import { S } from '../app/settings.js';
 import { BR } from '../data/court.js';
+import { S } from '../model/settings.js';
 import { predict, stepB } from '../sim/ball/physics.js';
 import { WORLD, sd } from '../sim/world.js';
 import { TH, scene } from './renderer.js';

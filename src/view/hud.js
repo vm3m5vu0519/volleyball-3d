@@ -1,6 +1,4 @@
 // HUD：比分、準星、提示、攔網牆、技能、要球、訓練
-import { PRES } from '../app/pres.js';
-import { MATCH } from '../app/settings.js';
 import { clamp, lerp } from '../core/math.js';
 import { BR, BUMPY, COL, HANDUP, NETH, OVERY } from '../data/court.js';
 import { DRILLS } from '../data/drills.js';
@@ -13,6 +11,8 @@ import { REQ_N } from '../sim/actions/request.js';
 import { SET_TN, SET_TYPES, setPhase, setTarget, setTypeFor } from '../sim/actions/set.js';
 import { predict } from '../sim/ball/physics.js';
 import { BLK, blockRects } from '../sim/duel/attackBlock.js';
+import { MATCH } from '../sim/modes/config.js';
+import { PRES } from '../sim/pres.js';
 import { SK_DUR, skOf } from '../sim/skills/runtime.js';
 import { WORLD } from '../sim/world.js';
 import { hctx, hudC } from './hudCanvas.js';

@@ -1,11 +1,11 @@
 // 角色套皮編輯器
-import { PRES } from '../app/pres.js';
 import { $ } from '../core/dom.js';
 import { idbDel, idbPut } from '../core/idb.js';
 import { ROLE } from '../data/roles.js';
 import { CHAR_SKIN, SK_ROLES } from '../data/skins.js';
 import { charOf, prep, savePrep } from '../model/lineup.js';
 import { mkP } from '../sim/player/factory.js';
+import { PRES } from '../sim/pres.js';
 import { WORLD } from '../sim/world.js';
 import { accPanel } from './accessoryPanel.js';
 import { show } from './screens.js';

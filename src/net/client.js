@@ -1,18 +1,18 @@
 // 成員端：送輸入、套用快照、內插、重播特效事件
-import { HOOKS } from '../app/hooks.js';
-import { PRES } from '../app/pres.js';
-import { S, saveS } from '../app/settings.js';
 import { SFX } from '../audio/synth.js';
 import { clamp } from '../core/math.js';
 import { CAMC } from '../input/camera.js';
 import { INP, clearHits, cursorG, hitK } from '../input/devices.js';
 import { ACTS } from '../input/keys.js';
 import { mouseRecent } from '../input/spin.js';
+import { S, saveS } from '../model/settings.js';
 import { NET } from './session.js';
 import { NET_DT, deser } from './snapshot.js';
 import { netSend } from './transport.js';
 import { newBall } from '../sim/ball/physics.js';
 import { say } from '../sim/feedback.js';
+import { HOOKS } from '../sim/hooks.js';
+import { PRES } from '../sim/pres.js';
 import { WORLD } from '../sim/world.js';
 import { netOver } from '../ui/lobby.js';
 import { syncSeg } from '../ui/settings.js';

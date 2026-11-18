@@ -387,8 +387,8 @@ net/host 訂閱所有可重播的事件；net/client 把收到的事件重新 `e
 | 0. 工具 | ✅ | `build.mjs`、行為比對器（12 個情境）、`tools/refactor/analyze.mjs` |
 | 1. 狀態收攏 | ✅ | 跨檔重新指派的 50 個名稱收進 `WORLD`／`PRES`／`CAMC`／`INP`／`HOOKS`（1590 處參照，作用域分析改寫） |
 | 3. ES 模組 | ✅ | 105 個模組，目錄照 §3；esbuild 打包 |
-| 2. 事件匯流排 | 待做 | 原本排在模組之前；實際上 `HOOKS` 已經解決「函式被包裝替換」的問題，事件匯流排改成和第 4、6 階段一起做 |
-| 4. Intent | 待做 | |
+| 2. 事件匯流排 | 部分 | 原本排在模組之前；實際上 `HOOKS` 已經解決「函式被包裝替換」的問題，事件匯流排改成和第 4、6 階段一起做 |
+| 4. Intent | 部分 | 模擬讀輸入改走 `IO`（相依方向正確）；真正的 Intent 還沒做 |
 | 5. 角色建模 | 部分 | 資料、成長、技能樹、陣容已分到 `data/`、`model/`；屬性換算公式（`deriveMechanics`）還散在 `sim/player/*` |
 | 6. 網路層 | 部分 | 已拆成 `net/transport`、`session`、`snapshot`、`host`、`client` 和 `ui/lobby`；房主端仍靠 `withCtx` 暫換輸入（第 4 階段拿掉） |
 
@@ -402,8 +402,13 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 
 轉換工具：`tools/refactor/modularize.mjs`（引擎）＋ `tools/refactor/layout.mjs`（每個名稱放哪個模組、每個模組的說明）。之後再搬動程式就直接改模組檔案，不再用這兩個工具。
 
-### 還沒解決的分層違規
-`node tools/check-layers.mjs -v` 會列出全部（目前 118 處），主要是：
-- `sim → view／audio／ui`：模擬直接呼叫特效（`fxSpawn`、`hitFx`）、音效（`SFX`）、動作片段（`actKey`）、頁面（`show`）→ 第 2 階段改成事件
-- `sim → input`：模擬直接讀按鍵（`INP.A/T`、`hitK`、`cursorG`）→ 第 4 階段改成 Intent
-- `* → app`：`PRES`、`HOOKS`、`S`、`MATCH` 放在 `app/`，被各層共用
+### 分層：模擬層透過 IO（2026-11-18）
+- `PRES`（表現狀態）、`HOOKS`（可包裝的函式）搬到 `sim/`；玩家設定 `S` 搬到 `model/settings.js`；`MATCH` 搬到 `sim/modes/config.js`；`D` 搬到 `data/difficulty.js`。
+- 把角色檔案套用到場上球員的 `applyGrowth`、`treeApply`、`oppLevel` 從 `model/` 搬到 `sim/modes/roster.js`；展示比賽搬到 `sim/modes/demo.js`。
+- **`sim/ports.js` 的 `IO`**：模擬需要的音效、畫面、介面、輸入、連線功能（32 個）都從 `IO` 取用，`app/wire.js` 在模組載入時接上（getter）。呼叫仍是同步、直接的，順序不變。之後要在 Node 裡無畫面跑模擬（測試、伺服器當房主），只要換一份 `IO`。
+- 比賽結算畫面從 `endMatch` 拆到 `ui/results.js`。
+- `node tools/check-layers.mjs`：**0 處違反**；`npm run build` 會先跑嚴格檢查，之後新增的程式不能再破壞分層。
+
+### 接下來
+- **事件匯流排／Intent（第 2、4 階段的後半）**：`IO` 讓相依方向正確了，但模擬仍然「直接呼叫」特效和讀按鍵。要做到真正的 Intent（真人、遠端、AI 都產生同一種輸入，拿掉 `withCtx`），需要改寫 `sim/player/control.js`、`sim/actions/*` 讀 `IO.INP`、`IO.CAMC`、`IO.cursorG`、`WORLD.human` 的地方。
+- **角色建模（第 5 階段）**：把散在 `sim/player/factory.js`、`motion.js`、`sim/duel/attackBlock.js` 的屬性換算公式集中到 `model/mechanics.js`。

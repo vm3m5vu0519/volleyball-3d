@@ -1,5 +1,5 @@
 // 技能樹：欄位、層級門檻、主動／被動技能定義
-import { pc } from '../model/loadout.js';
+
 
 // 參考 MECH-CORDON 駕駛員技能樹：分好幾欄（分支），每欄由上往下 T1 → T2 → T3，同一欄前面投夠點才開下一層。
 // 技能不綁位置：任何球員都能學任何技能；主動技能挑 1 個帶上場（Q 發動），被動技能全部生效。
@@ -36,3 +36,4 @@ export const TSK=[
 export const ROLE_ACT={oh:'power',op:'power',mb:'wall',set:'toss'};
 // 自動配點：照位置的主分支 → 防守 → 其他；先主動、再被動、再下一層
 export const ROLE_BR={oh:['atk','def','blk','set'],op:['atk','blk','def','set'],mb:['blk','atk','def','set'],set:['set','def','blk','atk']};
+export const pc=v=>Math.round(v*100)+'%';

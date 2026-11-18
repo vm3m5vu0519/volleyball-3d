@@ -1,10 +1,10 @@
 // 角色模型（皮膚）登錄與載入
-import { b64buf } from '../../app/boot.js';
-import { PRES } from '../../app/pres.js';
+import { b64buf } from '../../core/base64.js';
 import { $ } from '../../core/dom.js';
 import { idbAll } from '../../core/idb.js';
 import { BUILTIN, OPP_SKIN, SK_ROLES } from '../../data/skins.js';
 import { prep, savePrep } from '../../model/lineup.js';
+import { PRES } from '../../sim/pres.js';
 import { WORLD } from '../../sim/world.js';
 import { skRender, skRig } from '../../ui/skinEditor.js';
 import { rebuildRigs } from './rig.js';
