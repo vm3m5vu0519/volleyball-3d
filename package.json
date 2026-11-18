@@ -1,5 +1,18 @@
 {
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node tests/node/serve.mjs 8765",
+    "compare": "node tests/node/compare.mjs",
+    "compare:quick": "node tests/node/compare.mjs ui smoke"
+  },
   "dependencies": {
-    "three": "^0.128.0"
+    "three": "0.128.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1",
+    "acorn": "^8.14.0",
+    "esbuild": "0.24.2",
+    "eslint-scope": "^8.2.0"
   }
 }

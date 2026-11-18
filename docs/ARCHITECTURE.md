@@ -1,0 +1,379 @@
+# 熱血排球 3D：架構重新設計 v1
+
+目標：
+1. 把每個系統和核心玩法拆開，各自有清楚的邊界和介面。
+2. 角色拆成四個面向建模：**屬性、技能、機制（屬性怎麼影響動作）、外觀**。
+3. 網路層獨立出來，替之後的多人功能（甚至伺服器權威）鋪路。
+4. **呈現方式不變**：最後輸出仍是單一 HTML（`dist/volleyball-3d.html`），雙擊或網址開啟都能玩。
+
+已定的作法：ES 模組（`import`／`export`）＋ esbuild 打包；建置和測試改用 Node；先文件、再分階段搬，每個階段遊戲都能玩、各自 commit。
+
+**最高原則：拆完之後遊戲必須和以前一模一樣，不能有任何改變**（手感、AI、畫面、介面、存檔、連線訊息）。每個階段都用行為比對器（§9.2）和重構前的版本逐格比對，完全一致才 commit。AI 改成產生 Intent、預測等會改變行為的工作，不在這次重構範圍內。
+
+---
+
+## 1. 現況問題（量測結果）
+
+用腳本掃過 `src/g1–g17.js` 的頂層宣告和跨檔引用：
+
+| 問題 | 實例 |
+|---|---|
+| 所有東西都是全域變數，檔案之間互相讀寫 | 跨檔被「重新指派」的全域變數約 60 個，例如 `state` 被 g3、g5、g8、g14、g16 改；`ball` 被 g5、g14、g16 改 |
+| 模擬和畫面混在一起 | g2（物理／規則）直接呼叫 `hitFx`、`rebuildRigs`、改鏡頭 `camYaw`；g15（攔網判定）同時負責畫攔網牆 |
+| 輸入直接讀全域按鍵 | 模擬程式到處呼叫 `A('atk')`、`T('rcv')`、`camYaw`、`cursorG` |
+| 網路層靠「偷換全域」運作 | `withCtx` 暫時把 `human、A、T、camYaw…` 換成遠端玩家的；`netSnap` 用 `eval` 讀全域名稱清單；特效靠在執行期把 `burst`、`hitFx` 換成包裝函式 |
+| 角色資料散在 6 個地方 | 基本資料 `CHARS`（g1）、外觀 `SKINS／CHAR_SKIN`（g8）、配件 `ACC`（g8）、成長 `GROW`（g16）、技能樹（g17）、技能量表（g13）；屬性怎麼換算成跳躍高度、速度的公式散在 g2、g3、g15 |
+| 隨機數不可重現 | `rnd=Math.random`（g1），連線無法做 rollback／對帳 |
+
+好消息：模擬檔（g2、g3、g13、g15）幾乎沒有碰 `THREE`、`document`，主要的耦合是 **特效／音效呼叫**、**輸入全域**、**共用狀態變數** 三種，都能用固定手法拆開。
+
+---
+
+## 2. 分層與相依規則
+
+```
+            app（啟動、主迴圈、把各層接起來）
+   ┌──────────┬─────────┬─────────┬──────────┐
+   ui        view      audio     net        input
+   └──────────┴────┬────┴─────────┴──────────┘
+                   sim（模擬：規則、物理、AI、技能執行）
+                   model（角色領域模型）
+                   data（靜態資料表）
+                   core（工具、事件匯流排、亂數、存檔）
+```
+
+**規則（之後用 build 腳本自動檢查）：**
+- 上層可以 import 下層，下層不能 import 上層。
+- `sim/`、`model/`、`data/`、`core/` **不能** import `THREE`、碰 `document`／`window`／`localStorage`（存檔走 `core/storage` 介面）。所以模擬可以在 Node 裡無畫面執行，給測試和未來的伺服器用。
+- `view/`、`audio/`、`ui/` 對模擬狀態**只讀**，要改狀態一律送「指令」給 sim。
+- `net/` 只認得「意圖（Intent）」「快照（Snapshot）」「事件（Event）」三種資料，不直接碰球員欄位。
+
+---
+
+## 3. 目錄結構
+
+```
+src/
+  core/
+    math.js          clamp、lerp、angLerp、angDiff…
+    rng.js           可設定種子的亂數（取代 Math.random），sim 一律用這個
+    events.js        事件匯流排 emit/on/off；事件型別清單
+    storage.js       localStorage／IndexedDB 的包裝（Node 測試時換成記憶體版）
+    schema.js        快照欄位定義、量化、差分工具（net 和存檔共用）
+  data/              ── 純資料，沒有邏輯 ──
+    court.js         場地尺寸、網高、線、規則常數（NETH、LINES、M…）
+    roles.js         位置：oh/mb/op/s、站位 SPOT
+    characters.js    12 名角色的身分與基礎屬性（原 CHARS）
+    skills.js        主動／被動技能定義（原 g13 SK_* ＋ g17 TS）
+    skilltree.js     技能樹欄位、層級、門檻（原 g17 TB、TIER_REQ）
+    stages.js        關卡、王牌人數、對手強度（原 g13 STAGES、DIFF）
+    drills.js        訓練項目（原 g16 DRILLS）
+    accessories.js   配件清單（原 g8 ACC_ITEMS）
+    skins.js         內建 VRM 清單（原 g8 BUILTIN）
+  model/             ── 角色領域模型（見 §4）──
+    character.js     CharacterProfile：組合 屬性＋成長＋技能樹＋外觀
+    attributes.js    基礎值＋成長點＋技能被動 → 有效屬性 effectiveStats()
+    mechanics.js     有效屬性 → 動作參數（跳高、速度、扣球力量、攔網強度…）
+    loadout.js       技能樹投點、退點、門檻、裝備主動技能
+    growth.js        等級、經驗、屬性點／技能點
+    appearance.js    外觀描述：皮膚（VRM id）、髮色、配件、號碼
+    repository.js    讀寫存檔（vb-growth、v3d-acc、角色指定皮膚、fb-prep），舊存檔轉換
+  sim/               ── 核心玩法，不碰畫面 ──
+    world.js         World：整場比賽唯一的狀態物件（見 §5）
+    step.js          step(world, intents, dt)：固定步長推進一格
+    ball/
+      physics.js     飛行、重力、旋轉、預測落點（原 g2 stepB/predict/flight）
+      collide.js     彈跳、滾動、撞網、撞牆（原 g10）
+      launch.js      lobTo、driveTo、sendTo：依目標反推初速
+    player/
+      motor.js       移動、跳躍曲線、滯空、飛撲（原 g3 updatePlayer 物理部分）
+      controller.js  把 Intent 轉成動作（原 humanInput／humanAir），真人和遠端共用
+    actions/
+      serve.js       拋球、跳發、跳飄、站飄、平飄（原 g2 doServe/jumpSrv…）
+      pass.js        接球、一傳品質 touch（原 doPass）
+      set.js         舉球、球種、跳舉二次球（原 doSet、SET_TYPES）
+      attack.js      扣球、吊球、過網球、旋球（原 doSpike/doTip/doOver、g15 applySpin）
+      block.js       起跳攔網
+    duel/
+      attackBlock.js 攻擊力 vs 攔網牆判定（原 g15 attackPower/blockRects/blockResolve）
+      netTouch.js    擦網、觸網（原 g15 netCord/netTouchCheck）
+    rules/
+      rally.js       回合狀態機：發球→進行→死球→得分→輪轉（原 setupServe/point/fault/gameOver）
+      rotation.js    輪發、舉球員代舉 chooseSetter
+    skills/
+      runtime.js     技能量表、集氣、發動、持續時間（原 g13 skGain/skActivate/skTick）
+      effects.js     各技能對 sim 的修正（倍率掛在 mechanics 上，不直接改球）
+    ai/
+      brain.js       每位 AI 球員產生 Intent（原 g3 brain）
+      positioning.js 站位、補位、退防
+      planner.js     進攻選擇、讀攔網、發球落點（原 aiPlan/planAim/aiReadBlock）
+      setter.js      舉球決策（原 setMemo/setTypeFor）
+      skillAI.js     技能發動時機（原 skAI）
+    modes/
+      match.js       自由比賽、關卡（原 newGame/matchSetup/stageWin）
+      training.js    訓練模式（原 g16 trainStart/trainTick/trainEv）
+      stats.js       比賽表現統計 PERF、賽後結算經驗值
+  input/
+    devices.js       鍵盤、滑鼠、按鍵綁定（原 g1 KB/held/hitK/mouse）
+    local.js         LocalController：裝置 → Intent（含鏡頭方向、準星落點）
+    intent.js        Intent 格式定義（見 §6），真人、AI、遠端都產生同一種
+  net/               ── 網路層（見 §7）──
+    transport.js     WebSocket 連線、重連、ping、頻寬統計
+    protocol.js      訊息型別、版本號、編碼／解碼
+    session.js       房間、座位、角色選擇、房主／成員身分、斷線交接 AI
+    host.js          房主端：收 Intent → 交給 sim；送快照＋事件
+    client.js        成員端：送 Intent；收快照 → 緩衝 → 內插（之後可加預測）
+    snapshot.js      依 core/schema 打包 World（差分、量化）
+  view/              ── 3D 畫面，只讀 World ──
+    renderer.js      WebGL、後製、畫質設定 applyGfx（原 g4 開頭、g11 fxSetup）
+    arena.js         場館、球網擺動、觀眾、大螢幕（原 g4 場景、g11）
+    ball.js          球、拖尾、落點指示（原 g4 ballMesh/ribbon）
+    character/
+      rig.js         骨架建立、重定向、找骨頭（原 g4 buildRig/retarget）
+      animator.js    姿勢、步態、腳步鎖定、關節限制（原 g4 poseRig/GAIT/footLock）
+      mocap.js       動作擷取片段播放（原 g6）
+      vrm.js         VRM 載入、搖擺骨、約束（原 g8 parseSkin、g9）
+      dress.js       依 appearance 套皮、配件、號碼布（原 g8 acc*）
+    fx/
+      particles.js   打擊、接球、攔網、落地特效（原 g12）
+      skillFx.js     技能光暈、身上特效（原 g15 skillAura/skillFx）
+      marks.js       落地痕跡（原 g11 landMark）
+    camera.js        鏡頭模式、轉播鏡頭、震動（原 g5 updateCamera）
+    hud.js           2D HUD canvas、準星、提示、攔網牆疊圖（原 g5 drawHUD、g15 draw*）
+  audio/
+    synth.js         合成音效 SFX（原 g1）
+    ambience.js      環境音、歡呼
+    bindings.js      訂閱 sim 事件 → 播音效
+  ui/                ── DOM 畫面 ──
+    screens.js       頁面切換 show/toMenu（原 g5 PAGES）
+    menu.js、prep.js、settings.js、help.js
+    tree.js          技能樹與雷達圖（原 g17 render*）
+    growth.js        培養／訓練畫面（原 g16 growthHTML/renderTrain）
+    skinEditor.js    角色套皮編輯器（原 g8 SKX/sk*）
+    mocapTool.js     動作擷取工具（原 g7）
+    lobby.js         多人大廳（原 g14 renderNet/netLobby）
+  app/
+    main.js          啟動：載入資料、建 World、接上 view/audio/ui/net
+    loop.js          主迴圈：固定步長 STEP＋內插 ALPHA、子彈時間、hitstop
+    debug.js         把常用物件掛到 window（給測試和主控台用，見 §9）
+  shell.html         網頁外殼（不變）
+  Mannequin_F.glb
+server/
+  server.js          原 net/server.js（純轉送，不需改）；之後可加「無畫面房主」模式
+```
+
+---
+
+## 4. 角色建模（屬性／技能／機制／外觀）
+
+現在一名球員的資料散在 `CHARS`、`GROW`、技能樹、`SKINS`、`ACC`，球員物件 `mkP()` 又直接把屬性算成 `jumpH`。改成**一份角色檔案（Profile）**、**一個比賽中的球員（Player）**，兩者分開：
+
+```
+CharacterProfile（跨比賽保存，model/）
+├─ identity     id、名字、預設位置、類型（重砲型…）、說明         ← data/characters.js
+├─ attributes   base {pow,jmp,spd,rcv,set,blk}＋成長加點          ← model/attributes.js
+├─ growth       lv、xp、可用屬性點、可用技能點                     ← model/growth.js
+├─ loadout      技能樹投點 tree{}、裝備的主動技能 eq                ← model/loadout.js
+└─ appearance   皮膚 skinId、髮色、髮型、配件[]、號碼               ← model/appearance.js
+
+Player（只在比賽中存在，sim/world.js）
+├─ ref          profileId、team、slot、role、controller（local/ai/remote:n）
+├─ stats        effectiveStats(profile, 比賽加成)   ← 開賽時算一次
+├─ mech         deriveMechanics(stats)              ← 開賽時算一次（見下）
+├─ body         x,y,z、vx,vy,vz、yaw、跳躍、飛撲、硬直…  ← motor 更新
+├─ action       目前動作、揮臂、時機、要球…           ← actions 更新
+└─ skill        量表、發動中的技能、剩餘時間          ← skills/runtime 更新
+```
+
+**機制層（`model/mechanics.js`）是這次的重點**。現在像 `jumpH:.62+st.jmp*.045`、`spd=(5.2+p.st.spd*.34)*…`、攻擊力、攔網強度、一傳品質的公式散在各檔，改成集中一處：
+
+```js
+// 有效屬性 → 動作參數。所有「屬性影響手感」的數字都只在這裡。
+export function deriveMechanics(st, mods) {
+  return {
+    jumpH:     .62 + st.jmp * .045,
+    runSpd:    5.2 + st.spd * .34,
+    spikePow:  ...,   // 原 g15 attackPower 的屬性部分
+    blockStr:  ...,   // 原 g15 blockStrength
+    passTouch: ...,   // 原 g2 touch 的屬性部分
+    setAcc:    ...,
+  };
+}
+```
+
+技能的被動效果改成修正 `mods`（例如「飄球剋星」修正 `passTouch` 對飄球的扣分），主動技能在 sim 執行時修正倍率。這樣調平衡只要看兩個檔：`data/skills.js`（數字）和 `model/mechanics.js`（公式）。
+
+外觀只有 `view/character/dress.js` 會用；sim 完全不知道角色長什麼樣子。連線時也只需要傳 `appearance`（幾十個位元組），不必傳模型。
+
+---
+
+## 5. 世界狀態（World）
+
+把 g2 那串 `let players, human, ball, state, score, serveTeam, …, time, slowT, hitstop, shake, msgs…` 收成一個物件，分成兩類：
+
+```js
+world = {
+  // ── 模擬狀態（權威，會同步給連線成員）──
+  tick, time,
+  phase,            // 原 state：'serve' | 'rally' | 'dead' | 'point' | 'over' …
+  players: [],      // Player[]
+  ball: {...},
+  score: [0,0], serveTeam, serverIdx, served, touches, lastTouch, …
+  rules: {...},     // 這場的勝利分數、模式、王牌
+  // ── 表現狀態（只影響畫面，不同步，由事件驅動）──
+}
+presentation = { shake, flash, slowT, hitstop, msgs, cutin, fovKick, camKick, … }  // app 擁有
+```
+
+- `human` 不再是全域：每個 Player 有 `controller`；本機看的是 `localPlayerId`。
+- `slowT`、`hitstop`（子彈時間）目前同時影響模擬速度和畫面，放在 app/loop 管：sim 發出 `slowmo`、`hitstop` 事件，loop 決定怎麼推進。多人時 loop 直接忽略（現在就是這樣做的）。
+
+---
+
+## 6. 意圖（Intent）：統一真人、AI、遠端的輸入
+
+```js
+Intent = {
+  move:  {x, z},           // 已換算到場地座標（鏡頭方向在產生端處理）
+  held:  Set<Action>,      // 按住的動作：'atk' 'rcv' 'jump' 'blk' 'tip' 'call' …
+  trig:  Set<Action>,      // 這一格剛按下的動作
+  aim:   {x, z, ok},       // 準星落點（原 cursorG）
+  spin:  [sx, sy],         // 滑鼠旋球（原 spinNow/spinBtn）
+  look:  {yaw, pitch},     // 球員面向／跳發方向需要時才用
+}
+```
+
+- `input/local.js` 從鍵盤滑鼠產生 Intent；`sim/ai/brain.js` 也產生 Intent（AI 不再直接改球員座標，跟真人走同一條路，行為比較公平，也比較好測）。
+- `net/host.js` 把收到的遠端 Intent 交給 sim；**不再需要 `withCtx` 偷換全域**。
+- sim 的入口變成 `step(world, intents, dt)`。同一份 world＋同一串 intents＋同一個亂數種子 → 同樣的結果。這是之後做預測、回放、伺服器權威的基礎。
+
+> 註：AI 改成產生 Intent 是最大的一刀，第一版先保留 AI 直接驅動（`brain` 寫球員欄位），只把「真人與遠端」換成 Intent，避免手感和 AI 行為一次全變。見 §10 第 4 階段。
+
+---
+
+## 7. 網路層
+
+### 7.1 分層
+
+```
+ ui/lobby.js ── session.js ──┬── host.js ──┐
+                             └── client.js ─┤
+                                 snapshot.js │
+                                 protocol.js ─┴── transport.js ── WebSocket ── server/server.js
+```
+
+| 模組 | 負責 | 不負責 |
+|---|---|---|
+| `transport.js` | 連線、重連、ping、送收字串或二進位、頻寬統計 | 不懂訊息內容 |
+| `protocol.js` | 訊息型別表、`v` 版本號、編碼／解碼（先 JSON，之後可換二進位） | 不懂遊戲 |
+| `session.js` | 房間、座位、角色選擇、開賽、斷線交接 AI、房主離開 | 不碰 World |
+| `host.js` | 每格把遠端 Intent 交給 sim；每 1/30 秒送快照＋事件 | 不畫畫面 |
+| `client.js` | 每 1/30 秒送 Intent；快照緩衝、內插、追趕 | 不跑 sim（第一版） |
+| `snapshot.js` | 依 `core/schema.js` 的欄位表打包 World：差分、量化、事件 | |
+
+### 7.2 訊息（之後的 protocol v2 草案；這次重構維持現有訊息格式不變）
+
+| 型別 | 方向 | 內容 |
+|---|---|---|
+| `hello` | 成員→房主 | 名字、協定版本、選的角色 profile（屬性＋外觀） |
+| `lobby` | 房主→全部 | 座位表、規則設定 |
+| `start` | 房主→全部 | 種子、規則、每位球員的 profile、座位 |
+| `in` | 成員→房主 | 序號 seq、Intent（held/trig 用位元旗標） |
+| `snap` | 房主→全部 | tick、已確認的 seq（每人）、差分欄位、事件陣列 |
+| `ev` | 房主→全部 | 不跟快照的即時事件（得分、暫停、結束） |
+| `bye` | 任一 | 離開原因 |
+
+### 7.3 拆完之後可以做的改進（會改變連線訊息，不在這次重構範圍）
+- **快照欄位明確列出**：`core/schema.js` 定義每個欄位的型別和精度（例如座標取到 1 公分），取代現在「`for (k in p)` 全部送、`eval` 讀全域」。頻寬可以從約 6 KB/s 再降，也不會因為新增欄位就意外送出大物件。
+- **事件走事件匯流排**：sim `emit('hit', …)`，host 訂閱後加進快照；成員端收到再 `emit`，view／audio 照常反應。取代執行期替換 `burst`、`hitFx`。
+- **sim 可以在 Node 裡跑**：之後要做「伺服器當房主」（防作弊、房主斷線不散場），只要在 `server/` 加一個 headless host，載入同一份 `sim/`，這是 §24 當時評估 Colyseus 時卡住的地方。
+- **為預測留位置**：`in` 帶 seq、`snap` 回 ack seq，之後成員端可以先在本機推進自己的球員、收到快照再修正，協定不必改。
+
+---
+
+## 8. 事件匯流排
+
+sim 只發事件，不呼叫畫面或音效：
+
+| 事件 | 目前的呼叫 | 訂閱者 |
+|---|---|---|
+| `touch` {player, kind, quality} | `hitFx`、`SFX.*` | fx、audio、stats |
+| `block` {player, result} | `blockFx` | fx、audio、camera |
+| `land` {x, z, in} | `landFx`、`landMark` | fx、audio、marks |
+| `say` {text, color} | `say()` | hud |
+| `talk` {player, text} | `talk()` | hud |
+| `burst` {…} | `burst()` | fx |
+| `point` {team, reason} | `point()` 裡的演出 | camera、hud、audio、ambience |
+| `shake`、`slowmo`、`hitstop`、`freeze` | `doShake()`、`slowmo()`… | app/loop、camera |
+| `skill` {player, id, on} | `skillFx` | fx/skillFx、hud |
+
+net/host 訂閱所有可重播的事件；net/client 把收到的事件重新 `emit`。
+
+---
+
+## 9. 建置與測試
+
+### 9.1 建置（`build.mjs`，取代 `build.py`）
+1. esbuild 從 `src/app/main.js` 打包成一個 IIFE（three.js 仍是全域 `THREE`，從 CDN 載入，不打包）。
+2. 把結果和 GLB base64 塞進 `shell.html` → `dist/volleyball-3d.html`。
+3. 另外產生 `test.html`（three 改讀 `node_modules`）。
+4. 檢查相依規則：讀 esbuild 的 metafile，只要 `sim/ model/ data/ core/` import 了 `view/ ui/ audio/ net/ input/` 或用到 `THREE/document`，建置就失敗。
+5. 離線包 `tools/make_offline.py` 之後也改成 Node（`build.mjs --offline`）。
+
+指令：`npm run build`、`npm run dev`（esbuild watch＋本機伺服器）。
+
+### 9.2 行為比對（最高原則：重構後遊戲不能有任何改變）
+`npm run compare`（`tests/node/compare.mjs`）：把**重構前的版本**（git commit `835f1f8` 的 dist）和**現在的版本**放在兩個瀏覽器分頁，用一模一樣的條件各跑一次，逐格比對：
+
+| 比對項目 | 做法 |
+|---|---|
+| 遊戲狀態 | 每一格（1/60 秒）把所有球員、球、比分、回合狀態、訊息、技能、統計…序列化後算雜湊 |
+| 3D 畫面 | 每 30 格讀一次 WebGL 像素算雜湊 |
+| HUD | 每 30 格讀一次 HUD canvas 像素 |
+| 結束時 | DOM 結構、localStorage 存檔內容、整頁截圖 |
+| 選單 | 24 個畫面（設定、說明、技能樹投點／退點／加屬性、訓練、連線大廳、賽前準備、套皮）的 DOM、存檔、截圖 |
+| 多人連線 | 房主（注入遠端玩家輸入）和成員（收房主訊息）兩邊的狀態、畫面、**送出的每一則網路訊息** |
+
+情境：AI 對打 4 分鐘、真人（鍵盤腳本）當外攻／舉球／中間手（地獄難度）、關卡最後一關、打完一場短比賽（結算＋經驗值＋存檔）、三種訓練、多人連線。
+
+讓結果可重現的條件（只在比對器裡，遊戲本身不改）：固定亂數種子、虛擬時鐘（`performance.now`）、手動步進（`__manual`）、固定動態解析度的影格時間、等 VRM 載完後子物件依名稱排序並用固定種子重建骨架（載入器非同步建立子物件的順序本來就不固定）。
+
+**每個階段的 commit 都必須通過全部比對**（約 25 分鐘）；開發中可用 `npm run compare:quick`。
+
+### 9.3 其他測試
+- 測試框架：`@playwright/test`（Node），沿用現在連 `http://localhost:8765/test.html` 的方式。
+- 先移植三項驗收：`humsrv`（真人點擊發球過網）、`t4`（攔網連跳、飛撲 48 種、發球 40 種）、`spec_test`（AI 對打 12 分鐘）。其他 49 個 Python 測試照需要再移植。
+- **新增 sim 單元測試**（Node 直接跑，不開瀏覽器）：因為 sim 不碰畫面，可以 `import { step } from 'src/sim/step.js'` 跑幾千球統計（例如一傳品質分布、發球過網率），比開瀏覽器快很多。
+- `app/debug.js` 在 `window` 上提供 `players`、`human`、`ball`、`state`、`S`、`applyGfx`、`NET` 等舊名稱的 getter，讓舊測試腳本在搬移期間繼續能用。
+
+---
+
+## 10. 分階段搬移
+
+每個階段結束：建置成功、三項驗收測試通過、實際開來玩過一場，再 commit。
+
+| 階段 | 內容 | 遊戲行為 |
+|---|---|---|
+| **0. 工具** | `build.mjs`（先做到和 `build.py` 輸出完全一樣）、Node 測試環境、移植三項驗收測試、在現有程式上跑出基準數字 | 不變 |
+| **1. 狀態收攏** | 還在串接模式下，把跨檔重新指派的約 60 個全域收進 `world`／`presentation`／`settings`／`camState`；`rnd` 換成可設種子的 `core/rng` | 不變 |
+| **2. 事件匯流排** | sim 的特效、音效、訊息呼叫改成 `emit`；拿掉 net 的函式替換 | 不變 |
+| **3. 轉成 ES 模組** | 依 §3 拆檔、加 import/export、esbuild 打包、相依規則檢查、`debug.js` 相容層 | 不變 |
+| **4. Intent** | 真人與遠端輸入改走 Intent，拿掉 `withCtx`；AI 維持原樣 | 不變 |
+| **5. 角色建模** | `model/` 四個面向、`deriveMechanics`、存檔集中到 `repository.js`（存檔格式不變） | 不變 |
+| **6. 網路層拆分** | transport／protocol／session／host／client／snapshot 分檔；協定和訊息內容**維持不變**（比對器比對每一則訊息） | 不變 |
+| **之後（另外討論）** | 明確的快照欄位表、降低頻寬、AI 改產生 Intent、成員端預測、伺服器當房主 | 會改變行為，需要另外決定 |
+
+第 1、2 階段先在串接模式下做，是因為「跨檔重新指派全域」在 ES 模組裡不能直接寫（import 進來的變數不能重新賦值），先收攏再轉模組，每一步都可以單獨驗證。
+
+---
+
+## 11. 風險
+
+| 風險 | 對策 |
+|---|---|
+| 搬移時悄悄改到手感（例如計算順序改變） | 行為比對器（§9.2）逐格比對狀態、畫面、存檔、連線訊息，**所有階段**都必須完全一致 |
+| 模組載入順序改變 → 頂層程式（建 THREE 物件、註冊事件）順序不同，物件 id 不同可能影響繪製順序 | 轉模組時保留原本的頂層執行順序（各模組的頂層副作用依原順序執行），比對器的像素比對會抓到 |
+| 程式碼很密（一行多個敘述），拆檔容易出錯 | 拆檔用腳本依頂層宣告切，不手動複製；切完先跑建置和基準比對 |
+| 舊測試依賴全域名稱 | `app/debug.js` 相容層，搬完再逐步改測試 |
+| 舊存檔（vb-growth、v3d-acc、fb-prep） | `model/repository.js` 讀舊格式、寫新格式；保留讀舊格式的程式至少到下一個大版本 |
+| VRM 皮膚用 IndexedDB，Node 測試沒有 | `core/storage` 介面；Node 用記憶體版 |
