@@ -80,10 +80,13 @@ export function doSet(p,q){
   let lane=laneOf(type);
   const hitY=HANDUP+jumpProf(h,.6).hApex-.1;
   let apex=Math.max(hitY+(type==='fast'?.6:.45),type==='quick'?3.25:type==='safe'?4.5:type==='fast'?3.45:4.0);
-  // 托給玩家攻手：球在空中的時間不夠玩家反應＋助跑＋起跳（例如網前爭球後馬上就舉）時，快攻／平快改成高球，再不夠就托得更高
-  if(h.human){const J=jumpProf(h,.6),need=()=>Math.max(0,Math.hypot(h.x-sdt*lane.d,h.z-lane.z)-1.2)/spd(h)+J.tApex+.5,fly=a=>Math.sqrt(2*Math.max(0,a-WORLD.ball.y)/G)+Math.sqrt(2*Math.max(0,a-hitY)/G);
+  // 托給玩家攻手：球在空中的時間不夠玩家反應＋助跑＋起跳（例如網前爭球後馬上就舉）時
+  //   快攻／平快改成高球 → 落點往玩家現在的位置靠（橫向最多 1.5 公尺、離網最多多 1 公尺）→ 還不夠才托高，但最多只比原本高 1 公尺
+  //   （托太高玩家煞腳時鏡頭看不到球，抓不到擊球點）
+  if(h.human){const J=jumpProf(h,.6),need=()=>Math.max(0,Math.hypot(h.x-sdt*lane.d,h.z-lane.z)-1.2)/spd(h)+J.tApex+.35,fly=a=>Math.sqrt(2*Math.max(0,a-WORLD.ball.y)/G)+Math.sqrt(2*Math.max(0,a-hitY)/G);
     if(fly(apex)<need()){if(type==='quick'||type==='fast'){type='high';lane=laneOf(type);apex=Math.max(apex,hitY+.45,4.0);}
-      let n=0;while(fly(apex)<need()&&apex<7){apex+=.1;n++;}if(n>2||type==='high')say('來不及助跑：托高一點','#a9b0cc');}}
+      lane={d:clamp(lane.d+clamp(Math.abs(h.x)-lane.d-1.5,0,1),.45,2.2),z:clamp(lane.z+clamp(h.z-lane.z,-1.5,1.5),-M.wid+.5,M.wid-.5)};
+      const cap=apex+1;while(fly(apex)<need()&&apex<cap)apex+=.1;say('來不及助跑：托近一點','#a9b0cc');}}
   let err=(1-q)*1.3*setErrMul(p)+(1-WORLD.ball.passQ)*.3;if(p.role!=='set')err=err*1.5+.25;if(SKs)err=0;
   if(type==='fast')err*=1.35;
   lobTo(sdt*Math.max(.45,lane.d+(rnd()-.5)*err),hitY,lane.z+(rnd()-.5)*err*1.6,apex);

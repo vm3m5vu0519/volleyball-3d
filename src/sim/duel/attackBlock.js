@@ -49,7 +49,7 @@ export function blockResolve(zc,yc,atkT,defT){
   const {r,k,u}=Z,b=r.b,au=Math.abs(u),v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz)||1,ang=Math.min(1,Math.atan2(Math.abs(WORLD.ball.vz),Math.abs(WORLD.ball.vx))),
     steep=clamp(-WORLD.ball.vy/v,0,1),hpos=clamp((yc-r.hb)/(r.top-r.hb),0,1);
   const P=WORLD.ball.tip?2:(WORLD.ball.power||6)+clamp((v-22)*.12,-1,1.5);   // 球越快攔網越難控制
-  let B=blockStrength(r,R,zc+sh)-(au*au*1.5+hpos*1.2+Math.sin(ang)*3)+.5;     // 打在手邊、指尖、斜著打到手：攔網比較不穩
+  let B=blockStrength(r,R,zc+sh)-(au*au*1.5+hpos*1.2+Math.sin(ang)*3)+1.5;    // 打在手邊、指尖、斜著打到手：攔網比較不穩（+1.5：打在手中間時強度和上一版差不多）
   if(r.wall)skTake(b,['wall']);
   if(skTake(b,['kill'])){B+=3*skM(b,'kill');pop(b,'攔死！',TS.kill.col);}
   b.swing=.4;b.pose='block';b.touchFx=.8;b.touchN='攔';WORLD.ball.cool=.12;WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.letGo=null;WORLD.ball.spS=0;WORLD.ball.spT=0;WORLD.ball.trail=[];WORLD.PC={};

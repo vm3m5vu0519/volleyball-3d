@@ -20,13 +20,17 @@ export function humanAir(p){
   if(WORLD.ball.serve&&WORLD.ball.lastTeam===p.team)return; /* 自己隊發的球還沒過網：隊友不能碰 */
   if(Math.sign(WORLD.ball.x)!==sd(p.team)&&Math.abs(WORLD.ball.x)>.3)return;
   if(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches>=3)return;
+  // 對方扣過來、吊過來的球交給攔網判定（手臂矩形），不能在空中把球吸到手上再扣回去；對方其他的球（過網球、發球）吸球範圍也縮小
+  const opp=WORLD.ball.lastTeam!==p.team;if(opp&&(WORLD.ball.atk||WORLD.ball.tip))return;const MG=opp?1:MAGNET;
   const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),hx=p.x+fx*.3,hy=p.y+HANDUP+.05,hz=p.z+fz*.3,d=Math.hypot(WORLD.ball.x-hx,WORLD.ball.y-hy,WORLD.ball.z-hz);
   // 按晚了（球已經掉到手下面）也照樣打得到，只是比較弱
   const leaving=d>p.prevD+.002,landing=p.vy<0&&p.y<.35,late=p.pressLate&&WORLD.ball.vy<0&&WORLD.ball.y<hy-.15;p.prevD=d;
-  // 出手後球還在飛過來：人在空中多停一下等球（最多約 0.5 秒）
-  if(!leaving&&p.vy<.3&&d<4.5&&(p.hoverT||0)<.5){p.hangT=Math.max(p.hangT,.04);p.vy=Math.max(p.vy,-.6);p.hoverT=(p.hoverT||0)+1/60;}
-  if(d<.5||(d<MAGNET&&(leaving||landing))||(late&&d<MAGNET+.8)){
-    const apex=clamp(1-Math.abs(p.vy)/2.6,0,1),close=clamp(1-(d-.35)/(MAGNET-.35),0,1),q=clamp((apex*.55+close*.45)*(late?.6:1),0,1);
+  // 出手後球還在飛過來：人在空中多停一下等球（最多約 0.2 秒，而且只在剛過最高點時；以前 0.5 秒，可以等對方攔網掉下來才扣）
+  if(!leaving&&p.vy<.3&&p.vy>-1.2&&d<(opp?MG+.4:3)&&(p.hoverT||0)<.2){p.hangT=Math.max(p.hangT,.04);p.vy=Math.max(p.vy,-.6);p.hoverT=(p.hoverT||0)+1/60;}
+  // 球掉到頭的高度以下（腰、胸前）就打不到了
+  if(WORLD.ball.y<p.y+1.6)return;
+  if(d<.5||(d<MG&&(leaving||landing))||(late&&d<MG+.4)){
+    const apex=clamp(1-Math.abs(p.vy)/2.6,0,1),close=clamp(1-(d-.35)/(MG-.35),0,1),q=clamp((apex*.55+close*.45)*(late?.6:1),0,1);
     WORLD.ball.x=lerp(WORLD.ball.x,hx,.9);WORLD.ball.y=lerp(WORLD.ball.y,hy,.9);WORLD.ball.z=lerp(WORLD.ball.z,hz,.9);WORLD.PC={};
     p.hitDone=true;p.charging=false;const it=p.swingReq;p.swingReq=null;touch(p,{k:'air',q},it);}}
 export function humanInput(dt){

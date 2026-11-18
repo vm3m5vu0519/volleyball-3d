@@ -26,6 +26,7 @@ export function updatePlayer(p,dt){
     if(p.y>0){if(p.human){const iv=moveOf(INTENT.cur);p.vx+=iv.x*3.2*dt;p.vz+=iv.z*3.2*dt;}}
     else{const k=Math.min(1,dt*(p.human?24:16));p.vx+=(dvx-p.vx)*k;p.vz+=(dvz-p.vz)*k;}}
   if(p.stun>0||p.dive>0){p.vx*=1-dt*1.2;p.vz*=1-dt*1.2;}
+  if(p.y>0&&p.dive<=0&&p.stun<=0&&(p.vy<0||p.hitDone)){const k=Math.max(0,1-dt*4);p.vx*=k;p.vz*=k;} // 落下、擊球後：水平速度很快減掉，不會一路往前滑
   p.x+=p.vx*dt;p.z+=p.vz*dt;
   if(p.hangT>0)p.hangT-=dt;
   if(p.y>0||p.vy>0){p.vy-=PG*pGravK(p.vy,p.hangT,p.jk)*dt;p.y+=p.vy*dt;
