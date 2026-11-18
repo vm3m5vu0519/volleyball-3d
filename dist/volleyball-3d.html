@@ -993,6 +993,37 @@ function init_model_loadout() {
   TSK.forEach((s) => TS[s.id] = s);
 }
 
+// src/model/mechanics.js
+var spikeSpeedBase = (p) => 14 + p.st.pow * 1.1;
+var heavySpike = (p) => p.st.pow >= 8;
+var attackPowerBase = (p) => p.st.pow * 0.5;
+var jumpServeSpeedBase = (p) => 13 + p.st.pow * 0.7;
+var servePower = (p) => p.st.pow * 0.5;
+var floatServeSpeedBase = (p) => 12.5 + p.st.pow * 0.3;
+var jumpFloatBase = (p) => 1.35 + p.st.pow * 0.02;
+var aiToolShotWeight = (p) => 0.25 + p.st.pow * 0.01;
+var aiJumpServeChance = (p) => 0.15 + p.st.pow * 0.04;
+var jumpHeight = (st) => 0.62 + st.jmp * 0.045;
+var passReachUp = (p) => 0.65 + p.st.jmp * 0.02;
+var runSpeedBase = (p) => 5.2 + p.st.spd * 0.34;
+var diveReachMul = (p) => 1.05 + p.st.rcv * 0.025;
+var passReach = (p) => 0.9 + p.st.rcv * 0.035;
+var passMissMul = (p) => 1.3 - p.st.rcv * 0.06;
+var digAbsorb = (p) => p.st.rcv * 0.025;
+var floatResist = (p) => p.st.rcv * 0.02;
+var diveRange = (p) => 4.2 + p.st.rcv * 0.06;
+var aiDiveRange = (p) => 3.6 + p.st.rcv * 0.06;
+var diveSpeedCap = (p) => 6.5 + p.st.rcv * 0.15;
+var setErrMul = (p) => 1.3 - p.st.set * 0.05;
+var blockHalfWidth = (p) => 0.3 + p.st.blk * 0.022;
+var blockReach = (p) => 0.04 + p.st.blk * 0.015;
+var blockStrengthBase = (p) => p.st.blk * 0.8;
+var aiBlockReadErr = (p) => 0.9 - p.st.blk * 0.05;
+var aiBlockJumpMul = (p) => 0.75 + p.st.blk * 0.025;
+var aiBlockTimingSpread = (p) => 0.34 - p.st.blk * 0.022;
+var aiTouchSkill = (p, k) => (k === "air" ? p.st.pow : k === "over" ? p.st.set : p.st.rcv) * 0.035;
+var attackIQ = (p) => (p.st.pow + p.st.jmp) / 20;
+
 // src/sim/ports.js
 var IO = {};
 
@@ -1520,14 +1551,14 @@ function doServe(p, kind, q) {
   z += (rnd() - 0.5) * sc * 0.8;
   const sv = (1 + 0.02 * pr(p, "s_serve")) * (1 + 0.1 * am);
   if (kind === "jump") {
-    let spd2 = (13 + p.st.pow * 0.7) * (0.85 + 0.25 * q) * sv;
+    let spd2 = jumpServeSpeedBase(p) * (0.85 + 0.25 * q) * sv;
     driveTo(so * d, z, spd2);
     if (!p.human) for (let i = 0; i < 6 && netY() < NETH + 0.3; i++) {
       spd2 *= 0.95;
       d = Math.min(d + 0.25, 8.6);
       driveTo(so * d, z, spd2);
     }
-    WORLD.ball.power = p.st.pow * 0.5;
+    WORLD.ball.power = servePower(p);
     HOOKS.burst(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z, "#ffd23f", 12, 3);
     doShake(0.2);
     IO.SFX.spike();
@@ -1538,10 +1569,10 @@ function doServe(p, kind, q) {
       IO.fxSpawn({ tex: "glow", col: "#ffffff", x: WORLD.ball.x, y: WORLD.ball.y, z: WORLD.ball.z, s0: 0.7, s1: 0.2, life: 0.12, depth: false });
     }
     d = Math.max(d, 2.5);
-    driveTo(so * d, z, (12.5 + p.st.pow * 0.3) * sv);
+    driveTo(so * d, z, floatServeSpeedBase(p) * sv);
     WORLD.ball.drive = false;
     let ap = kind === "jf" ? Math.max(WORLD.ball.y + 0.08, NETH + 0.75) : kind === "jfloat" ? Math.max(WORLD.ball.y + 0.25, 3.15) : Math.max(WORLD.ball.y + 0.5, 3.7);
-    const fl = (kind === "jf" ? 1.35 + p.st.pow * 0.02 : 1) + (SKa ? 0.3 * am : 0);
+    const fl = (kind === "jf" ? jumpFloatBase(p) : 1) + (SKa ? 0.3 * am : 0);
     if (kind === "jf") d = Math.max(d, 5.2);
     for (let i = 0; i < 14; i++) {
       lobTo(so * d, 0, z, ap);
@@ -1572,14 +1603,14 @@ function doServe(p, kind, q) {
 var BLK = { handH: 0.42, tipH: 0.08, armK: 0.55, edge: 0.7 };
 function attackPower(p, q, SK) {
   const jf = clamp(p.y / Math.max(0.3, p.jumpH || 0.9), 0, 1);
-  return p.st.pow * 0.5 + (p.app || 0) * 2.5 + jf * 2 + q * 3 + (SK === "power" ? 2 + skRk(p, "power") * 0.6 * skM(p, "power") : SK === "precise" ? 1 + skM(p, "precise") : 0) + pr(p, "a_pow") * 0.3;
+  return attackPowerBase(p) + (p.app || 0) * 2.5 + jf * 2 + q * 3 + (SK === "power" ? 2 + skRk(p, "power") * 0.6 * skM(p, "power") : SK === "precise" ? 1 + skM(p, "precise") : 0) + pr(p, "a_pow") * 0.3;
 }
 function blockRects(defT) {
   const R = [];
   for (const b of team(defT)) {
     if (b.y < 0.12 || Math.abs(b.x) > 1.15 || b.stun > 0) continue;
     const wall = b.skOn === "wall", apex = 1 - Math.min(1, Math.abs(b.vy) / 3);
-    const hw = (0.3 + b.st.blk * 0.022) * (1 + 0.04 * pr(b, "b_reach")) + (wall ? (0.08 + 0.03 * skRk(b, "wall")) * skM(b, "wall") : 0), top = b.y + HANDUP + 0.3 + apex * 0.06 + (wall ? 0.05 : 0);
+    const hw = blockHalfWidth(b) * (1 + 0.04 * pr(b, "b_reach")) + (wall ? (0.08 + 0.03 * skRk(b, "wall")) * skM(b, "wall") : 0), top = b.y + HANDUP + 0.3 + apex * 0.06 + (wall ? 0.05 : 0);
     R.push({ b, cz: b.z, hw, top, hb: top - BLK.handH, aw: hw * BLK.armK, apex, wall, pen: clamp(1 - Math.abs(b.x) / 1.15, 0, 1) });
   }
   return R;
@@ -1587,7 +1618,7 @@ function blockRects(defT) {
 function blockZone(R, zc, yc) {
   let best = null;
   for (const r of R) {
-    const reach = 0.04 + r.b.st.blk * 0.015, cz = r.cz + clamp(zc - r.cz, -reach, reach), u = (zc - cz) / r.hw, au = Math.abs(u);
+    const reach = blockReach(r.b), cz = r.cz + clamp(zc - r.cz, -reach, reach), u = (zc - cz) / r.hw, au = Math.abs(u);
     let k = null;
     if (yc > r.top && yc <= r.top + BLK.tipH && au <= 1) k = "tip";
     else if (yc <= r.top && yc >= r.hb && au <= 1) k = au > BLK.edge ? "edge" : "hand";
@@ -1597,7 +1628,7 @@ function blockZone(R, zc, yc) {
   return best;
 }
 function blockStrength(r, R, zc) {
-  let B = r.b.st.blk * 0.8 + r.apex * 3 + r.pen * 1.2 + (r.wall ? (2 + skRk(r.b, "wall")) * skM(r.b, "wall") : 0) + pr(r.b, "b_str") * 0.5 + rnd() * 2.5;
+  let B = blockStrengthBase(r.b) + r.apex * 3 + r.pen * 1.2 + (r.wall ? (2 + skRk(r.b, "wall")) * skM(r.b, "wall") : 0) + pr(r.b, "b_str") * 0.5 + rnd() * 2.5;
   for (const o of R) if (o !== r && Math.abs(zc - o.cz) < o.hw + 0.25) B += 1.2;
   return B;
 }
@@ -1837,7 +1868,7 @@ function mkP(t, role, ch, isH) {
     vz: 0,
     vy: 0,
     yaw: t ? -Math.PI / 2 : Math.PI / 2,
-    jumpH: 0.62 + st.jmp * 0.045,
+    jumpH: jumpHeight(st),
     run: 0,
     app: 0,
     hangT: 0,
@@ -5658,7 +5689,7 @@ function blockRead(t) {
 var PLAN_N = { short: "斜線短球", power: "重扣", deep: "長球", tool: "打手", tip: "吊球" };
 function aiPlan(p) {
   const B = blockRead(p.team);
-  const w = B.up && B.air && !B.late ? { short: 0.12, power: 0.1, deep: 0.3, tool: 0.25 + p.st.pow * 0.01, tip: 0.2 } : B.up && !B.late ? { short: 0.2, power: 0.3, deep: 0.25, tool: 0.1, tip: 0.15 } : { short: 0.3, power: 0.45, deep: 0.2, tool: 0, tip: 0.05 };
+  const w = B.up && B.air && !B.late ? { short: 0.12, power: 0.1, deep: 0.3, tool: aiToolShotWeight(p), tip: 0.2 } : B.up && !B.late ? { short: 0.2, power: 0.3, deep: 0.25, tool: 0.1, tip: 0.15 } : { short: 0.3, power: 0.45, deep: 0.2, tool: 0, tip: 0.05 };
   let r = rnd() * Object.values(w).reduce((a, b) => a + b, 0);
   for (const k in w) {
     r -= w[k];
@@ -5679,7 +5710,7 @@ function readRects(defT) {
   const R = [];
   for (const b of team(defT)) {
     if (b.stun > 0 || Math.abs(b.x) > 1.3 || !(b.y > 0.05 || b.jumpAt > 0)) continue;
-    const top = b.jumpH * 0.78 + HANDUP + 0.36 + (b.skOn === "wall" ? 0.05 : 0), hw = 0.3 + b.st.blk * 0.022 + (b.skOn === "wall" ? 0.14 : 0);
+    const top = b.jumpH * 0.78 + HANDUP + 0.36 + (b.skOn === "wall" ? 0.05 : 0), hw = blockHalfWidth(b) + (b.skOn === "wall" ? 0.14 : 0);
     R.push({ b, cz: b.z, hw, top, hb: top - BLK.handH, aw: hw * BLK.armK, apex: 1, wall: b.skOn === "wall" });
   }
   return R;
@@ -5690,7 +5721,7 @@ function aiReadBlock(p, d, z, t) {
   const hx = Math.abs(p.x) || 0.5, cross = (zz) => p.z + (zz - p.z) * hx / (hx + d), aimFor = (zc2) => p.z + (zc2 - p.z) * (hx + d) / hx;
   const zc = cross(z), yc = WORLD.ball.y - WORLD.ball.y * hx / (hx + d) * 0.85, Z = blockZone(R, zc, yc);
   if (!Z) return { d, z, k: "clear" };
-  const iq = clamp((p.st.pow + p.st.jmp) / 20, 0.3, 1.1);
+  const iq = clamp(attackIQ(p), 0.3, 1.1);
   if (rnd() > 0.35 + iq * 0.45) return { d, z, k: "none" };
   const r = Z.r, roll = rnd();
   if (roll < 0.45) {
@@ -5735,7 +5766,7 @@ function doSpike(p, q) {
   d += (rnd() - 0.5) * err;
   zz += (rnd() - 0.5) * err * 1.3;
   if (!p.human && !SK && rnd() < 0.22 * (1 - q) * (1 - q) * D(p).err) d += 2.4;
-  const speed = (14 + p.st.pow * 1.1) * (0.72 + 0.42 * q) * (0.88 + 0.22 * (p.app || 0)) * (p.human ? 1 : 0.9) * (SK === "power" ? 1 + (0.05 + 0.02 * skRk(p, "power")) * skM(p, "power") : 1) * (1 + 0.03 * pr(p, "a_pow"));
+  const speed = spikeSpeedBase(p) * (0.72 + 0.42 * q) * (0.88 + 0.22 * (p.app || 0)) * (p.human ? 1 : 0.9) * (SK === "power" ? 1 + (0.05 + 0.02 * skRk(p, "power")) * skM(p, "power") : 1) * (1 + 0.03 * pr(p, "a_pow"));
   driveTo(so * d, zz, speed);
   p.hangT = 0.18;
   WORLD.ball.atk = true;
@@ -5752,7 +5783,7 @@ function doSpike(p, q) {
     if (p.human && Math.abs(sp.s) > 0.35) pop(p, sp.s > 0 ? "右旋" : "左旋", "#c9bde0");
   }
   IO.skillFx(p, SK);
-  WORLD.ball.heavy = q > 0.85 && p.st.pow >= 8;
+  WORLD.ball.heavy = q > 0.85 && heavySpike(p);
   if (q > 0.82) {
     slowmo(0.1);
     doShake(0.35);
@@ -5795,7 +5826,7 @@ function doOver(p, q) {
 }
 
 // src/sim/player/motion.js
-var spd = (p) => (5.2 + p.st.spd * 0.34) * (p.human ? 1.05 : D(p).spd * p.skill) * (p.approach ? 1.25 : 1);
+var spd = (p) => runSpeedBase(p) * (p.human ? 1.05 : D(p).spd * p.skill) * (p.approach ? 1.25 : 1);
 var pGravK = (vy, hang, jk) => jk === "blk" ? vy < 0 ? 1.35 : Math.abs(vy) < PHANGV ? 0.9 : 1.05 : hang > 0 ? 0.1 : Math.abs(vy) < PHANGV ? PHANGK : 1;
 var _jp = {};
 function jumpProf(p, app = 0, jk = "") {
@@ -5907,7 +5938,7 @@ function doSet(p, q) {
       if (!SKs && wantT !== "auto" && type2 === "safe" && wantT !== "safe") say("一傳不好，改托修正高球", "#a9b0cc");
       const side = h2.role === "oh" ? -3.4 : h2.role === "op" ? 3.4 : clamp(spot(h2, "a").z, -2, 2);
       const lane2 = type2 === "quick" ? { d: 0.7, z: h2.role === "mb" ? clamp(spot(h2, "a").z, -1, 1.2) : clamp(p.z + Math.sign(side - p.z || 1) * 1.3, -M.wid + 0.6, M.wid - 0.6) } : type2 === "safe" ? { d: 1.6, z: clamp(h2.z, -3, 3) } : type2 === "fast" ? { d: 1, z: side * 0.92 } : { d: 1.05, z: side };
-      const hitY2 = HANDUP + jumpProf(h2, 0.6).hApex - 0.1, ek = { high: 1, safe: 0.9, fast: 1.35, quick: 1.5 }[type2] * (type2 === "fast" || type2 === "quick" ? 1 - 0.12 * pr(p, "s_quick") : 1), err2 = ((1 - q) * 1.5 * (1.3 - p.st.set * 0.05) + (1 - WORLD.ball.passQ) * 0.25) * ek * (SKs ? 0 : 1) * (1 - 0.12 * pr(p, "s_toss"));
+      const hitY2 = HANDUP + jumpProf(h2, 0.6).hApex - 0.1, ek = { high: 1, safe: 0.9, fast: 1.35, quick: 1.5 }[type2] * (type2 === "fast" || type2 === "quick" ? 1 - 0.12 * pr(p, "s_quick") : 1), err2 = ((1 - q) * 1.5 * setErrMul(p) + (1 - WORLD.ball.passQ) * 0.25) * ek * (SKs ? 0 : 1) * (1 - 0.12 * pr(p, "s_toss"));
       lobTo(sdt * Math.max(0.45, lane2.d + (rnd() - 0.5) * err2), hitY2, lane2.z + (rnd() - 0.5) * err2 * 1.6, Math.max(hitY2 + 0.45, { quick: 3.2, fast: 3.45, safe: 4.5, high: 4 }[type2]));
       setMemo[t].push(h2.id);
       if (setMemo[t].length > 2) setMemo[t].shift();
@@ -5968,7 +5999,7 @@ function doSet(p, q) {
   }
   const lane = type === "quick" ? { d: 0.7, z: h.human ? clamp(h.z, -M.wid + 0.6, M.wid - 0.6) : clamp(h.z, -1, 1.2) } : type === "safe" ? { d: 1.6, z: clamp(h.z, -3, 3) } : type === "fast" ? { d: 1, z: (h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(h.z, -2, 2)) * 0.92 } : h.human ? { d: 1.05, z: clamp(h.z, -M.wid + 0.5, M.wid - 0.5) } : { d: 1.05, z: h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(h.z, -2, 2) };
   const hitY = HANDUP + jumpProf(h, 0.6).hApex - 0.1;
-  let err = (1 - q) * 1.3 * (1.3 - p.st.set * 0.05) + (1 - WORLD.ball.passQ) * 0.3;
+  let err = (1 - q) * 1.3 * setErrMul(p) + (1 - WORLD.ball.passQ) * 0.3;
   if (p.role !== "set") err = err * 1.5 + 0.25;
   if (SKs) err = 0;
   if (type === "fast") err *= 1.35;
@@ -8169,7 +8200,7 @@ function zoneOf(p) {
   if (p.stun > 0 || p.rec > 0) return null;
   const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), by = WORLD.ball.y - p.y, hd = Math.hypot(WORLD.ball.x - p.x, WORLD.ball.z - p.z);
   if (p.dive > 0) {
-    const r = (1.05 + p.st.rcv * 0.025) * (1 + 0.06 * pr(p, "d_dive")) * (p.skOn === "guard" ? 1 + 0.3 * skM(p, "guard") : 1), d = Math.hypot(WORLD.ball.x - (p.x + fx * 0.9), WORLD.ball.z - (p.z + fz * 0.9));
+    const r = diveReachMul(p) * (1 + 0.06 * pr(p, "d_dive")) * (p.skOn === "guard" ? 1 + 0.3 * skM(p, "guard") : 1), d = Math.hypot(WORLD.ball.x - (p.x + fx * 0.9), WORLD.ball.z - (p.z + fz * 0.9));
     if (d < r && WORLD.ball.y < 0.95) {
       const v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz);
       return { k: "dig", q: clamp(1 - d / r, 0, 1) * 0.6 * clamp(1.25 - v / 30, 0.45, 1) + 0.04 };
@@ -8177,7 +8208,7 @@ function zoneOf(p) {
     return null;
   }
   if (p.y > 0.2) {
-    const hx = p.x + fx * 0.3, hz = p.z + fz * 0.3, hy = p.y + HANDUP + 0.05, d = Math.hypot(WORLD.ball.x - hx, WORLD.ball.z - hz, (WORLD.ball.y - hy) * 0.9), r = 0.65 + p.st.jmp * 0.02;
+    const hx = p.x + fx * 0.3, hz = p.z + fz * 0.3, hy = p.y + HANDUP + 0.05, d = Math.hypot(WORLD.ball.x - hx, WORLD.ball.z - hz, (WORLD.ball.y - hy) * 0.9), r = passReachUp(p);
     if (d < r) {
       const apex = clamp(1 - Math.abs(p.vy) / 2.4, 0, 1);
       return { k: "air", q: clamp(1 - d / r, 0, 1) * 0.55 + apex * 0.45 };
@@ -8193,7 +8224,7 @@ function zoneOf(p) {
     const d = Math.hypot(hd, (by - OVERY) * 0.8);
     return { k: "over", q: clamp(1 - d / 0.85, 0, 1) };
   }
-  const rr2 = 0.9 + p.st.rcv * 0.035;
+  const rr2 = passReach(p);
   let bx = WORLD.ball.x, byy = WORLD.ball.y, bz = WORLD.ball.z;
   if (WORLD.ball.px !== void 0) {
     const ax = p.x + fx * 0.35, ay = p.y + BUMPY, az = p.z + fz * 0.35, sx = WORLD.ball.x - WORLD.ball.px, sy = WORLD.ball.y - WORLD.ball.py, sz = WORLD.ball.z - WORLD.ball.pz, L22 = sx * sx + sy * sy + sz * sz;
@@ -8219,7 +8250,7 @@ function missChance(p) {
   else if (WORLD.ball.atk) s = clamp((v - 17) / 26, 0, 0.3) + (WORLD.ball.heavy ? 0.06 : 0);
   else if (WORLD.ball.tip) s = 0.14;
   else s = 0.04;
-  return clamp(s * D(p).miss * (1.3 - p.st.rcv * 0.06), 0, 0.9);
+  return clamp(s * D(p).miss * passMissMul(p), 0, 0.9);
 }
 function touch(p, z, intent) {
   const t = p.team;
@@ -8264,9 +8295,9 @@ function touch(p, z, intent) {
   WORLD.ball.tip = false;
   p.touchFx = 0.8;
   p.touchN = String(WORLD.ball.touches);
-  if (wasAtk) q *= clamp(1.15 - (v - 13) / 26 + p.st.rcv * 0.025, 0.3, 1);
-  if (!p.human) q = clamp(q * 0.5 + 0.19 + (z.k === "air" ? p.st.pow : z.k === "over" ? p.st.set : p.st.rcv) * 0.035 + (rnd() - 0.5) * 0.6 + D(p).q, 0, 1);
-  if (flt > 1.05) q *= clamp(1.08 - (flt - 1) * 0.75 * (1 - 0.3 * pr(p, "d_float")) + p.st.rcv * 0.02, 0.5, 1);
+  if (wasAtk) q *= clamp(1.15 - (v - 13) / 26 + digAbsorb(p), 0.3, 1);
+  if (!p.human) q = clamp(q * 0.5 + 0.19 + aiTouchSkill(p, z.k) + (rnd() - 0.5) * 0.6 + D(p).q, 0, 1);
+  if (flt > 1.05) q *= clamp(1.08 - (flt - 1) * 0.75 * (1 - 0.3 * pr(p, "d_float")) + floatResist(p), 0.5, 1);
   if (fresh && z.k !== "air") {
     q = Math.min(1, q + 0.025 * pr(p, "d_pass") + (p.skOn === "eye" ? (0.06 + 0.04 * skRk(p, "eye")) * skM(p, "eye") : 0));
     if (z.k === "dig" && p.skOn === "guard") q = Math.max(q, 0.5);
@@ -8368,7 +8399,7 @@ function tryDive(p) {
   const L = predict(0.45);
   if (!L || Math.sign(L.x) !== sd(p.team)) return false;
   const dd = Math.hypot(L.x - p.x, L.z - p.z);
-  if (dd < 1 || dd > (4.2 + p.st.rcv * 0.06) * (1 + 0.06 * pr(p, "d_dive")) * (p.skOn === "guard" ? 1.25 : 1)) return false;
+  if (dd < 1 || dd > diveRange(p) * (1 + 0.06 * pr(p, "d_dive")) * (p.skOn === "guard" ? 1.25 : 1)) return false;
   if (L.t > 0.72) {
     p.diveQ = { s: WORLD.ball.serial, until: WORLD.time + 1.6 };
     return true;
@@ -8379,7 +8410,7 @@ function tryDive(p) {
 function humanDive(p, L) {
   const dx = L.x - p.x, dz = L.z - p.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, reach = 0.85, dist = Math.max(0, l - reach), t = Math.max(0.16, L.t - 0.04), k = 1.2;
   let v = dist * k / (1 - Math.exp(-k * t));
-  v = Math.min(6.5 + p.st.rcv * 0.15, Math.max(3, v));
+  v = Math.min(diveSpeedCap(p), Math.max(3, v));
   p.diveQ = null;
   startDive(p, L, v);
   p.vx = ux * v;
@@ -8475,13 +8506,13 @@ function brain(t) {
       }
       front.forEach((b, i) => {
         if (b.human) return;
-        const e = b0read.e[b.id] ?? (b0read.e[b.id] = (rnd() - 0.5) * (0.9 - b.st.blk * 0.05));
+        const e = b0read.e[b.id] ?? (b0read.e[b.id] = (rnd() - 0.5) * aiBlockReadErr(b));
         go(b, 0.5, clamp(cz + e + (front.length > 1 ? (i ? 0.42 : -0.42) * (b.z < cz ? 1 : -1) : 0), -M.wid + 0.4, M.wid - 0.4));
         if (hh && hh.y > 0.05 && hh.vy > 0 && b.blockTried !== WORLD.ball.serial && b.y === 0 && Math.abs(b.x) < 1.4) {
           b.blockTried = WORLD.ball.serial;
-          if (rnd() < D(b).blk * (0.75 + b.st.blk * 0.025)) {
+          if (rnd() < D(b).blk * aiBlockJumpMul(b)) {
             const th = hh.vy / PG, tb = jumpProf(b, 0, "blk").tApex;
-            b.jumpAt = WORLD.time + Math.max(0.02, th - tb + 0.09 + (rnd() - 0.5) * (0.34 - b.st.blk * 0.022) / D(b).read);
+            b.jumpAt = WORLD.time + Math.max(0.02, th - tb + 0.09 + (rnd() - 0.5) * aiBlockTimingSpread(b) / D(b).read);
           }
         }
       });
@@ -8528,7 +8559,7 @@ function brain(t) {
             WORLD.ball.callN = WORLD.ball.serial;
           }
           const dd = Math.hypot(L.x - ch.x, L.z - ch.z);
-          if (dd / spd(ch) > L.t + 0.04 && L.t < 0.7 && ch.dive <= 0 && ch.y === 0 && ch.rec <= 0 && dd < 3.6 + ch.st.rcv * 0.06 && dd > 0.7) startDive(ch, L, Math.min(6.5 + ch.st.rcv * 0.15, (dd - 0.8) / Math.max(0.15, L.t - 0.05)));
+          if (dd / spd(ch) > L.t + 0.04 && L.t < 0.7 && ch.dive <= 0 && ch.y === 0 && ch.rec <= 0 && dd < aiDiveRange(ch) && dd > 0.7) startDive(ch, L, Math.min(diveSpeedCap(ch), (dd - 0.8) / Math.max(0.15, L.t - 0.05)));
         }
       }
     }
@@ -9176,7 +9207,7 @@ function update0(dt) {
     const s = WORLD.server;
     if (!WORLD.ball.toss) placeHeld();
     if (!s.human && !WORLD.ball.toss && WORLD.stT > 2.6) {
-      s.tk = rnd() < 0.15 + s.st.pow * 0.04 ? "jump" : rnd() < 0.35 ? "jf" : rnd() < 0.35 ? "jfloat" : "stand";
+      s.tk = rnd() < aiJumpServeChance(s) ? "jump" : rnd() < 0.35 ? "jf" : rnd() < 0.35 ? "jfloat" : "stand";
       startToss(s, s.tk);
     }
     if (WORLD.ball.toss) {

@@ -2,6 +2,7 @@
 import { clamp, rnd } from '../../core/math.js';
 import { HANDUP, M, OVERY } from '../../data/court.js';
 import { pr, skM, skRk } from '../../model/loadout.js';
+import { setErrMul } from '../../model/mechanics.js';
 import { doOver, doTip } from './attack.js';
 import { REQ_N } from './request.js';
 import { lobTo, predict, sendTo } from '../ball/physics.js';
@@ -48,7 +49,7 @@ export function doSet(p,q){
     const side=h.role==='oh'?-3.4:h.role==='op'?3.4:clamp(spot(h,'a').z,-2,2);
     const lane=type==='quick'?{d:.7,z:h.role==='mb'?clamp(spot(h,'a').z,-1,1.2):clamp(p.z+Math.sign(side-p.z||1)*1.3,-M.wid+.6,M.wid-.6)}:
       type==='safe'?{d:1.6,z:clamp(h.z,-3,3)}:type==='fast'?{d:1.0,z:side*.92}:{d:1.05,z:side};
-    const hitY=HANDUP+jumpProf(h,.6).hApex-.1,ek={high:1,safe:.9,fast:1.35,quick:1.5}[type]*(type==='fast'||type==='quick'?1-.12*pr(p,'s_quick'):1),err=((1-q)*1.5*(1.3-p.st.set*.05)+(1-WORLD.ball.passQ)*.25)*ek*(SKs?0:1)*(1-.12*pr(p,'s_toss'));
+    const hitY=HANDUP+jumpProf(h,.6).hApex-.1,ek={high:1,safe:.9,fast:1.35,quick:1.5}[type]*(type==='fast'||type==='quick'?1-.12*pr(p,'s_quick'):1),err=((1-q)*1.5*setErrMul(p)+(1-WORLD.ball.passQ)*.25)*ek*(SKs?0:1)*(1-.12*pr(p,'s_toss'));
     lobTo(sdt*Math.max(.45,lane.d+(rnd()-.5)*err),hitY,lane.z+(rnd()-.5)*err*1.6,Math.max(hitY+.45,{quick:3.2,fast:3.45,safe:4.5,high:4.0}[type]));
     setMemo[t].push(h.id);if(setMemo[t].length>2)setMemo[t].shift();finishSet(p,h,type);return;}}
   cands.splice(0,cands.length,...cands.filter(x=>x.role!=='set'));
@@ -77,7 +78,7 @@ export function doSet(p,q){
     type==='fast'?{d:1.0,z:(h.role==='oh'?-3.4:h.role==='op'?3.4:clamp(h.z,-2,2))*.92}:
     h.human?{d:1.05,z:clamp(h.z,-M.wid+.5,M.wid-.5)}:{d:1.05,z:h.role==='oh'?-3.4:h.role==='op'?3.4:clamp(h.z,-2,2)};
   const hitY=HANDUP+jumpProf(h,.6).hApex-.1;
-  let err=(1-q)*1.3*(1.3-p.st.set*.05)+(1-WORLD.ball.passQ)*.3;if(p.role!=='set')err=err*1.5+.25;if(SKs)err=0;
+  let err=(1-q)*1.3*setErrMul(p)+(1-WORLD.ball.passQ)*.3;if(p.role!=='set')err=err*1.5+.25;if(SKs)err=0;
   if(type==='fast')err*=1.35;
   lobTo(sdt*Math.max(.45,lane.d+(rnd()-.5)*err),hitY,lane.z+(rnd()-.5)*err*1.6,Math.max(hitY+(type==='fast'?.6:.45),type==='quick'?3.25:type==='safe'?4.5:type==='fast'?3.45:4.0));
   finishSet(p,h,type);}

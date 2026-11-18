@@ -2,6 +2,7 @@
 import { clamp, rnd } from '../../core/math.js';
 import { BUMPY, HANDUP, LINES, M, OVERY, PG } from '../../data/court.js';
 import { D } from '../../data/difficulty.js';
+import { aiBlockJumpMul, aiBlockReadErr, aiBlockTimingSpread, aiDiveRange, diveSpeedCap } from '../../model/mechanics.js';
 import { chooseSetter } from '../actions/set.js';
 import { aiPlan, planAim } from './planner.js';
 import { predict } from '../ball/physics.js';
@@ -29,11 +30,11 @@ export function brain(t){
       const front=mine.filter(p=>p.role!=='set'||Math.abs(p.x)<2).sort((a,b)=>Math.abs(a.z-hz)-Math.abs(b.z-hz)).slice(0,2);
       // 攔網站位：對準「球會過網的地方」，邊線攻手大多打斜線，所以往場中間收 25%；判斷誤差看攔網能力
       const cz=Math.abs(hz)>1.2?hz*.62:hz;if(b0read.s!==WORLD.ball.serial){b0read.s=WORLD.ball.serial;b0read.e={};}
-      front.forEach((b,i)=>{if(b.human)return;const e=b0read.e[b.id]??(b0read.e[b.id]=(rnd()-.5)*(.9-b.st.blk*.05));
+      front.forEach((b,i)=>{if(b.human)return;const e=b0read.e[b.id]??(b0read.e[b.id]=(rnd()-.5)*aiBlockReadErr(b));
         go(b,.5,clamp(cz+e+(front.length>1?(i?.42:-.42)*(b.z<cz?1:-1):0),-M.wid+.4,M.wid-.4));
         // 起跳時機：讓攔網手的最高點對上攻手的最高點（攔網跳得比較低，要晚一點跳），誤差看攔網能力
         if(hh&&hh.y>.05&&hh.vy>0&&b.blockTried!==WORLD.ball.serial&&b.y===0&&Math.abs(b.x)<1.4){b.blockTried=WORLD.ball.serial;
-          if(rnd()<D(b).blk*(.75+b.st.blk*.025)){const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*(.34-b.st.blk*.022)/D(b).read);}}});
+          if(rnd()<D(b).blk*aiBlockJumpMul(b)){const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*aiBlockTimingSpread(b)/D(b).read);}}});
       // 後排防守站深一點、靠邊線（扣球大多落在後場兩角）；先補滿兩個深區，人多才站短區
       const zones=[{d:7,z:clamp(-hz*.35-2.6,-3.8,-1.4)},{d:7,z:clamp(-hz*.35+2.6,1.4,3.8)},{d:3.6,z:clamp(-hz*.6,-3,3)}];
       ai.filter(p=>!front.includes(p)).forEach(p=>{let bi=0,bd=99;zones.forEach((zn,i)=>{if(zn.used||i===2&&!(zones[0].used&&zones[1].used))return;const dd=Math.hypot(p.x-sdt*zn.d,p.z-zn.z);if(dd<bd){bd=dd;bi=i;}});zones[bi].used=1;go(p,zones[bi].d,zones[bi].z);});}
@@ -52,7 +53,7 @@ export function brain(t){
         WORLD.ball.call[t]=ch;
         if(!ch.human){go(ch,Math.abs(L.x)+.3,L.z);if(WORLD.ball.callN!==WORLD.ball.serial){talk(ch,LINES.call);WORLD.ball.callN=WORLD.ball.serial;}
           const dd=Math.hypot(L.x-ch.x,L.z-ch.z);
-          if(dd/spd(ch)>L.t+.04&&L.t<.7&&ch.dive<=0&&ch.y===0&&ch.rec<=0&&dd<3.6+ch.st.rcv*.06&&dd>.7)startDive(ch,L,Math.min(6.5+ch.st.rcv*.15,(dd-.8)/Math.max(.15,L.t-.05)));}}}
+          if(dd/spd(ch)>L.t+.04&&L.t<.7&&ch.dive<=0&&ch.y===0&&ch.rec<=0&&dd<aiDiveRange(ch)&&dd>.7)startDive(ch,L,Math.min(diveSpeedCap(ch),(dd-.8)/Math.max(.15,L.t-.05)));}}}
   }else{
     const tc=WORLD.ball.touches;
     if(tc===1){const st=chooseSetter(t);WORLD.ball.setter=st;const Ls=predict(OVERY);

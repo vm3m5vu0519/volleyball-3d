@@ -2,6 +2,7 @@
 import { clamp } from '../../core/math.js';
 import { LINES } from '../../data/court.js';
 import { pr } from '../../model/loadout.js';
+import { diveRange, diveSpeedCap } from '../../model/mechanics.js';
 import { predict } from '../ball/physics.js';
 import { talk } from '../feedback.js';
 import { IO } from '../ports.js';
@@ -11,6 +12,6 @@ export function startDive(p,L,sp){IO.actKey(p,'dive',.25);if(p.human||Math.hypot
 // 玩家飛撲：照球到達的時間算速度，身體滑到「手剛好在球下面」的位置；球還太遠時先記下來，時機到了自動撲出去
 export function diveCan(p){return WORLD.state==='play'&&WORLD.ball&&!(WORLD.ball.lastTeam===p.team&&(WORLD.ball.lastP===p||WORLD.ball.touches>=3));}
 export function tryDive(p){if(!diveCan(p))return false;const L=predict(.45);if(!L||Math.sign(L.x)!==sd(p.team))return false;const dd=Math.hypot(L.x-p.x,L.z-p.z);
-  if(dd<1.0||dd>(4.2+p.st.rcv*.06)*(1+.06*pr(p,'d_dive'))*(p.skOn==='guard'?1.25:1))return false;if(L.t>.72){p.diveQ={s:WORLD.ball.serial,until:WORLD.time+1.6};return true;}humanDive(p,L);return true;}
+  if(dd<1.0||dd>diveRange(p)*(1+.06*pr(p,'d_dive'))*(p.skOn==='guard'?1.25:1))return false;if(L.t>.72){p.diveQ={s:WORLD.ball.serial,until:WORLD.time+1.6};return true;}humanDive(p,L);return true;}
 export function humanDive(p,L){const dx=L.x-p.x,dz=L.z-p.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,reach=.85,dist=Math.max(0,l-reach),t=Math.max(.16,L.t-.04),k=1.2;
-  let v=dist*k/(1-Math.exp(-k*t));v=Math.min(6.5+p.st.rcv*.15,Math.max(3,v));p.diveQ=null;startDive(p,L,v);p.vx=ux*v;p.vz=uz*v;p.dive=p.diveT=clamp(L.t+.18,.45,.95);p.diveAim=L;p.arm='rcv';p.armT=p.dive+.05;}
+  let v=dist*k/(1-Math.exp(-k*t));v=Math.min(diveSpeedCap(p),Math.max(3,v));p.diveQ=null;startDive(p,L,v);p.vx=ux*v;p.vz=uz*v;p.dive=p.diveT=clamp(L.t+.18,.45,.95);p.diveAim=L;p.arm='rcv';p.armT=p.dive+.05;}

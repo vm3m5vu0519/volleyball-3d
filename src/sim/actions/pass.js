@@ -4,6 +4,7 @@ import { BUMPY, HANDUP, M, OVERY } from '../../data/court.js';
 import { D } from '../../data/difficulty.js';
 import { SPOT } from '../../data/roles.js';
 import { pr, skM, skRk } from '../../model/loadout.js';
+import { aiTouchSkill, digAbsorb, diveReachMul, floatResist, passMissMul, passReach, passReachUp } from '../../model/mechanics.js';
 import { doOver, doSpike, doTip } from './attack.js';
 import { doSet, setPhase } from './set.js';
 import { lobTo } from '../ball/physics.js';
@@ -22,12 +23,12 @@ export function zoneOf(p){
   if(p.stun>0||p.rec>0)return null;
   const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),by=WORLD.ball.y-p.y,hd=Math.hypot(WORLD.ball.x-p.x,WORLD.ball.z-p.z);
   // 撲球：判定範圍和品質都下修；來球越快越難撲好（g2 touch 另外依球速再扣）
-  if(p.dive>0){const r=(1.05+p.st.rcv*.025)*(1+.06*pr(p,'d_dive'))*(p.skOn==='guard'?1+.3*skM(p,'guard'):1),d=Math.hypot(WORLD.ball.x-(p.x+fx*.9),WORLD.ball.z-(p.z+fz*.9));if(d<r&&WORLD.ball.y<.95){const v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz);return{k:'dig',q:clamp(1-d/r,0,1)*.6*clamp(1.25-v/30,.45,1)+.04};}return null;}
-  if(p.y>.2){const hx=p.x+fx*.3,hz=p.z+fz*.3,hy=p.y+HANDUP+.05,d=Math.hypot(WORLD.ball.x-hx,WORLD.ball.z-hz,(WORLD.ball.y-hy)*.9),r=.65+p.st.jmp*.02;
+  if(p.dive>0){const r=diveReachMul(p)*(1+.06*pr(p,'d_dive'))*(p.skOn==='guard'?1+.3*skM(p,'guard'):1),d=Math.hypot(WORLD.ball.x-(p.x+fx*.9),WORLD.ball.z-(p.z+fz*.9));if(d<r&&WORLD.ball.y<.95){const v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz);return{k:'dig',q:clamp(1-d/r,0,1)*.6*clamp(1.25-v/30,.45,1)+.04};}return null;}
+  if(p.y>.2){const hx=p.x+fx*.3,hz=p.z+fz*.3,hy=p.y+HANDUP+.05,d=Math.hypot(WORLD.ball.x-hx,WORLD.ball.z-hz,(WORLD.ball.y-hy)*.9),r=passReachUp(p);
     if(d<r){const apex=clamp(1-Math.abs(p.vy)/2.4,0,1);return{k:'air',q:clamp(1-d/r,0,1)*.55+apex*.45};}return null;}
   if(p.human&&setPhase(p)){if(by>1.25&&by<2.95&&hd<1.2){const d=Math.hypot(hd,(by-OVERY)*.8);return{k:'over',q:clamp(1-d/1.25,0,1)};}}
   else if(by>1.55&&by<2.7&&hd<.8){const d=Math.hypot(hd,(by-OVERY)*.8);return{k:'over',q:clamp(1-d/.85,0,1)};}
-  const rr=.9+p.st.rcv*.035;
+  const rr=passReach(p);
   // 快球一幀會飛 0.5 公尺以上：用這一幀球路上離手臂最近的點判定，球不會「穿過」人
   let bx=WORLD.ball.x,byy=WORLD.ball.y,bz=WORLD.ball.z;
   if(WORLD.ball.px!==undefined){const ax=p.x+fx*.35,ay=p.y+BUMPY,az=p.z+fz*.35,sx=WORLD.ball.x-WORLD.ball.px,sy=WORLD.ball.y-WORLD.ball.py,sz=WORLD.ball.z-WORLD.ball.pz,L2=sx*sx+sy*sy+sz*sz;
@@ -41,7 +42,7 @@ export function missChance(p){
   if(WORLD.ball.serve)s=WORLD.ball.float>0?.05:WORLD.ball.drive?.08:.03;
   else if(WORLD.ball.atk)s=clamp((v-17)/26,0,.3)+(WORLD.ball.heavy?.06:0);
   else if(WORLD.ball.tip)s=.14;else s=.04;
-  return clamp(s*D(p).miss*(1.3-p.st.rcv*.06),0,.9);}
+  return clamp(s*D(p).miss*passMissMul(p),0,.9);}
 export function touch(p,z,intent){
   const t=p.team;let q=z.q;const fresh=WORLD.ball.lastTeam!==t;
   if(!fresh&&WORLD.ball.lastP===p&&!WORLD.ball.blockTouch){fault(1-t,'連擊犯規');return;}
@@ -52,10 +53,10 @@ export function touch(p,z,intent){
   const flt=fresh?(WORLD.ball.float||0):0; /* 跳飄球：飄得越兇越難接 */
   WORLD.ball.serve=false;WORLD.ball.atk=false;WORLD.ball.heavy=false;WORLD.ball.float=0;WORLD.ball.tip=false;
   p.touchFx=.8;p.touchN=String(WORLD.ball.touches);
-  if(wasAtk)q*=clamp(1.15-(v-13)/26+p.st.rcv*.025,.3,1);
+  if(wasAtk)q*=clamp(1.15-(v-13)/26+digAbsorb(p),.3,1);
   // AI 品質：來球難度（z.q、球速）＋能力＋比較大的隨機起伏（讓一傳有好有壞，後面的節奏才會不同）
-  if(!p.human)q=clamp(q*.5+.19+(z.k==='air'?p.st.pow:z.k==='over'?p.st.set:p.st.rcv)*.035+(rnd()-.5)*.6+D(p).q,0,1);
-  if(flt>1.05)q*=clamp(1.08-(flt-1)*.75*(1-.3*pr(p,'d_float'))+p.st.rcv*.02,.5,1);
+  if(!p.human)q=clamp(q*.5+.19+aiTouchSkill(p,z.k)+(rnd()-.5)*.6+D(p).q,0,1);
+  if(flt>1.05)q*=clamp(1.08-(flt-1)*.75*(1-.3*pr(p,'d_float'))+floatResist(p),.5,1);
   if(fresh&&z.k!=='air'){q=Math.min(1,q+.025*pr(p,'d_pass')+(p.skOn==='eye'?(.06+.04*skRk(p,'eye'))*skM(p,'eye'):0));if(z.k==='dig'&&p.skOn==='guard')q=Math.max(q,.5);}
   if(z.shank){q=.03+rnd()*.15;pop(p,'接壞了','#a9b0cc');}
   if(z.k==='air'&&WORLD.ball.setInfo&&WORLD.ball.setInfo.boost&&WORLD.ball.setInfo.hitter===p)q=Math.min(1,q+WORLD.ball.setInfo.boost); // 神準舉球：攻手品質加一點

@@ -2,6 +2,7 @@
 import { clamp, rnd } from '../core/math.js';
 import { BR, G, HANDUP, M } from '../data/court.js';
 import { D } from '../data/difficulty.js';
+import { aiJumpServeChance } from '../model/mechanics.js';
 import { S, saveS } from '../model/settings.js';
 import { missChance, touch, zoneOf } from './actions/pass.js';
 import { doServe, jumpSrv, placeHeld, startToss } from './actions/serve.js';
@@ -36,7 +37,7 @@ export function update0(dt){
   WORLD.stT+=dt;
   if(WORLD.state==='serve'){const s=WORLD.server;
     if(!WORLD.ball.toss)placeHeld();
-    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=rnd()<.15+s.st.pow*.04?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand';startToss(s,s.tk);}
+    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=rnd()<aiJumpServeChance(s)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand';startToss(s,s.tk);}
     if(WORLD.ball.toss){WORLD.ball.vy-=G*dt;WORLD.ball.y+=WORLD.ball.vy*dt;WORLD.ball.x+=WORLD.ball.vx*dt;WORLD.ball.z+=WORLD.ball.vz*dt;
       if(!s.human){if(jumpSrv(s.tk)&&s.y===0){if(WORLD.time-s.tossAt>.12&&WORLD.ball.vy>2.4){s.vx=tnet(s.team)*(s.tk==='jf'?1.5:2.6);s.vz=0;s.lungeT=.05;}if(WORLD.ball.vy<2.6&&WORLD.ball.vy>0&&s.loadT<=0){s.loadT=.1;s.loadApp=.6;}}
         if(WORLD.ball.vy<0&&WORLD.ball.y<=s.y+HANDUP+.2&&(!jumpSrv(s.tk)||s.y>.3))doServe(s,s.tk,clamp(.5+rnd()*.45+D(s).q,0,1));}

@@ -2,6 +2,7 @@
 import { clamp, rnd } from '../../core/math.js';
 import { HANDUP, LINES, M, NETH } from '../../data/court.js';
 import { TS, pr, skM, skRk } from '../../model/loadout.js';
+import { attackPowerBase, blockHalfWidth, blockReach, blockStrengthBase } from '../../model/mechanics.js';
 import { lobTo } from '../ball/physics.js';
 import { doShake, freeze, pop, say, slowmo, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
@@ -18,23 +19,23 @@ import { WORLD, sd, team } from '../world.js';
 export const BLK={handH:.42,tipH:.08,armK:.55,edge:.7};
 export function attackPower(p,q,SK){
   const jf=clamp(p.y/Math.max(.3,p.jumpH||.9),0,1);           // 起跳高度比：越接近最高點越大
-  return p.st.pow*.5+(p.app||0)*2.5+jf*2+q*3+(SK==='power'?2+skRk(p,'power')*.6*skM(p,'power'):SK==='precise'?1+skM(p,'precise'):0)+pr(p,'a_pow')*.3;}
+  return attackPowerBase(p)+(p.app||0)*2.5+jf*2+q*3+(SK==='power'?2+skRk(p,'power')*.6*skM(p,'power'):SK==='precise'?1+skM(p,'precise'):0)+pr(p,'a_pow')*.3;}
 // 攔網牆：回傳每位攔網手的矩形（網面座標：z 橫向、y 高度）
 export function blockRects(defT){const R=[];
   for(const b of team(defT)){if(b.y<.12||Math.abs(b.x)>1.15||b.stun>0)continue;
     const wall=b.skOn==='wall',apex=1-Math.min(1,Math.abs(b.vy)/3);
-    const hw=(.3+b.st.blk*.022)*(1+.04*pr(b,'b_reach'))+(wall?(.08+.03*skRk(b,'wall'))*skM(b,'wall'):0),top=b.y+HANDUP+.3+apex*.06+(wall?.05:0);
+    const hw=blockHalfWidth(b)*(1+.04*pr(b,'b_reach'))+(wall?(.08+.03*skRk(b,'wall'))*skM(b,'wall'):0),top=b.y+HANDUP+.3+apex*.06+(wall?.05:0);
     R.push({b,cz:b.z,hw,top,hb:top-BLK.handH,aw:hw*BLK.armK,apex,wall,pen:clamp(1-Math.abs(b.x)/1.15,0,1)});}
   return R;}
 // 判定球穿過網面的點落在哪一區
 export function blockZone(R,zc,yc){let best=null;
-  for(const r of R){const reach=.04+r.b.st.blk*.015,cz=r.cz+clamp(zc-r.cz,-reach,reach),u=(zc-cz)/r.hw,au=Math.abs(u);let k=null; // 手會往球的方向伸一點（攔網能力越好伸越多）
+  for(const r of R){const reach=blockReach(r.b),cz=r.cz+clamp(zc-r.cz,-reach,reach),u=(zc-cz)/r.hw,au=Math.abs(u);let k=null; // 手會往球的方向伸一點（攔網能力越好伸越多）
     if(yc>r.top&&yc<=r.top+BLK.tipH&&au<=1)k='tip';
     else if(yc<=r.top&&yc>=r.hb&&au<=1)k=au>BLK.edge?'edge':'hand';
     else if(yc<r.hb&&yc>NETH-.12&&Math.abs(zc-cz)<=r.aw)k='arm';
     if(k&&(!best||au<best.au))best={r,k,u,au};}
   return best;}
-export function blockStrength(r,R,zc){let B=r.b.st.blk*.8+r.apex*3+r.pen*1.2+(r.wall?(2+skRk(r.b,'wall'))*skM(r.b,'wall'):0)+pr(r.b,'b_str')*.5+rnd()*2.5;
+export function blockStrength(r,R,zc){let B=blockStrengthBase(r.b)+r.apex*3+r.pen*1.2+(r.wall?(2+skRk(r.b,'wall'))*skM(r.b,'wall'):0)+pr(r.b,'b_str')*.5+rnd()*2.5;
   for(const o of R)if(o!==r&&Math.abs(zc-o.cz)<o.hw+.25)B+=1.2;    // 雙人攔網：隔壁那位的手也在附近
   return B;}
 // 回傳 true＝攔網有碰到球（已處理），false＝沒碰到，照常過網

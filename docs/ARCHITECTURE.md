@@ -389,7 +389,7 @@ net/host 訂閱所有可重播的事件；net/client 把收到的事件重新 `e
 | 3. ES 模組 | ✅ | 105 個模組，目錄照 §3；esbuild 打包 |
 | 2. 事件匯流排 | 部分 | 原本排在模組之前；實際上 `HOOKS` 已經解決「函式被包裝替換」的問題，事件匯流排改成和第 4、6 階段一起做 |
 | 4. Intent | 部分 | 模擬讀輸入改走 `IO`（相依方向正確）；真正的 Intent 還沒做 |
-| 5. 角色建模 | 部分 | 資料、成長、技能樹、陣容已分到 `data/`、`model/`；屬性換算公式（`deriveMechanics`）還散在 `sim/player/*` |
+| 5. 角色建模 | ✅ | 身分與基礎屬性 `data/characters.js`；成長 `model/growth.js`；技能樹 `data/skilltree.js`＋`model/loadout.js`；外觀與陣容 `model/lineup.js`＋`data/skins.js`＋`view/character/*`；**機制 `model/mechanics.js`**（31 個屬性換算公式集中，模擬層不再直接拿屬性算數字）；套用到場上球員 `sim/modes/roster.js` |
 | 6. 網路層 | 部分 | 已拆成 `net/transport`、`session`、`snapshot`、`host`、`client` 和 `ui/lobby`；房主端仍靠 `withCtx` 暫換輸入（第 4 階段拿掉） |
 
 ### 3. 的實作方式（為什麼 main.js 是一串 init 呼叫）
@@ -411,4 +411,3 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 
 ### 接下來
 - **事件匯流排／Intent（第 2、4 階段的後半）**：`IO` 讓相依方向正確了，但模擬仍然「直接呼叫」特效和讀按鍵。要做到真正的 Intent（真人、遠端、AI 都產生同一種輸入，拿掉 `withCtx`），需要改寫 `sim/player/control.js`、`sim/actions/*` 讀 `IO.INP`、`IO.CAMC`、`IO.cursorG`、`WORLD.human` 的地方。
-- **角色建模（第 5 階段）**：把散在 `sim/player/factory.js`、`motion.js`、`sim/duel/attackBlock.js` 的屬性換算公式集中到 `model/mechanics.js`。
