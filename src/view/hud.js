@@ -14,6 +14,7 @@ import { predict } from '../sim/ball/physics.js';
 import { BLK, blockRects } from '../sim/duel/attackBlock.js';
 import { MATCH } from '../sim/modes/config.js';
 import { PRES } from '../sim/pres.js';
+import { POS_N, backRow, is6, overlapOf } from '../sim/rules/rotation.js';
 import { SK_DUR, skOf } from '../sim/skills/runtime.js';
 import { WORLD } from '../sim/world.js';
 import { hctx, hudC } from './hudCanvas.js';
@@ -97,6 +98,10 @@ export function drawHUD$fn(){
   {const w=76*sc,h=28*sc,y=6,cx=cw/2,sl=9*sc,panel=(x0,dir,col,txt)=>{g.beginPath();if(dir<0){g.moveTo(x0-w,y);g.lineTo(x0,y);g.lineTo(x0,y+h);g.lineTo(x0-w+sl,y+h);}else{g.moveTo(x0,y);g.lineTo(x0+w,y);g.lineTo(x0+w-sl,y+h);g.lineTo(x0,y+h);}g.closePath();
       const gr=g.createLinearGradient(x0+dir*w,y,x0,y);gr.addColorStop(0,col+'55');gr.addColorStop(1,col+'ee');g.fillStyle=gr;g.fill();T2(g,txt,x0+dir*w*.5,y+h/2+1,18*sc,'#fff');};
     panel(cx-1,-1,COL[0].shirt,String(WORLD.score[0]));panel(cx+1,1,COL[1].shirt,String(WORLD.score[1]));g.fillStyle='rgba(255,255,255,.8)';g.fillRect(cx-1,y,2,h);}
+  // 4b) 6 人制：你現在的位置號碼、前後排；發球前站位重疊時警告
+  if(is6()&&WORLD.human&&WORLD.human.pos&&(WORLD.state==='play'||WORLD.state==='serve')){const p=WORLD.human,b=backRow(p);
+    T2(g,`${POS_N[p.pos]}・${b?'後排：三公尺線後起跳才能扣，不能攔網':'前排'}`,cw/2,6+40*sc,11*sc,b?'#ffcf8a':'#cfe2ea');
+    if(WORLD.state==='serve'&&WORLD.server!==p&&overlapOf(p.team))T2(g,'站位重疊！發球那一刻會被判犯規（後排要比同一列的前排離網遠、左右順序不能交叉）',cw/2,ch*.2,14*sc,'#ff8a7a');}
   // 判定文字：一行小字
   {const m=PRES.msgs[PRES.msgs.length-1];if(m){g.globalAlpha=clamp(m.t*2,0,1);T2(g,m.text,cw/2,ch*.13,16*sc,'#ffffff');g.globalAlpha=1;}}
   // 5) 球不在畫面裡：邊緣出現白色水滴形的球圖示，尖端指向球

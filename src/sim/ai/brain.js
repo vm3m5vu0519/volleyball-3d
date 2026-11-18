@@ -11,6 +11,7 @@ import { startDive } from '../player/dive.js';
 import { JSTAT, b0read, doJump } from '../player/jump.js';
 import { jumpProf, spd } from '../player/motion.js';
 import { spot } from '../rules/rally.js';
+import { DEF6, backRow, is6 } from '../rules/rotation.js';
 import { WORLD, sd, team } from '../world.js';
 
 // 隊伍大腦：接發球誰接、舉球手跑位、攻手退到助跑點再衝、對方進攻時兩人攔網其他人分區防守
@@ -27,17 +28,24 @@ export function brain(t){
     // 對方在組織進攻：兩個網前的人攔網，其他人照攻手的位置分區防守
     if(WORLD.ball.lastTeam===o&&oT>=1&&oT<=2&&onTheirSide){
       const hh=WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter,hz=hh?hh.z:(oT===1?0:WORLD.ball.z);
-      const front=mine.filter(p=>p.role!=='set'||Math.abs(p.x)<2).sort((a,b)=>Math.abs(a.z-hz)-Math.abs(b.z-hz)).slice(0,2);
+      const byZ=(a,b)=>Math.abs(a.z-hz)-Math.abs(b.z-hz),si0=WORLD.ball.setInfo;
+      // 6 人制：只有前排能攔；高球打邊線、第三個前排離得不遠時三人攔網
+      const front=is6()?(fr=>fr.slice(0,si0&&si0.type==='high'&&fr[2]&&Math.abs(fr[2].z-hz)<2.6?3:2))(mine.filter(p=>!backRow(p)).sort(byZ)):mine.filter(p=>p.role!=='set'||Math.abs(p.x)<2).sort(byZ).slice(0,2);
+      const fOrd=front.slice().sort((a,b)=>a.z-b.z);
       // 攔網站位：對準「球會過網的地方」，邊線攻手大多打斜線，所以往場中間收 25%；判斷誤差看攔網能力
       const cz=Math.abs(hz)>1.2?hz*.62:hz;if(b0read.s!==WORLD.ball.serial){b0read.s=WORLD.ball.serial;b0read.e={};}
       front.forEach((b,i)=>{if(b.human)return;const e=b0read.e[b.id]??(b0read.e[b.id]=(rnd()-.5)*aiBlockReadErr(b));
-        go(b,.5,clamp(cz+e+(front.length>1?(i?.42:-.42)*(b.z<cz?1:-1):0),-M.wid+.4,M.wid-.4));
+        go(b,.5,clamp(cz+e+(fOrd.indexOf(b)-(front.length-1)/2)*.84,-M.wid+.4,M.wid-.4));
         // 起跳時機：讓攔網手的最高點對上攻手的最高點（攔網跳得比較低，要晚一點跳），誤差看攔網能力
         if(hh&&hh.y>.05&&hh.vy>0&&b.blockTried!==WORLD.ball.serial&&b.y===0&&Math.abs(b.x)<1.4){b.blockTried=WORLD.ball.serial;
           if(rnd()<D(b).blk*aiBlockJumpMul(b)){const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*aiBlockTimingSpread(b)/D(b).read);}}});
       // 後排防守站深一點、靠邊線（扣球大多落在後場兩角）；先補滿兩個深區，人多才站短區
       const zones=[{d:7,z:clamp(-hz*.35-2.6,-3.8,-1.4)},{d:7,z:clamp(-hz*.35+2.6,1.4,3.8)},{d:3.6,z:clamp(-hz*.6,-3,3)}];
-      ai.filter(p=>!front.includes(p)).forEach(p=>{let bi=0,bd=99;zones.forEach((zn,i)=>{if(zn.used||i===2&&!(zones[0].used&&zones[1].used))return;const dd=Math.hypot(p.x-sdt*zn.d,p.z-zn.z);if(dd<bd){bd=dd;bi=i;}});zones[bi].used=1;go(p,zones[bi].d,zones[bi].z);});}
+      if(is6()){const rest=ai.filter(p=>!front.includes(p)),Z6=[{d:7.4,z:clamp(-hz*.3-3,-3.9,-2)},{d:8.1,z:clamp(-hz*.3,-1.4,1.4)},{d:7.4,z:clamp(-hz*.3+3,2,3.9)}];
+        // 後排三人分守三個深區；沒攔網的前排守短球（吊球）
+        rest.filter(p=>backRow(p)).forEach(p=>{let bi=-1,bd=99;Z6.forEach((zn,i)=>{if(zn.used)return;const dd=Math.hypot(p.x-sdt*zn.d,p.z-zn.z);if(dd<bd){bd=dd;bi=i;}});if(bi<0)return;Z6[bi].used=1;go(p,Z6[bi].d,Z6[bi].z);});
+        rest.filter(p=>!backRow(p)).forEach(p=>go(p,3.3,clamp(p.z*.5-hz*.2,-3,3)));}
+      else ai.filter(p=>!front.includes(p)).forEach(p=>{let bi=0,bd=99;zones.forEach((zn,i)=>{if(zn.used||i===2&&!(zones[0].used&&zones[1].used))return;const dd=Math.hypot(p.x-sdt*zn.d,p.z-zn.z);if(dd<bd){bd=dd;bi=i;}});zones[bi].used=1;go(p,zones[bi].d,zones[bi].z);});}
     else ai.forEach(p=>{const s=spot(p,'r');go(p,s.d,s.z);});
     // 會出界的球：判斷要不要放掉（偶爾判斷錯）
     const L=predict(BUMPY),L0=predict(0);
@@ -45,8 +53,8 @@ export function brain(t){
     if(!mineTouched&&L0&&WORLD.ball.lastTeam!==null&&(Math.abs(L0.x)>M.half+.12||Math.abs(L0.z)>M.wid+.12)){WORLD.ball.letGo=WORLD.ball.letGo||{};if(WORLD.ball.letGo[t]===undefined)WORLD.ball.letGo[t]=rnd()<clamp(.55+.25*D(mine[0]).read,.3,.95);}
     const letGo=WORLD.ball.letGo&&WORLD.ball.letGo[t];
     const far=mineTouched?6:0;
-    // 球剛碰到攔網：方向突然改變，AI 要一點反應時間（約 0.24 秒）才重新判斷、起步或飛撲
-    const react=WORLD.ball.blockTouch&&WORLD.time<(WORLD.ball.reactT||0);
+    // 反應時間：球剛碰到攔網（方向突然改變，兩隊都要反應約 0.24 秒）、對方剛扣球出手（4 人制約 0.07～0.15 秒、6 人制約 0.18～0.3 秒）時，AI 還不會重新判斷、起步或飛撲
+    const react=WORLD.time<(WORLD.ball.reactT||0)&&(WORLD.ball.blockTouch||WORLD.ball.lastTeam!==t);
     if(!react&&!letGo&&L&&Math.sign(L.x)===sdt&&WORLD.ball.lastTeam!==null&&Math.abs(L.x)<M.half+3.5+far&&Math.abs(L.z)<M.wid+3+far){
       const cand=mine.filter(p=>p.stun<=0&&p.rec<=0&&p.y<.3);
       // 誰去接：先看誰來得及（跑到落點的時間＋還在空中的時間）。舉球員盡量留給第二球，但只有別人來得及時才讓；都來不及就派最快到的
@@ -57,14 +65,14 @@ export function brain(t){
         WORLD.ball.call[t]=ch;
         if(!ch.human){go(ch,Math.abs(L.x)+.3,L.z);if(WORLD.ball.callN!==WORLD.ball.serial){talk(ch,LINES.call);WORLD.ball.callN=WORLD.ball.serial;}
           const dd=Math.hypot(L.x-ch.x,L.z-ch.z);
-          if(dd/spd(ch)>L.t+.04&&L.t<.7&&ch.dive<=0&&ch.y===0&&ch.rec<=0&&dd<aiDiveRange(ch)&&dd>.7)startDive(ch,L,Math.min(diveSpeedCap(ch),(dd-.8)/Math.max(.15,L.t-.05)));}}}
+          if(dd/spd(ch)>L.t+.04&&L.t<.7&&ch.dive<=0&&ch.y===0&&ch.rec<=0&&dd<aiDiveRange(ch)-(is6()?DEF6.dive:0)&&dd>.7)startDive(ch,L,Math.min(diveSpeedCap(ch),(dd-.8)/Math.max(.15,L.t-.05)));}}}
   }else{
     const tc=WORLD.ball.touches;
     if(tc===1){const st=chooseSetter(t);WORLD.ball.setter=st;const Ls=predict(OVERY);
       // 跳舉：一傳夠好、球夠高、靠網時，舉球手有時會跳起來舉（節奏更快），也偶爾直接吊二次球
       if(st&&!st.human&&st.jsetS!==WORLD.ball.serial){st.jsetS=WORLD.ball.serial;st.jset=null;const hi=predict(OVERY+.55);
         if(hi&&Ls&&WORLD.ball.passQ>.55&&Math.abs(Ls.x)<2.2&&hi.t>.45&&rnd()<.45){const near=team(1-t).filter(b=>Math.abs(b.x)<1.6&&Math.abs(b.z-Ls.z)<1.3).length;
-          st.jset=(near===0&&rnd()<.4)||rnd()<.1?'dump':'set';}}
+          st.jset=!backRow(st)&&((near===0&&rnd()<.4)||rnd()<.1)?'dump':'set';}} // 後排舉球員不能吊二次球（後排攻擊犯規）
       if(st&&st.jset&&st.y===0&&!st.human){const hi=predict(OVERY+.55),J=jumpProf(st,0);if(hi&&hi.t<=J.tApex+.02&&Math.hypot(st.x-hi.x,st.z-hi.z)<.7){st.vx=st.vz=0;doJump(st,false,0);if(st.jset==='set')JSTAT.jset=(JSTAT.jset||0)+1;else JSTAT.dump=(JSTAT.dump||0)+1;}}
       ai.forEach(p=>{if(p===st){if(Ls)go(p,Math.max(.4,Math.abs(Ls.x)+.12),Ls.z);}
         else if(p===WORLD.ball.quickMB){go(p,.8,.25);const J=jumpProf(p,.4);if(Ls&&p.y===0&&Ls.t<J.tApex-.04&&Math.hypot(p.x-sdt*.8,p.z-.25)<1){p.vx=p.vz=0;doJump(p,false,.4);planAtk(p);}}
@@ -75,7 +83,8 @@ export function brain(t){
       // 攻手助跑：先退到起跳點後面，時間到了往網前衝、在對的時機起跳
       // 舉壞了（修正球太遠、球太低跳起來打不到、不是舉球員舉的歪球）：常常不硬扣，改成穩穩推過網（free ball）
       if(h&&!h.human&&h.stun<=0&&h.y===0&&h.freeChk!==WORLD.ball.serial){h.freeChk=WORLD.ball.serial;const Lh0=predict(HANDUP+jumpProf(h,.7).hApex-.05),Lo=predict(OVERY),si=WORLD.ball.setInfo,setter=WORLD.ball.lastP;
-        const far=!Lh0||Math.abs(Lh0.x)>3.4,pf=far?.55:setter&&setter.role!=='set'?.3:si&&si.type==='safe'?.2:Lh0&&Math.abs(Lh0.x)>2.4?.1:0;
+        const bk=backRow(h)&&(!Lh0||Math.abs(Lh0.x)<3.4); // 後排攻手：球太靠網，三公尺線後起跳打不到 → 推過去
+        const far=!Lh0||Math.abs(Lh0.x)>(backRow(h)?6:3.4),pf=bk?.97:far?.55:setter&&setter.role!=='set'?.3:si&&si.type==='safe'?.2:Lh0&&Math.abs(Lh0.x)>2.4?.1:0;
         h.freeB=Lo&&rnd()<pf?WORLD.ball.serial:-1;}
       if(h&&h.freeB===WORLD.ball.serial&&h.y===0&&!h.human){const Lo=predict(OVERY);if(Lo)go(h,Math.abs(Lo.x),Lo.z);}
       else if(h&&!h.human&&h.stun<=0&&h.y===0){

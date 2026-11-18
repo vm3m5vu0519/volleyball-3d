@@ -31,9 +31,10 @@ export function renderPrep(){
   const side=$('pSide');side.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{prep.side=+b.dataset.v;savePrep();renderPrep();});press(side,String(prep.side));
   const rb=$('pRole');rb.innerHTML=PLAYABLE.map(r=>`<button class="pill" data-v="${r}">${ROLE[r].name}</button>`).join('');
   rb.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{prep.role=b.dataset.v;savePrep();PV.role=null;renderPrep();});press(rb,prep.role);
-  const box=$('pChars');box.innerHTML='';
+  const tb=$('pTeam');if(tb){tb.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{S.team=+b.dataset.v;saveS();renderPrep();});press(tb,String(+S.team===6?6:4));}
+  const six=+S.team===6,box=$('pChars');box.innerHTML='';
   ROLES.forEach(r=>{const line=document.createElement('div');line.className='line';
-    line.innerHTML=`<div class="lbl">${ROLE[r].name}${r===prep.role?'<small>你</small>':'<small style="color:var(--dim)">隊友</small>'}</div><div class="cards"></div>`;
+    line.innerHTML=`<div class="lbl">${ROLE[r].name}${r===prep.role?'<small>你</small>':'<small style="color:var(--dim)">隊友</small>'}${six&&(r==='oh'||r==='mb')?'<small style="color:var(--dim)">6 人制有兩位，另一位自動選</small>':''}</div><div class="cards"></div>`;
     const cards=line.querySelector('.cards');
     CHARS[r].forEach(c=>{const b=document.createElement('button');b.className='cc';b.dataset.v=c.id;const th=PV.thumbs[c.id];
       b.innerHTML=`<div class="top"><img class="th" data-th="${c.id}" alt="" ${th?`src="${th}"`:'hidden'}><span class="sw" style="background:${c.hair}" ${th?'hidden':''}></span><div><div class="nm">${c.name}<small style="color:var(--gold);margin-left:6px">Lv ${(GROW[c.id]||{lv:1}).lv}${(GROW[c.id]||{}).pts?` ・+${GROW[c.id].pts}點`:""}</small></div><div class="ty">${c.type}</div></div></div><div class="nt">${c.note}</div><div class="stats">${statBars(c.st,growthAdd(c.id))}</div>`;

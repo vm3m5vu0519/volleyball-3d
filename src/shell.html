@@ -232,6 +232,8 @@ kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim)
     <div id="pFree" style="margin-top:12px"><div style="color:var(--dim);font-size:13px;margin-bottom:6px">對手強度（只影響對手，隊友固定普通）</div>
       <div class="big2" id="pDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button></div></div>
     <div id="pStage" hidden style="margin-top:12px"><div class="stgList" id="pStages"></div></div></div>
+  <div class="sec"><h3>人數<small>6 人制照正式規則：得到發球權就輪轉、後排不能在三公尺線前扣球和攔網、發球時站位不能重疊</small></h3>
+    <div class="big2" id="pTeam"><button class="pill" data-v="4">4 人制</button><button class="pill" data-v="6">6 人制（輪轉）</button></div></div>
   <div class="sec"><h3>你的位置<small>整場比賽都操控這名球員；選舉球手就由你負責第二球</small></h3><div class="big2" id="pRole"></div></div>
   <div class="sec"><h3>選擇球員<small>點卡片選人，右邊看樣貌和能力；標「你」的是你操控的人</small></h3>
     <div class="prepGrid"><div id="pChars" style="display:flex;flex-direction:column;gap:12px;min-width:0"></div>
@@ -264,6 +266,7 @@ kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim)
     <div class="nSlots" id="nSlots"></div>
     <p class="sub" id="nPeers" style="font-size:13px"></p>
     <div id="nHostOpt">
+      <div class="row2"><span>人數</span><div class="big2" id="nTeam"><button class="pill" data-v="4">4 人制</button><button class="pill" data-v="6">6 人制</button></div></div>
       <div class="row2"><span>勝利分數</span><div class="big2" id="nWin"><button class="pill" data-v="15">15</button><button class="pill" data-v="21">21</button><button class="pill" data-v="25">25</button></div></div>
       <div class="row2"><span>AI 強度</span><div class="big2" id="nDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button></div></div>
     </div>

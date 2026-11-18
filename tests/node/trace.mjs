@@ -82,6 +82,10 @@ export const SCENARIOS = {
   train_spike: { steps: 60 * 65, renderEvery: 30, seed: 77, setup: { role: 'oh', train: 'spike' }, keys: keySchedule(19, 60 * 65) },
   train_recv: { steps: 60 * 65, renderEvery: 30, seed: 78, setup: { role: 'oh', train: 'recv' }, keys: keySchedule(23, 60 * 65) },
   train_block: { steps: 60 * 65, renderEvery: 30, seed: 79, setup: { role: 'mb', train: 'block' }, keys: keySchedule(29, 60 * 65) },
+  // 6 人制：AI 對打、真人當主攻（會輪到後排）、真人當舉球員
+  ai6_match: { steps: 60 * 60 * 4, renderEvery: 30, seed: 91, setup: { role: 'oh', ai: true, team: 6 } },
+  human6_oh: { steps: 60 * 60 * 3, renderEvery: 30, seed: 92, setup: { role: 'oh', team: 6 }, keys: keySchedule(31, 60 * 60 * 3) },
+  human6_set: { steps: 60 * 60 * 2, renderEvery: 30, seed: 93, setup: { role: 'set', team: 6 }, keys: keySchedule(37, 60 * 60 * 2) },
 };
 
 // 等網路、內建模型（GLB）和場上用到的 VRM 都載好，畫面才會固定
@@ -142,7 +146,7 @@ export async function runScenario(browser, url, name, { dumpAt, before, after, s
   await page.goto(url);
   await settle(page);
   // 開賽：選位置、難度、模式 → 開始
-  const pre = ({ role, diff, stage }) => { prep.role = role; if (diff) S.diff = diff; if (stage !== undefined) { MATCH.mode = 'stage'; MATCH.stage = stage; } };
+  const pre = ({ role, diff, stage, team }) => { prep.role = role; if (diff) S.diff = diff; S.team = team || 4; if (stage !== undefined) { MATCH.mode = 'stage'; MATCH.stage = stage; } };
   await page.evaluate(`(${pre})(${JSON.stringify(su)});__seed(1)`);
   if (su.train) {
     await page.evaluate(`__seed(3);trainStart(${JSON.stringify(su.train)})`);

@@ -4,6 +4,7 @@ import { M } from '../../data/court.js';
 import { aiToolShotWeight } from '../../model/mechanics.js';
 import { aiAim } from '../actions/aim.js';
 import { blockRead } from '../actions/block.js';
+import { is6 } from '../rules/rotation.js';
 
 export const PLAN_N={short:'斜線短球',power:'重扣',deep:'長球',tool:'打手',tip:'吊球'};
 export function aiPlan(p){const B=blockRead(p.team);
@@ -11,6 +12,6 @@ export function aiPlan(p){const B=blockRead(p.team);
   let r=rnd()*Object.values(w).reduce((a,b)=>a+b,0);for(const k in w){r-=w[k];if(r<=0)return{k,B};}return{k:'power',B};}
 export function planAim(p,k,B){const t=p.team,cross=-Math.sign(p.z||1);
   if(k==='short')return{d:2+rnd()*1.6,z:cross*(1.5+rnd()*2.5)};
-  if(k==='deep')return{d:6.6+rnd()*1.4,z:clamp(p.z+(rnd()-.5)*2,-M.wid+.6,M.wid-.6)};
+  if(k==='deep')return is6()?aiAim(t,true):{d:6.6+rnd()*1.4,z:clamp(p.z+(rnd()-.5)*2,-M.wid+.6,M.wid-.6)};
   if(k==='tool'&&B.b)return{d:5+rnd()*2,z:clamp(B.b.z+(rnd()<.5?-1:1)*.45,-M.wid,M.wid)};
   return aiAim(t);}

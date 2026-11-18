@@ -56,7 +56,9 @@ function onTouch() {
     R.spikes++; const opp = W.players.filter(q => q.team !== p.team);
     const near = opp.filter(q => Math.abs(q.x) < 1.6 && Math.abs(q.z - b.z) < 2.2).length, air = opp.filter(q => Math.abs(q.x) < 1.4 && (q.y > .02 || q.jumpAt > W.time)).length;
     inc(R.spk, 'b' + Math.min(3, air)); inc(R.blockAir, 'b' + Math.min(3, near));
-    spikeEv = { team: p.team, air, near, res: null }; spikePend = spikeEv; rally.lastAtkDir = b.vx; rally.atkT = p.team; rally.atkP = p; R.digs.tries++;
+    const L0 = landOf(b), dz = L0 ? L0.z - p.z : 0, cross = Math.sign(dz) === -Math.sign(p.z || 1) && Math.abs(dz) > 1.2;
+    const reg = !L0 ? '?' : Math.abs(L0.x) > M.half || Math.abs(L0.z) > M.wid ? '出界' : (Math.abs(L0.x) < 3 ? '短' : Math.abs(L0.x) < 6 ? '中' : '深') + (cross ? '斜' : '直');
+    spikeEv = { team: p.team, air, near, res: null, reg, sp: Math.hypot(b.vx, b.vy, b.vz), perfect: !!b.perfect, back: !!(p.pos && (p.pos === 1 || p.pos === 5 || p.pos === 6) && W.players.length > 8) }; spikePend = spikeEv; rally.lastAtkDir = b.vx; rally.atkT = p.team; rally.atkP = p; R.digs.tries++;
     spikeLog.push(spikeEv);
   }
 }
@@ -106,3 +108,11 @@ console.log('一傳評分（A/B/C/D）：');
 for (const [k, o] of Object.entries(R.pass)) { const n = Object.values(o).reduce((s, x) => s + x, 0); console.log(`  ${k.padEnd(10)} ${String(n).padStart(6)}  ` + ['A', 'B', 'C', 'D'].map(g => `${g} ${pct(o[g] || 0, n)}`).join('  ')); }
 if (out) fs.writeFileSync(out, JSON.stringify({ R, spikeLog: sl.length }, null, 1));
 if (argv.includes('--stuffWho')) { const a = (R.blocks.stuff || []).filter(e => e.saved); const c = {}; for (const e of a) { const k = (e.saved.isAtk ? '攻方' : '守方') + (e.saved.self ? '-攻手本人' : '') + (e.saved.land || e.saved.y > 0 ? '-落地中' : '') + (e.saved.dive ? '-飛撲' : ''); c[k] = (c[k] || 0) + 1; } console.log('攔死後誰碰到：', c, '平均反應時間', avg(a, e => e.saved.dt * 100) / 100); }
+// 打哪裡比較好：照扣球的預測落點（短＜3 公尺、中 3～6、深＞6；直線／斜線）分組
+{ const g = {}; for (const s of sl) (g[s.reg] = g[s.reg] || []).push(s);
+  console.log('扣球落點（碰攔網前的預測）→ 結果：');
+  for (const [k, a] of Object.entries(g).sort((x, y) => y[1].length - x[1].length)) console.log(`  ${k.padEnd(4)} ${String(a.length).padStart(6)} 球（${pct(a.length, sl.length)}）　得分 ${pct(a.filter(s => s.res === 'kill').length, a.length)}　碰攔網 ${pct(a.filter(s => s.res === 'blocked').length, a.length)}　被防起 ${pct(a.filter(s => s.res === 'dug').length, a.length)}`);
+  const pf = sl.filter(s => s.perfect), np = sl.filter(s => !s.perfect);
+  console.log(`完美擊球 ${pf.length} 球：得分 ${pct(pf.filter(s => s.res === 'kill').length, pf.length)}、碰攔網 ${pct(pf.filter(s => s.res === 'blocked').length, pf.length)}　（一般 得分 ${pct(np.filter(s => s.res === 'kill').length, np.length)}、碰攔網 ${pct(np.filter(s => s.res === 'blocked').length, np.length)}）`);
+  const bk = sl.filter(s => s.back); if (bk.length) console.log(`後排攻擊 ${bk.length} 球（${pct(bk.length, sl.length)}）：得分 ${pct(bk.filter(s => s.res === 'kill').length, bk.length)}、碰攔網 ${pct(bk.filter(s => s.res === 'blocked').length, bk.length)}、被防起 ${pct(bk.filter(s => s.res === 'dug').length, bk.length)}`);
+  const sp = sl.map(s => s.sp).sort((a, b) => a - b); console.log(`扣球球速 中位 ${sp[sp.length >> 1].toFixed(1)}　90% ${sp[Math.floor(sp.length * .9)].toFixed(1)} m/s`); }

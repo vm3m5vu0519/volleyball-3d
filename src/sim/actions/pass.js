@@ -16,6 +16,7 @@ import { IO } from '../ports.js';
 import { PRES } from '../pres.js';
 import { fault } from '../rules/rally.js';
 import { skTouch } from '../skills/runtime.js';
+import { DEF6, backRow, frontZoneTakeoff, is6 } from '../rules/rotation.js';
 import { WORLD, sd, team, tnet } from '../world.js';
 
 
@@ -40,7 +41,7 @@ export function missChance(p){
   if(p.human||WORLD.ball.lastTeam===p.team||WORLD.ball.lastTeam===null)return 0;
   const v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz);let s;
   if(WORLD.ball.serve)s=WORLD.ball.float>0?.05:WORLD.ball.drive?.08:.03;
-  else if(WORLD.ball.atk)s=clamp((v-17)/26,0,.3)+(WORLD.ball.heavy?.06:0);
+  else if(WORLD.ball.atk)s=(clamp((v-17)/26,0,.3)+(WORLD.ball.heavy?.06:0))*(is6()?DEF6.miss:1);
   else if(WORLD.ball.tip)s=.14;else s=.04;
   return clamp(s*D(p).miss*passMissMul(p),0,.9);}
 export function touch(p,z,intent){
@@ -49,6 +50,8 @@ export function touch(p,z,intent){
   const srvK=fresh&&WORLD.ball.serve?WORLD.ball.srvKind:null,wasAtk=fresh&&(WORLD.ball.atk||WORLD.ball.serve),heavy=fresh&&WORLD.ball.heavy,v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz);
   // 攻擊發球犯規（正式規則）：人在前區（離網 3 公尺內），整顆球高於網頂時直接扣或吊對方的發球；後區跳起來扣、球低於網頂打過去都合法
   if(fresh&&WORLD.ball.serve&&z.k==='air'&&(intent==='atk'||intent==='tip')&&Math.abs(p.x)<3&&WORLD.ball.y-BR>NETH){fault(1-t,'攻擊發球犯規');return;}
+  // 後排攻擊犯規（6 人制）：後排球員在前區（三公尺線前）起跳，把整顆高於網頂的球扣或吊過去；三公尺線後起跳就合法
+  if(z.k==='air'&&(intent==='atk'||intent==='tip')&&backRow(p)&&frontZoneTakeoff(p)&&WORLD.ball.y-BR>NETH){fault(1-t,'後排攻擊犯規');return;}
   if(fresh){WORLD.ball.touches=0;WORLD.ball.setInfo=null;WORLD.ball.setter=null;WORLD.ball.quickMB=null;}
   WORLD.ball.touches++;if(WORLD.ball.touches>3){fault(1-t,'四次擊球');return;}
   WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.spS=0;WORLD.ball.spT=0;WORLD.ball.trailC=null;WORLD.ball.mark=null;WORLD.ball.trail=[]; /* 拖尾只畫這次碰球之後的軌跡（不然會連到上一段，變成空中一條白線） */WORLD.ball.lastTeam=t;WORLD.ball.lastP=p;WORLD.ball.blockTouch=false;WORLD.ball.cool=.2;WORLD.ball.letGo=null;if(WORLD.ball.touches===1){WORLD.ball.passSer=WORLD.ball.serial;for(const hs of team(t))if(hs.human&&hs.setPick&&hs.setPick.s===-1)hs.setPick.s=WORLD.ball.serial;}
@@ -101,6 +104,6 @@ export function doPass(p,q,wasAtk,z){
   if(g==='D'&&q<.15&&rnd()<(p.human&&z&&z.q>.3?.08:.25)){ /* 接壞才可能直接過網；玩家有站到位幾乎不會 */tx=sd(1-t)*(1+rnd()*2);say('一傳直接過網！','#a9b0cc');}
   lobTo(tx,0,tz,apex);WORLD.ball.passQ=q;WORLD.ball.passG=g;IO.SFX.hit();HOOKS.cloud(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z);
   if(WORLD.state==='play')pop(p,PASS_G[g][0],PASS_G[g][1]);
-  const mb=team(t).find(x=>x.role==='mb'&&!x.human&&x!==p&&x.stun<=0);if(mb&&q>.6&&rnd()<.35)WORLD.ball.quickMB=mb;
+  const mb=team(t).find(x=>x.role==='mb'&&!x.human&&x!==p&&x.stun<=0&&!backRow(x));if(mb&&q>.6&&rnd()<.35)WORLD.ball.quickMB=mb;
   WORLD.ball.fastPlan=q>.62&&rnd()<.3&&!(st&&st.human); // AI 舉球員打算托平快：左右攻要提早往前站
   if(wasAtk&&q>.6)talk(p,'接到了！');}

@@ -46,7 +46,7 @@ export async function createSim(opt = {}) {
     // 開一場新比賽：全部 AI；diff 套在對手（藍隊）
     newMatch(o = {}) {
       MATCH.mode = 'free'; S.diff = o.diff || opt.diff || 'normal'; S.win = o.win || 25;
-      if (o.teamSize || opt.teamSize) MATCH.teamSize = o.teamSize || opt.teamSize;
+      S.team = o.teamSize || opt.teamSize || 4;
       lineup.prep.side = 0; lineup.prep.role = 'oh';
       newGame(); for (const p of WORLD.players) p.human = false;  // 跟 trace.mjs 的 ai 情境一樣：WORLD.human 還指著那位球員，只是改成 AI 控制
     },

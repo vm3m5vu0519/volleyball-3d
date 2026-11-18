@@ -19,7 +19,7 @@ export function endMatch(){WORLD.state='over';if(IO.NET.on){IO.netOver();return;
   const GR=settleGrowth(win);IO.showResults(win,GR);}
 
 export const winPts=()=>MATCH.mode==='stage'?STAGES[MATCH.stage].win:MATCH.mode==='net'?MATCH.win:MATCH.mode==='train'?999:+S.win;
-export function matchSetup(){const opp=1-prep.side;MATCH.diff=['normal','normal'];
+export function matchSetup(){const opp=1-prep.side;MATCH.diff=['normal','normal'];MATCH.teamSize=+S.team===6?6:4;
   const DB={easy:-1,normal:0,hard:1,hell:2};MATCH.bonus=[0,0];
   if(MATCH.mode==='stage'){const st=STAGES[MATCH.stage];MATCH.diff[opp]=st.diff;MATCH.bonus[opp]=DB[st.diff]+st.bonus;}
   else{MATCH.diff[opp]=S.diff in DIFF?S.diff:'normal';MATCH.bonus[opp]=DB[MATCH.diff[opp]];}}

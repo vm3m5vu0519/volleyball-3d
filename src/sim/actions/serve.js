@@ -1,6 +1,6 @@
 // 發球：拋球、跳發、跳飄、站飄、平飄
 import { clamp, rnd } from '../../core/math.js';
-import { BR, G, HANDUP, M, NETH } from '../../data/court.js';
+import { BR, COL, G, HANDUP, M, NETH } from '../../data/court.js';
 import { TS, pr, skM } from '../../model/loadout.js';
 import { floatServeSpeedBase, jumpFloatBase, jumpServeSpeedBase, servePower } from '../../model/mechanics.js';
 import { humanAim } from './aim.js';
@@ -9,6 +9,7 @@ import { doShake, pop, say } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
 import { IO } from '../ports.js';
 import { skTake } from '../skills/runtime.js';
+import { is6, overlapTeam } from '../rules/rotation.js';
 import { WORLD, sd, team, tnet } from '../world.js';
 
 // 發球前球拿在拋球手的掌心（位置從角色骨架讀，上一格算好的）
@@ -53,7 +54,9 @@ export function doServe(p,kind,q){
     for(let i=0;i<14;i++){lobTo(so*d,0,z,ap);WORLD.ball.float=fl;if(netY()>NETH+.3)break;ap+=.2;}
     WORLD.ball.float=fl;IO.SFX.hit();if(kind==='jf'){doShake(.08);if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q*.6,'air',0,false);}}
   WORLD.ball.lastTeam=t;WORLD.ball.lastP=p;WORLD.ball.touches=0;WORLD.ball.cool=.3;WORLD.state='play';p.swing=jumpSrv(kind)?.35:.5;p.pose=jumpSrv(kind)?'spike':'serve';IO.actKey(p,'serve',.1);
-  const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,SERVEN[kind]+' '+lab[0],lab[1]);}
+  const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,SERVEN[kind]+' '+lab[0],lab[1]);
+  // 6 人制：發球那一刻檢查站位重疊（前後、左右順序），重疊的隊伍失分
+  if(is6()){const bt=overlapTeam();if(bt!==null)HOOKS.point(1-bt,`${COL[bt].name}站位重疊犯規`);}}
 
 
 // 發球輔助線：照目前的準星和發球類型，算出「時機完美」時的球路和落點（不含飄球的晃動和時機誤差；實際發球會因為時機散開）

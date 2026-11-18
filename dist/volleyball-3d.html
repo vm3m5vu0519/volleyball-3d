@@ -232,6 +232,8 @@ kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim)
     <div id="pFree" style="margin-top:12px"><div style="color:var(--dim);font-size:13px;margin-bottom:6px">對手強度（只影響對手，隊友固定普通）</div>
       <div class="big2" id="pDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button></div></div>
     <div id="pStage" hidden style="margin-top:12px"><div class="stgList" id="pStages"></div></div></div>
+  <div class="sec"><h3>人數<small>6 人制照正式規則：得到發球權就輪轉、後排不能在三公尺線前扣球和攔網、發球時站位不能重疊</small></h3>
+    <div class="big2" id="pTeam"><button class="pill" data-v="4">4 人制</button><button class="pill" data-v="6">6 人制（輪轉）</button></div></div>
   <div class="sec"><h3>你的位置<small>整場比賽都操控這名球員；選舉球手就由你負責第二球</small></h3><div class="big2" id="pRole"></div></div>
   <div class="sec"><h3>選擇球員<small>點卡片選人，右邊看樣貌和能力；標「你」的是你操控的人</small></h3>
     <div class="prepGrid"><div id="pChars" style="display:flex;flex-direction:column;gap:12px;min-width:0"></div>
@@ -264,6 +266,7 @@ kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim)
     <div class="nSlots" id="nSlots"></div>
     <p class="sub" id="nPeers" style="font-size:13px"></p>
     <div id="nHostOpt">
+      <div class="row2"><span>人數</span><div class="big2" id="nTeam"><button class="pill" data-v="4">4 人制</button><button class="pill" data-v="6">6 人制</button></div></div>
       <div class="row2"><span>勝利分數</span><div class="big2" id="nWin"><button class="pill" data-v="15">15</button><button class="pill" data-v="21">21</button><button class="pill" data-v="25">25</button></div></div>
       <div class="row2"><span>AI 強度</span><div class="big2" id="nDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button></div></div>
     </div>
@@ -430,7 +433,7 @@ function init_model_settings() {
 }
 
 // src/sim/world.js
-var WORLD = { players: [], human: null, ball: null, state: "menu", score: [0, 0], serveTeam: 0, serverIdx: [0, 0], served: [false, false], server: null, ME: 0, stT: 0, time: 0, PID: 0, SERIAL: 0, PC: {}, lastLand: { x: 0, z: 0 } };
+var WORLD = { players: [], human: null, ball: null, state: "menu", score: [0, 0], serveTeam: 0, serverIdx: [0, 0], rot: [0, 0], served: [false, false], server: null, ME: 0, stT: 0, time: 0, PID: 0, SERIAL: 0, PC: {}, lastLand: { x: 0, z: 0 } };
 var inMatch = () => ["serve", "play", "point"].includes(WORLD.state);
 var sd = (t) => t ? 1 : -1;
 var tnet = (t) => -sd(t);
@@ -1048,6 +1051,100 @@ function moveOf(it) {
   return { x, z, mag: Math.min(1, l) };
 }
 
+// src/sim/rules/rotation.js
+var LINEUP6 = ["set", "oh", "mb", "op", "oh", "mb"];
+var DEF6 = { dive: 1.5, react: 0.18, miss: 1.8, spk: 1.15 };
+var is6 = () => WORLD.players.length > 8;
+var POS_N = { 1: "1 號位（右後）", 2: "2 號位（右前）", 3: "3 號位（中前）", 4: "4 號位（左前）", 5: "5 號位（左後）", 6: "6 號位（中後）" };
+var backRow = (p) => is6() && (p.pos === 1 || p.pos === 5 || p.pos === 6);
+var atPos = (t, n) => team(t).find((p) => p.pos === n);
+var COLZ = { 1: 3, 2: 3, 3: 0, 4: -3, 5: -3, 6: 0 };
+var COLS = [[2, 1], [3, 6], [4, 5]], ROWS = [[4, 3, 2], [5, 6, 1]];
+function rotate(t) {
+  WORLD.rot[t] = (WORLD.rot[t] + 1) % 6;
+}
+function assignPos() {
+  for (const p of WORLD.players) if (p.slot !== void 0) p.pos = ((p.slot - WORLD.rot[p.team]) % 6 + 6) % 6 + 1;
+}
+function formation6(t) {
+  const serving = WORLD.serveTeam === t, F = {};
+  for (const p of team(t)) {
+    const n = p.pos, front = n >= 2 && n <= 4;
+    let d, z = COLZ[n] * 0.95;
+    if (serving) d = front ? 1.4 : 6.6;
+    else if (p.role === "set") {
+      d = front ? 1 : 3.2;
+      z = front ? Math.max(z, 1.6) : z * 0.5 + 1.2;
+    } else if (front) d = p.role === "oh" ? 4.8 : 1.5;
+    else {
+      d = p.role === "op" ? 7.6 : 6.3;
+      if (p.role !== "op") z = COLZ[n] * 0.85;
+    }
+    F[n] = { p, d, z };
+  }
+  if (!serving) {
+    const rc = Object.values(F).filter((f) => f.p.role !== "set" && f.p.role !== "op" && (f.p.role === "oh" || f.p.pos === 1 || f.p.pos === 5 || f.p.pos === 6)).sort((a, b) => COLZ[a.p.pos] - COLZ[b.p.pos] || a.d - b.d);
+    const L = rc.length >= 3 ? [-2.9, 0, 2.9] : rc.length === 2 ? [-1.8, 1.8] : [0];
+    rc.slice(0, 3).forEach((f, i) => {
+      f.z = L[i];
+    });
+  }
+  const skip = serving ? 1 : 0;
+  for (let it = 0; it < 8; it++) {
+    for (const [f, b] of COLS) {
+      const A = F[f], B = F[b];
+      if (!A || !B || b === skip) continue;
+      if (B.d < A.d + 0.6) {
+        const m = (A.d + B.d) / 2;
+        A.d = m - 0.3;
+        B.d = m + 0.3;
+      }
+    }
+    for (const row of ROWS) for (let i = 0; i < 2; i++) {
+      const a = row[i], b = row[i + 1], A = F[a], B = F[b];
+      if (!A || !B || a === skip || b === skip) continue;
+      if (B.z < A.z + 0.7) {
+        const m = (A.z + B.z) / 2;
+        A.z = m - 0.35;
+        B.z = m + 0.35;
+      }
+    }
+  }
+  for (const n in F) {
+    const f = F[n];
+    f.p.fd = clamp(f.d, 0.5, 8.5);
+    f.p.fz = clamp(f.z, -4.2, 4.2);
+  }
+}
+function overlapTeam() {
+  for (const t of [0, 1]) if (overlapOf(t)) return t;
+  return null;
+}
+function overlapOf(t) {
+  const F = {};
+  for (const p of team(t)) {
+    if (p === WORLD.server) continue;
+    F[p.pos] = p.human ? { d: Math.abs(p.x), z: p.z } : { d: p.fd, z: p.fz };
+  }
+  for (const [f, b] of COLS) if (F[f] && F[b] && F[b].d <= F[f].d) return [f, b];
+  for (const row of ROWS) for (let i = 0; i < 2; i++) {
+    const A = F[row[i]], B = F[row[i + 1]];
+    if (A && B && B.z <= A.z) return [row[i], row[i + 1]];
+  }
+  return null;
+}
+var A6 = { oh: { d: 3.8, z: -3.3 }, mb: { d: 3.2, z: 0.2 }, op: { d: 3.8, z: 3.3 }, set: { d: 0.9, z: 0.9 } };
+var A6B = { oh: { d: 6.8, z: -0.8 }, op: { d: 6.8, z: 2.6 }, mb: { d: 6.8, z: 0 }, set: { d: 0.9, z: 0.9 } };
+var C6 = { oh: { d: 4.8, z: -2.2 }, mb: { d: 3.2, z: 0 }, op: { d: 4.8, z: 2.2 }, set: { d: 2.4, z: 1 } };
+function spot6(p, k) {
+  const b = backRow(p), col = COLZ[p.pos] || 0;
+  if (k === "r") return { d: p.fd ?? 5, z: p.fz ?? 0 };
+  if (k === "a") return (b ? A6B : A6)[p.role];
+  if (k === "c") return p.role === "set" ? C6.set : b ? { d: 6.4, z: col * 0.85 } : C6[p.role];
+  return b ? { d: 7.2, z: col * 0.9 } : { d: 3, z: col * 0.8 };
+}
+var frontZoneTakeoff = (p) => Math.abs(p.jx ?? p.x) < 3;
+
 // src/sim/actions/aim.js
 function humanAim(t) {
   const so = sd(1 - t);
@@ -1055,11 +1152,12 @@ function humanAim(t) {
   if (Math.sign(x) !== so || Math.abs(x) < 1) x = so * Math.max(1.2, Math.abs(x));
   return { d: clamp(Math.abs(x), 1.2, M.half - 0.4), z: clamp(z, -M.wid + 0.4, M.wid - 0.4) };
 }
-function aiAim(t) {
+function aiAim(t, deep) {
   const o = 1 - t, opp = team(o);
   let best = null, bs = -1;
-  for (let i = 0; i < 3; i++) {
-    const d = 2.2 + rnd() * (M.half - 3.2), z = (rnd() - 0.5) * 2 * (M.wid - 0.9), x = sd(o) * d;
+  const n = is6() ? 7 : 3, d0 = deep ? 5.5 : 2.2;
+  for (let i = 0; i < n; i++) {
+    const d = d0 + rnd() * (M.half - 1 - d0), z = (rnd() - 0.5) * 2 * (M.wid - 0.9), x = sd(o) * d;
     const s = Math.min(...opp.map((q) => Math.hypot(q.x - x, q.z - z))) + rnd() * 0.8;
     if (s > bs) {
       bs = s;
@@ -1220,7 +1318,7 @@ var STAGES = [
 ];
 
 // src/sim/modes/config.js
-var MATCH = { mode: "free", stage: 0, diff: ["normal", "normal"], bonus: [0, 0] };
+var MATCH = { mode: "free", stage: 0, diff: ["normal", "normal"], bonus: [0, 0], teamSize: 4 };
 
 // src/sim/modes/stats.js
 var PERF = {};
@@ -1358,6 +1456,7 @@ var winPts = () => MATCH.mode === "stage" ? STAGES[MATCH.stage].win : MATCH.mode
 function matchSetup() {
   const opp = 1 - prep.side;
   MATCH.diff = ["normal", "normal"];
+  MATCH.teamSize = +S.team === 6 ? 6 : 4;
   const DB = { easy: -1, normal: 0, hard: 1, hell: 2 };
   MATCH.bonus = [0, 0];
   if (MATCH.mode === "stage") {
@@ -1629,6 +1728,10 @@ function doServe(p, kind, q) {
   IO.actKey(p, "serve", 0.1);
   const lab = q > 0.82 ? ["PERFECT", "#ffd23f"] : q > 0.5 ? ["GOOD", "#3ee0a0"] : ["BAD", "#a9b0cc"];
   pop(p, SERVEN[kind] + " " + lab[0], lab[1]);
+  if (is6()) {
+    const bt = overlapTeam();
+    if (bt !== null) HOOKS.point(1 - bt, `${COL[bt].name}站位重疊犯規`);
+  }
 }
 function srvPreview(p, kind) {
   const B = WORLD.ball;
@@ -1709,6 +1812,10 @@ function blockResolve(zc, yc, atkT, defT) {
       say("旋球繞過攔網！", "#c9bde0", true);
     }
     return false;
+  }
+  if (backRow(Z.r.b)) {
+    fault(atkT, "後排球員攔網犯規");
+    return true;
   }
   const { r, k, u } = Z, b = r.b, au = Math.abs(u), v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz) || 1, ang = Math.min(1, Math.atan2(Math.abs(WORLD.ball.vz), Math.abs(WORLD.ball.vx))), steep = clamp(-WORLD.ball.vy / v, 0, 1), hpos = clamp((yc - r.hb) / (r.top - r.hb), 0, 1);
   const P = WORLD.ball.tip ? 2 : (WORLD.ball.power || 6) + clamp((v - 22) * 0.12, -1, 1.5);
@@ -1991,21 +2098,46 @@ function mkP(t, role, ch, isH) {
 }
 
 // src/sim/rules/rally.js
-var spot = (p, k) => SPOT[p.role][k];
+var spot = (p, k) => is6() ? spot6(p, k) : SPOT[p.role][k];
+var teamRoles = (n) => n === 6 ? LINEUP6 : ROLES;
+var NUMS = { 4: [4, 1, 7, 3], 6: [1, 4, 7, 9, 10, 12] };
+function pickChars(rs, mine, avoid) {
+  const got = {};
+  return rs.map((r) => {
+    const prev = got[r] || [];
+    let c;
+    if (!prev.length && mine) c = charOf(r, mine[r]);
+    else {
+      let pool = CHARS[r].filter((x) => !prev.includes(x.id) && !(avoid && avoid[r] === x.id));
+      if (!pool.length) pool = CHARS[r].filter((x) => !prev.includes(x.id));
+      if (!pool.length) pool = CHARS[r];
+      c = pick(pool);
+    }
+    got[r] = [...prev, c.id];
+    return c;
+  });
+}
 function newGame() {
   WORLD.players = [];
   WORLD.PID = 0;
   WORLD.ME = prep.side;
   matchSetup();
   perfReset();
-  for (const t of [0, 1]) for (const r of ROLES) {
-    if (t === WORLD.ME) {
-      const p = mkP(t, r, charOf(r, prep.chars[r]), r === prep.role);
-      if (p.human) WORLD.human = p;
+  const N = MATCH.mode !== "train" && MATCH.teamSize === 6 ? 6 : 4, rs = teamRoles(N);
+  for (const t of [0, 1]) {
+    const cs2 = t === WORLD.ME ? pickChars(rs, prep.chars) : pickChars(rs, null, prep.chars);
+    let me = false;
+    rs.forEach((r, i) => {
+      const hu = t === WORLD.ME && !me && r === prep.role;
+      if (hu) me = true;
+      const p = mkP(t, r, cs2[i], hu);
+      if (N === 6) p.slot = i;
+      if (hu) WORLD.human = p;
       WORLD.players.push(p);
-    } else WORLD.players.push(mkP(t, r, pick(CHARS[r].filter((c) => c.id !== prep.chars[r])), false));
+    });
   }
-  WORLD.players.forEach((p, i) => p.num = [4, 1, 7, 3][i % 4] + (p.team ? 8 : 0));
+  WORLD.players.forEach((p, i) => p.num = NUMS[N][i % N] + (p.team ? N === 6 ? 12 : 8 : 0));
+  WORLD.rot = [rnd() * 6 | 0, rnd() * 6 | 0];
   applyBonus();
   applyGrowth();
   pickAces();
@@ -2032,6 +2164,12 @@ function setupServe(t) {
   }
   WORLD.state = "serve";
   WORLD.stT = 0;
+  if (is6()) {
+    assignPos();
+    WORLD.server = atPos(t, 1);
+    formation6(0);
+    formation6(1);
+  }
   const first = !WORLD.players.some((p) => p.placed);
   WORLD.players.forEach((p) => {
     const s = spot(p, "r");
@@ -2058,8 +2196,10 @@ function setupServe(t) {
     p.charging = false;
     p.approach = false;
   });
-  const order = team(t);
-  WORLD.server = order[WORLD.serverIdx[t] % order.length];
+  if (!is6()) {
+    const order = team(t);
+    WORLD.server = order[WORLD.serverIdx[t] % order.length];
+  }
   WORLD.server.x = sd(t) * (M.half + 1.4);
   WORLD.server.z = WORLD.server.human ? 0 : (rnd() - 0.5) * 3;
   WORLD.server.tx = WORLD.server.x;
@@ -2095,6 +2235,7 @@ function point$fn(w, why) {
   if (w !== WORLD.serveTeam) {
     if (WORLD.served[w]) WORLD.serverIdx[w]++;
     WORLD.served[w] = true;
+    if (is6()) rotate(w);
   }
   WORLD.serveTeam = w;
   window.ptWin = w;
@@ -5236,12 +5377,21 @@ function renderPrep() {
     renderPrep();
   });
   press(rb, prep.role);
-  const box = $("pChars");
+  const tb = $("pTeam");
+  if (tb) {
+    tb.querySelectorAll(".pill").forEach((b) => b.onclick = () => {
+      S.team = +b.dataset.v;
+      saveS();
+      renderPrep();
+    });
+    press(tb, String(+S.team === 6 ? 6 : 4));
+  }
+  const six = +S.team === 6, box = $("pChars");
   box.innerHTML = "";
   ROLES.forEach((r) => {
     const line = document.createElement("div");
     line.className = "line";
-    line.innerHTML = `<div class="lbl">${ROLE[r].name}${r === prep.role ? "<small>你</small>" : '<small style="color:var(--dim)">隊友</small>'}</div><div class="cards"></div>`;
+    line.innerHTML = `<div class="lbl">${ROLE[r].name}${r === prep.role ? "<small>你</small>" : '<small style="color:var(--dim)">隊友</small>'}${six && (r === "oh" || r === "mb") ? '<small style="color:var(--dim)">6 人制有兩位，另一位自動選</small>' : ""}</div><div class="cards"></div>`;
     const cards = line.querySelector(".cards");
     CHARS[r].forEach((c) => {
       const b = document.createElement("button");
@@ -5374,8 +5524,8 @@ function renderNet() {
     const col = document.createElement("div");
     col.className = "nTeam";
     col.innerHTML = `<h4 style="color:${COL[t].ui}">${COL[t].name}</h4>`;
-    ROLES.forEach((r) => {
-      const i = slotIdx(t, r), s = NET.slots[i] || {}, me = s.owner === NET.id, b = document.createElement("button");
+    slotRoles().forEach((r, k) => {
+      const i = t * netN() + k, s = NET.slots[i] || {}, me = s.owner === NET.id, b = document.createElement("button");
       b.className = "nSlot" + (me ? " me" : s.owner ? " taken" : "");
       const ch = CHARS[r].find((c) => c.id === s.ch) || CHARS[r][0];
       b.innerHTML = `<span class="nr">${ROLE[r].name}</span><span class="nn">${s.owner ? (me ? "你・" : "") + s.name : "AI"}</span><span class="nc">${ch.name}</span>`;
@@ -5397,6 +5547,7 @@ function renderNet() {
   if (NET.host) {
     press($("nWin"), String(NET.win));
     press($("nDiff"), NET.diff);
+    if ($("nTeam")) press($("nTeam"), String(netN()));
   }
 }
 function init_ui_lobby() {
@@ -5420,6 +5571,13 @@ function init_ui_lobby() {
       const b = e.target.closest("button");
       if (!b) return;
       NET.diff = b.dataset.v;
+      netLobby();
+    };
+    if ($("nTeam")) $("nTeam").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b || +b.dataset.v === netN()) return;
+      NET.team = +b.dataset.v;
+      netInitSlots();
       netLobby();
     };
     $("nCopy").onclick = () => {
@@ -5491,7 +5649,9 @@ function netConnect(create) {
 
 // src/net/session.js
 var NET;
-var slotIdx = (t, r) => t * 4 + ROLES.indexOf(r);
+var netN = () => NET.team === 6 ? 6 : 4;
+var slotRoles = () => teamRoles(netN());
+var slotIdx = (t, r) => t * netN() + slotRoles().indexOf(r);
 function netReset() {
   if (NET.ws) {
     try {
@@ -5515,15 +5675,22 @@ function netLeave() {
   show("vNet");
 }
 function netInitSlots() {
+  const old = NET.slots || [], oldN = old.length / 2;
   NET.slots = [];
-  for (const t of [0, 1]) for (const r of ROLES) {
-    const c = CHARS[r][(t * 2 + ROLES.indexOf(r)) % CHARS[r].length];
+  const rs = slotRoles();
+  for (const t of [0, 1]) rs.forEach((r, k) => {
+    const c = CHARS[r][(t * 2 + k) % CHARS[r].length];
     NET.slots.push({ owner: null, name: "", ch: c.id });
+  });
+  const seated = old.map((s, i) => ({ s, t: oldN ? Math.floor(i / oldN) : 0, r: teamRoles(oldN)[oldN ? i % oldN : 0] })).filter((x) => x.s && x.s.owner);
+  if (!seated.length) seated.push({ s: { owner: NET.id, name: NET.name, ch: prep.chars[prep.role] }, t: 0, r: prep.role });
+  for (const x of seated) {
+    const k = NET.slots.findIndex((s, i) => !s.owner && Math.floor(i / netN()) === x.t && rs[i % netN()] === x.r);
+    if (k >= 0) NET.slots[k] = { ...x.s };
   }
-  NET.slots[slotIdx(0, prep.role)] = { owner: NET.id, name: NET.name, ch: prep.chars[prep.role] };
 }
 function netSeat(id, name, i, ch) {
-  if (i < 0 || i >= 8) return;
+  if (i < 0 || i >= NET.slots.length) return;
   const s = NET.slots[i];
   if (s.owner && s.owner !== id) return;
   NET.slots.forEach((x) => {
@@ -5534,12 +5701,12 @@ function netSeat(id, name, i, ch) {
   });
   s.owner = id;
   s.name = name;
-  if (ch && CHARS[ROLES[i % 4]].some((c) => c.id === ch)) s.ch = ch;
+  if (ch && CHARS[slotRoles()[i % netN()]].some((c) => c.id === ch)) s.ch = ch;
   netLobby();
 }
 function netLobby() {
   if (!NET.host) return;
-  netSend({ t: "lobby", slots: NET.slots, win: NET.win, diff: NET.diff, peers: NET.peers });
+  netSend({ t: "lobby", slots: NET.slots, win: NET.win, diff: NET.diff, team: NET.team, peers: NET.peers });
   renderNet();
 }
 function netMsg(m) {
@@ -5621,6 +5788,7 @@ function netMsg(m) {
     NET.slots = m.slots;
     NET.win = m.win;
     NET.diff = m.diff;
+    NET.team = m.team || 4;
     NET.peers = m.peers || {};
     renderNet();
     return;
@@ -5629,7 +5797,8 @@ function netMsg(m) {
     NET.slots = m.slots;
     NET.win = m.win;
     NET.diff = m.diff;
-    netStartLocal(m.serve);
+    NET.team = m.team || 4;
+    netStartLocal(m.serve, m.rot);
     return;
   }
   if (m.t === "s") {
@@ -5655,12 +5824,12 @@ function netStart() {
     netStatus("還有人沒選位置：" + empty.map((id) => NET.peers[id]).join("、"), true);
     return;
   }
-  const serve = rnd() < 0.5 ? 0 : 1;
+  const serve = rnd() < 0.5 ? 0 : 1, rot = [rnd() * 6 | 0, rnd() * 6 | 0];
   netSend({ t: "lock", v: true });
-  netSend({ t: "start", slots: NET.slots, win: NET.win, diff: NET.diff, serve });
-  netStartLocal(serve);
+  netSend({ t: "start", slots: NET.slots, win: NET.win, diff: NET.diff, team: NET.team, serve, rot });
+  netStartLocal(serve, rot);
 }
-function netStartLocal(serveT) {
+function netStartLocal(serveT, rot) {
   NET.started = true;
   NET.overShown = false;
   NET.q = [];
@@ -5669,23 +5838,27 @@ function netStartLocal(serveT) {
   NET.ev = [];
   MATCH.mode = "net";
   MATCH.win = NET.win;
+  MATCH.teamSize = netN();
   show(null);
+  const N = netN();
   WORLD.players = [];
   WORLD.PID = 0;
   WORLD.human = null;
   const my = NET.slots.findIndex((s) => s.owner === NET.id);
-  WORLD.ME = my >= 0 ? Math.floor(my / 4) : 0;
+  WORLD.ME = my >= 0 ? Math.floor(my / N) : 0;
   MATCH.diff = [NET.diff, NET.diff];
   MATCH.bonus = [0, 0];
-  for (const t of [0, 1]) for (const r of ROLES) {
-    const s = NET.slots[slotIdx(t, r)], p = mkP(t, r, charOf(r, s.ch), !!s.owner);
+  for (const t of [0, 1]) slotRoles().forEach((r, k) => {
+    const s = NET.slots[t * N + k], p = mkP(t, r, charOf(r, s.ch), !!s.owner);
+    if (N === 6) p.slot = k;
     p.owner = s.owner;
     p.pname = s.owner ? s.name : "";
     if (s.owner === NET.id) WORLD.human = p;
     else if (NET.host && s.owner) p.rc = { held: /* @__PURE__ */ new Set(), trig: /* @__PURE__ */ new Set(), cy: t ? -Math.PI / 2 : Math.PI / 2, cp: 0.3, cf: [sd(1 - t) * 1, 0], cg: [sd(1 - t) * 5, 0, false] };
     WORLD.players.push(p);
-  }
-  WORLD.players.forEach((p, i) => p.num = [4, 1, 7, 3][i % 4] + (p.team ? 8 : 0));
+  });
+  WORLD.players.forEach((p, i) => p.num = NUMS[N][i % N] + (p.team ? N === 6 ? 12 : 8 : 0));
+  WORLD.rot = rot || [0, 0];
   if (NET.host) {
     pickAces();
     treeApply();
@@ -5724,6 +5897,7 @@ function init_net_session() {
     peers: {},
     win: 15,
     diff: "normal",
+    team: 4,
     q: [],
     acc: 0,
     sendT: 0,
@@ -5773,7 +5947,7 @@ function aiPlan(p) {
 function planAim(p, k, B) {
   const t = p.team, cross = -Math.sign(p.z || 1);
   if (k === "short") return { d: 2 + rnd() * 1.6, z: cross * (1.5 + rnd() * 2.5) };
-  if (k === "deep") return { d: 6.6 + rnd() * 1.4, z: clamp(p.z + (rnd() - 0.5) * 2, -M.wid + 0.6, M.wid - 0.6) };
+  if (k === "deep") return is6() ? aiAim(t, true) : { d: 6.6 + rnd() * 1.4, z: clamp(p.z + (rnd() - 0.5) * 2, -M.wid + 0.6, M.wid - 0.6) };
   if (k === "tool" && B.b) return { d: 5 + rnd() * 2, z: clamp(B.b.z + (rnd() < 0.5 ? -1 : 1) * 0.45, -M.wid, M.wid) };
   return aiAim(t);
 }
@@ -5840,12 +6014,18 @@ function doSpike(p, q, late = 0) {
   zz += (rnd() - 0.5) * err * 1.3;
   if (!p.human && !SK && rnd() < 0.22 * (1 - q) * (1 - q) * D(p).err) d += 2.4;
   if (late > 0) d = Math.min(M.half - 0.4, d + late * 2.2);
+  if (!p.human && backRow(p)) {
+    const a2 = aiAim(t, true);
+    d = Math.max(a2.d, 5.8);
+    zz = a2.z;
+  }
   const nb = team(1 - t).filter((b) => b.stun <= 0 && b.y > 0.05 && Math.abs(b.x) < 1.3 && Math.abs(b.z - WORLD.ball.z) < 1.5).length, open = late < 0.3 ? nb === 0 ? 1 : nb === 1 ? 0.5 : 0 : 0;
-  const speed = (1 - 0.25 * late) * (1 + 0.1 * open) * spikeSpeedBase(p) * (0.72 + 0.42 * q) * (0.88 + 0.22 * (p.app || 0)) * (p.human ? 1 : 0.9) * (SK === "power" ? 1 + (0.05 + 0.02 * skRk(p, "power")) * skM(p, "power") : 1) * (1 + 0.03 * pr(p, "a_pow"));
+  const speed = (is6() ? DEF6.spk : 1) * (1 - 0.25 * late) * (1 + 0.1 * open) * spikeSpeedBase(p) * (0.72 + 0.42 * q) * (0.88 + 0.22 * (p.app || 0)) * (p.human ? 1 : 0.9) * (SK === "power" ? 1 + (0.05 + 0.02 * skRk(p, "power")) * skM(p, "power") : 1) * (1 + 0.03 * pr(p, "a_pow"));
   driveTo(so * d, zz, speed);
   p.hangT = 0.08;
   WORLD.ball.atk = true;
   WORLD.ball.attacker = p;
+  WORLD.ball.reactT = WORLD.time + (is6() ? DEF6.react + rnd() * 0.12 : 0.07 + rnd() * 0.08);
   WORLD.ball.toolAim = !!(plan && plan.k === "tool");
   WORLD.ball.power = attackPower(p, q, SK) - 3 * late + 1.5 * open;
   WORLD.ball.perfect = (p.app || 0) >= 0.8 && q >= 0.85 && late < 0.15;
@@ -5943,6 +6123,7 @@ function heightAfter(p, tt) {
 }
 
 // src/sim/actions/set.js
+var BACK_LANE = (h) => ({ d: 4.4, z: h.role === "op" ? 2.6 : clamp(h.z, -2, 1) });
 function chooseSetter(t) {
   const tm2 = team(t).filter((p) => p !== WORLD.ball.lastP && p.stun <= 0);
   const Ls = predict(OVERY) || { x: WORLD.ball.x, z: WORLD.ball.z, t: 1 }, dist = (p) => Math.hypot(p.x - Ls.x, p.z - Ls.z);
@@ -6013,16 +6194,20 @@ function doSet(p, q) {
       }
       if (!SKs && wantT !== "auto" && type2 === "safe" && wantT !== "safe") say("一傳不好，改托修正高球", "#a9b0cc");
       const side = h2.role === "oh" ? -3.4 : h2.role === "op" ? 3.4 : clamp(spot(h2, "a").z, -2, 2);
-      const lane2 = type2 === "quick" ? { d: 0.7, z: h2.role === "mb" ? clamp(spot(h2, "a").z, -1, 1.2) : clamp(p.z + Math.sign(side - p.z || 1) * 1.3, -M.wid + 0.6, M.wid - 0.6) } : type2 === "safe" ? { d: 1.6, z: clamp(h2.z, -3, 3) } : type2 === "fast" ? { d: 1, z: side * 0.92 } : { d: 1.05, z: side };
+      let lane2 = type2 === "quick" ? { d: 0.7, z: h2.role === "mb" ? clamp(spot(h2, "a").z, -1, 1.2) : clamp(p.z + Math.sign(side - p.z || 1) * 1.3, -M.wid + 0.6, M.wid - 0.6) } : type2 === "safe" ? { d: 1.6, z: clamp(h2.z, -3, 3) } : type2 === "fast" ? { d: 1, z: side * 0.92 } : { d: 1.05, z: side };
+      if (backRow(h2)) {
+        type2 = "high";
+        lane2 = BACK_LANE(h2);
+      }
       const hitY2 = HANDUP + jumpProf(h2, 0.6).hApex - 0.1, ek = { high: 1, safe: 0.9, fast: 1.35, quick: 1.5 }[type2] * (type2 === "fast" || type2 === "quick" ? 1 - 0.12 * pr(p, "s_quick") : 1), err2 = ((1 - q) * 1.5 * setErrMul(p) + (1 - WORLD.ball.passQ) * 0.25) * ek * (SKs ? 0 : 1) * (1 - 0.12 * pr(p, "s_toss"));
-      lobTo(sdt * Math.max(0.45, lane2.d + (rnd() - 0.5) * err2), hitY2, lane2.z + (rnd() - 0.5) * err2 * 1.6, Math.max(hitY2 + 0.45, { quick: 3.2, fast: 3.45, safe: 4.5, high: 4 }[type2]));
+      lobTo(sdt * Math.max(0.45, lane2.d + (rnd() - 0.5) * err2), hitY2, lane2.z + (rnd() - 0.5) * err2 * 1.6, Math.max(hitY2 + 0.45, backRow(h2) ? 4.6 : { quick: 3.2, fast: 3.45, safe: 4.5, high: 4 }[type2]));
       setMemo[t].push(h2.id);
       if (setMemo[t].length > 2) setMemo[t].shift();
       finishSet(p, h2, type2);
       return;
     }
   }
-  cands.splice(0, cands.length, ...cands.filter((x) => x.role !== "set"));
+  cands.splice(0, cands.length, ...cands.filter((x) => x.role !== "set" && !(backRow(x) && x.role === "mb")));
   if (!cands.length) {
     doOver(p, q);
     return;
@@ -6045,7 +6230,7 @@ function doSet(p, q) {
   }
   if (!h) {
     const opp = team(1 - t), front = (z) => opp.filter((o) => Math.abs(o.x) < 2.2 && Math.abs(o.z - z) < 1.6).length;
-    const w = cands.map((c) => ({ c, w: (c.role === "oh" ? 1.3 : c.role === "op" ? 1.2 : WORLD.ball.passQ > 0.6 ? 1.1 : 0.3) / (1 + front(spot(c, "a").z) * 0.35) }));
+    const w = cands.map((c) => ({ c, w: (backRow(c) ? WORLD.ball.passQ > 0.5 ? 0.3 : 0.1 : c.role === "oh" ? 1.3 : c.role === "op" ? 1.2 : WORLD.ball.passQ > 0.6 ? 1.1 : 0.3) / (1 + front(spot(c, "a").z) * 0.35) }));
     w.forEach((x) => {
       if (setMemo[t].includes(x.c.id)) x.w *= 0.35;
     });
@@ -6061,7 +6246,8 @@ function doSet(p, q) {
   }
   setMemo[t].push(h.id);
   if (setMemo[t].length > 2) setMemo[t].shift();
-  if (h.role === "mb" && WORLD.ball.passQ > 0.55 && !h.human) type = "quick";
+  if (backRow(h)) type = "high";
+  else if (h.role === "mb" && WORLD.ball.passQ > 0.55 && !h.human) type = "quick";
   else if (h.role !== "mb" && (WORLD.ball.fastPlan || WORLD.ball.passQ > 0.7 && rnd() < 0.3)) type = "fast";
   if (WORLD.ball.passQ < 0.4 && !SKs) type = "safe";
   if (h.human && h.reqType && h.reqType !== "auto" && WORLD.time - h.calledAt < 2) {
@@ -6074,9 +6260,9 @@ function doSet(p, q) {
     return;
   }
   const laneOf = (type2) => type2 === "quick" ? { d: 0.7, z: h.human ? clamp(h.z, -M.wid + 0.6, M.wid - 0.6) : clamp(h.z, -1, 1.2) } : type2 === "safe" ? { d: 1.6, z: clamp(h.z, -3, 3) } : type2 === "fast" ? { d: 1, z: (h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(h.z, -2, 2)) * 0.92 } : h.human ? { d: 1.05, z: clamp(h.z, -M.wid + 0.5, M.wid - 0.5) } : { d: 1.05, z: h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(h.z, -2, 2) };
-  let lane = laneOf(type);
+  let lane = backRow(h) ? BACK_LANE(h) : laneOf(type);
   const hitY = HANDUP + jumpProf(h, 0.6).hApex - 0.1;
-  let apex = Math.max(hitY + (type === "fast" ? 0.6 : 0.45), type === "quick" ? 3.25 : type === "safe" ? 4.5 : type === "fast" ? 3.45 : 4);
+  let apex = Math.max(hitY + (type === "fast" ? 0.6 : 0.45), backRow(h) ? 4.6 : type === "quick" ? 3.25 : type === "safe" ? 4.5 : type === "fast" ? 3.45 : 4);
   if (h.human) {
     const J = jumpProf(h, 0.6), need = () => Math.max(0, Math.hypot(h.x - sdt * lane.d, h.z - lane.z) - 1.2) / spd(h) + J.tApex + 0.35, fly = (a) => Math.sqrt(2 * Math.max(0, a - WORLD.ball.y) / G) + Math.sqrt(2 * Math.max(0, a - hitY) / G);
     if (fly(apex) < need()) {
@@ -6085,7 +6271,7 @@ function doSet(p, q) {
         lane = laneOf(type);
         apex = Math.max(apex, hitY + 0.45, 4);
       }
-      lane = { d: clamp(lane.d + clamp(Math.abs(h.x) - lane.d - 1.5, 0, 1), 0.45, 2.2), z: clamp(lane.z + clamp(h.z - lane.z, -1.5, 1.5), -M.wid + 0.5, M.wid - 0.5) };
+      lane = { d: backRow(h) ? lane.d : clamp(lane.d + clamp(Math.abs(h.x) - lane.d - 1.5, 0, 1), 0.45, 2.2), z: clamp(lane.z + clamp(h.z - lane.z, -1.5, 1.5), -M.wid + 0.5, M.wid - 0.5) };
       const cap = apex + 1;
       while (fly(apex) < need() && apex < cap) apex += 0.1;
       say("來不及助跑：托近一點", "#a9b0cc");
@@ -7988,6 +8174,11 @@ function drawHUD$fn() {
     g.fillStyle = "rgba(255,255,255,.8)";
     g.fillRect(cx - 1, y, 2, h);
   }
+  if (is6() && WORLD.human && WORLD.human.pos && (WORLD.state === "play" || WORLD.state === "serve")) {
+    const p = WORLD.human, b = backRow(p);
+    T2(g, `${POS_N[p.pos]}・${b ? "後排：三公尺線後起跳才能扣，不能攔網" : "前排"}`, cw / 2, 6 + 40 * sc, 11 * sc, b ? "#ffcf8a" : "#cfe2ea");
+    if (WORLD.state === "serve" && WORLD.server !== p && overlapOf(p.team)) T2(g, "站位重疊！發球那一刻會被判犯規（後排要比同一列的前排離網遠、左右順序不能交叉）", cw / 2, ch * 0.2, 14 * sc, "#ff8a7a");
+  }
   {
     const m = PRES.msgs[PRES.msgs.length - 1];
     if (m) {
@@ -8418,7 +8609,7 @@ function missChance(p) {
   const v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz);
   let s;
   if (WORLD.ball.serve) s = WORLD.ball.float > 0 ? 0.05 : WORLD.ball.drive ? 0.08 : 0.03;
-  else if (WORLD.ball.atk) s = clamp((v - 17) / 26, 0, 0.3) + (WORLD.ball.heavy ? 0.06 : 0);
+  else if (WORLD.ball.atk) s = (clamp((v - 17) / 26, 0, 0.3) + (WORLD.ball.heavy ? 0.06 : 0)) * (is6() ? DEF6.miss : 1);
   else if (WORLD.ball.tip) s = 0.14;
   else s = 0.04;
   return clamp(s * D(p).miss * passMissMul(p), 0, 0.9);
@@ -8434,6 +8625,10 @@ function touch(p, z, intent) {
   const srvK = fresh && WORLD.ball.serve ? WORLD.ball.srvKind : null, wasAtk = fresh && (WORLD.ball.atk || WORLD.ball.serve), heavy = fresh && WORLD.ball.heavy, v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz);
   if (fresh && WORLD.ball.serve && z.k === "air" && (intent === "atk" || intent === "tip") && Math.abs(p.x) < 3 && WORLD.ball.y - BR > NETH) {
     fault(1 - t, "攻擊發球犯規");
+    return;
+  }
+  if (z.k === "air" && (intent === "atk" || intent === "tip") && backRow(p) && frontZoneTakeoff(p) && WORLD.ball.y - BR > NETH) {
+    fault(1 - t, "後排攻擊犯規");
     return;
   }
   if (fresh) {
@@ -8562,7 +8757,7 @@ function doPass(p, q, wasAtk, z) {
   IO.SFX.hit();
   HOOKS.cloud(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z);
   if (WORLD.state === "play") pop(p, PASS_G[g][0], PASS_G[g][1]);
-  const mb = team(t).find((x) => x.role === "mb" && !x.human && x !== p && x.stun <= 0);
+  const mb = team(t).find((x) => x.role === "mb" && !x.human && x !== p && x.stun <= 0 && !backRow(x));
   if (mb && q > 0.6 && rnd() < 0.35) WORLD.ball.quickMB = mb;
   WORLD.ball.fastPlan = q > 0.62 && rnd() < 0.3 && !(st && st.human);
   if (wasAtk && q > 0.6) talk(p, "接到了！");
@@ -8624,6 +8819,7 @@ function doJump(p, keepV, app) {
   } else if (!(p.act && p.act.slot === "jump")) IO.actKey(p, "jump", 0.02);
   p.app = blkJ ? 0 : app ?? p.run;
   p.run = 0;
+  p.jx = p.x;
   p.vy = jumpProf(p, p.app, p.jk).v;
   if (!keepV) {
     p.vx = 0;
@@ -8688,7 +8884,9 @@ function brain(t) {
     const o = 1 - t, oT = WORLD.ball.lastTeam === o ? WORLD.ball.touches : 0, onTheirSide = Math.sign(WORLD.ball.x) !== sdt;
     if (WORLD.ball.lastTeam === o && oT >= 1 && oT <= 2 && onTheirSide) {
       const hh = WORLD.ball.setInfo && WORLD.ball.setInfo.hitter, hz = hh ? hh.z : oT === 1 ? 0 : WORLD.ball.z;
-      const front = mine.filter((p) => p.role !== "set" || Math.abs(p.x) < 2).sort((a, b) => Math.abs(a.z - hz) - Math.abs(b.z - hz)).slice(0, 2);
+      const byZ = (a, b) => Math.abs(a.z - hz) - Math.abs(b.z - hz), si0 = WORLD.ball.setInfo;
+      const front = is6() ? ((fr) => fr.slice(0, si0 && si0.type === "high" && fr[2] && Math.abs(fr[2].z - hz) < 2.6 ? 3 : 2))(mine.filter((p) => !backRow(p)).sort(byZ)) : mine.filter((p) => p.role !== "set" || Math.abs(p.x) < 2).sort(byZ).slice(0, 2);
+      const fOrd = front.slice().sort((a, b) => a.z - b.z);
       const cz = Math.abs(hz) > 1.2 ? hz * 0.62 : hz;
       if (b0read.s !== WORLD.ball.serial) {
         b0read.s = WORLD.ball.serial;
@@ -8697,7 +8895,7 @@ function brain(t) {
       front.forEach((b, i) => {
         if (b.human) return;
         const e = b0read.e[b.id] ?? (b0read.e[b.id] = (rnd() - 0.5) * aiBlockReadErr(b));
-        go(b, 0.5, clamp(cz + e + (front.length > 1 ? (i ? 0.42 : -0.42) * (b.z < cz ? 1 : -1) : 0), -M.wid + 0.4, M.wid - 0.4));
+        go(b, 0.5, clamp(cz + e + (fOrd.indexOf(b) - (front.length - 1) / 2) * 0.84, -M.wid + 0.4, M.wid - 0.4));
         if (hh && hh.y > 0.05 && hh.vy > 0 && b.blockTried !== WORLD.ball.serial && b.y === 0 && Math.abs(b.x) < 1.4) {
           b.blockTried = WORLD.ball.serial;
           if (rnd() < D(b).blk * aiBlockJumpMul(b)) {
@@ -8707,7 +8905,24 @@ function brain(t) {
         }
       });
       const zones = [{ d: 7, z: clamp(-hz * 0.35 - 2.6, -3.8, -1.4) }, { d: 7, z: clamp(-hz * 0.35 + 2.6, 1.4, 3.8) }, { d: 3.6, z: clamp(-hz * 0.6, -3, 3) }];
-      ai.filter((p) => !front.includes(p)).forEach((p) => {
+      if (is6()) {
+        const rest = ai.filter((p) => !front.includes(p)), Z6 = [{ d: 7.4, z: clamp(-hz * 0.3 - 3, -3.9, -2) }, { d: 8.1, z: clamp(-hz * 0.3, -1.4, 1.4) }, { d: 7.4, z: clamp(-hz * 0.3 + 3, 2, 3.9) }];
+        rest.filter((p) => backRow(p)).forEach((p) => {
+          let bi = -1, bd = 99;
+          Z6.forEach((zn, i) => {
+            if (zn.used) return;
+            const dd = Math.hypot(p.x - sdt * zn.d, p.z - zn.z);
+            if (dd < bd) {
+              bd = dd;
+              bi = i;
+            }
+          });
+          if (bi < 0) return;
+          Z6[bi].used = 1;
+          go(p, Z6[bi].d, Z6[bi].z);
+        });
+        rest.filter((p) => !backRow(p)).forEach((p) => go(p, 3.3, clamp(p.z * 0.5 - hz * 0.2, -3, 3)));
+      } else ai.filter((p) => !front.includes(p)).forEach((p) => {
         let bi = 0, bd = 99;
         zones.forEach((zn, i) => {
           if (zn.used || i === 2 && !(zones[0].used && zones[1].used)) return;
@@ -8732,7 +8947,7 @@ function brain(t) {
     }
     const letGo = WORLD.ball.letGo && WORLD.ball.letGo[t];
     const far = mineTouched ? 6 : 0;
-    const react = WORLD.ball.blockTouch && WORLD.time < (WORLD.ball.reactT || 0);
+    const react = WORLD.time < (WORLD.ball.reactT || 0) && (WORLD.ball.blockTouch || WORLD.ball.lastTeam !== t);
     if (!react && !letGo && L && Math.sign(L.x) === sdt && WORLD.ball.lastTeam !== null && Math.abs(L.x) < M.half + 3.5 + far && Math.abs(L.z) < M.wid + 3 + far) {
       const cand = mine.filter((p) => p.stun <= 0 && p.rec <= 0 && p.y < 0.3);
       const arr = (p) => Math.hypot(p.x - L.x, p.z - L.z) / spd(p) + (p.y > 0 ? Math.max(0, (p.vy + Math.sqrt(p.vy * p.vy + 2 * PG * p.y)) / PG) : 0) - (p.human ? 0.2 : 0);
@@ -8751,7 +8966,7 @@ function brain(t) {
             WORLD.ball.callN = WORLD.ball.serial;
           }
           const dd = Math.hypot(L.x - ch.x, L.z - ch.z);
-          if (dd / spd(ch) > L.t + 0.04 && L.t < 0.7 && ch.dive <= 0 && ch.y === 0 && ch.rec <= 0 && dd < aiDiveRange(ch) && dd > 0.7) startDive(ch, L, Math.min(diveSpeedCap(ch), (dd - 0.8) / Math.max(0.15, L.t - 0.05)));
+          if (dd / spd(ch) > L.t + 0.04 && L.t < 0.7 && ch.dive <= 0 && ch.y === 0 && ch.rec <= 0 && dd < aiDiveRange(ch) - (is6() ? DEF6.dive : 0) && dd > 0.7) startDive(ch, L, Math.min(diveSpeedCap(ch), (dd - 0.8) / Math.max(0.15, L.t - 0.05)));
         }
       }
     }
@@ -8767,7 +8982,7 @@ function brain(t) {
         const hi = predict(OVERY + 0.55);
         if (hi && Ls && WORLD.ball.passQ > 0.55 && Math.abs(Ls.x) < 2.2 && hi.t > 0.45 && rnd() < 0.45) {
           const near = team(1 - t).filter((b) => Math.abs(b.x) < 1.6 && Math.abs(b.z - Ls.z) < 1.3).length;
-          st.jset = near === 0 && rnd() < 0.4 || rnd() < 0.1 ? "dump" : "set";
+          st.jset = !backRow(st) && (near === 0 && rnd() < 0.4 || rnd() < 0.1) ? "dump" : "set";
         }
       }
       if (st && st.jset && st.y === 0 && !st.human) {
@@ -8806,7 +9021,8 @@ function brain(t) {
       if (h && !h.human && h.stun <= 0 && h.y === 0 && h.freeChk !== WORLD.ball.serial) {
         h.freeChk = WORLD.ball.serial;
         const Lh0 = predict(HANDUP + jumpProf(h, 0.7).hApex - 0.05), Lo = predict(OVERY), si = WORLD.ball.setInfo, setter = WORLD.ball.lastP;
-        const far = !Lh0 || Math.abs(Lh0.x) > 3.4, pf = far ? 0.55 : setter && setter.role !== "set" ? 0.3 : si && si.type === "safe" ? 0.2 : Lh0 && Math.abs(Lh0.x) > 2.4 ? 0.1 : 0;
+        const bk = backRow(h) && (!Lh0 || Math.abs(Lh0.x) < 3.4);
+        const far = !Lh0 || Math.abs(Lh0.x) > (backRow(h) ? 6 : 3.4), pf = bk ? 0.97 : far ? 0.55 : setter && setter.role !== "set" ? 0.3 : si && si.type === "safe" ? 0.2 : Lh0 && Math.abs(Lh0.x) > 2.4 ? 0.1 : 0;
         h.freeB = Lo && rnd() < pf ? WORLD.ball.serial : -1;
       }
       if (h && h.freeB === WORLD.ball.serial && h.y === 0 && !h.human) {
