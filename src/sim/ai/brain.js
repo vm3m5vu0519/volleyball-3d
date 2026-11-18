@@ -40,7 +40,8 @@ export function brain(t){
         if(hh&&hh.y>.05&&hh.vy>0&&b.blockTried!==WORLD.ball.serial&&b.y===0&&Math.abs(b.x)<1.4){b.blockTried=WORLD.ball.serial;
           if(rnd()<D(b).blk*aiBlockJumpMul(b)){const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*aiBlockTimingSpread(b)/D(b).read);}}});
       // 後排防守站深一點、靠邊線（扣球大多落在後場兩角）；先補滿兩個深區，人多才站短區
-      const zones=[{d:7,z:clamp(-hz*.35-2.6,-3.8,-1.4)},{d:7,z:clamp(-hz*.35+2.6,1.4,3.8)},{d:3.6,z:clamp(-hz*.6,-3,3)}];
+      // 4 人制只有兩人防守：邊線攻手時，斜線那一側的人站到中場（大量模擬：沒人守時短斜線 59% 直接得分，比其他落點高一倍）
+      const xd=Math.abs(hz)>1.2?6.2:7,zones=[{d:hz>1.2?xd:7,z:clamp(-hz*.35-2.6,-3.8,-1.4)},{d:hz<-1.2?xd:7,z:clamp(-hz*.35+2.6,1.4,3.8)},{d:3.6,z:clamp(-hz*.6,-3,3)}];
       if(is6()){const rest=ai.filter(p=>!front.includes(p)),Z6=[{d:7.4,z:clamp(-hz*.3-3,-3.9,-2)},{d:8.1,z:clamp(-hz*.3,-1.4,1.4)},{d:7.4,z:clamp(-hz*.3+3,2,3.9)}];
         // 後排三人分守三個深區；沒攔網的前排守短球（吊球）
         rest.filter(p=>backRow(p)).forEach(p=>{let bi=-1,bd=99;Z6.forEach((zn,i)=>{if(zn.used)return;const dd=Math.hypot(p.x-sdt*zn.d,p.z-zn.z);if(dd<bd){bd=dd;bi=i;}});if(bi<0)return;Z6[bi].used=1;go(p,Z6[bi].d,Z6[bi].z);});

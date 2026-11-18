@@ -1124,12 +1124,16 @@ function overlapOf(t) {
   const F = {};
   for (const p of team(t)) {
     if (p === WORLD.server) continue;
-    F[p.pos] = p.human ? { d: Math.abs(p.x), z: p.z } : { d: p.fd, z: p.fz };
+    F[p.pos] = p.human ? { d: Math.abs(p.x), z: p.z, h: 1 } : { d: p.fd, z: p.fz };
   }
-  for (const [f, b] of COLS) if (F[f] && F[b] && F[b].d <= F[f].d) return [f, b];
+  const e = (A, B) => A.h || B.h ? 0.15 : 0;
+  for (const [f, b] of COLS) {
+    const A = F[f], B = F[b];
+    if (A && B && B.d <= A.d - e(A, B)) return [f, b];
+  }
   for (const row of ROWS) for (let i = 0; i < 2; i++) {
     const A = F[row[i]], B = F[row[i + 1]];
-    if (A && B && B.z <= A.z) return [row[i], row[i + 1]];
+    if (A && B && B.z <= A.z - e(A, B)) return [row[i], row[i + 1]];
   }
   return null;
 }
@@ -8904,7 +8908,7 @@ function brain(t) {
           }
         }
       });
-      const zones = [{ d: 7, z: clamp(-hz * 0.35 - 2.6, -3.8, -1.4) }, { d: 7, z: clamp(-hz * 0.35 + 2.6, 1.4, 3.8) }, { d: 3.6, z: clamp(-hz * 0.6, -3, 3) }];
+      const xd = Math.abs(hz) > 1.2 ? 6.2 : 7, zones = [{ d: hz > 1.2 ? xd : 7, z: clamp(-hz * 0.35 - 2.6, -3.8, -1.4) }, { d: hz < -1.2 ? xd : 7, z: clamp(-hz * 0.35 + 2.6, 1.4, 3.8) }, { d: 3.6, z: clamp(-hz * 0.6, -3, 3) }];
       if (is6()) {
         const rest = ai.filter((p) => !front.includes(p)), Z6 = [{ d: 7.4, z: clamp(-hz * 0.3 - 3, -3.9, -2) }, { d: 8.1, z: clamp(-hz * 0.3, -1.4, 1.4) }, { d: 7.4, z: clamp(-hz * 0.3 + 3, 2, 3.9) }];
         rest.filter((p) => backRow(p)).forEach((p) => {

@@ -48,9 +48,10 @@ export function formation6(t){const serving=WORLD.serveTeam===t,F={};
 // 發球那一刻站位重疊的隊伍（沒有就回傳 null）。AI 看的是它要去的站位（一定合法），玩家看實際位置
 export function overlapTeam(){for(const t of [0,1])if(overlapOf(t))return t;return null;}
 export function overlapOf(t){const F={};
-  for(const p of team(t)){if(p===WORLD.server)continue;F[p.pos]=p.human?{d:Math.abs(p.x),z:p.z}:{d:p.fd,z:p.fz};}
-  for(const [f,b] of COLS)if(F[f]&&F[b]&&F[b].d<=F[f].d)return[f,b];
-  for(const row of ROWS)for(let i=0;i<2;i++){const A=F[row[i]],B=F[row[i+1]];if(A&&B&&B.z<=A.z)return[row[i],row[i+1]];}
+  for(const p of team(t)){if(p===WORLD.server)continue;F[p.pos]=p.human?{d:Math.abs(p.x),z:p.z,h:1}:{d:p.fd,z:p.fz};}
+  const e=(A,B)=>A.h||B.h?.15:0; // 玩家站在邊界上不吹（差 15 公分以內不算）
+  for(const [f,b] of COLS){const A=F[f],B=F[b];if(A&&B&&B.d<=A.d-e(A,B))return[f,b];}
+  for(const row of ROWS)for(let i=0;i<2;i++){const A=F[row[i]],B=F[row[i+1]];if(A&&B&&B.z<=A.z-e(A,B))return[row[i],row[i+1]];}
   return null;}
 
 // 各情境站位（d＝離網距離、z＝左右）：r 發球前、a 等托球（助跑起點）、c 自己隊進攻時掩護、g 防守
