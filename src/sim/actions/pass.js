@@ -46,18 +46,21 @@ export function missChance(p){
 export function touch(p,z,intent){
   const t=p.team;let q=z.q;const fresh=WORLD.ball.lastTeam!==t;
   if(!fresh&&WORLD.ball.lastP===p&&!WORLD.ball.blockTouch){fault(1-t,'連擊犯規');return;}
-  const wasAtk=fresh&&(WORLD.ball.atk||WORLD.ball.serve),heavy=fresh&&WORLD.ball.heavy,v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz);
+  const srvK=fresh&&WORLD.ball.serve?WORLD.ball.srvKind:null,wasAtk=fresh&&(WORLD.ball.atk||WORLD.ball.serve),heavy=fresh&&WORLD.ball.heavy,v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz);
   // 攻擊發球犯規（正式規則）：人在前區（離網 3 公尺內），整顆球高於網頂時直接扣或吊對方的發球；後區跳起來扣、球低於網頂打過去都合法
   if(fresh&&WORLD.ball.serve&&z.k==='air'&&(intent==='atk'||intent==='tip')&&Math.abs(p.x)<3&&WORLD.ball.y-BR>NETH){fault(1-t,'攻擊發球犯規');return;}
   if(fresh){WORLD.ball.touches=0;WORLD.ball.setInfo=null;WORLD.ball.setter=null;WORLD.ball.quickMB=null;}
   WORLD.ball.touches++;if(WORLD.ball.touches>3){fault(1-t,'四次擊球');return;}
   WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.spS=0;WORLD.ball.spT=0;WORLD.ball.trailC=null;WORLD.ball.mark=null;WORLD.ball.trail=[]; /* 拖尾只畫這次碰球之後的軌跡（不然會連到上一段，變成空中一條白線） */WORLD.ball.lastTeam=t;WORLD.ball.lastP=p;WORLD.ball.blockTouch=false;WORLD.ball.cool=.2;WORLD.ball.letGo=null;if(WORLD.ball.touches===1){WORLD.ball.passSer=WORLD.ball.serial;for(const hs of team(t))if(hs.human&&hs.setPick&&hs.setPick.s===-1)hs.setPick.s=WORLD.ball.serial;}
   const flt=fresh?(WORLD.ball.float||0):0; /* 跳飄球：飄得越兇越難接 */
-  WORLD.ball.serve=false;WORLD.ball.atk=false;WORLD.ball.heavy=false;WORLD.ball.float=0;WORLD.ball.tip=false;
+  WORLD.ball.serve=false;WORLD.ball.atk=false;WORLD.ball.perfect=false;WORLD.ball.heavy=false;WORLD.ball.float=0;WORLD.ball.tip=false;
   p.touchFx=.8;p.touchN=String(WORLD.ball.touches);
   if(wasAtk)q*=clamp(1.15-(v-13)/26+digAbsorb(p),.3,1);
   // AI 品質：來球難度（z.q、球速）＋能力＋比較大的隨機起伏（讓一傳有好有壞，後面的節奏才會不同）
   if(!p.human)q=clamp(q*.5+.19+aiTouchSkill(p,z.k)+(rnd()-.5)*.6+D(p).q,0,1);
+  // 接跳發、跳飄：沒站到好位置（球沒到身體正前方）、還在移動、沒擺接球姿勢，接球品質下降得比接一般發球多
+  if(srvK&&z.k!=='air'){const hard=(srvK==='jump'?.3:srvK==='jf'?.35:.1)*(p.human?1:.6),mv=Math.hypot(p.vx,p.vz); /* AI 站位是自動的，影響打六折 */
+    q*=1-hard*(1-clamp(z.q,0,1));if(mv>2.5)q*=1-hard*.35;if(p.human&&!p.ready&&hard>.2)q*=.9;}
   if(flt>1.05)q*=clamp(1.08-(flt-1)*.75*(1-.3*pr(p,'d_float'))+floatResist(p),.5,1);
   if(fresh&&z.k!=='air'){q=Math.min(1,q+.025*pr(p,'d_pass')+(p.skOn==='eye'?(.06+.04*skRk(p,'eye'))*skM(p,'eye'):0));if(z.k==='dig'&&p.skOn==='guard')q=Math.max(q,.5);}
   if(z.shank){q=.03+rnd()*.15;pop(p,'接壞了','#a9b0cc');}
@@ -75,7 +78,7 @@ export function touch(p,z,intent){
   p.pose=act==='spike'||act==='tip'&&z.k==='air'?'spike':z.k==='over'||act==='set'&&z.k!=='bump'?'over':z.k==='dig'?'dig':'bump';
   if(p.pose==='bump')IO.actKey(p,'bump',.06);else if(p.pose==='over')IO.actKey(p,'set',.08);
   else if(p.pose==='spike'&&!(p.act&&p.act.slot==='spike'))IO.actKey(p,'spike',.08);
-  if(act==='pass')doPass(p,q,wasAtk);else if(act==='set')doSet(p,q);else if(act==='spike')doSpike(p,q);else if(act==='tip')doTip(p,q);else doOver(p,q);
+  if(act==='pass')doPass(p,q,wasAtk);else if(act==='set')doSet(p,q);else if(act==='spike')doSpike(p,q,z.late||0);else if(act==='tip')doTip(p,q);else doOver(p,q);
   skTouch(p,act,q);if(WORLD.ball.touches===1&&fresh){if(wasAtk)perf(p,'dig');else if(q>.7)perf(p,'goodPass');if(WORLD.ball.serve||wasAtk)trainEv('pass',p,q);}if(act==='set')perf(p,'set');
   if(WORLD.state==='play'&&act!=='pass'&&(p.human||act==='spike')){const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,lab[0],lab[1]);}
   // 頓點：接到、扣到的瞬間整場停一下，你自己的動作停得比較明顯

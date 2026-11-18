@@ -32,7 +32,9 @@ export function humanAir(p){
   if(d<.5||(d<MG&&(leaving||landing))||(late&&d<MG+.4)){
     const apex=clamp(1-Math.abs(p.vy)/2.6,0,1),close=clamp(1-(d-.35)/(MG-.35),0,1),q=clamp((apex*.55+close*.45)*(late?.6:1),0,1);
     WORLD.ball.x=lerp(WORLD.ball.x,hx,.9);WORLD.ball.y=lerp(WORLD.ball.y,hy,.9);WORLD.ball.z=lerp(WORLD.ball.z,hz,.9);WORLD.PC={};
-    p.hitDone=true;p.charging=false;const it=p.swingReq;p.swingReq=null;touch(p,{k:'air',q},it);}}
+    p.hitDone=true;p.charging=false;const it=p.swingReq;p.swingReq=null;
+    // 晚打：已經在往下掉（或在空中等過球）才擊球，0＝最高點、1＝很晚
+    const lt=clamp(Math.max(p.vy<0?-p.vy/3.5:0,(p.hoverT||0)/.2*.4,late?.5:0),0,1);touch(p,{k:'air',q,late:lt},it);}}
 export function humanInput(dt){
   const p=WORLD.human;if(!p)return;
   if(INTENT.cur.T('call')&&(WORLD.state==='play'||WORLD.state==='serve')){p.calledAt=WORLD.time;talk(p,'給我！'+(p.reqType&&p.reqType!=='auto'?REQ_N[p.reqType]:''));IO.SFX.call();}

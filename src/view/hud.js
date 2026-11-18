@@ -18,7 +18,7 @@ import { SK_DUR, skOf } from '../sim/skills/runtime.js';
 import { WORLD } from '../sim/world.js';
 import { hctx, hudC } from './hudCanvas.js';
 import { TH, cam } from './renderer.js';
-import { showAim } from './trajectory.js';
+import { showAim, srvGuide } from './trajectory.js';
 export let _v;
  // 上旋的下墜在過網後才算（瞄準和過網判定不受影響）
 export function drawBlockWall(g,cw,ch,sc){if(!WORLD.human||WORLD.state!=='play'||!WORLD.ball)return;
@@ -34,6 +34,10 @@ export function drawBlockWall(g,cw,ch,sc){if(!WORLD.human||WORLD.state!=='play'|
     const ar=[[r.cz-r.aw,r.hb],[r.cz+r.aw,r.hb],[r.cz+r.aw,NETH],[r.cz-r.aw,NETH]].map(([z,y])=>proj(0,y,z,cw,ch));
     if(!ar.some(q=>!q.ok)){g.globalAlpha=.18;g.fillStyle='#ff5a4a';g.beginPath();ar.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();g.fill();}
     g.restore();}}
+// 發球輔助線的落點：地上一個圈（會出界時是紅色）
+export function drawSrvMark(g,cw,ch,sc){const sg=srvGuide;if(!sg)return;const q=proj(sg.land.x,.03,sg.land.z,cw,ch);if(!q.ok)return;
+  const q2=proj(sg.land.x+.45,.03,sg.land.z,cw,ch),r=Math.max(9,Math.abs(q2.x-q.x)),c=sg.out?'#ff7a6a':'#ffffff';g.save();g.strokeStyle=c;g.lineWidth=2.5*sc;g.globalAlpha=.9;
+  g.beginPath();g.ellipse(q.x,q.y,r,r*.35,0,0,Math.PI*2);g.stroke();if(sg.out)T2(g,'出界',q.x,q.y-r*.6,12*sc,c);g.restore();}
 export function drawSkillMark(g,cw,ch,sc){if(!WORLD.ball||!WORLD.ball.mark||WORLD.state!=='play')return;const m=WORLD.ball.mark,q=proj(m.x,.03,m.z,cw,ch);if(!q.ok)return;
   const q2=proj(m.x+.5,.03,m.z,cw,ch),r=Math.max(10,Math.abs(q2.x-q.x));g.save();g.strokeStyle=m.c;g.lineWidth=3*sc;g.globalAlpha=.9;
   g.beginPath();g.ellipse(q.x,q.y,r,r*.35,0,0,Math.PI*2);g.stroke();g.beginPath();g.moveTo(q.x-r*.6,q.y);g.lineTo(q.x+r*.6,q.y);g.moveTo(q.x,q.y-r*.25);g.lineTo(q.x,q.y+r*.25);g.stroke();g.restore();}
@@ -57,7 +61,7 @@ export function drawHUD$fn(){
   if(PRES.flash>0){g.fillStyle=`rgba(255,255,255,${PRES.flash*1.5})`;g.fillRect(0,0,cw,ch);}
   if(WORLD.state==='menu'||WORLD.state==='over'||!WORLD.ball)return;
   const sc=clamp(cw/1280,.7,1.3);
-  drawBlockWall(g,cw,ch,sc);drawSkillMark(g,cw,ch,sc);drawAces(g,cw,ch,sc);drawTrain(g,cw,ch,sc);
+  drawBlockWall(g,cw,ch,sc);drawSrvMark(g,cw,ch,sc);drawSkillMark(g,cw,ch,sc);drawAces(g,cw,ch,sc);drawTrain(g,cw,ch,sc);
   // ---- 以下全部比照 Free Ball 的畫面指標 ----
   // 1) 擊球圈：輪到你打的球（來球、托給你的球、發球拋起的球）外面套一圈發光的黃框；進到擊球範圍時框變粗、變亮
   const bs=ballScreen(cw,ch);

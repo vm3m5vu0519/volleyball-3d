@@ -1541,6 +1541,7 @@ function doServe(p, kind, q) {
   WORLD.ball.toss = false;
   WORLD.ball.held = null;
   WORLD.ball.serve = true;
+  WORLD.ball.srvKind = kind;
   WORLD.ball.serial = ++WORLD.SERIAL;
   WORLD.ball.serveTag = null;
   WORLD.ball.trail = [];
@@ -1629,6 +1630,40 @@ function doServe(p, kind, q) {
   const lab = q > 0.82 ? ["PERFECT", "#ffd23f"] : q > 0.5 ? ["GOOD", "#3ee0a0"] : ["BAD", "#a9b0cc"];
   pop(p, SERVEN[kind] + " " + lab[0], lab[1]);
 }
+function srvPreview(p, kind) {
+  const B = WORLD.ball;
+  if (!B) return null;
+  const sv = { x: B.x, y: B.y, z: B.z, vx: B.vx, vy: B.vy, vz: B.vz, drive: B.drive, float: B.float, spS: B.spS, spT: B.spT }, pc2 = WORLD.PC;
+  const t = p.team, so = sd(1 - t), c = srvContact(p, kind), a = humanAim(t), k = 1 + 0.02 * pr(p, "s_serve");
+  let d = a.d, z = a.z;
+  B.x = c.x;
+  B.y = c.y;
+  B.z = c.z;
+  B.float = 0;
+  B.spS = 0;
+  B.spT = 0;
+  if (kind === "jump") driveTo(so * d, z, jumpServeSpeedBase(p) * 1.1 * k);
+  else {
+    d = Math.max(d, 2.5);
+    driveTo(so * d, z, floatServeSpeedBase(p) * k);
+    let ap = kind === "jf" ? Math.max(B.y + 0.08, NETH + 0.75) : kind === "jfloat" ? Math.max(B.y + 0.25, 3.15) : Math.max(B.y + 0.5, 3.7);
+    if (kind === "jf") d = Math.max(d, 5.2);
+    for (let i = 0; i < 14; i++) {
+      lobTo(so * d, 0, z, ap);
+      if (netY() > NETH + 0.3) break;
+      ap += 0.2;
+    }
+  }
+  const b = { x: B.x, y: B.y, z: B.z, vx: B.vx, vy: B.vy, vz: B.vz }, path = [];
+  for (let i = 0; i < 400; i++) {
+    stepB(b, 1 / 60);
+    if (i % 2 === 0) path.push({ x: b.x, y: b.y, z: b.z });
+    if (b.y <= BR) break;
+  }
+  Object.assign(B, sv);
+  WORLD.PC = pc2;
+  return { path, land: { x: b.x, z: b.z }, out: Math.abs(b.z) > M.wid || Math.abs(b.x) > M.half };
+}
 
 // src/sim/duel/attackBlock.js
 var BLK = { handH: 0.42, tipH: 0.08, armK: 0.55, edge: 0.55, spinZ: 0.45 };
@@ -1666,6 +1701,7 @@ function blockStrength(r, R, zc) {
 function blockResolve(zc, yc, atkT, defT) {
   const R = blockRects(defT);
   if (!R.length) return false;
+  const sS = WORLD.ball.spS || 0, sT = WORLD.ball.spT || 0;
   const sh = WORLD.ball.atk ? (WORLD.ball.spS || 0) * BLK.spinZ * (Math.sign(WORLD.ball.vx) || -sd(defT)) : 0, Z = blockZone(R, zc + sh, yc);
   if (!Z) {
     if (sh && blockZone(R, zc, yc)) {
@@ -1696,124 +1732,118 @@ function blockResolve(zc, yc, atkT, defT) {
   const fxAt = (c, n) => {
     HOOKS.burst(0, yc, zc, c, n, 3);
   };
-  const own = (vx, vy) => {
+  const own = (vx2, vy2) => {
     WORLD.ball.drive = false;
-    WORLD.ball.vx = vx;
-    WORLD.ball.vy = vy;
+    WORLD.ball.vx = vx2;
+    WORLD.ball.vy = vy2;
     WORLD.ball.lastTeam = defT;
     WORLD.ball.lastP = b;
     WORLD.ball.touches = 0;
     WORLD.ball.blockTouch = true;
     WORLD.ball.atk = false;
+    WORLD.ball.perfect = false;
     WORLD.ball.heavy = false;
   };
   const res = (k2) => {
     BSTAT[k2] = (BSTAT[k2] || 0) + 1;
     if (k2 !== "stuff") trainEv("block", b, k2);
   };
+  let d = B - P + (rnd() - 0.5) * 3 + (k === "arm" ? 1 : k === "edge" ? -1 - 0.3 * pr(WORLD.ball.attacker, "a_tool") + 0.3 * pr(b, "b_soft") : 0);
+  const smash = WORLD.ball.perfect && k !== "tip";
+  if (smash) d -= 1.2 + (1 - r.apex) * 2.5 + (1 - r.pen) * 1.2;
+  const f = k === "tip" ? 0.1 : clamp((d + 1.2) / 3.8, 0, 1);
+  const a = Math.sign(WORLD.ball.vx) || sd(defT), vin = { x: WORLD.ball.vx, y: WORLD.ball.vy, z: WORLD.ball.vz };
+  let nx = -a, ny = k === "tip" ? 1.2 : (hpos - 0.45) * 0.9 - (k === "arm" ? 0 : (r.pen - 0.4) * 0.8), nz2 = Math.sign(u) * Math.pow(au, 1.5) * 1.1;
+  {
+    const l = Math.hypot(nx, ny, nz2);
+    nx /= l;
+    ny /= l;
+    nz2 /= l;
+  }
+  const vn = vin.x * nx + vin.y * ny + vin.z * nz2, e = 0.15 + 0.55 * f, w = f * f * (3 - 2 * f), lift = 4 * f * (1 - f) * Math.abs(vn) * 0.35;
+  let vx = lerp(vin.x * 0.6, vin.x - (1 + e) * vn * nx, w), vy = lerp(vin.y * 0.6, vin.y - (1 + e) * vn * ny, w) + lift, vz = lerp(vin.z * 0.7, vin.z - (1 + e) * vn * nz2, w);
+  vz += sS * a * Math.abs(vn) * 0.18;
+  if (vx * a < 0) vy -= sT * Math.abs(vn) * 0.12;
+  {
+    const sp = Math.hypot(vx, vy, vz);
+    if (sp > 20) {
+      vx *= 20 / sp;
+      vy *= 20 / sp;
+      vz *= 20 / sp;
+    }
+  }
+  const back = vx * a < 0;
+  WORLD.ball.x = (back ? -a : a) * 0.15;
+  own(vx, vy);
+  WORLD.ball.vz = vz;
+  if (smash) pop(WORLD.ball.attacker || b, "完美擊球！", "#ffd23f");
+  if (back && f > 0.6 && vy < -1) {
+    WORLD.ball.drive = true;
+    WORLD.ball.atk = true;
+    WORLD.ball.power = 6;
+    freeze(b.human ? 0.1 : 0.06);
+    perf(b, "block");
+    trainEv("block", b, "stuff");
+    say("攔網得分！", "#7af0c0", true);
+    if (typeof HOOKS.blockFx === "function") HOOKS.blockFx(0, yc, zc, "stuff");
+    pop(b, "BLOCK!", "#7af0c0");
+    talk(b, LINES.block);
+    fxAt("#7af0c0", 22);
+    doShake(0.4);
+    slowmo(0.12);
+    IO.SFX.stuff();
+    res("stuff");
+    return true;
+  }
+  if (back) {
+    say(Math.abs(vz) > 4 ? "碰手彈開！" : "攔回！", Math.abs(vz) > 4 ? "#ffb347" : "#7af0c0", true);
+    if (typeof HOOKS.blockFx === "function") HOOKS.blockFx(0, yc, zc, "back");
+    pop(b, "BLOCK", "#7af0c0");
+    fxAt("#7af0c0", 14);
+    doShake(0.25);
+    IO.SFX.block();
+    res("back");
+    return true;
+  }
+  const L = landOf(WORLD.ball), out2 = !L || Math.abs(L.z) > M.wid || Math.abs(L.x) > M.half;
+  if (out2) {
+    say(smash ? "撞飛攔網！" : "打手出界！", "#ff8a2a", true);
+    if (typeof HOOKS.blockFx === "function") HOOKS.blockFx(0, yc, zc, "tool");
+    doShake(0.3);
+    fxAt("#ff8a2a", 12);
+    IO.SFX.block();
+    res("toolOut");
+    return true;
+  }
   if (k === "tip") {
-    WORLD.ball.x = sd(defT) * 0.15;
-    own(sd(defT) * Math.max(3, Math.abs(WORLD.ball.vx) * 0.45), Math.max(2.5, WORLD.ball.vy + 3));
-    WORLD.ball.vz *= 0.6;
     say("擦到手！", "#c9f0ff");
     fxAt("#c9f0ff", 8);
     IO.SFX.block();
     res("tip");
     return true;
   }
-  if (k === "edge") {
-    const pt = clamp(0.4 + (P - B) * 0.05 + (WORLD.ball.toolAim ? 0.2 : 0) + (au - BLK.edge) * 1.2 + Math.sin(ang) * 0.6 + (WORLD.ball.skPower ? 0.15 : 0) + 0.06 * pr(WORLD.ball.attacker, "a_tool") - 0.06 * pr(b, "b_soft"), 0.15, 0.9);
-    if (rnd() < pt) {
-      const outward = Math.sign(u) === Math.sign(r.cz || u) || Math.abs(r.cz) > M.wid - 1.6;
-      WORLD.ball.x = sd(defT) * 0.15;
-      if (outward) {
-        lobTo(sd(defT) * (M.half * 0.5 + rnd() * M.half), 0, Math.sign(u) * (M.wid + 0.8 + rnd() * 1.6), yc + 0.6 + rnd() * 0.8);
-        say("打手出界！", "#ff8a2a", true);
-        if (typeof HOOKS.blockFx === "function") HOOKS.blockFx(0, yc, zc, "tool");
-        doShake(0.3);
-        res("toolOut");
-      } else {
-        lobTo(sd(defT) * (M.half - 0.5 + rnd() * 2.5), 0, clamp(zc + Math.sign(u) * (2 + rnd() * 2), -M.wid - 1, M.wid + 1), yc + 1.5 + rnd() * 1.5);
-        say("碰手彈開！", "#ffb347");
-        res("toolIn");
-      }
-      WORLD.ball.lastTeam = defT;
-      WORLD.ball.lastP = b;
-      WORLD.ball.touches = 0;
-      WORLD.ball.atk = false;
-      WORLD.ball.blockTouch = true;
-      fxAt("#ff8a2a", 12);
-      IO.SFX.block();
-      return true;
-    }
-    return contest(B - 1);
-  }
-  if (k === "arm") return contest(B + 1, true);
-  return contest(B);
-  function contest(Bv, arm) {
-    const d = Bv - P + (rnd() - 0.5) * 3;
-    if (d > 2.6 - steep * r.pen) {
-      WORLD.ball.x = sd(atkT) * 0.15;
-      own(sd(atkT) * 3.5, -2.5);
-      WORLD.ball.drive = true;
-      WORLD.ball.vz *= 0.3;
-      WORLD.ball.atk = true;
-      WORLD.ball.power = 6;
-      freeze(b.human ? 0.1 : 0.06);
-      perf(b, "block");
-      trainEv("block", b, "stuff");
-      say("攔網得分！", "#7af0c0", true);
-      if (typeof HOOKS.blockFx === "function") HOOKS.blockFx(0, yc, zc, "stuff");
-      pop(b, "BLOCK!", "#7af0c0");
-      talk(b, LINES.block);
-      fxAt("#7af0c0", 22);
-      doShake(0.4);
-      slowmo(0.12);
-      IO.SFX.stuff();
-      res("stuff");
-      return true;
-    }
-    if (d > 0.8 || arm && d > -0.5) {
-      WORLD.ball.x = sd(atkT) * 0.15;
-      own(sd(atkT) * 1.7, 3.2);
-      WORLD.ball.vz *= 0.3;
-      say("攔回！", "#7af0c0", true);
-      if (typeof HOOKS.blockFx === "function") HOOKS.blockFx(0, yc, zc, "back");
-      pop(b, "BLOCK", "#7af0c0");
-      fxAt("#7af0c0", 14);
-      doShake(0.25);
-      IO.SFX.block();
-      res("back");
-      return true;
-    }
-    if (d > -1.2) {
-      WORLD.ball.x = sd(defT) * 0.15;
-      own(sd(defT) * 1.2, 3.8);
-      WORLD.ball.vz = (rnd() - 0.5) * 2;
-      say("撐起！", "#c9f0ff");
-      if (typeof HOOKS.blockFx === "function") HOOKS.blockFx(0, yc, zc, "soft");
-      fxAt("#c9f0ff", 12);
-      IO.SFX.block();
-      res("soft");
-      return true;
-    }
-    WORLD.ball.x = sd(defT) * 0.15;
-    WORLD.ball.vx *= 0.7;
-    WORLD.ball.vy = Math.min(WORLD.ball.vy * 0.6, -1) + (arm ? -1.5 : 1.2);
-    WORLD.ball.vz = WORLD.ball.vz * 0.6 + (rnd() - 0.5) * 4;
-    WORLD.ball.lastTeam = atkT;
-    WORLD.ball.blockTouch = true;
-    WORLD.ball.touches = 0;
-    WORLD.ball.lastP = b;
-    WORLD.ball.lastTeam = defT;
-    WORLD.ball.atk = false;
-    say("打穿攔網！", "#ff8a2a");
+  if (f < 0.2) {
+    say(smash ? "撞穿攔網！" : "打穿攔網！", "#ff8a2a");
     if (typeof HOOKS.blockFx === "function") HOOKS.blockFx(0, yc, zc, "tool");
     fxAt("#ff8a2a", 10);
     IO.SFX.block();
     res("through");
     return true;
   }
+  say(Math.abs(vz) > 4 ? "碰手彈開！" : "撐起！", "#c9f0ff");
+  if (typeof HOOKS.blockFx === "function") HOOKS.blockFx(0, yc, zc, "soft");
+  fxAt("#c9f0ff", 12);
+  IO.SFX.block();
+  res(Math.abs(vz) > 4 ? "toolIn" : "soft");
+  return true;
+}
+function landOf(b02) {
+  const b = { x: b02.x, y: b02.y, z: b02.z, vx: b02.vx, vy: b02.vy, vz: b02.vz, spS: b02.spS || 0, spT: b02.spT || 0, spX: b02.spX || 0 };
+  for (let i = 0; i < 600; i++) {
+    stepB(b, 1 / 60);
+    if (b.y <= BR) return { x: b.x, z: b.z };
+  }
+  return null;
 }
 var BSTAT = {};
 
@@ -5772,7 +5802,7 @@ function aiReadBlock(p, d, z, t) {
 }
 
 // src/sim/actions/attack.js
-function doSpike(p, q) {
+function doSpike(p, q, late = 0) {
   const t = p.team, so = sd(1 - t);
   let plan = null;
   const SK = skTake(p, ["power", "precise"]);
@@ -5801,13 +5831,16 @@ function doSpike(p, q) {
   d += (rnd() - 0.5) * err;
   zz += (rnd() - 0.5) * err * 1.3;
   if (!p.human && !SK && rnd() < 0.22 * (1 - q) * (1 - q) * D(p).err) d += 2.4;
-  const speed = spikeSpeedBase(p) * (0.72 + 0.42 * q) * (0.88 + 0.22 * (p.app || 0)) * (p.human ? 1 : 0.9) * (SK === "power" ? 1 + (0.05 + 0.02 * skRk(p, "power")) * skM(p, "power") : 1) * (1 + 0.03 * pr(p, "a_pow"));
+  if (late > 0) d = Math.min(M.half - 0.4, d + late * 2.2);
+  const nb = team(1 - t).filter((b) => b.stun <= 0 && b.y > 0.05 && Math.abs(b.x) < 1.3 && Math.abs(b.z - WORLD.ball.z) < 1.5).length, open = late < 0.3 ? nb === 0 ? 1 : nb === 1 ? 0.5 : 0 : 0;
+  const speed = (1 - 0.25 * late) * (1 + 0.1 * open) * spikeSpeedBase(p) * (0.72 + 0.42 * q) * (0.88 + 0.22 * (p.app || 0)) * (p.human ? 1 : 0.9) * (SK === "power" ? 1 + (0.05 + 0.02 * skRk(p, "power")) * skM(p, "power") : 1) * (1 + 0.03 * pr(p, "a_pow"));
   driveTo(so * d, zz, speed);
   p.hangT = 0.08;
   WORLD.ball.atk = true;
   WORLD.ball.attacker = p;
   WORLD.ball.toolAim = !!(plan && plan.k === "tool");
-  WORLD.ball.power = attackPower(p, q, SK);
+  WORLD.ball.power = attackPower(p, q, SK) - 3 * late + 1.5 * open;
+  WORLD.ball.perfect = (p.app || 0) >= 0.8 && q >= 0.85 && late < 0.15;
   WORLD.ball.skPower = SK === "power";
   WORLD.ball.trailC = SK === "power" ? "#ff9a3c" : SK === "precise" ? "#5ad1ff" : null;
   {
@@ -7640,9 +7673,30 @@ function init_view_scratch() {
 var trjI;
 var TRJN = 44;
 var _tb = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+var srvGuide = null;
+function srvTraj() {
+  const h = WORLD.human, B = WORLD.ball;
+  if (!h || WORLD.state !== "serve" || WORLD.server !== h || !B) return srvGuide = null;
+  const kind = B.toss ? jumpSrv(B.tossKind) && h.y <= 0.2 && B.vy < 0 && B.y < h.y + HANDUP ? "stand" : B.tossKind : h.srvType || "stand";
+  return srvGuide = srvPreview(h, kind);
+}
 function updTraj() {
   let n = 0;
-  if (S.traj && WORLD.state === "play" && WORLD.ball) {
+  const sg = srvTraj();
+  if (sg) {
+    tmpC.set(sg.out ? "#ff7a6a" : "#ffffff");
+    const P = sg.path, step = Math.max(1, Math.ceil(P.length / TRJN));
+    for (let i = 0; i < P.length && n < TRJN; i += step) {
+      const q = P[i];
+      dummy.position.set(q.x, q.y, q.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      trjI.setMatrixAt(n, dummy.matrix);
+      trjI.setColorAt(n, tmpC);
+      n++;
+    }
+  } else if (S.traj && WORLD.state === "play" && WORLD.ball) {
     Object.assign(_tb, { x: WORLD.ball.x, y: WORLD.ball.y, z: WORLD.ball.z, vx: WORLD.ball.vx, vy: WORLD.ball.vy, vz: WORLD.ball.vz });
     const L = predict(0), mine = L && Math.sign(L.x) === sd(WORLD.ME);
     tmpC.set(mine ? "#ffe14d" : "#9fd8ff");
@@ -7719,6 +7773,22 @@ function drawBlockWall(g, cw, ch, sc) {
     }
     g.restore();
   }
+}
+function drawSrvMark(g, cw, ch, sc) {
+  const sg = srvGuide;
+  if (!sg) return;
+  const q = proj(sg.land.x, 0.03, sg.land.z, cw, ch);
+  if (!q.ok) return;
+  const q2 = proj(sg.land.x + 0.45, 0.03, sg.land.z, cw, ch), r = Math.max(9, Math.abs(q2.x - q.x)), c = sg.out ? "#ff7a6a" : "#ffffff";
+  g.save();
+  g.strokeStyle = c;
+  g.lineWidth = 2.5 * sc;
+  g.globalAlpha = 0.9;
+  g.beginPath();
+  g.ellipse(q.x, q.y, r, r * 0.35, 0, 0, Math.PI * 2);
+  g.stroke();
+  if (sg.out) T2(g, "出界", q.x, q.y - r * 0.6, 12 * sc, c);
+  g.restore();
 }
 function drawSkillMark(g, cw, ch, sc) {
   if (!WORLD.ball || !WORLD.ball.mark || WORLD.state !== "play") return;
@@ -7803,6 +7873,7 @@ function drawHUD$fn() {
   if (WORLD.state === "menu" || WORLD.state === "over" || !WORLD.ball) return;
   const sc = clamp(cw / 1280, 0.7, 1.3);
   drawBlockWall(g, cw, ch, sc);
+  drawSrvMark(g, cw, ch, sc);
   drawSkillMark(g, cw, ch, sc);
   drawAces(g, cw, ch, sc);
   drawTrain(g, cw, ch, sc);
@@ -8352,7 +8423,7 @@ function touch(p, z, intent) {
     fault(1 - t, "連擊犯規");
     return;
   }
-  const wasAtk = fresh && (WORLD.ball.atk || WORLD.ball.serve), heavy = fresh && WORLD.ball.heavy, v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz);
+  const srvK = fresh && WORLD.ball.serve ? WORLD.ball.srvKind : null, wasAtk = fresh && (WORLD.ball.atk || WORLD.ball.serve), heavy = fresh && WORLD.ball.heavy, v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz);
   if (fresh && WORLD.ball.serve && z.k === "air" && (intent === "atk" || intent === "tip") && Math.abs(p.x) < 3 && WORLD.ball.y - BR > NETH) {
     fault(1 - t, "攻擊發球犯規");
     return;
@@ -8386,6 +8457,7 @@ function touch(p, z, intent) {
   const flt = fresh ? WORLD.ball.float || 0 : 0;
   WORLD.ball.serve = false;
   WORLD.ball.atk = false;
+  WORLD.ball.perfect = false;
   WORLD.ball.heavy = false;
   WORLD.ball.float = 0;
   WORLD.ball.tip = false;
@@ -8393,6 +8465,12 @@ function touch(p, z, intent) {
   p.touchN = String(WORLD.ball.touches);
   if (wasAtk) q *= clamp(1.15 - (v - 13) / 26 + digAbsorb(p), 0.3, 1);
   if (!p.human) q = clamp(q * 0.5 + 0.19 + aiTouchSkill(p, z.k) + (rnd() - 0.5) * 0.6 + D(p).q, 0, 1);
+  if (srvK && z.k !== "air") {
+    const hard = (srvK === "jump" ? 0.3 : srvK === "jf" ? 0.35 : 0.1) * (p.human ? 1 : 0.6), mv = Math.hypot(p.vx, p.vz);
+    q *= 1 - hard * (1 - clamp(z.q, 0, 1));
+    if (mv > 2.5) q *= 1 - hard * 0.35;
+    if (p.human && !p.ready && hard > 0.2) q *= 0.9;
+  }
   if (flt > 1.05) q *= clamp(1.08 - (flt - 1) * 0.75 * (1 - 0.3 * pr(p, "d_float")) + floatResist(p), 0.5, 1);
   if (fresh && z.k !== "air") {
     q = Math.min(1, q + 0.025 * pr(p, "d_pass") + (p.skOn === "eye" ? (0.06 + 0.04 * skRk(p, "eye")) * skM(p, "eye") : 0));
@@ -8432,7 +8510,7 @@ function touch(p, z, intent) {
   else if (p.pose === "spike" && !(p.act && p.act.slot === "spike")) IO.actKey(p, "spike", 0.08);
   if (act === "pass") doPass(p, q, wasAtk);
   else if (act === "set") doSet(p, q);
-  else if (act === "spike") doSpike(p, q);
+  else if (act === "spike") doSpike(p, q, z.late || 0);
   else if (act === "tip") doTip(p, q);
   else doOver(p, q);
   skTouch(p, act, q);
@@ -8982,7 +9060,8 @@ function humanAir(p) {
     p.charging = false;
     const it = p.swingReq;
     p.swingReq = null;
-    touch(p, { k: "air", q }, it);
+    const lt = clamp(Math.max(p.vy < 0 ? -p.vy / 3.5 : 0, (p.hoverT || 0) / 0.2 * 0.4, late ? 0.5 : 0), 0, 1);
+    touch(p, { k: "air", q, late: lt }, it);
   }
 }
 function humanInput(dt) {

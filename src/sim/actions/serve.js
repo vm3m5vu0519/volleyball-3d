@@ -27,7 +27,7 @@ export function srvStep(p,dir){const i=Math.max(0,SRV_ORDER.indexOf(p.srvType||'
 // 用真正的飛行模擬（含空氣阻力、飄球晃動）算球過網時的高度
 export function netY(){const b={x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,vx:WORLD.ball.vx,vy:WORLD.ball.vy,vz:WORLD.ball.vz,float:WORLD.ball.float,fseed:WORLD.ball.fseed};let px=b.x;for(let i=0;i<360;i++){px=b.x;stepB(b,1/60);if(Math.sign(px)!==Math.sign(b.x)&&px!==0)return b.y;if(b.y<0)return -1;}return 9;}
 export function doServe(p,kind,q){
-  const t=p.team,so=sd(1-t);WORLD.ball.toss=false;WORLD.ball.held=null;WORLD.ball.serve=true;WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.serveTag=null;WORLD.ball.trail=[];
+  const t=p.team,so=sd(1-t);WORLD.ball.toss=false;WORLD.ball.held=null;WORLD.ball.serve=true;WORLD.ball.srvKind=kind;WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.serveTag=null;WORLD.ball.trail=[];
   let d=4.5+rnd()*3.8,z=(rnd()-.5)*2*(M.wid-.6);
   if(p.human){const a=humanAim(t);d=a.d;z=a.z;}
   else{// AI 發球落點策略：深角、短球、兩人中間的縫、指定接球比較差的人、隨便發
@@ -55,3 +55,17 @@ export function doServe(p,kind,q){
   WORLD.ball.lastTeam=t;WORLD.ball.lastP=p;WORLD.ball.touches=0;WORLD.ball.cool=.3;WORLD.state='play';p.swing=jumpSrv(kind)?.35:.5;p.pose=jumpSrv(kind)?'spike':'serve';IO.actKey(p,'serve',.1);
   const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,SERVEN[kind]+' '+lab[0],lab[1]);}
 
+
+// 發球輔助線：照目前的準星和發球類型，算出「時機完美」時的球路和落點（不含飄球的晃動和時機誤差；實際發球會因為時機散開）
+// 和 doServe 用同一套算法（driveTo／lobTo＋過網高度修正），算完把球的狀態還原
+export function srvPreview(p,kind){const B=WORLD.ball;if(!B)return null;
+  const sv={x:B.x,y:B.y,z:B.z,vx:B.vx,vy:B.vy,vz:B.vz,drive:B.drive,float:B.float,spS:B.spS,spT:B.spT},pc=WORLD.PC;
+  const t=p.team,so=sd(1-t),c=srvContact(p,kind),a=humanAim(t),k=1+.02*pr(p,'s_serve');let d=a.d,z=a.z;
+  B.x=c.x;B.y=c.y;B.z=c.z;B.float=0;B.spS=0;B.spT=0;
+  if(kind==='jump')driveTo(so*d,z,jumpServeSpeedBase(p)*1.1*k);
+  else{d=Math.max(d,2.5);driveTo(so*d,z,floatServeSpeedBase(p)*k);let ap=kind==='jf'?Math.max(B.y+.08,NETH+.75):kind==='jfloat'?Math.max(B.y+.25,3.15):Math.max(B.y+.5,3.7);
+    if(kind==='jf')d=Math.max(d,5.2);for(let i=0;i<14;i++){lobTo(so*d,0,z,ap);if(netY()>NETH+.3)break;ap+=.2;}}
+  const b={x:B.x,y:B.y,z:B.z,vx:B.vx,vy:B.vy,vz:B.vz},path=[];
+  for(let i=0;i<400;i++){stepB(b,1/60);if(i%2===0)path.push({x:b.x,y:b.y,z:b.z});if(b.y<=BR)break;}
+  Object.assign(B,sv);WORLD.PC=pc;
+  return{path,land:{x:b.x,z:b.z},out:Math.abs(b.z)>M.wid||Math.abs(b.x)>M.half};}

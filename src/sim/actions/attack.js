@@ -16,9 +16,9 @@ import { doShake, pop, slowmo, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
 import { IO } from '../ports.js';
 import { skTake } from '../skills/runtime.js';
-import { WORLD, sd } from '../world.js';
+import { WORLD, sd, team } from '../world.js';
 
-export function doSpike(p,q){
+export function doSpike(p,q,late=0){
   const t=p.team,so=sd(1-t);let plan=null;
   const SK=skTake(p,['power','precise']);if(SK)q=Math.max(q,SK==='power'?.85:.8);
   if(!p.human&&!SK){plan=p.plan||aiPlan(p);p.plan=null;if(plan.k==='tip'){p.tipAim=plan.aim;doTip(p,q);return;}}else if(!p.human){plan=p.plan&&p.plan.k!=='tip'?p.plan:{k:'power',B:blockRead(t)};p.plan=null;}
@@ -26,9 +26,15 @@ export function doSpike(p,q){
   if(!p.human&&SK!=='precise'&&plan&&plan.k!=='deep'){const rb=aiReadBlock(p,d,zz,t);d=rb.d;zz=rb.z;if(rb.k)RSTAT[rb.k]=(RSTAT[rb.k]||0)+1;}
   const err=SK==='precise'?0:(1-q)*(p.human?.5:1.6*D(p).err)*(1-.1*pr(p,'a_aim'));d+=(rnd()-.5)*err;zz+=(rnd()-.5)*err*1.3;
   if(!p.human&&!SK&&rnd()<.22*(1-q)*(1-q)*D(p).err)d+=2.4;
-  const speed=spikeSpeedBase(p)*(.72+.42*q)*(.88+.22*(p.app||0))*(p.human?1:.9)*(SK==='power'?1+(.05+.02*skRk(p,'power'))*skM(p,'power'):1)*(1+.03*pr(p,'a_pow'));
+  // 晚打：擊球點低、錯過揮臂時機 → 球速和攻擊力下降，只能打平一點、深一點（才不會掛網）
+  if(late>0)d=Math.min(M.half-.4,d+late*2.2);
+  // 攔網人數：時機好的時候，沒人攔／只有一人攔可以全力打（空中等球後才打的不算）
+  const nb=team(1-t).filter(b=>b.stun<=0&&b.y>.05&&Math.abs(b.x)<1.3&&Math.abs(b.z-WORLD.ball.z)<1.5).length,open=late<.3?(nb===0?1:nb===1?.5:0):0;
+  const speed=(1-.25*late)*(1+.1*open)*spikeSpeedBase(p)*(.72+.42*q)*(.88+.22*(p.app||0))*(p.human?1:.9)*(SK==='power'?1+(.05+.02*skRk(p,'power'))*skM(p,'power'):1)*(1+.03*pr(p,'a_pow'));
   driveTo(so*d,zz,speed);p.hangT=.08;
-  WORLD.ball.atk=true;WORLD.ball.attacker=p;WORLD.ball.toolAim=!!(plan&&plan.k==='tool');WORLD.ball.power=attackPower(p,q,SK);WORLD.ball.skPower=SK==='power';WORLD.ball.trailC=SK==='power'?'#ff9a3c':SK==='precise'?'#5ad1ff':null;
+  WORLD.ball.atk=true;WORLD.ball.attacker=p;WORLD.ball.toolAim=!!(plan&&plan.k==='tool');WORLD.ball.power=attackPower(p,q,SK)-3*late+1.5*open;
+  // 完美擊球：完整助跑＋時機 PERFECT＋接近最高點 → 碰到攔網時有機會把手撞開（見 duel/attackBlock.js）
+  WORLD.ball.perfect=(p.app||0)>=.8&&q>=.85&&late<.15;WORLD.ball.skPower=SK==='power';WORLD.ball.trailC=SK==='power'?'#ff9a3c':SK==='precise'?'#5ad1ff':null;
   {const sp=spinFrom(p,t);WORLD.ball.spS=sp.s;WORLD.ball.spT=sp.t;WORLD.ball.spX=Math.sign(WORLD.ball.x)||sd(t);if(p.human&&Math.abs(sp.s)>.35)pop(p,sp.s>0?'右旋':'左旋','#c9bde0');}
   IO.skillFx(p,SK);WORLD.ball.heavy=q>.85&&heavySpike(p);
   if(q>.82){slowmo(.1);doShake(.35);IO.SFX.sup();HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',22,5);}else{doShake(.12);IO.SFX.spike();HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffffff',10,3);}
