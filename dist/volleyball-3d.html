@@ -2609,6 +2609,228 @@ function idbDel(id) {
   }));
 }
 
+// src/sim/modes/demo.js
+function demo() {
+  WORLD.players = [];
+  WORLD.PID = 0;
+  for (const t of [0, 1]) ROLES.forEach((r, i) => {
+    const p = mkP(t, r, CHARS[r][(i + t) % 3], false);
+    const s = spot(p, "r");
+    p.x = p.ox = sd(t) * s.d;
+    p.z = p.oz = s.z;
+    WORLD.players.push(p);
+  });
+  WORLD.human = null;
+  WORLD.ball = null;
+  WORLD.state = "menu";
+  IO.rebuildRigs();
+}
+
+// src/data/career.js
+var CAREER_NEED = 3;
+var LEAGUES = [
+  { name: "地區聯賽", win: 15, teams: [
+    { n: "河堤高中", diff: "easy", bonus: 0, aces: 1, lv: 1 },
+    { n: "南門商工", diff: "easy", bonus: 1, aces: 1, lv: 2 },
+    { n: "青山高中", diff: "normal", bonus: 0, aces: 1, lv: 3 },
+    { n: "港都海事", diff: "normal", bonus: 0, aces: 2, lv: 4 },
+    { n: "北辰學園", diff: "normal", bonus: 1, aces: 2, lv: 5 }
+  ] },
+  { name: "全國聯賽", win: 21, teams: [
+    { n: "東陽體中", diff: "normal", bonus: 1, aces: 2, lv: 6 },
+    { n: "白鷺高中", diff: "hard", bonus: 0, aces: 2, lv: 7 },
+    { n: "鐵壁工專", diff: "hard", bonus: 0, aces: 3, lv: 8 },
+    { n: "雷霆學院", diff: "hard", bonus: 1, aces: 3, lv: 9 },
+    { n: "蒼穹大附", diff: "hard", bonus: 1, aces: 3, lv: 10 }
+  ] },
+  { name: "職業聯賽", win: 25, teams: [
+    { n: "赤焰隊", diff: "hard", bonus: 1, aces: 3, lv: 11 },
+    { n: "海王星隊", diff: "hell", bonus: 0, aces: 3, lv: 12 },
+    { n: "黑曜隊", diff: "hell", bonus: 1, aces: 3, lv: 13 },
+    { n: "天狼隊", diff: "hell", bonus: 1, aces: 4, lv: 14 },
+    { n: "王者隊", diff: "hell", bonus: 2, aces: 4, lv: 15 }
+  ] }
+];
+
+// src/model/career.js
+var CAREER = { slots: [null, null, null], cur: -1 };
+function careerLoad() {
+  const d = load("v3d-career", null);
+  if (d && Array.isArray(d.slots)) for (let i = 0; i < 3; i++) CAREER.slots[i] = d.slots[i] || null;
+  CAREER.cur = d && d.cur >= 0 && CAREER.slots[d.cur] ? d.cur : -1;
+}
+function careerSave() {
+  store("v3d-career", { slots: CAREER.slots, cur: CAREER.cur });
+}
+var season = () => ({ games: [], others: [0, 0, 0, 0, 0] });
+function careerNew(i, name) {
+  CAREER.slots[i] = { name: String(name || "").trim().slice(0, 12) || "無名球員", made: Date.now(), league: 0, season: 1, w: 0, l: 0, titles: 0, tot: {}, hist: [], ...season() };
+  CAREER.cur = i;
+  careerSave();
+  return CAREER.slots[i];
+}
+function careerDel(i) {
+  CAREER.slots[i] = null;
+  if (CAREER.cur === i) CAREER.cur = -1;
+  careerSave();
+}
+var careerCur = () => CAREER.cur >= 0 ? CAREER.slots[CAREER.cur] : null;
+var careerLeague = (c) => LEAGUES[Math.min(c.league, LEAGUES.length - 1)];
+function careerNext(c) {
+  const L = careerLeague(c), i = c.games.length;
+  return i < L.teams.length ? Object.assign({ i, win: L.win }, L.teams[i]) : null;
+}
+function careerTable(c) {
+  const L = careerLeague(c), n = c.games.length, me = { n: c.name, me: true, w: c.games.filter((g) => g.win).length, l: c.games.filter((g) => !g.win).length };
+  const rows = L.teams.map((t, i) => {
+    const w = (c.others[i] || 0) + (i < n && !c.games[i].win ? 1 : 0);
+    return { n: t.n, w, l: Math.max(0, n - w) };
+  });
+  return [me, ...rows].sort((a, b) => b.w - a.w || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+}
+function careerRecord(c, win, score, ms2) {
+  const L = careerLeague(c), i = c.games.length;
+  if (i >= L.teams.length) return {};
+  c.games.push({ win: !!win, score });
+  if (win) c.w++;
+  else c.l++;
+  for (const k of ["kill", "blk", "ace", "dig", "ast"]) c.tot[k] = (c.tot[k] || 0) + (ms2 && ms2[k] || 0);
+  c.tot.games = (c.tot.games || 0) + 1;
+  L.teams.forEach((t, j) => {
+    if (j !== i && Math.random() < 0.3 + j * 0.1) c.others[j] = (c.others[j] || 0) + 1;
+  });
+  const out2 = { wins: c.games.filter((g) => g.win).length };
+  if (c.games.length >= L.teams.length) {
+    out2.end = true;
+    const ok = out2.wins >= CAREER_NEED, top = c.league >= LEAGUES.length - 1;
+    out2.champ = ok && top;
+    out2.up = ok && !top;
+    c.hist.push({ season: c.season, league: c.league, w: out2.wins, l: L.teams.length - out2.wins, champ: out2.champ });
+    if (out2.champ) c.titles++;
+    if (out2.up) c.league++;
+    c.season++;
+    Object.assign(c, season());
+  }
+  careerSave();
+  return out2;
+}
+
+// src/ui/career.js
+var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function slotsView(box2) {
+  box2.innerHTML = '<p class="sub">存檔在這個瀏覽器裡，每個人用自己的欄位。清除瀏覽器資料會一起清掉。</p><div class="cSlots"></div>';
+  const L = box2.querySelector(".cSlots");
+  CAREER.slots.forEach((c, i) => {
+    const d = document.createElement("div");
+    d.className = "cSlot" + (c ? " has" : "");
+    if (c) {
+      const Lg = careerLeague(c);
+      d.innerHTML = `<span class="cNo">SAVE ${i + 1}</span><b>${esc(c.name)}</b><span class="sub">${Lg.name}・第 ${c.season} 季・${c.w} 勝 ${c.l} 敗${c.titles ? `・冠軍 ${c.titles} 次` : ""}</span><div class="big2" style="margin-top:auto"><button class="mb" data-a="go">繼續</button><button class="tb" data-a="del">刪除</button></div>`;
+      d.querySelector("[data-a=go]").onclick = () => {
+        CAREER.cur = i;
+        careerSave();
+        renderCareer();
+      };
+      const del = d.querySelector("[data-a=del]");
+      del.onclick = () => {
+        if (del.dataset.arm !== "1") {
+          del.dataset.arm = "1";
+          del.textContent = "再按一次確認刪除";
+          setTimeout(() => {
+            del.dataset.arm = "";
+            del.textContent = "刪除";
+          }, 3e3);
+          return;
+        }
+        careerDel(i);
+        renderCareer();
+      };
+    } else {
+      d.innerHTML = `<span class="cNo">SAVE ${i + 1}</span><b style="color:var(--dim)">空的</b><input maxlength="12" placeholder="輸入你的名字"><div class="big2" style="margin-top:auto"><button class="mb" data-a="new">開始生涯</button></div>`;
+      const inp = d.querySelector("input"), mk = () => {
+        careerNew(i, inp.value);
+        renderCareer();
+      };
+      d.querySelector("[data-a=new]").onclick = mk;
+      inp.onkeydown = (e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") mk();
+      };
+    }
+    L.appendChild(d);
+  });
+}
+function hubView(box2, c) {
+  const Lg = careerLeague(c), nx = careerNext(c), T = careerTable(c), t = c.tot || {};
+  const sched = Lg.teams.map((tm2, i) => {
+    const g = c.games[i];
+    return `<tr class="${nx && nx.i === i ? "me" : ""}"><td>第 ${i + 1} 場</td><td>${tm2.n}</td><td>${DIFF_N[tm2.diff]}${tm2.bonus ? "・能力 +" + tm2.bonus : ""}</td><td class="${g ? g.win ? "w" : "l" : ""}">${g ? (g.win ? "勝 " : "敗 ") + g.score : nx && nx.i === i ? "下一場" : "—"}</td></tr>`;
+  }).join("");
+  box2.innerHTML = `<div class="cVs"><span class="sub" style="color:var(--gold);font-weight:900;letter-spacing:.2em">${Lg.name}・第 ${c.season} 季・第 ${nx.i + 1} / ${Lg.teams.length} 場</span>
+      <div class="v">${esc(c.name)}<em>VS</em>${nx.n}</div>
+      <div class="m">對手強度 <b>${DIFF_N[nx.diff]}</b>${nx.bonus ? `・能力 <b>+${nx.bonus}</b>` : ""}・王牌 <b>${"★".repeat(nx.aces)}</b>・先得 <b>${nx.win}</b> 分・這一季贏 <b>${CAREER_NEED}</b> 場以上${c.league >= LEAGUES.length - 1 ? "奪冠" : "升上「" + LEAGUES[c.league + 1].name + "」"}</div>
+      <div class="big2" style="margin-top:6px"><button class="mb big" id="cGo">選擇隊伍，出賽 ▶</button><button class="tb" id="cSw" style="align-self:center">換存檔</button></div></div>
+    <div class="cHub"><div class="sec"><h3>賽程</h3><table class="cTab"><thead><tr><th>場次</th><th>對手</th><th>強度</th><th>結果</th></tr></thead><tbody>${sched}</tbody></table></div>
+      <div class="sec"><h3>積分榜</h3><table class="cTab"><thead><tr><th>#</th><th>球隊</th><th>勝</th><th>敗</th></tr></thead><tbody>${T.map((r, i) => `<tr class="${r.me ? "me" : ""}"><td>${i + 1}</td><td>${esc(r.n)}</td><td>${r.w}</td><td>${r.l}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="sec"><h3>生涯累計<small>${c.w} 勝 ${c.l} 敗${c.titles ? `・冠軍 ${c.titles} 次` : ""}</small></h3><div class="cTot">${[["games", "出賽"], ["kill", "扣球得分"], ["blk", "攔網得分"], ["ace", "發球得分"], ["dig", "防守"], ["ast", "助攻"]].map(([k, n]) => `<div><b>${t[k] || 0}</b><span>${n}</span></div>`).join("")}</div>
+      ${c.hist.length ? `<p class="sub" style="margin-top:8px">歷史：${c.hist.map((h) => `第 ${h.season} 季 ${LEAGUES[h.league].name} ${h.w} 勝 ${h.l} 敗${h.champ ? "（冠軍）" : ""}`).join("；")}</p>` : ""}
+      <p class="sub" style="font-size:12px">球員的等級、能力點和技能樹是整個瀏覽器共用的（跟自由比賽同一份），生涯存檔記的是戰績和數據。</p></div>`;
+  $("cGo").onclick = () => {
+    MATCH.mode = "career";
+    MATCH.career = nx;
+    show("vPrep");
+  };
+  $("cSw").onclick = () => {
+    CAREER.cur = -1;
+    careerSave();
+    renderCareer();
+  };
+}
+function renderCareer() {
+  const box2 = $("cBody");
+  if (!box2) return;
+  const c = careerCur();
+  if (c && careerNext(c)) hubView(box2, c);
+  else slotsView(box2);
+}
+function careerAfter(win) {
+  const c = careerCur();
+  if (!c) return "";
+  const Lg = careerLeague(c), me = WORLD.human || WORLD.players.find((p) => p.team === WORLD.ME), ME = WORLD.ME;
+  const r = careerRecord(c, win, `${WORLD.score[ME]}-${WORLD.score[1 - ME]}`, me && me.ms);
+  if (r.champ) return `${Lg.name}冠軍！這一季 ${r.wins} 勝，新的一季開始`;
+  if (r.up) return `這一季 ${r.wins} 勝，升上「${careerLeague(c).name}」！`;
+  if (r.end) return `這一季 ${r.wins} 勝，沒有達到 ${CAREER_NEED} 勝，留在「${Lg.name}」再打一季`;
+  return win ? "贏了！回生涯模式看下一場對手" : "輸了，下一場再拚";
+}
+function init_ui_career() {
+  careerLoad();
+}
+
+// src/ui/screens.js
+var PAGES = ["vMenu", "vPrep", "vHelp", "vPause", "vOver", "vSet", "vMocap", "vSkin", "vNet", "vTrain", "vTree", "vCareer"];
+function show(id) {
+  PAGES.filter((x) => x !== "vSet").forEach((x) => $(x).hidden = x !== id);
+  if (id) {
+    const b = $(id).querySelector("button");
+    if (b) b.focus();
+  } else g3.focus();
+  if (id === "vPrep") renderPrep();
+  if (id === "vHelp") renderHelp();
+  if (id === "vCareer") renderCareer();
+}
+function toMenu(v) {
+  if (v === "vMenu") {
+    demo();
+  }
+  show(v);
+}
+function init_ui_screens() {
+  document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => {
+    toMenu(b.dataset.go);
+  });
+}
+
 // src/data/accessories.js
 var ACC_ITEMS = {
   knee: { n: "護膝", c: "#f2f2f0" },
@@ -2631,6 +2853,137 @@ var ACC_DEF = {
   "b-vic": { knee: 1, calf: 1, bib: 1 }
 };
 var ACC_BONES = { Head: "頭", Neck: "脖子", Spine: "胸背", Hips: "腰", LeftHand: "左手", RightHand: "右手", LeftForeArm: "左前臂", RightForeArm: "右前臂", LeftLeg: "左小腿", RightLeg: "右小腿", LeftFoot: "左腳", RightFoot: "右腳" };
+
+// src/ui/accessoryPanel.js
+function accPanel() {
+  const box2 = $("skAcc");
+  if (!box2) return;
+  const id = SKX.sel;
+  if (!id || !SKINS[id] || !SKINS[id].gltf) {
+    box2.innerHTML = '<p class="sub">先在左邊選一個角色。</p>';
+    return;
+  }
+  const A = accOf(id);
+  box2.innerHTML = "";
+  const name = document.createElement("p");
+  name.className = "sub";
+  name.textContent = `正在設定「${SKINS[id].name}」（每個角色分開存）`;
+  box2.appendChild(name);
+  const grid = document.createElement("div");
+  grid.className = "accGrid";
+  box2.appendChild(grid);
+  for (const k in ACC_ITEMS) {
+    const it = A.items[k], row = document.createElement("label");
+    row.className = "accRow" + (it.on ? " on" : "");
+    row.innerHTML = `<input type="checkbox" ${it.on ? "checked" : ""}><span></span>${it.c === "team" ? '<small class="sub">隊伍色</small>' : '<input type="color">'}`;
+    row.querySelector("span").textContent = ACC_ITEMS[k].n;
+    row.querySelector("input[type=checkbox]").onchange = (e) => {
+      it.on = e.target.checked;
+      row.classList.toggle("on", it.on);
+      accChanged();
+    };
+    const ci = row.querySelector("input[type=color]");
+    if (ci) {
+      ci.value = it.c;
+      ci.oninput = () => {
+        it.c = ci.value;
+        accChanged();
+      };
+    }
+    grid.appendChild(row);
+  }
+  const imp = document.createElement("div");
+  imp.className = "big2";
+  imp.innerHTML = '<label class="pill" for="accFile" style="cursor:pointer">匯入配件 GLB…</label><button class="pill" id="accReset">恢復這個角色的預設</button>';
+  box2.appendChild(imp);
+  imp.querySelector("#accReset").onclick = () => {
+    delete ACC[id];
+    accOf(id);
+    accChanged();
+    accPanel();
+  };
+  for (const g of A.glb) {
+    const r = document.createElement("div");
+    r.className = "accImp";
+    const ro = g.r || [0, 0, 0], po = g.p || [0, 0, 0];
+    r.innerHTML = `<div class="accImpH"><b></b><select>${Object.keys(ACC_BONES).map((b) => `<option value="${b}">${ACC_BONES[b]}</option>`).join("")}</select><button class="tb">移除</button></div>` + [["左右", 0, "p", -0.4, 0.4], ["上下", 1, "p", -0.4, 0.4], ["前後", 2, "p", -0.4, 0.4], ["轉向", 1, "r", -3.14, 3.14], ["前傾", 0, "r", -3.14, 3.14], ["大小", "s", "s", 0.2, 4]].map(([n, i, f, a, b]) => `<label class="accSl"><span>${n}</span><input type="range" min="${a}" max="${b}" step="0.01" data-f="${f}" data-i="${i}"></label>`).join("");
+    r.querySelector("b").textContent = g.name;
+    const sel = r.querySelector("select");
+    sel.value = g.bone;
+    sel.onchange = () => {
+      g.bone = sel.value;
+      accChanged();
+    };
+    r.querySelectorAll("input[type=range]").forEach((inp) => {
+      const f = inp.dataset.f, i = +inp.dataset.i;
+      inp.value = f === "s" ? g.s || 1 : f === "p" ? po[i] : ro[i];
+      inp.oninput = () => {
+        if (f === "s") g.s = +inp.value;
+        else {
+          (g[f] || (g[f] = [0, 0, 0]))[i] = +inp.value;
+        }
+        accChanged();
+      };
+    });
+    r.querySelector("button").onclick = async () => {
+      A.glb = A.glb.filter((x) => x !== g);
+      if (!Object.values(ACC).some((a) => (a.glb || []).some((x) => x.id === g.id))) {
+        try {
+          const db = await accIdb();
+          db.transaction("acc", "readwrite").objectStore("acc").delete(g.id);
+        } catch (e) {
+        }
+        delete ACCG[g.id];
+      }
+      accChanged();
+      accPanel();
+    };
+    box2.appendChild(r);
+  }
+}
+function init_ui_accessoryPanel() {
+  $("accFile").onchange = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    const id = SKX.sel;
+    if (!f || !id) return;
+    if (!/\.glb$/i.test(f.name)) {
+      skMsg("配件只支援 .glb 檔", true);
+      return;
+    }
+    if (f.size > 8 * 1048576) {
+      skMsg("配件檔超過 8 MB，請先縮小", true);
+      return;
+    }
+    const data = await f.arrayBuffer(), aid = "ac" + Date.now().toString(36);
+    try {
+      await new Promise((ok, no) => new TH.GLTFLoader().parse(data.slice(0), "", (g) => {
+        ACCG[aid] = g.scene;
+        ok();
+      }, no));
+    } catch (err) {
+      skMsg("讀不了這個配件檔", true);
+      return;
+    }
+    try {
+      const db = await accIdb();
+      await new Promise((ok, no) => {
+        const t = db.transaction("acc", "readwrite");
+        t.objectStore("acc").put({ id: aid, name: f.name, data });
+        t.oncomplete = ok;
+        t.onerror = () => no(t.error);
+      });
+    } catch (err) {
+      skMsg("瀏覽器儲存空間不夠", true);
+      return;
+    }
+    const A = accOf(id);
+    A.glb.push({ id: aid, name: f.name.replace(/\.glb$/i, "").slice(0, 24), bone: "Head", p: [0, 0.26, 0], r: [0, 0, 0], s: 1 });
+    accChanged();
+    accPanel();
+    skMsg("配件加上去了，用下面的滑桿調位置與大小");
+  };
+}
 
 // src/view/character/skeleton.js
 var L1 = 0.45;
@@ -3019,1423 +3372,6 @@ function vrmPost(R, dt) {
 }
 function init_view_character_vrmRuntime() {
   VX = { v1: new TH.Vector3(), v2: new TH.Vector3(), v3: new TH.Vector3(), q1: new TH.Quaternion(), q2: new TH.Quaternion(), q3: new TH.Quaternion(), I: new TH.Quaternion() };
-}
-
-// src/view/character/rig.js
-var RT, HP, HL, BLOBM, BLOBG;
-var rigs = [];
-function buildRig(p, sc = scene) {
-  const c = COL[p.team], root = new TH.Group(), hips = new TH.Group();
-  hips.position.y = HIPY;
-  root.add(hips);
-  const body = tm(c.shirt), dark = tm(c.dark), skin = tm("#f1c9a5");
-  const simple = [];
-  const add = (par, geo, mat, x = 0, y = 0, z = 0) => {
-    const o = new TH.Mesh(geo, mat);
-    o.position.set(x, y, z);
-    par.add(o);
-    simple.push(o);
-    return o;
-  };
-  const legs = [-1, 1].map((s) => {
-    const th = new TH.Group();
-    th.position.set(s * 0.092, -0.06, 0);
-    hips.add(th);
-    add(th, capsule(0.075, L1), dark);
-    const kn = new TH.Group();
-    kn.position.y = -L1;
-    th.add(kn);
-    add(kn, capsule(0.055, L2), skin);
-    const ft = new TH.Group();
-    ft.position.y = -L2;
-    kn.add(ft);
-    add(ft, new TH.BoxGeometry(0.1, 0.07, 0.24), dark, 0, -0.03, 0.05);
-    return { th, kn, ft };
-  });
-  const spine = new TH.Group();
-  spine.position.y = 0.03;
-  hips.add(spine);
-  add(spine, new TH.CylinderGeometry(0.17, 0.15, 0.55, 12).translate(0, 0.28, 0), body);
-  const head = new TH.Group();
-  head.position.y = 0.64;
-  spine.add(head);
-  add(head, new TH.SphereGeometry(0.11, 14, 10), skin, 0, 0.12, 0);
-  const arms = [-1, 1].map((s) => {
-    const sh = new TH.Group();
-    sh.position.set(s * 0.205, 0.48, 0);
-    spine.add(sh);
-    add(sh, capsule(0.05, 0.3), skin);
-    const el2 = new TH.Group();
-    el2.position.y = -0.3;
-    sh.add(el2);
-    add(el2, capsule(0.04, 0.27), skin);
-    const hd = new TH.Group();
-    hd.position.y = -0.27;
-    el2.add(hd);
-    return { sh, el: el2, hd };
-  });
-  const aura = new TH.Mesh(new TH.SphereGeometry(0.7, 18, 14), new TH.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.2, blending: TH.AdditiveBlending, depthWrite: false }));
-  aura.position.y = 1;
-  aura.scale.set(0.85, 1.45, 0.85);
-  root.add(aura);
-  sc.add(root);
-  const R = { g: root, hips, spine, head, legs, arms, aura, simple, pl: p, mw: 0 };
-  const hair = hairGroup(p);
-  if (!attachGLB(R, p, hair)) {
-    head.add(hair);
-    hair.position.y = 0.12;
-    hair.scale.setScalar(1.05);
-  }
-  return R;
-}
-function hairGroup(p) {
-  const g = new TH.Group(), hm = tm(p.ch.hair), st = p.ch.style;
-  const P = (geo, x, y, z, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
-    const m = new TH.Mesh(geo, hm);
-    m.position.set(x, y, z);
-    m.rotation.set(rx, 0, rz);
-    m.scale.set(sx, sy, sz);
-    g.add(m);
-    const o = new TH.Mesh(geo, OUTM);
-    o.scale.setScalar(1.08);
-    m.add(o);
-    return m;
-  };
-  P(new TH.SphereGeometry(0.112, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 5e-3, -0.01, -0.35);
-  if (st === "spiky") [[-0.05, 0.1, -0.02, -0.6, -0.5], [0, 0.12, -0.04, -0.6, 0], [0.05, 0.1, -0.02, -0.6, 0.5], [-0.03, 0.08, -0.09, -0.9, -0.3], [0.035, 0.07, -0.1, -0.9, 0.3]].forEach(([x, y, z, rx, rz]) => P(new TH.ConeGeometry(0.04, 0.13, 6), x, y, z, rx, rz));
-  if (st === "buns") {
-    P(new TH.SphereGeometry(0.045, 10, 8), -0.08, 0.08, -0.03);
-    P(new TH.SphereGeometry(0.045, 10, 8), 0.08, 0.08, -0.03);
-  }
-  if (st === "bowl") P(new TH.CylinderGeometry(0.118, 0.118, 0.05, 22, 1, true), 0, 0.01, 0);
-  if (st === "pony") P(new TH.CylinderGeometry(0.04, 0.015, 0.3, 8).translate(0, -0.15, 0), 0, 0.04, -0.11, 0.35);
-  if (st === "short") {
-    P(new TH.BoxGeometry(0.03, 0.12, 0.14), -0.1, -0.02, -0.01);
-    P(new TH.BoxGeometry(0.03, 0.12, 0.14), 0.1, -0.02, -0.01);
-  }
-  const band = new TH.Mesh(new TH.TorusGeometry(0.112, 0.013, 6, 28), tm(COL[p.team].band));
-  band.position.y = 0.02;
-  band.rotation.x = Math.PI / 2 - 0.25;
-  g.add(band);
-  return g;
-}
-function outlineMat(w) {
-  const m = new TH.MeshBasicMaterial({ color: "#140d22", side: TH.BackSide, skinning: true });
-  m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = vec3( position ) + normal * " + w.toFixed(5) + ";");
-  };
-  return m;
-}
-function attachGLB(R, p, hair) {
-  const sk = skinOf(p), src = sk ? sk.gltf : PRES.GLBSRC;
-  if (!src || !TH.SkeletonUtils) return false;
-  const c = COL[p.team], m = TH.SkeletonUtils.clone(src.scene);
-  const toon = (o, mt) => {
-    if (!mt) return mt;
-    const nm = (mt.name || "") + " " + (o.name || ""), flat2 = /face|eye|mouth|brow|lash/i.test(nm);
-    const n = new TH.MeshToonMaterial({
-      color: mt.color ? mt.color.clone() : new TH.Color("#fff"),
-      map: mt.map || null,
-      gradientMap: gmS,
-      skinning: !!o.isSkinnedMesh,
-      transparent: !!mt.transparent,
-      opacity: mt.opacity ?? 1,
-      alphaTest: mt.alphaTest || (mt.transparent ? 0.05 : 0),
-      side: mt.side ?? TH.FrontSide,
-      emissive: mt.emissive ? mt.emissive.clone() : void 0,
-      emissiveMap: mt.emissiveMap || null
-    });
-    n.name = mt.name;
-    if (flat2 && n.map) {
-      n.emissive = new TH.Color("#ffffff");
-      n.emissiveMap = n.map;
-      n.emissiveIntensity = 0.22;
-    }
-    n.userData.wasT = !!mt.transparent;
-    n.userData.op0 = mt.opacity ?? 1;
-    if (mt.transparent) n.depthWrite = false;
-    return n;
-  };
-  m.traverse((o) => {
-    if (o.isMesh) {
-      o.frustumCulled = false;
-      if (sk) o.material = Array.isArray(o.material) ? o.material.map((mt) => toon(o, mt)) : toon(o, o.material);
-      else {
-        const nm = (o.material && o.material.name || "") + o.name, joint = /joint|dark|shoe/i.test(nm);
-        o.material = new TH.MeshToonMaterial({ color: joint ? c.dark : c.shirt, gradientMap: gm, skinning: !!o.isSkinnedMesh });
-      }
-    }
-  });
-  if (sk) {
-    hair = null;
-    const HAIRS = ["#ffffff", "#d9a27a", "#f2d27a", "#c9b6ff"], hc = new TH.Color(HAIRS[(ROLES.indexOf(p.role) + p.team * 2) % 4]), tc = new TH.Color(c.shirt).lerp(new TH.Color("#ffffff"), 0.35);
-    m.traverse((o) => {
-      if (!o.isMesh) return;
-      const ms2 = Array.isArray(o.material) ? o.material : [o.material], nm = o.name + " " + (o.parent ? o.parent.name : "");
-      if (/robo_arm/i.test(nm) || ms2.some((mt) => /^(backpack|robo_|arm_plastic|armgear|green_emit|anim_logo)/i.test(mt.name || ""))) {
-        o.visible = false;
-        return;
-      }
-      ms2.forEach((mt) => {
-        const n = mt.name || "";
-        if (/tops|huku/i.test(n)) mt.color.copy(tc);
-        else if (/hair/i.test(n)) {
-          const c0 = mt.color, wh = c0.r > 0.9 && c0.g > 0.9 && c0.b > 0.9;
-          if (wh) mt.color.copy(hc);
-          else mt.color.lerp(hc, 0.15);
-        }
-      });
-    });
-  }
-  const B = {};
-  Object.keys(ALIAS).forEach((n) => B[n] = findBone(m, n));
-  if (["Hips", "Spine", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot"].some((n) => !B[n])) return false;
-  const outl = [];
-  m.traverse((o) => {
-    if (o.isSkinnedMesh) outl.push(o);
-  });
-  R.g.add(m);
-  m.updateMatrixWorld(true);
-  const wp = (n) => B[n].getWorldPosition(new TH.Vector3()), legLen = wp("LeftUpLeg").distanceTo(wp("LeftLeg")) + wp("LeftLeg").distanceTo(wp("LeftFoot"));
-  m.scale.multiplyScalar((L1 + L2) / Math.max(1e-4, legLen));
-  m.updateMatrixWorld(true);
-  if (S.gfx == 2 && !sk) outl.forEach((o) => {
-    const k = o.clone();
-    k.material = outlineMat(0.012 / m.scale.x);
-    o.parent.add(k);
-  });
-  const J = [], inv = new TH.Matrix4();
-  const add = (bone, aim, latL, latR, alt) => {
-    if (!B[bone]) return;
-    let tg = B[aim] ? wp(aim) : alt ? alt() : null;
-    if (!tg) return;
-    const b = B[bone];
-    inv.copy(b.matrixWorld).invert();
-    const a = tg.applyMatrix4(inv).normalize();
-    let l = null;
-    if (latL && B[latL] && B[latR]) l = wp(latL).applyMatrix4(inv).sub(wp(latR).applyMatrix4(inv)).normalize();
-    J.push({ b, name: bone, a, l, q0: b.quaternion.clone() });
-  };
-  add("Hips", "Spine", "LeftUpLeg", "RightUpLeg");
-  add("Spine", "Neck", B.LeftShoulder ? "LeftShoulder" : "LeftArm", B.RightShoulder ? "RightShoulder" : "RightArm", () => B.Head ? wp("Head") : null);
-  ["Left", "Right"].forEach((s) => {
-    add(s + "Arm", s + "ForeArm");
-    add(s + "ForeArm", s + "Hand");
-    add(s + "Hand", s + "HandMiddle1");
-    add(s + "UpLeg", s + "Leg");
-    add(s + "Leg", s + "Foot");
-    add(s + "Foot", s + "ToeBase", null, null, () => {
-      const f = wp(s + "Foot");
-      f.y -= 0.05;
-      f.z += 0.14;
-      return f;
-    });
-  });
-  {
-    const up = new TH.Vector3(0, 1, 0), lr = wp("LeftUpLeg").sub(wp("RightUpLeg")).normalize(), fw = new TH.Vector3().crossVectors(lr, up).normalize(), bk = fw.clone().negate(), iv = new TH.Matrix4();
-    const H = {
-      LeftArm: ["LeftForeArm", fw, "hLA"],
-      LeftForeArm: ["LeftHand", fw, "hLA"],
-      RightArm: ["RightForeArm", fw, "hRA"],
-      RightForeArm: ["RightHand", fw, "hRA"],
-      LeftUpLeg: ["LeftLeg", bk, "hLL"],
-      LeftLeg: ["LeftFoot", bk, "hLL"],
-      RightUpLeg: ["RightLeg", bk, "hRL"],
-      RightLeg: ["RightFoot", bk, "hRL"]
-    };
-    J.forEach((j) => {
-      const h = H[j.name];
-      if (!h || !B[h[0]]) return;
-      const d = wp(h[0]).sub(wp(j.name)).normalize(), hw = new TH.Vector3().crossVectors(d, h[1]);
-      if (hw.lengthSq() < 1e-6) return;
-      iv.copy(j.b.matrixWorld).invert();
-      j.l = hw.normalize().transformDirection(iv);
-      j.hk = h[2];
-    });
-  }
-  inv.copy(B.Hips.matrixWorld).invert();
-  const legMid = wp("LeftUpLeg").add(wp("RightUpLeg")).multiplyScalar(0.5).applyMatrix4(inv);
-  const hb = B.Head || B.Neck;
-  if (hb && hair) {
-    const up = new TH.Vector3(0, 1, 0), lr = wp("LeftUpLeg").sub(wp("RightUpLeg")).normalize(), fw = new TH.Vector3().crossVectors(lr, up).normalize();
-    const basis = new TH.Matrix4().makeBasis(lr, up, fw), q = new TH.Quaternion().setFromRotationMatrix(basis), hq = hb.getWorldQuaternion(new TH.Quaternion()), hs = hb.getWorldScale(new TH.Vector3());
-    const top = hb.getWorldPosition(new TH.Vector3());
-    top.y += B.Head ? 0.1 : 0.2;
-    hb.add(hair);
-    hair.position.copy(hb.worldToLocal(top));
-    hair.quaternion.copy(hq.invert().multiply(q));
-    hair.scale.set(1 / hs.x, 1 / hs.y, 1 / hs.z);
-  }
-  const fing = [];
-  ["Left", "Right"].forEach((sd_) => {
-    const hb2 = B[sd_ + "Hand"];
-    if (!hb2) return;
-    const hp = hb2.getWorldPosition(new TH.Vector3()), down = new TH.Vector3(0, -1, 0);
-    hb2.traverse((o) => {
-      if (!o.isBone || o === hb2) return;
-      const thumb = /thumb/i.test(o.name);
-      if (!o.parent || !o.parent.isBone) return;
-      const a = o.parent === hb2 ? o.getWorldPosition(new TH.Vector3()) : o.parent.getWorldPosition(new TH.Vector3()), b = o.children.find((c2) => c2.isBone), fd = (b ? b.getWorldPosition(new TH.Vector3()) : o.getWorldPosition(new TH.Vector3())).sub(o === hb2 ? hp : o.getWorldPosition(new TH.Vector3()));
-      if (fd.lengthSq() < 1e-8) fd.copy(o.getWorldPosition(new TH.Vector3()).sub(a));
-      fd.normalize();
-      const ax = new TH.Vector3().crossVectors(fd, down);
-      if (ax.lengthSq() < 1e-6) return;
-      const pinv = new TH.Matrix4().copy(o.matrixWorld).invert();
-      ax.normalize().transformDirection(pinv);
-      let depth = 0;
-      for (let q = o; q && q !== hb2; q = q.parent) depth++;
-      fing.push({ b: o, q0: o.quaternion.clone(), ax, k: thumb ? [0.25, 0.45, 0.4][Math.min(2, depth - 1)] : [0.75, 0.95, 0.7][Math.min(2, depth - 1)] });
-    });
-  });
-  const hand = {};
-  ["Left", "Right"].forEach((sd_) => {
-    const hb2 = B[sd_ + "Hand"], mb = B[sd_ + "HandMiddle1"];
-    if (!hb2 || !mb) return;
-    const iq = hb2.getWorldQuaternion(new TH.Quaternion()).invert();
-    const hw = hb2.getWorldPosition(new TH.Vector3()), fw = mb.getWorldPosition(new TH.Vector3()).sub(hw).normalize();
-    let tb = null;
-    hb2.traverse((o) => {
-      if (!tb && o.isBone && /thumb.?1|thumb.*proximal/i.test(o.name)) tb = o;
-    });
-    let nw = new TH.Vector3(0, -1, 0);
-    if (tb) {
-      const t = tb.getWorldPosition(new TH.Vector3()).sub(hw);
-      t.addScaledVector(fw, -t.dot(fw));
-      if (t.lengthSq() > 1e-8) {
-        t.normalize();
-        nw = sd_ === "Right" ? new TH.Vector3().crossVectors(t, fw) : new TH.Vector3().crossVectors(fw, t);
-      }
-    }
-    const fl = fw.clone().applyQuaternion(iq), nl = nw.clone().applyQuaternion(iq);
-    const adj = [];
-    hb2.traverse((o) => {
-      if (!o.isBone || !/(index|ring|little).?1|(index|ring|little).*proximal/i.test(o.name)) return;
-      const ch = o.children.find((c2) => c2.isBone);
-      if (!ch) return;
-      const op = o.getWorldPosition(new TH.Vector3()), d = ch.getWorldPosition(new TH.Vector3()).sub(op);
-      d.addScaledVector(nw, -d.dot(nw)).normalize();
-      const ang = Math.atan2(new TH.Vector3().crossVectors(d, fw).dot(nw), d.dot(fw));
-      const ax = nw.clone().transformDirection(new TH.Matrix4().copy(o.matrixWorld).invert());
-      adj.push({ b: o, ax, ang: ang * 1 });
-    });
-    if (tb) {
-      const ch = tb.children.find((c2) => c2.isBone);
-      if (ch) {
-        const op = tb.getWorldPosition(new TH.Vector3()), d = ch.getWorldPosition(new TH.Vector3()).sub(op);
-        d.addScaledVector(nw, -d.dot(nw)).normalize();
-        const ang = Math.atan2(new TH.Vector3().crossVectors(d, fw).dot(nw), d.dot(fw));
-        adj.push({ b: tb, ax: nw.clone().transformDirection(new TH.Matrix4().copy(tb.matrixWorld).invert()), ang: ang * 0.75 });
-      }
-    }
-    nl.addScaledVector(fl, -nl.dot(fl)).normalize();
-    hand[sd_] = { fl, nl, adj };
-  });
-  R.glb = { m, B, J, legMid, fing, hand };
-  if (sk) {
-    try {
-      accAttach(R, p, sk, m, COL[p.team].shirt);
-    } catch (e) {
-      console.warn("配件", e);
-    }
-  }
-  if (sk) R.glb.vx = vrmSetup(R, m, src);
-  R.simple.forEach((o) => o.visible = false);
-  return true;
-}
-var PK = ["hips", "neck", "spine", "Ls", "Rs", "Le", "Re", "Lw", "Rw", "Lt", "Rt", "Lh", "Rh", "Lk", "Rk", "La", "Ra", "Lo", "Ro", "hipX", "chestX", "hLA", "hRA", "hLL", "hRL"];
-function handPlatform(R, k) {
-  const G2 = R.glb, B = G2 && G2.B;
-  if (!B || !G2.hand || k <= 1e-3) return;
-  HP.x.set(1, 0, 0).transformDirection(R.g.matrixWorld);
-  if (!HP.avg) HP.avg = new TH.Vector3();
-  HP.avg.set(0, 0, 0);
-  for (const sd_ of ["Left", "Right"]) {
-    const F = B[sd_ + "ForeArm"], H = B[sd_ + "Hand"];
-    if (!F || !H) return;
-    F.getWorldPosition(HP.p1);
-    H.getWorldPosition(HP.p2);
-    HP.avg.add(HP.p2.sub(HP.p1).normalize());
-  }
-  HP.avg.normalize();
-  for (const sd_ of ["Left", "Right"]) {
-    const F = B[sd_ + "ForeArm"], H = B[sd_ + "Hand"], L = G2.hand[sd_];
-    if (!F || !H || !L) continue;
-    const top = sd_ === "Left";
-    F.getWorldPosition(HP.p1);
-    H.getWorldPosition(HP.p2);
-    HP.a.subVectors(HP.p2, HP.p1).normalize();
-    HP.n.copy(HP.u).addScaledVector(HP.a, -HP.u.dot(HP.a)).normalize();
-    HP.f.copy(HP.avg).addScaledVector(HP.n, -HP.avg.dot(HP.n)).normalize().multiplyScalar(Math.cos(0.3)).addScaledVector(HP.n, -Math.sin(0.3) + (top ? 0.12 : -0.05)).normalize();
-    HP.n.addScaledVector(HP.f, -HP.n.dot(HP.f)).normalize();
-    H.getWorldQuaternion(HP.q);
-    HP.c.copy(L.nl).applyQuaternion(HP.q);
-    const np = HP.p1.copy(HP.c).addScaledVector(HP.a, -HP.c.dot(HP.a)), tp = HP.p2.copy(HP.n).addScaledVector(HP.a, -HP.n.dot(HP.a));
-    if (np.lengthSq() > 1e-6 && tp.lengthSq() > 1e-6) {
-      np.normalize();
-      tp.normalize();
-      const th = Math.atan2(HP.c.crossVectors(np, tp).dot(HP.a), np.dot(tp));
-      HP.q.setFromAxisAngle(HP.a, th * 0.6 * k);
-      F.getWorldQuaternion(HP.q2);
-      HP.q2.premultiply(HP.q);
-      F.parent.getWorldQuaternion(HP.q).invert();
-      F.quaternion.copy(HP.q.multiply(HP.q2));
-      F.updateMatrixWorld(true);
-    }
-    HP.c.crossVectors(L.fl, L.nl);
-    HP.m1.makeBasis(L.fl, L.nl, HP.c);
-    HP.p1.crossVectors(HP.f, HP.n);
-    HP.m2.makeBasis(HP.f, HP.n, HP.p1);
-    HP.m2.multiply(HP.m1.transpose());
-    HP.q2.setFromRotationMatrix(HP.m2);
-    H.getWorldQuaternion(HP.q);
-    HP.q.slerp(HP.q2, k);
-    H.parent.getWorldQuaternion(HP.q2).invert();
-    H.quaternion.copy(HP.q2.multiply(HP.q));
-    for (const f of L.adj || []) {
-      HP.q.setFromAxisAngle(f.ax, f.ang * k);
-      f.b.quaternion.multiply(HP.q);
-    }
-    H.updateMatrixWorld(true);
-  }
-}
-function frameQ(a, l, out2) {
-  RT.y.copy(a).normalize();
-  RT.x.copy(l).addScaledVector(RT.y, -l.dot(RT.y)).normalize();
-  RT.z.crossVectors(RT.x, RT.y);
-  RT.m.makeBasis(RT.x, RT.y, RT.z);
-  return out2.setFromRotationMatrix(RT.m);
-}
-function retarget(R) {
-  const G2 = R.glb;
-  if (!G2) return;
-  R.g.updateMatrixWorld(true);
-  if (!G2.P) {
-    G2.P = {};
-    PK.forEach((k) => G2.P[k] = new TH.Vector3());
-  }
-  const P = G2.P, [aL, aR] = R.arms, [gL, gR] = R.legs, lw = (o, x, y, z, t) => t.set(x, y, z).applyMatrix4(o.matrixWorld);
-  R.hips.getWorldPosition(P.hips);
-  lw(R.spine, 0, 0.6, 0, P.neck);
-  R.spine.getWorldPosition(P.spine);
-  aR.sh.getWorldPosition(P.Ls);
-  aL.sh.getWorldPosition(P.Rs);
-  aR.el.getWorldPosition(P.Le);
-  aL.el.getWorldPosition(P.Re);
-  aR.hd.getWorldPosition(P.Lw);
-  aL.hd.getWorldPosition(P.Rw);
-  lw(aR.hd, 0, -0.09, 0, P.Lt);
-  lw(aL.hd, 0, -0.09, 0, P.Rt);
-  gR.th.getWorldPosition(P.Lh);
-  gL.th.getWorldPosition(P.Rh);
-  gR.kn.getWorldPosition(P.Lk);
-  gL.kn.getWorldPosition(P.Rk);
-  gR.ft.getWorldPosition(P.La);
-  gL.ft.getWorldPosition(P.Ra);
-  lw(gR.ft, 0, -0.04, 0.16, P.Lo);
-  lw(gL.ft, 0, -0.04, 0.16, P.Ro);
-  P.hipX.set(1, 0, 0).applyQuaternion(R.hips.getWorldQuaternion(RT.q3));
-  P.chestX.subVectors(P.Ls, P.Rs);
-  P.hLA.set(-1, 0, 0).applyQuaternion(aR.sh.getWorldQuaternion(RT.q3));
-  P.hRA.set(-1, 0, 0).applyQuaternion(aL.sh.getWorldQuaternion(RT.q3));
-  P.hLL.set(1, 0, 0).applyQuaternion(gR.th.getWorldQuaternion(RT.q3));
-  P.hRL.set(1, 0, 0).applyQuaternion(gL.th.getWorldQuaternion(RT.q3));
-  if (R.mw > 0 && R.pl && R.pl.act) blendMocap(R, P, R.pl, R.mw);
-  const D2 = (a, b) => RT.d.subVectors(P[a], P[b]);
-  const dirOf = (n) => {
-    switch (n) {
-      case "Hips":
-        return D2("neck", "hips");
-      case "Spine":
-        return D2("neck", "spine");
-      case "LeftArm":
-        return D2("Le", "Ls");
-      case "LeftForeArm":
-        return D2("Lw", "Le");
-      case "LeftHand":
-        return D2("Lt", "Lw");
-      case "RightArm":
-        return D2("Re", "Rs");
-      case "RightForeArm":
-        return D2("Rw", "Re");
-      case "RightHand":
-        return D2("Rt", "Rw");
-      case "LeftUpLeg":
-        return D2("Lk", "Lh");
-      case "LeftLeg":
-        return D2("La", "Lk");
-      case "LeftFoot":
-        return D2("Lo", "La");
-      case "RightUpLeg":
-        return D2("Rk", "Rh");
-      case "RightLeg":
-        return D2("Ra", "Rk");
-      case "RightFoot":
-        return D2("Ro", "Ra");
-    }
-    return null;
-  };
-  for (const j of G2.J) {
-    const d = dirOf(j.name);
-    if (!d) continue;
-    d.normalize();
-    const b = j.b;
-    b.parent.getWorldQuaternion(RT.q1);
-    RT.q2.copy(RT.q1).multiply(j.q0);
-    RT.a0.copy(j.a).applyQuaternion(RT.q2);
-    const lat = j.name === "Hips" ? P.hipX : j.name === "Spine" ? P.chestX : j.hk ? P[j.hk] : null;
-    if (j.l && lat) {
-      RT.l0.copy(j.l).applyQuaternion(RT.q2);
-      frameQ(RT.a0, RT.l0, RT.f0);
-      RT.w.copy(d);
-      frameQ(RT.w, lat, RT.f1);
-      RT.rq.copy(RT.f1).multiply(RT.f0.invert());
-    } else RT.rq.setFromUnitVectors(RT.a0, d);
-    RT.rq.multiply(RT.q2);
-    b.quaternion.copy(RT.q1.invert()).multiply(RT.rq);
-    b.updateWorldMatrix(false, false);
-    if (j.name === "Hips") {
-      RT.mid.copy(G2.legMid).applyMatrix4(b.matrixWorld);
-      RT.w.addVectors(P.Lh, P.Rh).multiplyScalar(0.5).sub(RT.mid);
-      RT.mid.setFromMatrixPosition(b.matrixWorld).add(RT.w);
-      b.parent.worldToLocal(RT.mid);
-      b.position.copy(RT.mid);
-      b.updateWorldMatrix(false, false);
-    }
-  }
-  headLook(R, G2);
-}
-function headLook(R, G2) {
-  const hb = G2.B.Head;
-  if (!hb) return;
-  if (!G2.h0) G2.h0 = hb.quaternion.clone();
-  hb.quaternion.copy(G2.h0);
-  hb.updateMatrixWorld(true);
-  if (!WORLD.ball || !R.pl || !(WORLD.state === "play" || WORLD.state === "serve") || R.pl.dive > 0 || R.pl.stun > 0) {
-    if (R.hl) R.hl.y = R.hl.p = 0;
-    return;
-  }
-  hb.getWorldPosition(HL.hp);
-  HL.d.set(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z).sub(HL.hp);
-  const L = HL.d.length();
-  if (L < 0.3) return;
-  const yaw = R.g.rotation.y, ay = clamp(angDiff(yaw, Math.atan2(HL.d.x, HL.d.z)), -0.9, 0.9), pit = clamp(Math.atan2(HL.d.y, Math.hypot(HL.d.x, HL.d.z)), -0.4, 0.6), w = R.pl.y > 0.2 ? 0.4 : 0.75;
-  R.hl = R.hl || { y: 0, p: 0 };
-  R.hl.y += (ay * w - R.hl.y) * 0.25;
-  R.hl.p += (pit * w - R.hl.p) * 0.25;
-  HL.qy.setFromAxisAngle(HL.up, R.hl.y);
-  HL.ax.set(Math.cos(yaw + R.hl.y), 0, -Math.sin(yaw + R.hl.y));
-  HL.qp.setFromAxisAngle(HL.ax, -R.hl.p);
-  hb.getWorldQuaternion(HL.q);
-  HL.q.premultiply(HL.qy).premultiply(HL.qp);
-  hb.parent.getWorldQuaternion(HL.pq);
-  hb.quaternion.copy(HL.pq.invert().multiply(HL.q));
-  hb.updateMatrixWorld(true);
-}
-function rebuildRigs() {
-  rigs.forEach((r) => scene.remove(r.g));
-  rigs = WORLD.players.map((p) => buildRig(p));
-  buildBlobs();
-  blobs.forEach((b) => b.visible = !(S.gfx >= 1));
-  rigs.forEach((r) => r.g.traverse((o) => {
-    if (o.isSkinnedMesh || o.isMesh && o.material && o.material.isMeshToonMaterial) o.castShadow = true;
-  }));
-  rigs.forEach((Rg) => Rg.g.traverse((o) => {
-    if (o.isMesh && o !== Rg.aura && o.material && !Array.isArray(o.material)) o.material = o.material.clone();
-  }));
-  if (renderer) try {
-    renderer.compile(scene, cam);
-  } catch (e) {
-  }
-}
-var blobs = [];
-function buildBlobs() {
-  blobs.forEach((b) => scene.remove(b));
-  blobs = WORLD.players.map(() => {
-    const m = new TH.Mesh(BLOBG, BLOBM);
-    m.rotation.x = -Math.PI / 2;
-    m.renderOrder = 1;
-    scene.add(m);
-    return m;
-  });
-}
-function init_view_character_rig() {
-  RT = {
-    q1: new TH.Quaternion(),
-    q2: new TH.Quaternion(),
-    q3: new TH.Quaternion(),
-    f0: new TH.Quaternion(),
-    f1: new TH.Quaternion(),
-    rq: new TH.Quaternion(),
-    a0: new TH.Vector3(),
-    l0: new TH.Vector3(),
-    d: new TH.Vector3(),
-    x: new TH.Vector3(),
-    y: new TH.Vector3(),
-    z: new TH.Vector3(),
-    m: new TH.Matrix4(),
-    w: new TH.Vector3(),
-    mid: new TH.Vector3()
-  };
-  HP = { a: new TH.Vector3(), n: new TH.Vector3(), f: new TH.Vector3(), c: new TH.Vector3(), u: new TH.Vector3(0, 1, 0), x: new TH.Vector3(), q: new TH.Quaternion(), q2: new TH.Quaternion(), m1: new TH.Matrix4(), m2: new TH.Matrix4(), p1: new TH.Vector3(), p2: new TH.Vector3() };
-  HL = { d: new TH.Vector3(), hp: new TH.Vector3(), q: new TH.Quaternion(), qy: new TH.Quaternion(), qp: new TH.Quaternion(), pq: new TH.Quaternion(), ax: new TH.Vector3(), up: new TH.Vector3(0, 1, 0) };
-  BLOBM = new TH.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.32, depthWrite: false });
-  BLOBG = new TH.CircleGeometry(0.42, 20);
-}
-
-// src/view/character/accessories.js
-var ACC, GC, _aw, _ab;
-function accOf(id) {
-  if (!ACC[id]) {
-    const d = ACC_DEF[id] || { knee: 1, bib: 1 }, it = {};
-    for (const k in ACC_ITEMS) it[k] = { on: !!d[k], c: ACC_ITEMS[k].c };
-    ACC[id] = { items: it, glb: [] };
-  }
-  const a = ACC[id];
-  for (const k in ACC_ITEMS) if (!a.items[k]) a.items[k] = { on: false, c: ACC_ITEMS[k].c };
-  return a;
-}
-function accSave() {
-  store("v3d-acc", ACC);
-}
-var ACCG = {};
-function accIdb() {
-  return new Promise((ok, no) => {
-    try {
-      const r = indexedDB.open("vb-acc", 1);
-      r.onupgradeneeded = () => r.result.createObjectStore("acc", { keyPath: "id" });
-      r.onsuccess = () => ok(r.result);
-      r.onerror = () => no(r.error);
-    } catch (e) {
-      no(e);
-    }
-  });
-}
-async function accLoadGlbs() {
-  try {
-    const db = await accIdb();
-    const all = await new Promise((ok, no) => {
-      const q = db.transaction("acc").objectStore("acc").getAll();
-      q.onsuccess = () => ok(q.result || []);
-      q.onerror = () => no(q.error);
-    });
-    for (const r of all) await new Promise((ok) => {
-      try {
-        new TH.GLTFLoader().parse(r.data.slice(0), "", (g) => {
-          ACCG[r.id] = g.scene;
-          ok();
-        }, () => ok());
-      } catch (e) {
-        ok();
-      }
-    });
-  } catch (e) {
-  }
-  if (Object.keys(ACCG).length) {
-    if (PRES.GLBSRC) rebuildRigs();
-    if (!$("vSkin").hidden) skRig();
-  }
-}
-function accMeasure(sk, m) {
-  if (sk._accPts) return sk._accPts;
-  m.updateMatrixWorld(true);
-  const inv = new TH.Matrix4().copy(m.matrixWorld).invert(), pts = {}, v = new TH.Vector3();
-  m.traverse((o) => {
-    if (!o.isSkinnedMesh || !o.visible) return;
-    const g = o.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight;
-    if (!P || !SI) return;
-    const bones = o.skeleton.bones, step = P.count > 2e4 ? 3 : 2;
-    for (let i = 0; i < P.count; i += step) {
-      let bi = 0, bw = -1;
-      for (let k = 0; k < 4; k++) {
-        const w = GC[k].call(SW, i);
-        if (w > bw) {
-          bw = w;
-          bi = GC[k].call(SI, i);
-        }
-      }
-      const b = bones[bi];
-      if (!b) continue;
-      v.fromBufferAttribute(P, i);
-      o.boneTransform(i, v);
-      v.applyMatrix4(o.matrixWorld).applyMatrix4(inv);
-      (pts[b.name] || (pts[b.name] = [])).push(v.x, v.y, v.z);
-    }
-  });
-  return sk._accPts = pts;
-}
-function accPct(a, q) {
-  if (!a.length) return 0;
-  a.sort((x, y) => x - y);
-  return a[Math.min(a.length - 1, Math.floor(a.length * q))];
-}
-function accRadius(pts, bones, a, b, t0, t1, q, mw) {
-  const ax = _ab.subVectors(b, a), L22 = ax.lengthSq(), d = [];
-  if (L22 < 1e-6) return 0.05;
-  for (const bn of bones) {
-    const P = pts[bn.name];
-    if (!P) continue;
-    for (let i = 0; i < P.length; i += 3) {
-      _aw.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(mw);
-      const t = _aw.clone().sub(a).dot(ax) / L22;
-      if (t < t0 || t > t1) continue;
-      d.push(_aw.sub(a).addScaledVector(ax, -t).length());
-    }
-  }
-  return clamp(accPct(d, q) || 0.05, 0.02, 0.3);
-}
-function accMat(c, o = {}) {
-  return new TH.MeshToonMaterial(Object.assign({ color: new TH.Color(c), gradientMap: gmS }, o));
-}
-function accBibTex(num, bg, fg) {
-  const cv = document.createElement("canvas");
-  cv.width = 128;
-  cv.height = 144;
-  const g = cv.getContext("2d");
-  g.fillStyle = bg;
-  g.beginPath();
-  const r = 18;
-  g.moveTo(r, 0);
-  g.arcTo(128, 0, 128, 144, r);
-  g.arcTo(128, 144, 0, 144, r);
-  g.arcTo(0, 144, 0, 0, r);
-  g.arcTo(0, 0, 128, 0, r);
-  g.fill();
-  g.strokeStyle = fg;
-  g.lineWidth = 6;
-  g.stroke();
-  g.fillStyle = fg;
-  g.font = "900 92px system-ui,sans-serif";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText(String(num), 64, 80);
-  const t = new TH.CanvasTexture(cv);
-  t.anisotropy = 4;
-  return t;
-}
-function accAttach(R, p, sk, m, tc) {
-  if (!sk || !R.glb) return;
-  const id = Object.keys(SKINS).find((k) => SKINS[k] === sk);
-  if (!id) return;
-  const A = accOf(id), B = R.glb.B;
-  m.updateMatrixWorld(true);
-  const key = JSON.stringify(A.items) + "|" + JSON.stringify(A.glb), tpl = sk._accTpl || (sk._accTpl = {});
-  if (!tpl[key]) {
-    tpl[key] = accBuild(sk, m, B, A);
-  }
-  const bname = new Map(Object.entries(B).map(([k, b]) => [b, k]));
-  for (const e of tpl[key]) {
-    const bone = B[e.bone];
-    if (!bone) continue;
-    const o = e.bib ? accBibMesh(e, p, tc) : e.obj.clone(true);
-    o.traverse((q) => {
-      if (q.isMesh) {
-        q.castShadow = true;
-        q.frustumCulled = false;
-      }
-    });
-    m.add(o);
-    o.updateMatrixWorld(true);
-    bone.attach(o);
-    (R.acc || (R.acc = [])).push(o);
-  }
-}
-function accBibMesh(e, p, tc) {
-  const c = e.c === "team" ? tc : e.c, tex = accBibTex(p.num || 1, "#ffffff", c);
-  const g = new TH.Group();
-  g.add(new TH.Mesh(new TH.PlaneGeometry(e.w, e.w * 1.12), new TH.MeshToonMaterial({ map: tex, gradientMap: gmS, transparent: true, alphaTest: 0.3 })));
-  g.position.copy(e.pos);
-  g.quaternion.copy(e.q);
-  return g;
-}
-function accBuild(sk, m, B, A) {
-  const pts = accMeasure(sk, m), out2 = [], mw = new TH.Matrix4(), Minv = new TH.Matrix4().copy(m.matrixWorld).invert(), W = (b) => b.getWorldPosition(new TH.Vector3()).applyMatrix4(Minv), up = new TH.Vector3(0, 1, 0);
-  const bname = new Map(Object.entries(B).map(([k, b]) => [b, k]));
-  const fw = W(B.LeftToeBase || B.LeftFoot).sub(W(B.LeftFoot));
-  fw.y = 0;
-  if (fw.lengthSq() < 1e-6) fw.set(0, 0, 1);
-  fw.normalize();
-  const rt2 = new TH.Vector3().crossVectors(up, fw);
-  const kids = (b) => {
-    const L = [];
-    b.traverse((o) => {
-      if (o.isBone && o !== b && !Object.values(B).includes(o)) L.push(o);
-    });
-    return L;
-  };
-  const put = (obj, bone) => {
-    out2.push({ bone: bname.get(bone), obj });
-  };
-  const orient = (obj, dir) => {
-    const y = dir.clone().normalize(), z = fw.clone().addScaledVector(y, -fw.dot(y));
-    if (z.lengthSq() < 1e-4) z.copy(up).addScaledVector(y, -up.dot(y));
-    z.normalize();
-    obj.quaternion.setFromRotationMatrix(new TH.Matrix4().makeBasis(new TH.Vector3().crossVectors(y, z), y, z));
-  };
-  const col = (k) => {
-    const c = A.items[k].c;
-    return c === "team" ? "#3a6fd8" : c;
-  };
-  const tube = (rT, rB, h, c, o) => {
-    const g = new TH.CylinderGeometry(rT, rB, h, 24, 1, true);
-    return new TH.Mesh(g, accMat(c, Object.assign({ side: TH.DoubleSide }, o)));
-  };
-  for (const sd2 of ["Left", "Right"]) {
-    const U = B[sd2 + "UpLeg"], Lg = B[sd2 + "Leg"], F = B[sd2 + "Foot"], FA = B[sd2 + "ForeArm"], H = B[sd2 + "Hand"];
-    if (A.items.knee.on && U && Lg && F) {
-      const k = W(Lg), a = W(U), f = W(F), len = k.distanceTo(f), r = Math.max(accRadius(pts, [U, Lg], a, k, 0.88, 1, 0.8, mw), accRadius(pts, [Lg], k, f, 0, 0.12, 0.8, mw));
-      const g = new TH.Group(), h = len * 0.24;
-      g.add(tube(r * 1.07, r * 1.05, h, col("knee")));
-      const pad = new TH.Mesh(new TH.CylinderGeometry(r * 1.2, r * 1.15, h * 0.92, 20, 1, true, -1.15, 2.3), accMat(col("knee"), { side: TH.DoubleSide }));
-      g.add(pad);
-      const rim = new TH.Mesh(new TH.TorusGeometry(r * 1.07, 6e-3, 6, 28), accMat("#2a2a33"));
-      rim.rotation.x = Math.PI / 2;
-      rim.position.y = h / 2;
-      g.add(rim);
-      const rim2 = rim.clone();
-      rim2.position.y = -h / 2;
-      g.add(rim2);
-      orient(g, k.clone().sub(f));
-      g.position.copy(k).addScaledVector(k.clone().sub(f).normalize(), -h * 0.12);
-      put(g, Lg);
-    }
-    if (A.items.calf.on && Lg && F) {
-      const k = W(Lg), f = W(F), d = f.clone().sub(k), rT = accRadius(pts, [Lg], k, f, 0.25, 0.35, 0.85, mw), rB = accRadius(pts, [Lg], k, f, 0.78, 0.88, 0.85, mw), h = d.length() * 0.55;
-      const g = new TH.Group();
-      g.add(tube(rT * 1.05, rB * 1.06, h, col("calf")));
-      orient(g, d.clone().negate());
-      g.position.copy(k).addScaledVector(d, 0.56);
-      put(g, Lg);
-    }
-    if (A.items.sleeve.on && FA && H) {
-      const e = W(FA), w = W(H), d = w.clone().sub(e), rT = accRadius(pts, [FA], e, w, 0.15, 0.25, 0.85, mw), rB = accRadius(pts, [FA], e, w, 0.75, 0.85, 0.85, mw), h = d.length() * 0.62;
-      const g = new TH.Group();
-      g.add(tube(rT * 1.06, rB * 1.07, h, col("sleeve")));
-      orient(g, d.clone().negate());
-      g.position.copy(e).addScaledVector(d, 0.52);
-      put(g, FA);
-    }
-    if (A.items.wrist.on && FA && H) {
-      const e = W(FA), w = W(H), d = w.clone().sub(e), r = accRadius(pts, [FA, H], e, w, 0.84, 1, 0.85, mw);
-      const g = new TH.Group(), hb_ = Math.max(0.035, r * 1.1), t = new TH.Mesh(new TH.CylinderGeometry(r * 1.16, r * 1.16, hb_, 24), accMat(col("wrist")));
-      g.add(t);
-      for (const sgn of [-1, 1]) {
-        const st = new TH.Mesh(new TH.TorusGeometry(r * 1.165, 35e-4, 5, 24), accMat("#2a2a33"));
-        st.rotation.x = Math.PI / 2;
-        st.position.y = sgn * hb_ * 0.32;
-        g.add(st);
-      }
-      orient(g, d.clone().negate());
-      g.position.copy(e).addScaledVector(d, 0.9);
-      put(g, FA);
-    }
-  }
-  const Hd = B.Head;
-  if (Hd && (A.items.band.on || A.items.bow.on || A.items.cap.on)) {
-    const P = pts[Hd.name] || [], hb = kids(Hd), c = new TH.Vector3();
-    let n = 0;
-    for (let i = 0; i < P.length; i += 3) {
-      c.x += P[i];
-      c.y += P[i + 1];
-      c.z += P[i + 2];
-      n++;
-    }
-    if (n) {
-      c.multiplyScalar(1 / n).applyMatrix4(mw);
-      const ys = [];
-      for (let i = 1; i < P.length; i += 3) {
-        _aw.set(P[i - 1], P[i], P[i + 1]).applyMatrix4(mw);
-        ys.push(_aw.y);
-      }
-      const base = W(Hd).y, top = accPct(ys, 0.985);
-      const hh = Math.max(0.14, top - base), bandY = base + hh * 0.62;
-      {
-        let sx = 0, sz = 0, k = 0;
-        for (let i = 0; i < P.length; i += 3) {
-          _aw.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(mw);
-          if (Math.abs(_aw.y - bandY) > hh * 0.08) continue;
-          sx += _aw.x;
-          sz += _aw.z;
-          k++;
-        }
-        if (k) {
-          c.x = sx / k;
-          c.z = sz / k;
-        }
-        c.y = base + hh * 0.5;
-      }
-      const ring3 = (y, bones, q) => {
-        const d = [];
-        for (const bn of bones) {
-          const Q = pts[bn.name];
-          if (!Q) continue;
-          for (let i = 0; i < Q.length; i += 3) {
-            _aw.set(Q[i], Q[i + 1], Q[i + 2]).applyMatrix4(mw);
-            if (Math.abs(_aw.y - y) > hh * 0.08) continue;
-            d.push(Math.hypot(_aw.x - c.x, _aw.z - c.z));
-          }
-        }
-        return accPct(d, q);
-      };
-      const rFace = ring3(bandY, [Hd], 0.9) || hh * 0.45, rHair = Math.max(rFace, ring3(bandY, hb, 0.97) || 0);
-      const backAt = (y) => {
-        const d = [];
-        for (const bn of [Hd, ...hb]) {
-          const Q = pts[bn.name];
-          if (!Q) continue;
-          for (let i = 0; i < Q.length; i += 3) {
-            _aw.set(Q[i], Q[i + 1], Q[i + 2]).applyMatrix4(mw);
-            if (Math.abs(_aw.y - y) > hh * 0.08) continue;
-            const lat = Math.abs(_aw.clone().sub(c).dot(rt2));
-            if (lat > hh * 0.2) continue;
-            d.push(-_aw.clone().sub(c).dot(fw));
-          }
-        }
-        return accPct(d, 0.98) || rHair;
-      };
-      let RR = null;
-      const headRing = () => {
-        if (RR) return RR;
-        const N = 24, rad = [], src = [Hd, ...hb];
-        const fr = rFace * 1.6;
-        for (let a = 0; a < N; a++) rad.push([]);
-        for (const bn of src) {
-          const Q = pts[bn.name];
-          if (!Q) continue;
-          for (let i = 0; i < Q.length; i += 3) {
-            _aw.set(Q[i], Q[i + 1], Q[i + 2]).applyMatrix4(mw);
-            const dx = _aw.x - c.x, dz = _aw.z - c.z, dd = Math.hypot(dx, dz);
-            if (dd > fr) continue;
-            const ff = dx * fw.x + dz * fw.z, rr2 = dx * rt2.x + dz * rt2.z, ang = Math.atan2(rr2, ff), yy = bandY - 0.022 * Math.cos(ang);
-            if (Math.abs(_aw.y - yy) > hh * 0.06) continue;
-            rad[(Math.round(ang / (2 * Math.PI) * N) % N + N) % N].push(dd);
-          }
-        }
-        let R = rad.map((a) => accPct(a, 0.92) || 0);
-        const avg = R.filter((x) => x > 0).reduce((a, b) => a + b, 0) / Math.max(1, R.filter((x) => x > 0).length) || rFace;
-        R = R.map((x) => x > 0 ? x : avg);
-        R = R.map((x, k) => (R[(k + N - 1) % N] + 2 * x + R[(k + 1) % N]) / 4);
-        return RR = R;
-      };
-      if (A.items.band.on) {
-        const R = headRing(), N = R.length;
-        const cp = R.map((r0, k) => {
-          const ang = k / N * 2 * Math.PI, rr2 = r0 + 7e-3;
-          return new TH.Vector3(c.x, bandY - 0.022 * Math.cos(ang), c.z).addScaledVector(fw, Math.cos(ang) * rr2).addScaledVector(rt2, Math.sin(ang) * rr2);
-        });
-        const curve = new TH.CatmullRomCurve3(cp, true), g = new TH.Group(), wd = Math.max(0.012, hh * 0.07);
-        const mk = (dy) => new TH.Mesh(new TH.TubeGeometry(curve, 96, wd * 0.32, 6, true), accMat(col("band")));
-        for (const dy of [-wd * 0.3, 0, wd * 0.3]) {
-          const t = mk();
-          t.position.y = dy;
-          g.add(t);
-        }
-        const back = cp[N / 2], bd = fw.clone().negate();
-        for (const sg of [-1, 1]) {
-          const tail = new TH.Mesh(new TH.BoxGeometry(wd * 0.9, hh * 0.5, 5e-3), accMat(col("band")));
-          tail.position.copy(back).addScaledVector(bd, 0.012).addScaledVector(rt2, sg * wd * 0.6);
-          tail.position.y -= hh * 0.24;
-          tail.quaternion.setFromRotationMatrix(new TH.Matrix4().makeBasis(rt2, up, fw));
-          tail.rotateZ(sg * 0.16);
-          tail.rotateX(0.12);
-          g.add(tail);
-        }
-        const knot = new TH.Mesh(new TH.SphereGeometry(wd * 0.9, 10, 8), accMat(col("band")));
-        knot.position.copy(back).addScaledVector(bd, 0.01);
-        g.add(knot);
-        put(g, Hd);
-      }
-      if (A.items.bow.on) {
-        const g = new TH.Group(), s = hh * 0.2, m1 = accMat(col("bow"));
-        for (const k of [-1, 1]) {
-          const l = new TH.Mesh(new TH.SphereGeometry(1, 14, 10), m1);
-          l.scale.set(s * 0.95, s * 0.62, s * 0.32);
-          l.position.x = k * s * 0.85;
-          l.rotation.z = k * 0.35;
-          g.add(l);
-          const tl = new TH.Mesh(new TH.BoxGeometry(s * 0.42, s * 1.3, s * 0.08), m1);
-          tl.position.set(k * s * 0.35, -s * 0.95, 0);
-          tl.rotation.z = k * 0.4;
-          g.add(tl);
-        }
-        const kn = new TH.Mesh(new TH.SphereGeometry(s * 0.34, 12, 8), accMat(new TH.Color(col("bow")).multiplyScalar(0.82)));
-        g.add(kn);
-        g.quaternion.setFromRotationMatrix(new TH.Matrix4().makeBasis(rt2, up, fw));
-        const back = fw.clone().negate();
-        const by = base + hh * 0.58, bk = backAt(by);
-        g.position.copy(c).addScaledVector(back, bk + s * 0.2);
-        g.position.y = by;
-        if (window.__accDbg) console.log("BOW", JSON.stringify({ fw: fw.toArray(), c: c.toArray(), bk, rHair, pos: g.position.toArray() }));
-        g.rotateY(Math.PI);
-        g.rotateX(0.35);
-        put(g, Hd);
-      }
-      if (A.items.cap.on) {
-        const R = headRing(), N = R.length, rf = R[0], rb = R[N / 2], rs = (R[N / 4] + R[3 * N / 4]) / 2, g = new TH.Group(), m1 = accMat(col("cap")), y0 = bandY + 0.012, ht = Math.max(0.06, top + 0.02 - y0);
-        const dome = new TH.Mesh(new TH.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), m1);
-        dome.scale.set(rs + 0.012, ht, (rf + rb) / 2 + 0.012);
-        g.add(dome);
-        dome.position.z = (rf - rb) / 2;
-        const brim = new TH.Mesh(new TH.CylinderGeometry(1, 1, 0.016, 28, 1, false, -Math.PI / 2.3, Math.PI / 1.15), m1);
-        brim.scale.set(rs * 0.92, 1, rf * 0.95);
-        brim.position.set(0, 0, (rf - rb) / 2 + rf * 0.45);
-        brim.rotation.x = 0.16;
-        g.add(brim);
-        const btn = new TH.Mesh(new TH.SphereGeometry(0.012, 8, 6), m1);
-        btn.position.set(0, ht, (rf - rb) / 2);
-        g.add(btn);
-        const strip = new TH.Mesh(new TH.TorusGeometry(1, 4e-3, 5, 40), accMat(new TH.Color(col("cap")).multiplyScalar(0.7)));
-        strip.rotation.x = Math.PI / 2;
-        strip.scale.set(rs + 0.013, (rf + rb) / 2 + 0.013, 1);
-        strip.position.set(0, 4e-3, (rf - rb) / 2);
-        g.add(strip);
-        g.quaternion.setFromRotationMatrix(new TH.Matrix4().makeBasis(rt2, up, fw));
-        g.position.set(c.x, y0, c.z);
-        put(g, Hd);
-      }
-    }
-  }
-  if (A.items.bib.on && B.Spine && B.Neck) {
-    const s0 = W(B.Spine), n0 = W(B.Neck), y = lerp(s0.y, n0.y, 0.45), bones = [B.Spine, ...kids(B.Spine).filter((b) => !/hair|bust|breast|skirt|sode/i.test(b.name))], d = [];
-    for (const bn of bones) {
-      const Q = pts[bn.name];
-      if (!Q) continue;
-      for (let i = 0; i < Q.length; i += 3) {
-        _aw.set(Q[i], Q[i + 1], Q[i + 2]).applyMatrix4(mw);
-        if (Math.abs(_aw.y - y) > 0.05) continue;
-        const lat = Math.abs(_aw.clone().sub(s0).dot(rt2));
-        if (lat > 0.06) continue;
-        d.push(-_aw.clone().sub(s0).dot(fw));
-      }
-    }
-    const back = Math.max(0.06, accPct(d, 0.97) || 0.1), w = Math.max(0.14, Math.min(0.24, s0.distanceTo(n0) * 1.1));
-    const q = new TH.Quaternion().setFromRotationMatrix(new TH.Matrix4().makeBasis(rt2.clone().negate(), up, fw.clone().negate())), pos = s0.clone().addScaledVector(fw, -(back + 0.012));
-    pos.y = y;
-    out2.push({ bone: "Spine", bib: 1, w, pos, q, c: A.items.bib.c });
-  }
-  for (const it of A.glb || []) {
-    const src = ACCG[it.id], bone = B[it.bone];
-    if (!src || !bone) continue;
-    const o = src.clone(true);
-    const bx = new TH.Box3().setFromObject(o), sz = bx.getSize(new TH.Vector3()), ctr = bx.getCenter(new TH.Vector3());
-    const k = (it.s || 1) * 0.25 / Math.max(1e-3, sz.x, sz.y, sz.z);
-    o.position.sub(ctr);
-    const g = new TH.Group(), inner = new TH.Group();
-    inner.add(o);
-    inner.scale.setScalar(k);
-    inner.rotation.set((it.r || [0, 0, 0])[0], (it.r || [0, 0, 0])[1], (it.r || [0, 0, 0])[2]);
-    g.add(inner);
-    o.traverse((q) => {
-      if (q.isMesh && q.material) {
-        const ms2 = Array.isArray(q.material) ? q.material : [q.material];
-        q.material = ms2.map((mt) => new TH.MeshToonMaterial({ color: mt.color ? mt.color.clone() : new TH.Color("#fff"), map: mt.map || null, gradientMap: gmS, transparent: !!mt.transparent, opacity: mt.opacity ?? 1, side: mt.side ?? TH.FrontSide }));
-        if (q.material.length === 1) q.material = q.material[0];
-      }
-    });
-    const P0 = W(bone), off = it.p || [0, 0, 0];
-    g.quaternion.setFromRotationMatrix(new TH.Matrix4().makeBasis(rt2, up, fw));
-    g.position.copy(P0).addScaledVector(rt2, off[0]).addScaledVector(up, off[1]).addScaledVector(fw, off[2]);
-    put(g, bone);
-  }
-  return out2;
-}
-var accT = 0;
-function accChanged() {
-  accSave();
-  skRig();
-  clearTimeout(accT);
-  accT = setTimeout(() => {
-    if (PRES.GLBSRC) rebuildRigs();
-  }, 350);
-}
-function init_view_character_accessories() {
-  ACC = load("v3d-acc", {});
-  GC = [TH.BufferAttribute.prototype.getX, TH.BufferAttribute.prototype.getY, TH.BufferAttribute.prototype.getZ, TH.BufferAttribute.prototype.getW];
-  _aw = new TH.Vector3();
-  _ab = new TH.Vector3();
-}
-function init_view_character_accessories_2() {
-  accLoadGlbs();
-}
-
-// src/ui/accessoryPanel.js
-function accPanel() {
-  const box2 = $("skAcc");
-  if (!box2) return;
-  const id = SKX.sel;
-  if (!id || !SKINS[id] || !SKINS[id].gltf) {
-    box2.innerHTML = '<p class="sub">先在左邊選一個角色。</p>';
-    return;
-  }
-  const A = accOf(id);
-  box2.innerHTML = "";
-  const name = document.createElement("p");
-  name.className = "sub";
-  name.textContent = `正在設定「${SKINS[id].name}」（每個角色分開存）`;
-  box2.appendChild(name);
-  const grid = document.createElement("div");
-  grid.className = "accGrid";
-  box2.appendChild(grid);
-  for (const k in ACC_ITEMS) {
-    const it = A.items[k], row = document.createElement("label");
-    row.className = "accRow" + (it.on ? " on" : "");
-    row.innerHTML = `<input type="checkbox" ${it.on ? "checked" : ""}><span></span>${it.c === "team" ? '<small class="sub">隊伍色</small>' : '<input type="color">'}`;
-    row.querySelector("span").textContent = ACC_ITEMS[k].n;
-    row.querySelector("input[type=checkbox]").onchange = (e) => {
-      it.on = e.target.checked;
-      row.classList.toggle("on", it.on);
-      accChanged();
-    };
-    const ci = row.querySelector("input[type=color]");
-    if (ci) {
-      ci.value = it.c;
-      ci.oninput = () => {
-        it.c = ci.value;
-        accChanged();
-      };
-    }
-    grid.appendChild(row);
-  }
-  const imp = document.createElement("div");
-  imp.className = "big2";
-  imp.innerHTML = '<label class="pill" for="accFile" style="cursor:pointer">匯入配件 GLB…</label><button class="pill" id="accReset">恢復這個角色的預設</button>';
-  box2.appendChild(imp);
-  imp.querySelector("#accReset").onclick = () => {
-    delete ACC[id];
-    accOf(id);
-    accChanged();
-    accPanel();
-  };
-  for (const g of A.glb) {
-    const r = document.createElement("div");
-    r.className = "accImp";
-    const ro = g.r || [0, 0, 0], po = g.p || [0, 0, 0];
-    r.innerHTML = `<div class="accImpH"><b></b><select>${Object.keys(ACC_BONES).map((b) => `<option value="${b}">${ACC_BONES[b]}</option>`).join("")}</select><button class="tb">移除</button></div>` + [["左右", 0, "p", -0.4, 0.4], ["上下", 1, "p", -0.4, 0.4], ["前後", 2, "p", -0.4, 0.4], ["轉向", 1, "r", -3.14, 3.14], ["前傾", 0, "r", -3.14, 3.14], ["大小", "s", "s", 0.2, 4]].map(([n, i, f, a, b]) => `<label class="accSl"><span>${n}</span><input type="range" min="${a}" max="${b}" step="0.01" data-f="${f}" data-i="${i}"></label>`).join("");
-    r.querySelector("b").textContent = g.name;
-    const sel = r.querySelector("select");
-    sel.value = g.bone;
-    sel.onchange = () => {
-      g.bone = sel.value;
-      accChanged();
-    };
-    r.querySelectorAll("input[type=range]").forEach((inp) => {
-      const f = inp.dataset.f, i = +inp.dataset.i;
-      inp.value = f === "s" ? g.s || 1 : f === "p" ? po[i] : ro[i];
-      inp.oninput = () => {
-        if (f === "s") g.s = +inp.value;
-        else {
-          (g[f] || (g[f] = [0, 0, 0]))[i] = +inp.value;
-        }
-        accChanged();
-      };
-    });
-    r.querySelector("button").onclick = async () => {
-      A.glb = A.glb.filter((x) => x !== g);
-      if (!Object.values(ACC).some((a) => (a.glb || []).some((x) => x.id === g.id))) {
-        try {
-          const db = await accIdb();
-          db.transaction("acc", "readwrite").objectStore("acc").delete(g.id);
-        } catch (e) {
-        }
-        delete ACCG[g.id];
-      }
-      accChanged();
-      accPanel();
-    };
-    box2.appendChild(r);
-  }
-}
-function init_ui_accessoryPanel() {
-  $("accFile").onchange = async (e) => {
-    const f = e.target.files[0];
-    e.target.value = "";
-    const id = SKX.sel;
-    if (!f || !id) return;
-    if (!/\.glb$/i.test(f.name)) {
-      skMsg("配件只支援 .glb 檔", true);
-      return;
-    }
-    if (f.size > 8 * 1048576) {
-      skMsg("配件檔超過 8 MB，請先縮小", true);
-      return;
-    }
-    const data = await f.arrayBuffer(), aid = "ac" + Date.now().toString(36);
-    try {
-      await new Promise((ok, no) => new TH.GLTFLoader().parse(data.slice(0), "", (g) => {
-        ACCG[aid] = g.scene;
-        ok();
-      }, no));
-    } catch (err) {
-      skMsg("讀不了這個配件檔", true);
-      return;
-    }
-    try {
-      const db = await accIdb();
-      await new Promise((ok, no) => {
-        const t = db.transaction("acc", "readwrite");
-        t.objectStore("acc").put({ id: aid, name: f.name, data });
-        t.oncomplete = ok;
-        t.onerror = () => no(t.error);
-      });
-    } catch (err) {
-      skMsg("瀏覽器儲存空間不夠", true);
-      return;
-    }
-    const A = accOf(id);
-    A.glb.push({ id: aid, name: f.name.replace(/\.glb$/i, "").slice(0, 24), bone: "Head", p: [0, 0.26, 0], r: [0, 0, 0], s: 1 });
-    accChanged();
-    accPanel();
-    skMsg("配件加上去了，用下面的滑桿調位置與大小");
-  };
-}
-
-// src/sim/modes/demo.js
-function demo() {
-  WORLD.players = [];
-  WORLD.PID = 0;
-  for (const t of [0, 1]) ROLES.forEach((r, i) => {
-    const p = mkP(t, r, CHARS[r][(i + t) % 3], false);
-    const s = spot(p, "r");
-    p.x = p.ox = sd(t) * s.d;
-    p.z = p.oz = s.z;
-    WORLD.players.push(p);
-  });
-  WORLD.human = null;
-  WORLD.ball = null;
-  WORLD.state = "menu";
-  IO.rebuildRigs();
-}
-
-// src/data/career.js
-var CAREER_NEED = 3;
-var LEAGUES = [
-  { name: "地區聯賽", win: 15, teams: [
-    { n: "河堤高中", diff: "easy", bonus: 0, aces: 1, lv: 1 },
-    { n: "南門商工", diff: "easy", bonus: 1, aces: 1, lv: 2 },
-    { n: "青山高中", diff: "normal", bonus: 0, aces: 1, lv: 3 },
-    { n: "港都海事", diff: "normal", bonus: 0, aces: 2, lv: 4 },
-    { n: "北辰學園", diff: "normal", bonus: 1, aces: 2, lv: 5 }
-  ] },
-  { name: "全國聯賽", win: 21, teams: [
-    { n: "東陽體中", diff: "normal", bonus: 1, aces: 2, lv: 6 },
-    { n: "白鷺高中", diff: "hard", bonus: 0, aces: 2, lv: 7 },
-    { n: "鐵壁工專", diff: "hard", bonus: 0, aces: 3, lv: 8 },
-    { n: "雷霆學院", diff: "hard", bonus: 1, aces: 3, lv: 9 },
-    { n: "蒼穹大附", diff: "hard", bonus: 1, aces: 3, lv: 10 }
-  ] },
-  { name: "職業聯賽", win: 25, teams: [
-    { n: "赤焰隊", diff: "hard", bonus: 1, aces: 3, lv: 11 },
-    { n: "海王星隊", diff: "hell", bonus: 0, aces: 3, lv: 12 },
-    { n: "黑曜隊", diff: "hell", bonus: 1, aces: 3, lv: 13 },
-    { n: "天狼隊", diff: "hell", bonus: 1, aces: 4, lv: 14 },
-    { n: "王者隊", diff: "hell", bonus: 2, aces: 4, lv: 15 }
-  ] }
-];
-
-// src/model/career.js
-var CAREER = { slots: [null, null, null], cur: -1 };
-function careerLoad() {
-  const d = load("v3d-career", null);
-  if (d && Array.isArray(d.slots)) for (let i = 0; i < 3; i++) CAREER.slots[i] = d.slots[i] || null;
-  CAREER.cur = d && d.cur >= 0 && CAREER.slots[d.cur] ? d.cur : -1;
-}
-function careerSave() {
-  store("v3d-career", { slots: CAREER.slots, cur: CAREER.cur });
-}
-var season = () => ({ games: [], others: [0, 0, 0, 0, 0] });
-function careerNew(i, name) {
-  CAREER.slots[i] = { name: String(name || "").trim().slice(0, 12) || "無名球員", made: Date.now(), league: 0, season: 1, w: 0, l: 0, titles: 0, tot: {}, hist: [], ...season() };
-  CAREER.cur = i;
-  careerSave();
-  return CAREER.slots[i];
-}
-function careerDel(i) {
-  CAREER.slots[i] = null;
-  if (CAREER.cur === i) CAREER.cur = -1;
-  careerSave();
-}
-var careerCur = () => CAREER.cur >= 0 ? CAREER.slots[CAREER.cur] : null;
-var careerLeague = (c) => LEAGUES[Math.min(c.league, LEAGUES.length - 1)];
-function careerNext(c) {
-  const L = careerLeague(c), i = c.games.length;
-  return i < L.teams.length ? Object.assign({ i, win: L.win }, L.teams[i]) : null;
-}
-function careerTable(c) {
-  const L = careerLeague(c), n = c.games.length, me = { n: c.name, me: true, w: c.games.filter((g) => g.win).length, l: c.games.filter((g) => !g.win).length };
-  const rows = L.teams.map((t, i) => {
-    const w = (c.others[i] || 0) + (i < n && !c.games[i].win ? 1 : 0);
-    return { n: t.n, w, l: Math.max(0, n - w) };
-  });
-  return [me, ...rows].sort((a, b) => b.w - a.w || (b.me ? 1 : 0) - (a.me ? 1 : 0));
-}
-function careerRecord(c, win, score, ms2) {
-  const L = careerLeague(c), i = c.games.length;
-  if (i >= L.teams.length) return {};
-  c.games.push({ win: !!win, score });
-  if (win) c.w++;
-  else c.l++;
-  for (const k of ["kill", "blk", "ace", "dig", "ast"]) c.tot[k] = (c.tot[k] || 0) + (ms2 && ms2[k] || 0);
-  c.tot.games = (c.tot.games || 0) + 1;
-  L.teams.forEach((t, j) => {
-    if (j !== i && Math.random() < 0.3 + j * 0.1) c.others[j] = (c.others[j] || 0) + 1;
-  });
-  const out2 = { wins: c.games.filter((g) => g.win).length };
-  if (c.games.length >= L.teams.length) {
-    out2.end = true;
-    const ok = out2.wins >= CAREER_NEED, top = c.league >= LEAGUES.length - 1;
-    out2.champ = ok && top;
-    out2.up = ok && !top;
-    c.hist.push({ season: c.season, league: c.league, w: out2.wins, l: L.teams.length - out2.wins, champ: out2.champ });
-    if (out2.champ) c.titles++;
-    if (out2.up) c.league++;
-    c.season++;
-    Object.assign(c, season());
-  }
-  careerSave();
-  return out2;
-}
-
-// src/ui/career.js
-var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-function slotsView(box2) {
-  box2.innerHTML = '<p class="sub">存檔在這個瀏覽器裡，每個人用自己的欄位。清除瀏覽器資料會一起清掉。</p><div class="cSlots"></div>';
-  const L = box2.querySelector(".cSlots");
-  CAREER.slots.forEach((c, i) => {
-    const d = document.createElement("div");
-    d.className = "cSlot" + (c ? " has" : "");
-    if (c) {
-      const Lg = careerLeague(c);
-      d.innerHTML = `<span class="cNo">SAVE ${i + 1}</span><b>${esc(c.name)}</b><span class="sub">${Lg.name}・第 ${c.season} 季・${c.w} 勝 ${c.l} 敗${c.titles ? `・冠軍 ${c.titles} 次` : ""}</span><div class="big2" style="margin-top:auto"><button class="mb" data-a="go">繼續</button><button class="tb" data-a="del">刪除</button></div>`;
-      d.querySelector("[data-a=go]").onclick = () => {
-        CAREER.cur = i;
-        careerSave();
-        renderCareer();
-      };
-      const del = d.querySelector("[data-a=del]");
-      del.onclick = () => {
-        if (del.dataset.arm !== "1") {
-          del.dataset.arm = "1";
-          del.textContent = "再按一次確認刪除";
-          setTimeout(() => {
-            del.dataset.arm = "";
-            del.textContent = "刪除";
-          }, 3e3);
-          return;
-        }
-        careerDel(i);
-        renderCareer();
-      };
-    } else {
-      d.innerHTML = `<span class="cNo">SAVE ${i + 1}</span><b style="color:var(--dim)">空的</b><input maxlength="12" placeholder="輸入你的名字"><div class="big2" style="margin-top:auto"><button class="mb" data-a="new">開始生涯</button></div>`;
-      const inp = d.querySelector("input"), mk = () => {
-        careerNew(i, inp.value);
-        renderCareer();
-      };
-      d.querySelector("[data-a=new]").onclick = mk;
-      inp.onkeydown = (e) => {
-        e.stopPropagation();
-        if (e.key === "Enter") mk();
-      };
-    }
-    L.appendChild(d);
-  });
-}
-function hubView(box2, c) {
-  const Lg = careerLeague(c), nx = careerNext(c), T = careerTable(c), t = c.tot || {};
-  const sched = Lg.teams.map((tm2, i) => {
-    const g = c.games[i];
-    return `<tr class="${nx && nx.i === i ? "me" : ""}"><td>第 ${i + 1} 場</td><td>${tm2.n}</td><td>${DIFF_N[tm2.diff]}${tm2.bonus ? "・能力 +" + tm2.bonus : ""}</td><td class="${g ? g.win ? "w" : "l" : ""}">${g ? (g.win ? "勝 " : "敗 ") + g.score : nx && nx.i === i ? "下一場" : "—"}</td></tr>`;
-  }).join("");
-  box2.innerHTML = `<div class="cVs"><span class="sub" style="color:var(--gold);font-weight:900;letter-spacing:.2em">${Lg.name}・第 ${c.season} 季・第 ${nx.i + 1} / ${Lg.teams.length} 場</span>
-      <div class="v">${esc(c.name)}<em>VS</em>${nx.n}</div>
-      <div class="m">對手強度 <b>${DIFF_N[nx.diff]}</b>${nx.bonus ? `・能力 <b>+${nx.bonus}</b>` : ""}・王牌 <b>${"★".repeat(nx.aces)}</b>・先得 <b>${nx.win}</b> 分・這一季贏 <b>${CAREER_NEED}</b> 場以上${c.league >= LEAGUES.length - 1 ? "奪冠" : "升上「" + LEAGUES[c.league + 1].name + "」"}</div>
-      <div class="big2" style="margin-top:6px"><button class="mb big" id="cGo">選擇隊伍，出賽 ▶</button><button class="tb" id="cSw" style="align-self:center">換存檔</button></div></div>
-    <div class="cHub"><div class="sec"><h3>賽程</h3><table class="cTab"><thead><tr><th>場次</th><th>對手</th><th>強度</th><th>結果</th></tr></thead><tbody>${sched}</tbody></table></div>
-      <div class="sec"><h3>積分榜</h3><table class="cTab"><thead><tr><th>#</th><th>球隊</th><th>勝</th><th>敗</th></tr></thead><tbody>${T.map((r, i) => `<tr class="${r.me ? "me" : ""}"><td>${i + 1}</td><td>${esc(r.n)}</td><td>${r.w}</td><td>${r.l}</td></tr>`).join("")}</tbody></table></div></div>
-    <div class="sec"><h3>生涯累計<small>${c.w} 勝 ${c.l} 敗${c.titles ? `・冠軍 ${c.titles} 次` : ""}</small></h3><div class="cTot">${[["games", "出賽"], ["kill", "扣球得分"], ["blk", "攔網得分"], ["ace", "發球得分"], ["dig", "防守"], ["ast", "助攻"]].map(([k, n]) => `<div><b>${t[k] || 0}</b><span>${n}</span></div>`).join("")}</div>
-      ${c.hist.length ? `<p class="sub" style="margin-top:8px">歷史：${c.hist.map((h) => `第 ${h.season} 季 ${LEAGUES[h.league].name} ${h.w} 勝 ${h.l} 敗${h.champ ? "（冠軍）" : ""}`).join("；")}</p>` : ""}
-      <p class="sub" style="font-size:12px">球員的等級、能力點和技能樹是整個瀏覽器共用的（跟自由比賽同一份），生涯存檔記的是戰績和數據。</p></div>`;
-  $("cGo").onclick = () => {
-    MATCH.mode = "career";
-    MATCH.career = nx;
-    show("vPrep");
-  };
-  $("cSw").onclick = () => {
-    CAREER.cur = -1;
-    careerSave();
-    renderCareer();
-  };
-}
-function renderCareer() {
-  const box2 = $("cBody");
-  if (!box2) return;
-  const c = careerCur();
-  if (c && careerNext(c)) hubView(box2, c);
-  else slotsView(box2);
-}
-function careerAfter(win) {
-  const c = careerCur();
-  if (!c) return "";
-  const Lg = careerLeague(c), me = WORLD.human || WORLD.players.find((p) => p.team === WORLD.ME), ME = WORLD.ME;
-  const r = careerRecord(c, win, `${WORLD.score[ME]}-${WORLD.score[1 - ME]}`, me && me.ms);
-  if (r.champ) return `${Lg.name}冠軍！這一季 ${r.wins} 勝，新的一季開始`;
-  if (r.up) return `這一季 ${r.wins} 勝，升上「${careerLeague(c).name}」！`;
-  if (r.end) return `這一季 ${r.wins} 勝，沒有達到 ${CAREER_NEED} 勝，留在「${Lg.name}」再打一季`;
-  return win ? "贏了！回生涯模式看下一場對手" : "輸了，下一場再拚";
-}
-function init_ui_career() {
-  careerLoad();
-}
-
-// src/ui/settings.js
-function syncSeg() {
-  document.querySelectorAll(".seg[data-k]").forEach((seg) => {
-    const k = seg.dataset.k;
-    seg.querySelectorAll(".opt").forEach((b) => b.setAttribute("aria-pressed", String(String(S[k]) === b.dataset.v)));
-  });
-}
-var setFromPause = false;
-function openSettings() {
-  setFromPause = inMatch();
-  if (setFromPause) {
-    PRES.paused = true;
-    $("vPause").hidden = true;
-  }
-  INP.capture = null;
-  renderKB();
-  $("vSet").hidden = false;
-  $("vSet").querySelector(".opt").focus();
-}
-function closeSettings() {
-  INP.capture = null;
-  $("vSet").hidden = true;
-  if (setFromPause) show("vPause");
-}
-function statBars(base, add) {
-  return Object.keys(STAT).map((k) => {
-    const b = base[k], x = add && add[k] || 0;
-    return `<span>${STAT[k]}</span><i><em style="width:${Math.min(100, (b + x) * 100 / 12)}%"></em><b style="width:${b * 100 / 12}%"></b></i><span>${b + x}</span>`;
-  }).join("");
-}
-function press(box2, v) {
-  box2.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
-}
-function init_ui_settings() {
-  document.querySelectorAll(".seg[data-k]").forEach((seg) => {
-    const k = seg.dataset.k;
-    seg.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => {
-      S[k] = k === "diff" ? b.dataset.v : +b.dataset.v;
-      saveS();
-      syncSeg();
-      if (k === "gfx") {
-        applyGfx();
-        rebuildRigs();
-      }
-      if (k === "sound" && AMB) AMB.gain.value = 0.028 * (+S.sound || 0);
-    }));
-  });
-  syncSeg();
-  $("bBack").onclick = closeSettings;
-  $("bPSet").onclick = openSettings;
 }
 
 // src/view/character/animator.js
@@ -5052,590 +3988,6 @@ function init_view_character_animator() {
   _fq = new TH.Quaternion();
 }
 
-// src/ui/preview.js
-function pickChar(r, cid) {
-  prep.chars[r] = cid;
-  if (!(prep.skinPin && prep.skinPin[r]) && CHAR_SKIN[cid]) prep.skins[r] = CHAR_SKIN[cid];
-  savePrep();
-}
-var PV = { rend: null, sc: null, cam: null, rig: null, p: null, role: null, cid: null, orbit: 0, drag: null, thumbs: {}, tq: [], tT: 0, rt: null };
-function pvInit() {
-  if (PV.rend || !renderer) return;
-  const c = $("pView");
-  try {
-    PV.rend = new TH.WebGLRenderer({ canvas: c, antialias: true });
-  } catch (e) {
-    return;
-  }
-  PV.rend.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-  PV.sc = new TH.Scene();
-  PV.sc.background = new TH.Color("#15152a");
-  PV.sc.add(new TH.HemisphereLight("#f2f8ff", "#3a5a5c", 0.85));
-  const dl = new TH.DirectionalLight("#fff", 0.6);
-  dl.position.set(2, 5, 3);
-  PV.sc.add(dl);
-  const fl = new TH.Mesh(new TH.CircleGeometry(1.3, 40), new TH.MeshLambertMaterial({ color: "#2e2e4a" }));
-  fl.rotation.x = -Math.PI / 2;
-  PV.sc.add(fl);
-  PV.fl = fl;
-  PV.cam = new TH.PerspectiveCamera(36, 1, 0.05, 50);
-  PV.rt = new TH.WebGLRenderTarget(160, 160);
-  c.addEventListener("pointerdown", (e) => {
-    PV.drag = e.clientX;
-    c.setPointerCapture(e.pointerId);
-  });
-  c.addEventListener("pointermove", (e) => {
-    if (PV.drag !== null) {
-      PV.orbit -= (e.clientX - PV.drag) * 0.01;
-      PV.drag = e.clientX;
-    }
-  });
-  c.addEventListener("pointerup", () => PV.drag = null);
-}
-function pvSkinOf(r, cid) {
-  return cid === prep.chars[r] && prep.skins[r] || CHAR_SKIN[cid] || "__none";
-}
-function pvMakeP(r, cid) {
-  const p = mkP(WORLD.ME || 0, r, charOf(r, cid), false);
-  p.x = p.z = p.y = p.ox = p.oz = p.oy = 0;
-  p.yaw = p.oyaw = 0;
-  p.skinId = pvSkinOf(r, cid);
-  p.num = [4, 1, 7, 3][ROLES.indexOf(r)] + (WORLD.ME ? 8 : 0);
-  return p;
-}
-function pvShow(r, cid) {
-  pvInit();
-  PV.role = r;
-  PV.cid = cid;
-  const c = charOf(r, cid);
-  $("pvInfo").innerHTML = `<div class="pvN"><b></b><span></span></div><div class="pvR"></div><div class="pvT"></div><div class="stats">${statBars(c.st, growthAdd(cid))}</div>${growthHTML(cid)}`;
-  $("pvInfo").querySelector("b").textContent = c.name;
-  $("pvInfo").querySelector(".pvN span").textContent = c.type;
-  $("pvInfo").querySelector(".pvR").textContent = `${ROLE[r].name}${r === prep.role ? "・你操控" : ""}${PV.sc ? "" : "（這個瀏覽器無法顯示 3D）"}`;
-  $("pvInfo").querySelector(".pvT").textContent = c.note;
-  pvRig();
-}
-function pvRig() {
-  if (!PV.sc) return;
-  if (PV.rig) PV.sc.remove(PV.rig.g);
-  PV.rig = null;
-  if (!PV.role) return;
-  PV.p = pvMakeP(PV.role, PV.cid);
-  PV.rig = buildRig(PV.p, PV.sc);
-  PV.rig.aura.visible = false;
-}
-function pvPose(p, R, dt) {
-  p.ready = false;
-  p.charging = false;
-  p.y = 0;
-  p.vy = 0;
-  p.swing = 0;
-  p.pose = "";
-  p.vx = 0;
-  p.vz = 0;
-  p.oy = 0;
-  const st = WORLD.state;
-  WORLD.state = "menu";
-  try {
-    poseRig(p, R, dt);
-  } catch (e) {
-  }
-  WORLD.state = st;
-}
-function pvThumb(r, cid) {
-  const sid = CHAR_SKIN[cid];
-  if (!PV.sc || !sid || !SKINS[sid] || !SKINS[sid].gltf) return false;
-  const p = pvMakeP(r, cid);
-  p.skinId = sid;
-  const R = buildRig(p, PV.sc);
-  R.aura.visible = false;
-  if (PV.rig) PV.rig.g.visible = false;
-  PV.fl.visible = false;
-  for (let i = 0; i < 20; i++) pvPose(p, R, 1 / 30);
-  R.g.updateMatrixWorld(true);
-  const hp = new TH.Vector3();
-  (R.glb && R.glb.B.Head ? R.glb.B.Head : R.g).getWorldPosition(hp);
-  const cam2 = new TH.PerspectiveCamera(30, 1, 0.05, 20);
-  cam2.position.set(0.18, hp.y + 0.12, 1.05);
-  cam2.lookAt(0, hp.y + 0.06, 0);
-  PV.rend.setRenderTarget(PV.rt);
-  PV.rend.render(PV.sc, cam2);
-  const px = new Uint8Array(160 * 160 * 4);
-  PV.rend.readRenderTargetPixels(PV.rt, 0, 0, 160, 160, px);
-  PV.rend.setRenderTarget(null);
-  PV.sc.remove(R.g);
-  if (PV.rig) PV.rig.g.visible = true;
-  PV.fl.visible = true;
-  const cv = document.createElement("canvas");
-  cv.width = cv.height = 160;
-  const g = cv.getContext("2d"), im = g.createImageData(160, 160);
-  for (let y = 0; y < 160; y++) im.data.set(px.subarray((159 - y) * 640, (160 - y) * 640), y * 640);
-  g.putImageData(im, 0, 0);
-  PV.thumbs[cid] = cv.toDataURL("image/jpeg", 0.88);
-  document.querySelectorAll(`img[data-th="${cid}"]`).forEach((img) => {
-    img.src = PV.thumbs[cid];
-    img.hidden = false;
-    const sw = img.nextElementSibling;
-    if (sw && sw.classList.contains("sw")) sw.hidden = true;
-  });
-  return true;
-}
-function pvFrame(dt) {
-  if (!PV.rend || $("vPrep").hidden) return;
-  const c = $("pView"), w = c.clientWidth, h = c.clientHeight;
-  if (!w) return;
-  if (PV.rend._w !== w || PV.rend._h !== h) {
-    PV.rend._w = w;
-    PV.rend._h = h;
-    PV.rend.setSize(w, h, false);
-    PV.cam.aspect = w / h;
-    PV.cam.updateProjectionMatrix();
-  }
-  PV.tT -= dt;
-  if (PV.tT <= 0) {
-    PV.tT = 0.12;
-    const need = ROLES.flatMap((r) => CHARS[r].map((c2) => [r, c2.id])).filter(([r, id]) => !PV.thumbs[id]);
-    for (const [r, id] of need) {
-      if (pvThumb(r, id)) break;
-    }
-  }
-  if (PV.rig && PV.p && PV.p.skinId !== "__none" && SKINS[PV.p.skinId] && !PV.rig.glb) pvRig();
-  if (!PV.rig) return;
-  if (PV.drag === null) PV.orbit += dt * 0.35;
-  const nar = w / h < 0.8, dd = nar ? 4.4 : 3.4;
-  PV.cam.position.set(Math.sin(PV.orbit) * dd, 1.3, Math.cos(PV.orbit) * dd);
-  PV.cam.lookAt(0, 0.95, 0);
-  pvPose(PV.p, PV.rig, dt);
-  PV.rend.render(PV.sc, PV.cam);
-}
-
-// src/ui/tree.js
-var TV = { cid: null, sel: null, hov: null, prev: null };
-function openTree(cid) {
-  TV.from = PAGES.find((x) => x !== "vTree" && !$(x).hidden) || "vMenu";
-  const fallback = cid || PV.cid || prep.chars[prep.role] || Object.values(CHARS)[0][0].id;
-  TV.cid = fallback;
-  TV.sel = null;
-  show("vTree");
-  $("trBack").textContent = TV.from === "vMenu" ? "← 主選單" : "← 賽前準備";
-  renderTree();
-}
-function treeChars() {
-  return ROLES.flatMap((r) => CHARS[r].map((c) => ({ r, c })));
-}
-function effSt(cid, extra) {
-  const r = charRole(cid), c = CHARS[r].find((x) => x.id === cid), g = treeOf(cid), st = {};
-  for (const k of STAT_KEYS) {
-    st[k] = Math.min(GROW_CAP, c.st[k] + (g.add[k] || 0) + (extra === k ? 1 : 0));
-  }
-  return { base: c.st, st };
-}
-function radarSvg(cid, prevK) {
-  const { base, st } = effSt(cid), pv = prevK ? effSt(cid, prevK).st : null, K = ["pow", "jmp", "spd", "blk", "set", "rcv"], R = 86, c = 110;
-  const pt = (i, v) => {
-    const a = -Math.PI / 2 + i * Math.PI / 3, r = R * (0.1 + 0.9 * Math.min(1, v / GROW_CAP));
-    return [c + Math.cos(a) * r, c + Math.sin(a) * r];
-  };
-  const poly2 = (S2) => K.map((k, i) => pt(i, S2[k]).map((v) => v.toFixed(1)).join(",")).join(" ");
-  const ring3 = (s) => K.map((k, i) => {
-    const a = -Math.PI / 2 + i * Math.PI / 3;
-    return (c + Math.cos(a) * R * s).toFixed(1) + "," + (c + Math.sin(a) * R * s).toFixed(1);
-  }).join(" ");
-  const lab = K.map((k, i) => {
-    const a = -Math.PI / 2 + i * Math.PI / 3, x = c + Math.cos(a) * (R + 16), y = c + Math.sin(a) * (R + 16) + 4, an = Math.abs(x - c) < 4 ? "middle" : x > c ? "start" : "end", ad = st[k] - base[k];
-    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${an}" class="rdL">${STAT[k]} <tspan class="rdV">${st[k]}</tspan>${ad ? `<tspan class="rdA"> +${ad}</tspan>` : ""}</text>`;
-  }).join("");
-  return `<svg viewBox="-34 -6 288 232" class="radar" role="img" aria-label="能力雷達圖">${[0.25, 0.5, 0.75, 1].map((s) => `<polygon points="${ring3(s)}" class="rdG"/>`).join("")}
-    ${K.map((k, i) => {
-    const p2 = pt(i, GROW_CAP);
-    return `<line x1="${c}" y1="${c}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" class="rdG"/>`;
-  }).join("")}
-    <polygon points="${poly2(st)}" class="rdCur"/><polygon points="${poly2(base)}" class="rdBase"/>${pv ? `<polygon points="${poly2(pv)}" class="rdPrev"/>` : ""}${lab}</svg>`;
-}
-function nodeHTML(g, s, cid) {
-  const r = g.tree[s.id] || 0, lock = gateReason(g.tree, s), can = canInvest(g, s), st = effSt(cid).st, b = TB.find((x) => x.id === s.br);
-  const seg = Array.from({ length: s.max }, (_, i) => `<i class="${i < r ? "on" : ""}"></i>`).join("");
-  return `<button class="tNode${s.act ? " act" : ""}${s.tier === 3 ? " t3" : ""}${lock ? " lock" : ""}${can ? " can" : ""}${r >= s.max ? " max" : ""}${TV.sel === s.id ? " sel" : ""}${g.eq === s.id ? " eq" : ""}" data-sk="${s.id}" style="--bc:${s.col || b.col}" aria-label="${s.name} ${r}/${s.max}">
-    <span class="tIc">${s.act ? "◆" : "●"}</span><span class="tNm">${s.name}</span><span class="tSeg">${seg}</span>${g.eq === s.id ? '<em class="tEq">Q</em>' : ""}</button>`;
-}
-function renderTree() {
-  const box2 = $("trBody");
-  if (!box2 || !TV.cid) return;
-  const cid = TV.cid, g = treeOf(cid), role = charRole(cid), ch = CHARS[role].find((c) => c.id === cid), { st } = effSt(cid);
-  const whoH = ROLES.map((r) => {
-    const rcs = CHARS[r].map((c) => `<button class="pill" data-tc="${c.id}" aria-pressed="${c.id === cid}">${c.name}<small> Lv${gOf(c.id).lv}</small></button>`).join("");
-    return `<span class="trWhoGrp"><small>${ROLE[r].short}</small>${rcs}</span>`;
-  }).join("");
-  $("trWho").innerHTML = whoH;
-  $("trPts").innerHTML = `<span>Lv <b>${g.lv}</b></span><span>技能點 <b>${g.sp}</b></span><span>屬性點 <b>${g.pts}</b></span><span class="trEqN">上場技能（Q）：<b style="color:${g.eq ? TS[g.eq].col : "var(--dim)"}">${g.eq ? TS[g.eq].name : "沒有"}</b></span>`;
-  let h = "";
-  for (const b of TB) {
-    const n = brPts(g.tree, b.id), m = 0.7 + st[b.stat] * 0.06;
-    h += `<div class="tCol" style="--bc:${b.col}"><div class="tHd"><b>${b.name}</b><small>${n} 點・威力看${STAT[b.stat]} ${st[b.stat]}（×${m.toFixed(2)}）</small></div>`;
-    for (const t of [1, 2, 3]) {
-      if (t > 1) {
-        const need = TIER_REQ[t], have = brPts(g.tree, b.id, t);
-        h += `<div class="tGate${have >= need ? " ok" : ""}">${Math.min(have, need)} / ${need}${have >= need ? " ✓" : ""}</div>`;
-      }
-      h += `<div class="tRow">${TSK.filter((s) => s.br === b.id && s.tier === t).map((s) => nodeHTML(g, s, cid)).join("")}</div>`;
-    }
-    h += "</div>";
-  }
-  $("trTree").innerHTML = h;
-  renderInfo();
-  renderRadar();
-}
-function renderInfo() {
-  const cid = TV.cid, g = treeOf(cid), { st } = effSt(cid);
-  document.querySelectorAll("#trTree .tNode").forEach((n) => n.classList.toggle("sel", n.dataset.sk === TV.sel));
-  const sid = TV.sel || TV.hov, s = sid && TS[sid];
-  if (s) {
-    const r = g.tree[s.id] || 0, b = TB.find((x) => x.id === s.br), m = 0.7 + st[b.stat] * 0.06, lock = gateReason(g.tree, s);
-    $("trInfo").innerHTML = `<div class="tiH"><b style="color:${s.col || b.col}">${s.name}</b><span>${s.act ? "主動技能（帶上場，量表滿了按 Q）" : "被動技能（一直有效）"}・${b.name} 第 ${s.tier} 層・${r} / ${s.max}</span></div>
-      <div class="tiE">${r ? `目前：${s.d(r, m)}` : "還沒學"}${r < s.max ? `<br><span class="tiN">${r ? "下一級" : "學會後"}：${s.d(r + 1, m)}</span>` : ""}</div>
-      ${s.act ? `<div class="tiM">威力看${STAT[b.stat]}：目前 ${st[b.stat]} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>` : ""}
-      ${lock ? `<div class="tiL">🔒 ${lock}</div>` : ""}
-      <div class="big2"><button class="tb" data-tact="inv" ${canInvest(g, s) ? "" : "disabled"}>投 1 點</button><button class="tb" data-tact="ref" ${canRefund(g, s) ? "" : "disabled"}>退 1 點</button>${s.act ? `<button class="tb" data-tact="eq" ${r && g.eq !== s.id ? "" : "disabled"}>${g.eq === s.id ? "已帶上場" : "帶上場（Q）"}</button>` : ""}</div>`;
-  } else $("trInfo").innerHTML = '<div class="tiE">點一個技能看說明。雙擊（或按「投 1 點」）投點，右鍵退點。◆＝主動技能（挑一個帶上場），●＝被動技能。</div>';
-}
-function renderRadar() {
-  const cid = TV.cid, g = treeOf(cid), { st } = effSt(cid);
-  $("trRadar").innerHTML = radarSvg(cid, TV.prev) + `<div class="trStat">${STAT_KEYS.map((k) => {
-    const full = st[k] >= GROW_CAP;
-    return `<button class="tb" data-ts="${k}" ${g.pts > 0 && !full ? "" : "disabled"}>＋ ${STAT[k]} <small>${st[k]}${full ? " MAX" : ""}</small></button>`;
-  }).join("")}</div>
-    <p class="sub" style="font-size:12px;margin:6px 0 0">灰色＝原本能力、金色＝加點後；游標停在 ＋ 上會用虛線預覽。能力最多 ${GROW_CAP}。</p>`;
-}
-function init_ui_tree() {
-  document.addEventListener("click", (e) => {
-    if ($("vTree").hidden) return;
-    const w = e.target.closest("[data-tc]");
-    if (w) {
-      TV.cid = w.dataset.tc;
-      TV.sel = null;
-      renderTree();
-      return;
-    }
-    const n = e.target.closest("[data-sk]");
-    if (n) {
-      TV.sel = n.dataset.sk;
-      renderInfo();
-      return;
-    }
-    const a = e.target.closest("[data-tact]");
-    if (a && TV.sel) {
-      const k = a.dataset.tact;
-      if (k === "inv" ? invest(TV.cid, TV.sel) : k === "ref" ? refund(TV.cid, TV.sel) : equip(TV.cid, TV.sel)) {
-        SFX.call && SFX.call();
-      }
-      renderTree();
-      return;
-    }
-    const s = e.target.closest("[data-ts]");
-    if (s) {
-      if (gSpend(TV.cid, s.dataset.ts)) {
-        SFX.call && SFX.call();
-      }
-      renderTree();
-      return;
-    }
-    if (e.target.id === "trAuto") {
-      autoInvest(TV.cid);
-      renderTree();
-      return;
-    }
-    if (e.target.id === "trReset") {
-      const b = e.target;
-      if (b.dataset.arm !== "1") {
-        b.dataset.arm = "1";
-        b.textContent = "再按一次確認";
-        setTimeout(() => {
-          b.dataset.arm = "";
-          b.textContent = "重置技能點";
-        }, 3e3);
-        return;
-      }
-      treeReset(TV.cid);
-      renderTree();
-      return;
-    }
-    if (e.target.id === "trBack") {
-      show(TV.from || "vPrep");
-    }
-  });
-  document.addEventListener("dblclick", (e) => {
-    if ($("vTree").hidden) return;
-    const n = e.target.closest("[data-sk]");
-    if (n && invest(TV.cid, n.dataset.sk)) {
-      TV.sel = n.dataset.sk;
-      SFX.call && SFX.call();
-      renderTree();
-    }
-  });
-  document.addEventListener("contextmenu", (e) => {
-    if ($("vTree").hidden) return;
-    const n = e.target.closest("[data-sk]");
-    if (n) {
-      e.preventDefault();
-      if (refund(TV.cid, n.dataset.sk)) {
-        TV.sel = n.dataset.sk;
-        renderTree();
-      }
-    }
-  });
-  document.addEventListener("mouseover", (e) => {
-    if ($("vTree").hidden) return;
-    const s = e.target.closest("[data-ts]"), n = e.target.closest("[data-sk]");
-    const pk = s && !s.disabled ? s.dataset.ts : null, hv = n ? n.dataset.sk : null;
-    if (pk !== TV.prev) {
-      TV.prev = pk;
-      renderRadar();
-    }
-    if (!TV.sel && hv !== TV.hov) {
-      TV.hov = hv;
-      renderInfo();
-    }
-  });
-}
-
-// src/ui/growth.js
-function growthHTML(cid) {
-  const g = GROW[cid] || { lv: 1, xp: 0, pts: 0, add: {}, sx: {} }, need = xpNeed(g.lv);
-  return `<div class="gr"><div class="grH"><b>Lv ${g.lv}</b><i><em style="width:${g.lv >= GROW_MAX_LV ? 100 : Math.round(g.xp * 100 / need)}%"></em></i><span>${g.lv >= GROW_MAX_LV ? "MAX" : g.xp + " / " + need}</span></div>` + (g.pts > 0 ? `<div class="grP">可分配能力點：<b>${g.pts}</b>　點下面的 ＋ 加點</div><div class="grB">${STAT_KEYS.map((k) => `<button class="tb" data-gs="${k}" ${gBase(cid, k) + (g.add[k] || 0) >= GROW_CAP ? "disabled" : ""}>＋${STAT_N[k]}</button>`).join("")}</div>` : "") + `<button class="tb" data-opentree="${cid}">技能樹・屬性 ▶ <small>技能點 ${treeOf(cid).sp}・上場技能 ${treeOf(cid).eq ? TS[treeOf(cid).eq].name : "沒有"}</small></button><div class="grS">訓練經驗：${STAT_KEYS.filter((k) => g.sx[k]).map((k) => `${STAT_N[k]} ${g.sx[k]}/100`).join("、") || "還沒有（主選單 → 訓練）"}</div></div>`;
-}
-function growthAdd(cid) {
-  const g = GROW[cid];
-  return g ? g.add : {};
-}
-function init_ui_growth() {
-  document.addEventListener("click", (e) => {
-    const o = e.target.closest("[data-opentree]");
-    if (o) {
-      openTree(o.dataset.opentree);
-      return;
-    }
-  });
-  document.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-gs]");
-    if (!b || !PV.cid) return;
-    if (gSpend(PV.cid, b.dataset.gs)) {
-      SFX.call && SFX.call();
-      pvShow(PV.role, PV.cid);
-      if (typeof renderPrep === "function") renderPrep();
-    }
-  });
-}
-
-// src/ui/prep.js
-function renderMode() {
-  const box2 = $("pMode");
-  if (!box2) return;
-  if (MATCH.mode !== "stage" && MATCH.mode !== "career") MATCH.mode = "free";
-  const car = MATCH.mode === "career";
-  $("pModeSec").hidden = car;
-  {
-    const tg = $("pCareerTag");
-    tg.hidden = !car;
-    if (car) tg.textContent = `生涯賽・對手：${MATCH.career.n}（${DIFF_N[MATCH.career.diff]}・${MATCH.career.win} 分）`;
-  }
-  box2.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === MATCH.mode));
-  $("pFree").hidden = MATCH.mode !== "free";
-  $("pStage").hidden = MATCH.mode !== "stage";
-  $("pDiff").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === S.diff));
-  const L = $("pStages");
-  L.innerHTML = "";
-  STAGES.forEach((st, i) => {
-    const lock = i > stageProg, b = document.createElement("button");
-    b.className = "stg" + (i === MATCH.stage ? " on" : "") + (lock ? " lock" : "") + (i < stageProg ? " done" : "");
-    b.disabled = lock;
-    b.innerHTML = `<b>第 ${i + 1} 關</b><span class="sn">${st.name}</span><span class="so">${st.opp}・${DIFF_N[st.diff]}${st.bonus ? "・能力 +" + st.bonus : ""}・王牌 ${"★".repeat(st.aces || 1)}・對手技能 Lv ${[1, 3, 6, 9, 12, 15][i]}・${st.win} 分</span><span class="sd">${lock ? "🔒 先打贏上一關" : i < stageProg ? "✓ 已過關・" : ""}${lock ? "" : st.note}</span>`;
-    b.onclick = () => {
-      MATCH.stage = i;
-      renderMode();
-    };
-    L.appendChild(b);
-  });
-  $("pGo").textContent = car ? `出賽：對 ${MATCH.career.n} ▶` : MATCH.mode === "stage" ? `挑戰第 ${MATCH.stage + 1} 關 ▶` : "開始比賽 ▶";
-}
-function renderPrep() {
-  const side = $("pSide");
-  side.querySelectorAll(".pill").forEach((b) => b.onclick = () => {
-    prep.side = +b.dataset.v;
-    savePrep();
-    renderPrep();
-  });
-  press(side, String(prep.side));
-  const rb = $("pRole"), face = (id) => {
-    const th = PV.thumbs[id], c = ROLES.map((r) => CHARS[r].find((c2) => c2.id === id)).find(Boolean);
-    return `<img class="th" data-th="${id}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw" style="background:${c.hair}" ${th ? "hidden" : ""}></span>`;
-  };
-  rb.innerHTML = ROLES.map((r) => {
-    const c = CHARS[r].find((c2) => c2.id === prep.chars[r]) || CHARS[r][0], can = PLAYABLE.includes(r);
-    return `<button class="slot" data-v="${r}" ${can ? "" : "disabled"}>${face(c.id)}${r === prep.role ? '<span class="you">YOU</span>' : ""}<span class="sr">${ROLE[r].name}</span><span class="sn">${c.name}</span></button>`;
-  }).join("");
-  rb.querySelectorAll(".slot").forEach((b) => b.onclick = () => {
-    prep.role = b.dataset.v;
-    savePrep();
-    PV.role = null;
-    renderPrep();
-  });
-  press(rb, prep.role);
-  const sb = $("pSkins");
-  if (sb) {
-    sb.innerHTML = "";
-    prep.skinPin = prep.skinPin || {};
-    const ids = Object.keys(SKINS).filter((id) => SKINS[id].gltf || SKINS[id].remote);
-    ROLES.forEach((r) => {
-      const sel = document.createElement("select");
-      sel.className = "slotSkin";
-      sel.title = ROLE[r].name + "的外觀";
-      const o = (v, t) => {
-        const e = document.createElement("option");
-        e.value = v;
-        e.textContent = t;
-        sel.appendChild(e);
-      };
-      o("__char", "外觀：跟著球員");
-      ids.forEach((id) => o(id, SKINS[id].name + (SKINS[id].gltf ? "" : `（${Math.round(SKINS[id].size / 1048576)} MB，選了才下載）`)));
-      sel.value = prep.skinPin[r] && prep.skins[r] && SKINS[prep.skins[r]] ? prep.skins[r] : "__char";
-      sel.onchange = async () => {
-        const v = sel.value;
-        if (v === "__char") {
-          delete prep.skinPin[r];
-          const c = CHAR_SKIN[prep.chars[r]];
-          if (c) prep.skins[r] = c;
-        } else {
-          prep.skinPin[r] = 1;
-          prep.skins[r] = v;
-          savePrep();
-          if (!SKINS[v].gltf) {
-            sel.disabled = true;
-            sel.options[sel.selectedIndex].textContent = "下載中…";
-            await loadRemote(v);
-          }
-        }
-        savePrep();
-        rebuildRigs();
-        PV.role = null;
-        if (!$("vPrep").hidden) {
-          renderPrep();
-          pvShow(r, prep.chars[r]);
-        }
-      };
-      sb.appendChild(sel);
-    });
-  }
-  const tb = $("pTeam");
-  if (tb) {
-    tb.querySelectorAll(".pill").forEach((b) => b.onclick = () => {
-      S.team = +b.dataset.v;
-      saveS();
-      renderPrep();
-    });
-    press(tb, String(+S.team === 6 ? 6 : 4));
-  }
-  const six = +S.team === 6, box2 = $("pChars");
-  box2.innerHTML = "";
-  ROLES.forEach((r) => {
-    const line = document.createElement("div");
-    line.className = "line";
-    line.innerHTML = `<div class="lbl">${ROLE[r].name}${r === prep.role ? "<small>你</small>" : '<small style="color:var(--dim)">隊友</small>'}</div><div class="cards"></div>`;
-    const cards = line.querySelector(".cards");
-    CHARS[r].forEach((c) => {
-      const b = document.createElement("button");
-      b.className = "cc";
-      b.dataset.v = c.id;
-      const th = PV.thumbs[c.id];
-      b.innerHTML = `<div class="top"><img class="th" data-th="${c.id}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw" style="background:${c.hair}" ${th ? "hidden" : ""}></span><div><div class="nm">${c.name}</div><div class="ty">${c.type}</div><small style="color:var(--dim)">Lv ${(GROW[c.id] || { lv: 1 }).lv}${(GROW[c.id] || {}).pts ? `・+${GROW[c.id].pts} 點` : ""}</small></div></div>`;
-      b.onclick = () => {
-        pickChar(r, c.id);
-        renderPrep();
-        pvShow(r, c.id);
-      };
-      cards.appendChild(b);
-    });
-    press(cards, prep.chars[r]);
-    box2.appendChild(line);
-  });
-  if (!PV.role || !$("pChars").contains(document.activeElement)) pvShow(prep.role, prep.chars[prep.role]);
-  renderMode();
-}
-function renderHelp() {
-  const K = (a) => `<kbd>${k1(a)}</kbd>`, air = "<i>空中</i>", hold = "<i>按住</i>";
-  const G2 = [
-    { t: "移動與鏡頭", rows: [["滑鼠", "轉鏡頭（點一下畫面鎖定游標）"], [`${K("fwd")}${K("left")}${K("back")}${K("right")}`, "往鏡頭方向跑"], [K("jump"), "跳；往網前跑幾步再跳＝助跑，跳更高、打更重"], [K("cam"), "切換鏡頭：動作視角／固定視角／轉播"]] },
-    { t: "進攻", sub: "球托給你時", rows: [[`${K("jump")} → ${air}${K("atk")}`, "扣球：按下去就一定打得到，在跳躍最高點出手最強"], ["準星", "畫面中央的準星指到哪裡，球就往哪裡打"], ["攔網牆", "起跳後網上會出現對方攔網手的紅色矩形：打縫隙或頭上＝乾淨過網；虛線外側＝可能打手出界；打正中間要看力量"], ["力量", "助跑越長、跳越高、在最高點出手，球越重越難攔"], ["旋球", "空中按滑鼠左鍵＝左旋扣球、右鍵＝右旋扣球（球會往那邊彎），鍵盤扣球鍵＝不旋；出手前滑鼠甩動會再加旋轉，往下甩＝上旋"], [`${K("call")}`, "要球：舉球員會把下一球舉給你"], [`${K("stype")}／滾輪`, "要哪種球：自動／高球／平快／快攻（快攻要先衝到網前、早一點起跳；一傳不好會降級）"], [`${air}${K("tip")}`, "輕打：把球輕輕推到準星位置"], [K("call"), "叫球（按一下開、再按一下關）：開著時舉球手優先托給你；好幾個人都開著就由舉球手挑"]] },
-    { t: "舉球", sub: "你選舉球手時，隊友一傳後輪到你", rows: [["黃圈", "地上的黃圈是球落到頭上的位置，跑過去（一傳會傳高一點，球飛過來時畫面變慢，慢的程度在設定「舉球思考時間」調整）"], ["準星", "對準要托給的攻手（頭上出現黃色標記）"], [K("atk"), "舉球（差一點會自動跨一步）"], [`${K("jump")} → ${air}${K("rcv")}`, "跳舉：一傳靠網又高時跳起來，在空中按右鍵托球，節奏更快"], [`${K("jump")} → ${air}${K("atk")}`, "二次攻擊：跳起來按左鍵直接扣過網"], [`${K("jump")} → ${air}${K("tip")}`, "二次球：舉球員直接吊過網"], [`${K("s1")}${K("s2")}${K("s3")}`, "直接指定托給左攻／中間／右攻（不按就看準星）；對方發球或進攻時就能先選好下一球"], [`${K("stype")}／滾輪`, "切換攻擊方式：自動、高球（最穩）、平快（低平快，攔網來不及）、快攻（只有中間手，托在身邊、第一時間打；選左右攻會改成平快）；一傳太差時會改托修正高球"], [K("tip"), "二次吊球：直接把球推過網"], [`${hold}${K("rcv")}`, "墊球舉：比較保險，但沒那麼準"]] },
-    { t: "接球・防守", rows: [[`${hold}${K("rcv")}`, "接球姿勢：球掉進手臂就自動墊給舉球手"], [`<i>跑動中</i>${K("rcv")}`, "球太遠時飛撲"], [`<i>網前</i>${K("block")}`, "攔網：對方攻手起跳時按，原地起跳、手自動舉高、會往球的位置橫移"]] },
-    { t: "發球", sub: "輪到你發球時", rows: [[K("stype") + "／滾輪", "切換發球類型：飄球、跳發、平飄、跳飄（畫面上會顯示目前選的）"], [K("atk"), "拋球（發目前選的類型），球到手上方再按一次"], [`${hold}${K("mod")}＋${K("atk")}`, "跳發：快又重"], [K("rcv"), "跳飄球：右鍵拋球，自動助跑起跳，在空中再按一次（左右鍵都可以）。球不旋轉、弧線平、會飄，最難接"], ["準星", "發球落點"]] },
-    { t: "技能", sub: "右下角量表滿了才能用", rows: [[K("skill"), "發動技能：在「球員培養」技能樹裡挑一個主動技能帶上場（不綁位置，威力看那一欄對應的能力）"], ["集氣", "碰到球、得分、每打完一球都會集氣；一場至少能放一兩次"]] },
-    { t: "其他", rows: [[K("pause"), "暫停（Esc 也會放開滑鼠；多人連線時不會暫停）"]] }
-  ];
-  const notes = [
-    ["畫面提示", ["球後面的白線是飛行軌跡，前面的點是接下來會飛的路線：黃色會落在我方，藍色落在對方", "球跑出畫面時，畫面邊緣會有黃色箭頭指向球", "地上的光圈是落點；黃色起跳圈出現時，跑過去在「跳！」時起跳"]],
-    ["成長", ["每個角色有自己的等級，比賽依表現拿經驗值，升級得能力點，在賽前準備頁的角色預覽裡加點", "主選單「訓練」：扣球／接發／攔網練習，加該能力的經驗值（滿 100 加 1 點），成長最多到 12", "每場兩隊各有一位隨機「王牌」（頭上有 ★），屬性 +2"]],
-    ["多人連線", ["主選單「多人連線」：房主建立房間，朋友輸入代碼加入，各自選位置，沒人坐的位置由 AI 打", "需要先執行 server.js（離線包裡有「多人連線伺服器.bat」），再用 cloudflared 分享網址"]],
-    ["規則", ["4 對 4，先取設定分數且領先 2 分獲勝", "得分的一方發球；換發時換下一位發球（四個人輪流，舉球員也要發）", "每隊最多碰三次，同一人不能連碰，攔網不算次數"]]
-  ];
-  $("helpList").innerHTML = G2.map((g) => `<div class="cg"><h4>${g.t}${g.sub ? `<small>${g.sub}</small>` : ""}</h4>${g.rows.map(([k, t]) => `<div class="cr"><span class="ck">${k}</span><span>${t}</span></div>`).join("")}</div>`).join("") + notes.map(([t, l]) => `<div class="cg"><h4>${t}</h4><ul>${l.map((x) => `<li>${x}</li>`).join("")}</ul></div>`).join("");
-}
-function init_ui_prep() {
-  if ($("pMode")) {
-    $("pMode").onclick = (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      MATCH.mode = b.dataset.v;
-      if (MATCH.mode === "stage") MATCH.stage = Math.min(stageProg, STAGES.length - 1);
-      renderMode();
-    };
-    $("pDiff").onclick = (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      S.diff = b.dataset.v;
-      saveS();
-      if (typeof syncSeg === "function") syncSeg();
-      renderMode();
-    };
-  }
-}
-function init_ui_prep_2() {
-  $("pGo").onclick = () => {
-    show(null);
-    newGame();
-    g3.focus();
-    try {
-      const r = g3.requestPointerLock();
-      if (r && r.catch) r.catch(() => {
-      });
-    } catch (e) {
-    }
-  };
-}
-
-// src/ui/screens.js
-var PAGES = ["vMenu", "vPrep", "vHelp", "vPause", "vOver", "vSet", "vMocap", "vSkin", "vNet", "vTrain", "vTree", "vCareer"];
-function show(id) {
-  PAGES.filter((x) => x !== "vSet").forEach((x) => $(x).hidden = x !== id);
-  if (id) {
-    const b = $(id).querySelector("button");
-    if (b) b.focus();
-  } else g3.focus();
-  if (id === "vPrep") renderPrep();
-  if (id === "vHelp") renderHelp();
-  if (id === "vCareer") renderCareer();
-}
-function toMenu(v) {
-  if (v === "vMenu") {
-    demo();
-  }
-  show(v);
-}
-function init_ui_screens() {
-  document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => {
-    toMenu(b.dataset.go);
-  });
-}
-
 // src/view/character/vrm.js
 var VRMB = {
   hips: "Hips",
@@ -5961,6 +4313,1654 @@ function init_ui_skinEditor() {
   $("mSkin").onclick = openSkin;
 }
 
+// src/view/character/accessories.js
+var ACC, GC, _aw, _ab;
+function accOf(id) {
+  if (!ACC[id]) {
+    const d = ACC_DEF[id] || { knee: 1, bib: 1 }, it = {};
+    for (const k in ACC_ITEMS) it[k] = { on: !!d[k], c: ACC_ITEMS[k].c };
+    ACC[id] = { items: it, glb: [] };
+  }
+  const a = ACC[id];
+  for (const k in ACC_ITEMS) if (!a.items[k]) a.items[k] = { on: false, c: ACC_ITEMS[k].c };
+  return a;
+}
+function accSave() {
+  store("v3d-acc", ACC);
+}
+var ACCG = {};
+function accIdb() {
+  return new Promise((ok, no) => {
+    try {
+      const r = indexedDB.open("vb-acc", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("acc", { keyPath: "id" });
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error);
+    } catch (e) {
+      no(e);
+    }
+  });
+}
+async function accLoadGlbs() {
+  try {
+    const db = await accIdb();
+    const all = await new Promise((ok, no) => {
+      const q = db.transaction("acc").objectStore("acc").getAll();
+      q.onsuccess = () => ok(q.result || []);
+      q.onerror = () => no(q.error);
+    });
+    for (const r of all) await new Promise((ok) => {
+      try {
+        new TH.GLTFLoader().parse(r.data.slice(0), "", (g) => {
+          ACCG[r.id] = g.scene;
+          ok();
+        }, () => ok());
+      } catch (e) {
+        ok();
+      }
+    });
+  } catch (e) {
+  }
+  if (Object.keys(ACCG).length) {
+    if (PRES.GLBSRC) rebuildRigs();
+    if (!$("vSkin").hidden) skRig();
+  }
+}
+function accMeasure(sk, m) {
+  if (sk._accPts) return sk._accPts;
+  m.updateMatrixWorld(true);
+  const inv = new TH.Matrix4().copy(m.matrixWorld).invert(), pts = {}, v = new TH.Vector3();
+  m.traverse((o) => {
+    if (!o.isSkinnedMesh || !o.visible) return;
+    const g = o.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight;
+    if (!P || !SI) return;
+    const bones = o.skeleton.bones, step = P.count > 2e4 ? 3 : 2;
+    for (let i = 0; i < P.count; i += step) {
+      let bi = 0, bw = -1;
+      for (let k = 0; k < 4; k++) {
+        const w = GC[k].call(SW, i);
+        if (w > bw) {
+          bw = w;
+          bi = GC[k].call(SI, i);
+        }
+      }
+      const b = bones[bi];
+      if (!b) continue;
+      v.fromBufferAttribute(P, i);
+      o.boneTransform(i, v);
+      v.applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+      (pts[b.name] || (pts[b.name] = [])).push(v.x, v.y, v.z);
+    }
+  });
+  return sk._accPts = pts;
+}
+function accPct(a, q) {
+  if (!a.length) return 0;
+  a.sort((x, y) => x - y);
+  return a[Math.min(a.length - 1, Math.floor(a.length * q))];
+}
+function accRadius(pts, bones, a, b, t0, t1, q, mw) {
+  const ax = _ab.subVectors(b, a), L22 = ax.lengthSq(), d = [];
+  if (L22 < 1e-6) return 0.05;
+  for (const bn of bones) {
+    const P = pts[bn.name];
+    if (!P) continue;
+    for (let i = 0; i < P.length; i += 3) {
+      _aw.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(mw);
+      const t = _aw.clone().sub(a).dot(ax) / L22;
+      if (t < t0 || t > t1) continue;
+      d.push(_aw.sub(a).addScaledVector(ax, -t).length());
+    }
+  }
+  return clamp(accPct(d, q) || 0.05, 0.02, 0.3);
+}
+function accMat(c, o = {}) {
+  return new TH.MeshToonMaterial(Object.assign({ color: new TH.Color(c), gradientMap: gmS }, o));
+}
+function accBibTex(num, bg, fg) {
+  const cv = document.createElement("canvas");
+  cv.width = 128;
+  cv.height = 144;
+  const g = cv.getContext("2d");
+  g.fillStyle = bg;
+  g.beginPath();
+  const r = 18;
+  g.moveTo(r, 0);
+  g.arcTo(128, 0, 128, 144, r);
+  g.arcTo(128, 144, 0, 144, r);
+  g.arcTo(0, 144, 0, 0, r);
+  g.arcTo(0, 0, 128, 0, r);
+  g.fill();
+  g.strokeStyle = fg;
+  g.lineWidth = 6;
+  g.stroke();
+  g.fillStyle = fg;
+  g.font = "900 92px system-ui,sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(String(num), 64, 80);
+  const t = new TH.CanvasTexture(cv);
+  t.anisotropy = 4;
+  return t;
+}
+function accAttach(R, p, sk, m, tc) {
+  if (!sk || !R.glb) return;
+  const id = Object.keys(SKINS).find((k) => SKINS[k] === sk);
+  if (!id) return;
+  const A = accOf(id), B = R.glb.B;
+  m.updateMatrixWorld(true);
+  const key = JSON.stringify(A.items) + "|" + JSON.stringify(A.glb), tpl = sk._accTpl || (sk._accTpl = {});
+  if (!tpl[key]) {
+    tpl[key] = accBuild(sk, m, B, A);
+  }
+  const bname = new Map(Object.entries(B).map(([k, b]) => [b, k]));
+  for (const e of tpl[key]) {
+    const bone = B[e.bone];
+    if (!bone) continue;
+    const o = e.bib ? accBibMesh(e, p, tc) : e.obj.clone(true);
+    o.traverse((q) => {
+      if (q.isMesh) {
+        q.castShadow = true;
+        q.frustumCulled = false;
+      }
+    });
+    m.add(o);
+    o.updateMatrixWorld(true);
+    bone.attach(o);
+    (R.acc || (R.acc = [])).push(o);
+  }
+}
+function accBibMesh(e, p, tc) {
+  const c = e.c === "team" ? tc : e.c, tex = accBibTex(p.num || 1, "#ffffff", c);
+  const g = new TH.Group();
+  g.add(new TH.Mesh(new TH.PlaneGeometry(e.w, e.w * 1.12), new TH.MeshToonMaterial({ map: tex, gradientMap: gmS, transparent: true, alphaTest: 0.3 })));
+  g.position.copy(e.pos);
+  g.quaternion.copy(e.q);
+  return g;
+}
+function accBuild(sk, m, B, A) {
+  const pts = accMeasure(sk, m), out2 = [], mw = new TH.Matrix4(), Minv = new TH.Matrix4().copy(m.matrixWorld).invert(), W = (b) => b.getWorldPosition(new TH.Vector3()).applyMatrix4(Minv), up = new TH.Vector3(0, 1, 0);
+  const bname = new Map(Object.entries(B).map(([k, b]) => [b, k]));
+  const fw = W(B.LeftToeBase || B.LeftFoot).sub(W(B.LeftFoot));
+  fw.y = 0;
+  if (fw.lengthSq() < 1e-6) fw.set(0, 0, 1);
+  fw.normalize();
+  const rt2 = new TH.Vector3().crossVectors(up, fw);
+  const kids = (b) => {
+    const L = [];
+    b.traverse((o) => {
+      if (o.isBone && o !== b && !Object.values(B).includes(o)) L.push(o);
+    });
+    return L;
+  };
+  const put = (obj, bone) => {
+    out2.push({ bone: bname.get(bone), obj });
+  };
+  const orient = (obj, dir) => {
+    const y = dir.clone().normalize(), z = fw.clone().addScaledVector(y, -fw.dot(y));
+    if (z.lengthSq() < 1e-4) z.copy(up).addScaledVector(y, -up.dot(y));
+    z.normalize();
+    obj.quaternion.setFromRotationMatrix(new TH.Matrix4().makeBasis(new TH.Vector3().crossVectors(y, z), y, z));
+  };
+  const col = (k) => {
+    const c = A.items[k].c;
+    return c === "team" ? "#3a6fd8" : c;
+  };
+  const tube = (rT, rB, h, c, o) => {
+    const g = new TH.CylinderGeometry(rT, rB, h, 24, 1, true);
+    return new TH.Mesh(g, accMat(c, Object.assign({ side: TH.DoubleSide }, o)));
+  };
+  for (const sd2 of ["Left", "Right"]) {
+    const U = B[sd2 + "UpLeg"], Lg = B[sd2 + "Leg"], F = B[sd2 + "Foot"], FA = B[sd2 + "ForeArm"], H = B[sd2 + "Hand"];
+    if (A.items.knee.on && U && Lg && F) {
+      const k = W(Lg), a = W(U), f = W(F), len = k.distanceTo(f), r = Math.max(accRadius(pts, [U, Lg], a, k, 0.88, 1, 0.8, mw), accRadius(pts, [Lg], k, f, 0, 0.12, 0.8, mw));
+      const g = new TH.Group(), h = len * 0.24;
+      g.add(tube(r * 1.07, r * 1.05, h, col("knee")));
+      const pad = new TH.Mesh(new TH.CylinderGeometry(r * 1.2, r * 1.15, h * 0.92, 20, 1, true, -1.15, 2.3), accMat(col("knee"), { side: TH.DoubleSide }));
+      g.add(pad);
+      const rim = new TH.Mesh(new TH.TorusGeometry(r * 1.07, 6e-3, 6, 28), accMat("#2a2a33"));
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = h / 2;
+      g.add(rim);
+      const rim2 = rim.clone();
+      rim2.position.y = -h / 2;
+      g.add(rim2);
+      orient(g, k.clone().sub(f));
+      g.position.copy(k).addScaledVector(k.clone().sub(f).normalize(), -h * 0.12);
+      put(g, Lg);
+    }
+    if (A.items.calf.on && Lg && F) {
+      const k = W(Lg), f = W(F), d = f.clone().sub(k), rT = accRadius(pts, [Lg], k, f, 0.25, 0.35, 0.85, mw), rB = accRadius(pts, [Lg], k, f, 0.78, 0.88, 0.85, mw), h = d.length() * 0.55;
+      const g = new TH.Group();
+      g.add(tube(rT * 1.05, rB * 1.06, h, col("calf")));
+      orient(g, d.clone().negate());
+      g.position.copy(k).addScaledVector(d, 0.56);
+      put(g, Lg);
+    }
+    if (A.items.sleeve.on && FA && H) {
+      const e = W(FA), w = W(H), d = w.clone().sub(e), rT = accRadius(pts, [FA], e, w, 0.15, 0.25, 0.85, mw), rB = accRadius(pts, [FA], e, w, 0.75, 0.85, 0.85, mw), h = d.length() * 0.62;
+      const g = new TH.Group();
+      g.add(tube(rT * 1.06, rB * 1.07, h, col("sleeve")));
+      orient(g, d.clone().negate());
+      g.position.copy(e).addScaledVector(d, 0.52);
+      put(g, FA);
+    }
+    if (A.items.wrist.on && FA && H) {
+      const e = W(FA), w = W(H), d = w.clone().sub(e), r = accRadius(pts, [FA, H], e, w, 0.84, 1, 0.85, mw);
+      const g = new TH.Group(), hb_ = Math.max(0.035, r * 1.1), t = new TH.Mesh(new TH.CylinderGeometry(r * 1.16, r * 1.16, hb_, 24), accMat(col("wrist")));
+      g.add(t);
+      for (const sgn of [-1, 1]) {
+        const st = new TH.Mesh(new TH.TorusGeometry(r * 1.165, 35e-4, 5, 24), accMat("#2a2a33"));
+        st.rotation.x = Math.PI / 2;
+        st.position.y = sgn * hb_ * 0.32;
+        g.add(st);
+      }
+      orient(g, d.clone().negate());
+      g.position.copy(e).addScaledVector(d, 0.9);
+      put(g, FA);
+    }
+  }
+  const Hd = B.Head;
+  if (Hd && (A.items.band.on || A.items.bow.on || A.items.cap.on)) {
+    const P = pts[Hd.name] || [], hb = kids(Hd), c = new TH.Vector3();
+    let n = 0;
+    for (let i = 0; i < P.length; i += 3) {
+      c.x += P[i];
+      c.y += P[i + 1];
+      c.z += P[i + 2];
+      n++;
+    }
+    if (n) {
+      c.multiplyScalar(1 / n).applyMatrix4(mw);
+      const ys = [];
+      for (let i = 1; i < P.length; i += 3) {
+        _aw.set(P[i - 1], P[i], P[i + 1]).applyMatrix4(mw);
+        ys.push(_aw.y);
+      }
+      const base = W(Hd).y, top = accPct(ys, 0.985);
+      const hh = Math.max(0.14, top - base), bandY = base + hh * 0.62;
+      {
+        let sx = 0, sz = 0, k = 0;
+        for (let i = 0; i < P.length; i += 3) {
+          _aw.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(mw);
+          if (Math.abs(_aw.y - bandY) > hh * 0.08) continue;
+          sx += _aw.x;
+          sz += _aw.z;
+          k++;
+        }
+        if (k) {
+          c.x = sx / k;
+          c.z = sz / k;
+        }
+        c.y = base + hh * 0.5;
+      }
+      const ring3 = (y, bones, q) => {
+        const d = [];
+        for (const bn of bones) {
+          const Q = pts[bn.name];
+          if (!Q) continue;
+          for (let i = 0; i < Q.length; i += 3) {
+            _aw.set(Q[i], Q[i + 1], Q[i + 2]).applyMatrix4(mw);
+            if (Math.abs(_aw.y - y) > hh * 0.08) continue;
+            d.push(Math.hypot(_aw.x - c.x, _aw.z - c.z));
+          }
+        }
+        return accPct(d, q);
+      };
+      const rFace = ring3(bandY, [Hd], 0.9) || hh * 0.45, rHair = Math.max(rFace, ring3(bandY, hb, 0.97) || 0);
+      const backAt = (y) => {
+        const d = [];
+        for (const bn of [Hd, ...hb]) {
+          const Q = pts[bn.name];
+          if (!Q) continue;
+          for (let i = 0; i < Q.length; i += 3) {
+            _aw.set(Q[i], Q[i + 1], Q[i + 2]).applyMatrix4(mw);
+            if (Math.abs(_aw.y - y) > hh * 0.08) continue;
+            const lat = Math.abs(_aw.clone().sub(c).dot(rt2));
+            if (lat > hh * 0.2) continue;
+            d.push(-_aw.clone().sub(c).dot(fw));
+          }
+        }
+        return accPct(d, 0.98) || rHair;
+      };
+      let RR = null;
+      const headRing = () => {
+        if (RR) return RR;
+        const N = 24, rad = [], src = [Hd, ...hb];
+        const fr = rFace * 1.6;
+        for (let a = 0; a < N; a++) rad.push([]);
+        for (const bn of src) {
+          const Q = pts[bn.name];
+          if (!Q) continue;
+          for (let i = 0; i < Q.length; i += 3) {
+            _aw.set(Q[i], Q[i + 1], Q[i + 2]).applyMatrix4(mw);
+            const dx = _aw.x - c.x, dz = _aw.z - c.z, dd = Math.hypot(dx, dz);
+            if (dd > fr) continue;
+            const ff = dx * fw.x + dz * fw.z, rr2 = dx * rt2.x + dz * rt2.z, ang = Math.atan2(rr2, ff), yy = bandY - 0.022 * Math.cos(ang);
+            if (Math.abs(_aw.y - yy) > hh * 0.06) continue;
+            rad[(Math.round(ang / (2 * Math.PI) * N) % N + N) % N].push(dd);
+          }
+        }
+        let R = rad.map((a) => accPct(a, 0.92) || 0);
+        const avg = R.filter((x) => x > 0).reduce((a, b) => a + b, 0) / Math.max(1, R.filter((x) => x > 0).length) || rFace;
+        R = R.map((x) => x > 0 ? x : avg);
+        R = R.map((x, k) => (R[(k + N - 1) % N] + 2 * x + R[(k + 1) % N]) / 4);
+        return RR = R;
+      };
+      if (A.items.band.on) {
+        const R = headRing(), N = R.length;
+        const cp = R.map((r0, k) => {
+          const ang = k / N * 2 * Math.PI, rr2 = r0 + 7e-3;
+          return new TH.Vector3(c.x, bandY - 0.022 * Math.cos(ang), c.z).addScaledVector(fw, Math.cos(ang) * rr2).addScaledVector(rt2, Math.sin(ang) * rr2);
+        });
+        const curve = new TH.CatmullRomCurve3(cp, true), g = new TH.Group(), wd = Math.max(0.012, hh * 0.07);
+        const mk = (dy) => new TH.Mesh(new TH.TubeGeometry(curve, 96, wd * 0.32, 6, true), accMat(col("band")));
+        for (const dy of [-wd * 0.3, 0, wd * 0.3]) {
+          const t = mk();
+          t.position.y = dy;
+          g.add(t);
+        }
+        const back = cp[N / 2], bd = fw.clone().negate();
+        for (const sg of [-1, 1]) {
+          const tail = new TH.Mesh(new TH.BoxGeometry(wd * 0.9, hh * 0.5, 5e-3), accMat(col("band")));
+          tail.position.copy(back).addScaledVector(bd, 0.012).addScaledVector(rt2, sg * wd * 0.6);
+          tail.position.y -= hh * 0.24;
+          tail.quaternion.setFromRotationMatrix(new TH.Matrix4().makeBasis(rt2, up, fw));
+          tail.rotateZ(sg * 0.16);
+          tail.rotateX(0.12);
+          g.add(tail);
+        }
+        const knot = new TH.Mesh(new TH.SphereGeometry(wd * 0.9, 10, 8), accMat(col("band")));
+        knot.position.copy(back).addScaledVector(bd, 0.01);
+        g.add(knot);
+        put(g, Hd);
+      }
+      if (A.items.bow.on) {
+        const g = new TH.Group(), s = hh * 0.2, m1 = accMat(col("bow"));
+        for (const k of [-1, 1]) {
+          const l = new TH.Mesh(new TH.SphereGeometry(1, 14, 10), m1);
+          l.scale.set(s * 0.95, s * 0.62, s * 0.32);
+          l.position.x = k * s * 0.85;
+          l.rotation.z = k * 0.35;
+          g.add(l);
+          const tl = new TH.Mesh(new TH.BoxGeometry(s * 0.42, s * 1.3, s * 0.08), m1);
+          tl.position.set(k * s * 0.35, -s * 0.95, 0);
+          tl.rotation.z = k * 0.4;
+          g.add(tl);
+        }
+        const kn = new TH.Mesh(new TH.SphereGeometry(s * 0.34, 12, 8), accMat(new TH.Color(col("bow")).multiplyScalar(0.82)));
+        g.add(kn);
+        g.quaternion.setFromRotationMatrix(new TH.Matrix4().makeBasis(rt2, up, fw));
+        const back = fw.clone().negate();
+        const by = base + hh * 0.58, bk = backAt(by);
+        g.position.copy(c).addScaledVector(back, bk + s * 0.2);
+        g.position.y = by;
+        if (window.__accDbg) console.log("BOW", JSON.stringify({ fw: fw.toArray(), c: c.toArray(), bk, rHair, pos: g.position.toArray() }));
+        g.rotateY(Math.PI);
+        g.rotateX(0.35);
+        put(g, Hd);
+      }
+      if (A.items.cap.on) {
+        const R = headRing(), N = R.length, rf = R[0], rb = R[N / 2], rs = (R[N / 4] + R[3 * N / 4]) / 2, g = new TH.Group(), m1 = accMat(col("cap")), y0 = bandY + 0.012, ht = Math.max(0.06, top + 0.02 - y0);
+        const dome = new TH.Mesh(new TH.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), m1);
+        dome.scale.set(rs + 0.012, ht, (rf + rb) / 2 + 0.012);
+        g.add(dome);
+        dome.position.z = (rf - rb) / 2;
+        const brim = new TH.Mesh(new TH.CylinderGeometry(1, 1, 0.016, 28, 1, false, -Math.PI / 2.3, Math.PI / 1.15), m1);
+        brim.scale.set(rs * 0.92, 1, rf * 0.95);
+        brim.position.set(0, 0, (rf - rb) / 2 + rf * 0.45);
+        brim.rotation.x = 0.16;
+        g.add(brim);
+        const btn = new TH.Mesh(new TH.SphereGeometry(0.012, 8, 6), m1);
+        btn.position.set(0, ht, (rf - rb) / 2);
+        g.add(btn);
+        const strip = new TH.Mesh(new TH.TorusGeometry(1, 4e-3, 5, 40), accMat(new TH.Color(col("cap")).multiplyScalar(0.7)));
+        strip.rotation.x = Math.PI / 2;
+        strip.scale.set(rs + 0.013, (rf + rb) / 2 + 0.013, 1);
+        strip.position.set(0, 4e-3, (rf - rb) / 2);
+        g.add(strip);
+        g.quaternion.setFromRotationMatrix(new TH.Matrix4().makeBasis(rt2, up, fw));
+        g.position.set(c.x, y0, c.z);
+        put(g, Hd);
+      }
+    }
+  }
+  if (A.items.bib.on && B.Spine && B.Neck) {
+    const s0 = W(B.Spine), n0 = W(B.Neck), y = lerp(s0.y, n0.y, 0.45), bones = [B.Spine, ...kids(B.Spine).filter((b) => !/hair|bust|breast|skirt|sode/i.test(b.name))], d = [];
+    for (const bn of bones) {
+      const Q = pts[bn.name];
+      if (!Q) continue;
+      for (let i = 0; i < Q.length; i += 3) {
+        _aw.set(Q[i], Q[i + 1], Q[i + 2]).applyMatrix4(mw);
+        if (Math.abs(_aw.y - y) > 0.05) continue;
+        const lat = Math.abs(_aw.clone().sub(s0).dot(rt2));
+        if (lat > 0.06) continue;
+        d.push(-_aw.clone().sub(s0).dot(fw));
+      }
+    }
+    const back = Math.max(0.06, accPct(d, 0.97) || 0.1), w = Math.max(0.14, Math.min(0.24, s0.distanceTo(n0) * 1.1));
+    const q = new TH.Quaternion().setFromRotationMatrix(new TH.Matrix4().makeBasis(rt2.clone().negate(), up, fw.clone().negate())), pos = s0.clone().addScaledVector(fw, -(back + 0.012));
+    pos.y = y;
+    out2.push({ bone: "Spine", bib: 1, w, pos, q, c: A.items.bib.c });
+  }
+  for (const it of A.glb || []) {
+    const src = ACCG[it.id], bone = B[it.bone];
+    if (!src || !bone) continue;
+    const o = src.clone(true);
+    const bx = new TH.Box3().setFromObject(o), sz = bx.getSize(new TH.Vector3()), ctr = bx.getCenter(new TH.Vector3());
+    const k = (it.s || 1) * 0.25 / Math.max(1e-3, sz.x, sz.y, sz.z);
+    o.position.sub(ctr);
+    const g = new TH.Group(), inner = new TH.Group();
+    inner.add(o);
+    inner.scale.setScalar(k);
+    inner.rotation.set((it.r || [0, 0, 0])[0], (it.r || [0, 0, 0])[1], (it.r || [0, 0, 0])[2]);
+    g.add(inner);
+    o.traverse((q) => {
+      if (q.isMesh && q.material) {
+        const ms2 = Array.isArray(q.material) ? q.material : [q.material];
+        q.material = ms2.map((mt) => new TH.MeshToonMaterial({ color: mt.color ? mt.color.clone() : new TH.Color("#fff"), map: mt.map || null, gradientMap: gmS, transparent: !!mt.transparent, opacity: mt.opacity ?? 1, side: mt.side ?? TH.FrontSide }));
+        if (q.material.length === 1) q.material = q.material[0];
+      }
+    });
+    const P0 = W(bone), off = it.p || [0, 0, 0];
+    g.quaternion.setFromRotationMatrix(new TH.Matrix4().makeBasis(rt2, up, fw));
+    g.position.copy(P0).addScaledVector(rt2, off[0]).addScaledVector(up, off[1]).addScaledVector(fw, off[2]);
+    put(g, bone);
+  }
+  return out2;
+}
+var accT = 0;
+function accChanged() {
+  accSave();
+  skRig();
+  clearTimeout(accT);
+  accT = setTimeout(() => {
+    if (PRES.GLBSRC) rebuildRigs();
+  }, 350);
+}
+function init_view_character_accessories() {
+  ACC = load("v3d-acc", {});
+  GC = [TH.BufferAttribute.prototype.getX, TH.BufferAttribute.prototype.getY, TH.BufferAttribute.prototype.getZ, TH.BufferAttribute.prototype.getW];
+  _aw = new TH.Vector3();
+  _ab = new TH.Vector3();
+}
+function init_view_character_accessories_2() {
+  accLoadGlbs();
+}
+
+// src/view/character/rig.js
+var RT, HP, HL, BLOBM, BLOBG;
+var rigs = [];
+function buildRig(p, sc = scene) {
+  const c = COL[p.team], root = new TH.Group(), hips = new TH.Group();
+  hips.position.y = HIPY;
+  root.add(hips);
+  const body = tm(c.shirt), dark = tm(c.dark), skin = tm("#f1c9a5");
+  const simple = [];
+  const add = (par, geo, mat, x = 0, y = 0, z = 0) => {
+    const o = new TH.Mesh(geo, mat);
+    o.position.set(x, y, z);
+    par.add(o);
+    simple.push(o);
+    return o;
+  };
+  const legs = [-1, 1].map((s) => {
+    const th = new TH.Group();
+    th.position.set(s * 0.092, -0.06, 0);
+    hips.add(th);
+    add(th, capsule(0.075, L1), dark);
+    const kn = new TH.Group();
+    kn.position.y = -L1;
+    th.add(kn);
+    add(kn, capsule(0.055, L2), skin);
+    const ft = new TH.Group();
+    ft.position.y = -L2;
+    kn.add(ft);
+    add(ft, new TH.BoxGeometry(0.1, 0.07, 0.24), dark, 0, -0.03, 0.05);
+    return { th, kn, ft };
+  });
+  const spine = new TH.Group();
+  spine.position.y = 0.03;
+  hips.add(spine);
+  add(spine, new TH.CylinderGeometry(0.17, 0.15, 0.55, 12).translate(0, 0.28, 0), body);
+  const head = new TH.Group();
+  head.position.y = 0.64;
+  spine.add(head);
+  add(head, new TH.SphereGeometry(0.11, 14, 10), skin, 0, 0.12, 0);
+  const arms = [-1, 1].map((s) => {
+    const sh = new TH.Group();
+    sh.position.set(s * 0.205, 0.48, 0);
+    spine.add(sh);
+    add(sh, capsule(0.05, 0.3), skin);
+    const el2 = new TH.Group();
+    el2.position.y = -0.3;
+    sh.add(el2);
+    add(el2, capsule(0.04, 0.27), skin);
+    const hd = new TH.Group();
+    hd.position.y = -0.27;
+    el2.add(hd);
+    return { sh, el: el2, hd };
+  });
+  const aura = new TH.Mesh(new TH.SphereGeometry(0.7, 18, 14), new TH.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.2, blending: TH.AdditiveBlending, depthWrite: false }));
+  aura.position.y = 1;
+  aura.scale.set(0.85, 1.45, 0.85);
+  root.add(aura);
+  sc.add(root);
+  const R = { g: root, hips, spine, head, legs, arms, aura, simple, pl: p, mw: 0 };
+  const hair = hairGroup(p);
+  if (!attachGLB(R, p, hair)) {
+    head.add(hair);
+    hair.position.y = 0.12;
+    hair.scale.setScalar(1.05);
+  }
+  return R;
+}
+function hairGroup(p) {
+  const g = new TH.Group(), hm = tm(p.ch.hair), st = p.ch.style;
+  const P = (geo, x, y, z, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
+    const m = new TH.Mesh(geo, hm);
+    m.position.set(x, y, z);
+    m.rotation.set(rx, 0, rz);
+    m.scale.set(sx, sy, sz);
+    g.add(m);
+    const o = new TH.Mesh(geo, OUTM);
+    o.scale.setScalar(1.08);
+    m.add(o);
+    return m;
+  };
+  P(new TH.SphereGeometry(0.112, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 5e-3, -0.01, -0.35);
+  if (st === "spiky") [[-0.05, 0.1, -0.02, -0.6, -0.5], [0, 0.12, -0.04, -0.6, 0], [0.05, 0.1, -0.02, -0.6, 0.5], [-0.03, 0.08, -0.09, -0.9, -0.3], [0.035, 0.07, -0.1, -0.9, 0.3]].forEach(([x, y, z, rx, rz]) => P(new TH.ConeGeometry(0.04, 0.13, 6), x, y, z, rx, rz));
+  if (st === "buns") {
+    P(new TH.SphereGeometry(0.045, 10, 8), -0.08, 0.08, -0.03);
+    P(new TH.SphereGeometry(0.045, 10, 8), 0.08, 0.08, -0.03);
+  }
+  if (st === "bowl") P(new TH.CylinderGeometry(0.118, 0.118, 0.05, 22, 1, true), 0, 0.01, 0);
+  if (st === "pony") P(new TH.CylinderGeometry(0.04, 0.015, 0.3, 8).translate(0, -0.15, 0), 0, 0.04, -0.11, 0.35);
+  if (st === "short") {
+    P(new TH.BoxGeometry(0.03, 0.12, 0.14), -0.1, -0.02, -0.01);
+    P(new TH.BoxGeometry(0.03, 0.12, 0.14), 0.1, -0.02, -0.01);
+  }
+  const band = new TH.Mesh(new TH.TorusGeometry(0.112, 0.013, 6, 28), tm(COL[p.team].band));
+  band.position.y = 0.02;
+  band.rotation.x = Math.PI / 2 - 0.25;
+  g.add(band);
+  return g;
+}
+function outlineMat(w) {
+  const m = new TH.MeshBasicMaterial({ color: "#140d22", side: TH.BackSide, skinning: true });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = vec3( position ) + normal * " + w.toFixed(5) + ";");
+  };
+  return m;
+}
+function attachGLB(R, p, hair) {
+  const sk = skinOf(p), src = sk ? sk.gltf : PRES.GLBSRC;
+  if (!src || !TH.SkeletonUtils) return false;
+  const c = COL[p.team], m = TH.SkeletonUtils.clone(src.scene);
+  const toon = (o, mt) => {
+    if (!mt) return mt;
+    const nm = (mt.name || "") + " " + (o.name || ""), flat2 = /face|eye|mouth|brow|lash/i.test(nm);
+    const n = new TH.MeshToonMaterial({
+      color: mt.color ? mt.color.clone() : new TH.Color("#fff"),
+      map: mt.map || null,
+      gradientMap: gmS,
+      skinning: !!o.isSkinnedMesh,
+      transparent: !!mt.transparent,
+      opacity: mt.opacity ?? 1,
+      alphaTest: mt.alphaTest || (mt.transparent ? 0.05 : 0),
+      side: mt.side ?? TH.FrontSide,
+      emissive: mt.emissive ? mt.emissive.clone() : void 0,
+      emissiveMap: mt.emissiveMap || null
+    });
+    n.name = mt.name;
+    if (flat2 && n.map) {
+      n.emissive = new TH.Color("#ffffff");
+      n.emissiveMap = n.map;
+      n.emissiveIntensity = 0.22;
+    }
+    n.userData.wasT = !!mt.transparent;
+    n.userData.op0 = mt.opacity ?? 1;
+    if (mt.transparent) n.depthWrite = false;
+    return n;
+  };
+  m.traverse((o) => {
+    if (o.isMesh) {
+      o.frustumCulled = false;
+      if (sk) o.material = Array.isArray(o.material) ? o.material.map((mt) => toon(o, mt)) : toon(o, o.material);
+      else {
+        const nm = (o.material && o.material.name || "") + o.name, joint = /joint|dark|shoe/i.test(nm);
+        o.material = new TH.MeshToonMaterial({ color: joint ? c.dark : c.shirt, gradientMap: gm, skinning: !!o.isSkinnedMesh });
+      }
+    }
+  });
+  if (sk) {
+    hair = null;
+    const HAIRS = ["#ffffff", "#d9a27a", "#f2d27a", "#c9b6ff"], hc = new TH.Color(HAIRS[(ROLES.indexOf(p.role) + p.team * 2) % 4]), tc = new TH.Color(c.shirt).lerp(new TH.Color("#ffffff"), 0.35);
+    m.traverse((o) => {
+      if (!o.isMesh) return;
+      const ms2 = Array.isArray(o.material) ? o.material : [o.material], nm = o.name + " " + (o.parent ? o.parent.name : "");
+      if (/robo_arm/i.test(nm) || ms2.some((mt) => /^(backpack|robo_|arm_plastic|armgear|green_emit|anim_logo)/i.test(mt.name || ""))) {
+        o.visible = false;
+        return;
+      }
+      ms2.forEach((mt) => {
+        const n = mt.name || "";
+        if (/tops|huku/i.test(n)) mt.color.copy(tc);
+        else if (/hair/i.test(n)) {
+          const c0 = mt.color, wh = c0.r > 0.9 && c0.g > 0.9 && c0.b > 0.9;
+          if (wh) mt.color.copy(hc);
+          else mt.color.lerp(hc, 0.15);
+        }
+      });
+    });
+  }
+  const B = {};
+  Object.keys(ALIAS).forEach((n) => B[n] = findBone(m, n));
+  if (["Hips", "Spine", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot"].some((n) => !B[n])) return false;
+  const outl = [];
+  m.traverse((o) => {
+    if (o.isSkinnedMesh) outl.push(o);
+  });
+  R.g.add(m);
+  m.updateMatrixWorld(true);
+  const wp = (n) => B[n].getWorldPosition(new TH.Vector3()), legLen = wp("LeftUpLeg").distanceTo(wp("LeftLeg")) + wp("LeftLeg").distanceTo(wp("LeftFoot"));
+  m.scale.multiplyScalar((L1 + L2) / Math.max(1e-4, legLen));
+  m.updateMatrixWorld(true);
+  if (S.gfx == 2 && !sk) outl.forEach((o) => {
+    const k = o.clone();
+    k.material = outlineMat(0.012 / m.scale.x);
+    o.parent.add(k);
+  });
+  const J = [], inv = new TH.Matrix4();
+  const add = (bone, aim, latL, latR, alt) => {
+    if (!B[bone]) return;
+    let tg = B[aim] ? wp(aim) : alt ? alt() : null;
+    if (!tg) return;
+    const b = B[bone];
+    inv.copy(b.matrixWorld).invert();
+    const a = tg.applyMatrix4(inv).normalize();
+    let l = null;
+    if (latL && B[latL] && B[latR]) l = wp(latL).applyMatrix4(inv).sub(wp(latR).applyMatrix4(inv)).normalize();
+    J.push({ b, name: bone, a, l, q0: b.quaternion.clone() });
+  };
+  add("Hips", "Spine", "LeftUpLeg", "RightUpLeg");
+  add("Spine", "Neck", B.LeftShoulder ? "LeftShoulder" : "LeftArm", B.RightShoulder ? "RightShoulder" : "RightArm", () => B.Head ? wp("Head") : null);
+  ["Left", "Right"].forEach((s) => {
+    add(s + "Arm", s + "ForeArm");
+    add(s + "ForeArm", s + "Hand");
+    add(s + "Hand", s + "HandMiddle1");
+    add(s + "UpLeg", s + "Leg");
+    add(s + "Leg", s + "Foot");
+    add(s + "Foot", s + "ToeBase", null, null, () => {
+      const f = wp(s + "Foot");
+      f.y -= 0.05;
+      f.z += 0.14;
+      return f;
+    });
+  });
+  {
+    const up = new TH.Vector3(0, 1, 0), lr = wp("LeftUpLeg").sub(wp("RightUpLeg")).normalize(), fw = new TH.Vector3().crossVectors(lr, up).normalize(), bk = fw.clone().negate(), iv = new TH.Matrix4();
+    const H = {
+      LeftArm: ["LeftForeArm", fw, "hLA"],
+      LeftForeArm: ["LeftHand", fw, "hLA"],
+      RightArm: ["RightForeArm", fw, "hRA"],
+      RightForeArm: ["RightHand", fw, "hRA"],
+      LeftUpLeg: ["LeftLeg", bk, "hLL"],
+      LeftLeg: ["LeftFoot", bk, "hLL"],
+      RightUpLeg: ["RightLeg", bk, "hRL"],
+      RightLeg: ["RightFoot", bk, "hRL"]
+    };
+    J.forEach((j) => {
+      const h = H[j.name];
+      if (!h || !B[h[0]]) return;
+      const d = wp(h[0]).sub(wp(j.name)).normalize(), hw = new TH.Vector3().crossVectors(d, h[1]);
+      if (hw.lengthSq() < 1e-6) return;
+      iv.copy(j.b.matrixWorld).invert();
+      j.l = hw.normalize().transformDirection(iv);
+      j.hk = h[2];
+    });
+  }
+  inv.copy(B.Hips.matrixWorld).invert();
+  const legMid = wp("LeftUpLeg").add(wp("RightUpLeg")).multiplyScalar(0.5).applyMatrix4(inv);
+  const hb = B.Head || B.Neck;
+  if (hb && hair) {
+    const up = new TH.Vector3(0, 1, 0), lr = wp("LeftUpLeg").sub(wp("RightUpLeg")).normalize(), fw = new TH.Vector3().crossVectors(lr, up).normalize();
+    const basis = new TH.Matrix4().makeBasis(lr, up, fw), q = new TH.Quaternion().setFromRotationMatrix(basis), hq = hb.getWorldQuaternion(new TH.Quaternion()), hs = hb.getWorldScale(new TH.Vector3());
+    const top = hb.getWorldPosition(new TH.Vector3());
+    top.y += B.Head ? 0.1 : 0.2;
+    hb.add(hair);
+    hair.position.copy(hb.worldToLocal(top));
+    hair.quaternion.copy(hq.invert().multiply(q));
+    hair.scale.set(1 / hs.x, 1 / hs.y, 1 / hs.z);
+  }
+  const fing = [];
+  ["Left", "Right"].forEach((sd_) => {
+    const hb2 = B[sd_ + "Hand"];
+    if (!hb2) return;
+    const hp = hb2.getWorldPosition(new TH.Vector3()), down = new TH.Vector3(0, -1, 0);
+    hb2.traverse((o) => {
+      if (!o.isBone || o === hb2) return;
+      const thumb = /thumb/i.test(o.name);
+      if (!o.parent || !o.parent.isBone) return;
+      const a = o.parent === hb2 ? o.getWorldPosition(new TH.Vector3()) : o.parent.getWorldPosition(new TH.Vector3()), b = o.children.find((c2) => c2.isBone), fd = (b ? b.getWorldPosition(new TH.Vector3()) : o.getWorldPosition(new TH.Vector3())).sub(o === hb2 ? hp : o.getWorldPosition(new TH.Vector3()));
+      if (fd.lengthSq() < 1e-8) fd.copy(o.getWorldPosition(new TH.Vector3()).sub(a));
+      fd.normalize();
+      const ax = new TH.Vector3().crossVectors(fd, down);
+      if (ax.lengthSq() < 1e-6) return;
+      const pinv = new TH.Matrix4().copy(o.matrixWorld).invert();
+      ax.normalize().transformDirection(pinv);
+      let depth = 0;
+      for (let q = o; q && q !== hb2; q = q.parent) depth++;
+      fing.push({ b: o, q0: o.quaternion.clone(), ax, k: thumb ? [0.25, 0.45, 0.4][Math.min(2, depth - 1)] : [0.75, 0.95, 0.7][Math.min(2, depth - 1)] });
+    });
+  });
+  const hand = {};
+  ["Left", "Right"].forEach((sd_) => {
+    const hb2 = B[sd_ + "Hand"], mb = B[sd_ + "HandMiddle1"];
+    if (!hb2 || !mb) return;
+    const iq = hb2.getWorldQuaternion(new TH.Quaternion()).invert();
+    const hw = hb2.getWorldPosition(new TH.Vector3()), fw = mb.getWorldPosition(new TH.Vector3()).sub(hw).normalize();
+    let tb = null;
+    hb2.traverse((o) => {
+      if (!tb && o.isBone && /thumb.?1|thumb.*proximal/i.test(o.name)) tb = o;
+    });
+    let nw = new TH.Vector3(0, -1, 0);
+    if (tb) {
+      const t = tb.getWorldPosition(new TH.Vector3()).sub(hw);
+      t.addScaledVector(fw, -t.dot(fw));
+      if (t.lengthSq() > 1e-8) {
+        t.normalize();
+        nw = sd_ === "Right" ? new TH.Vector3().crossVectors(t, fw) : new TH.Vector3().crossVectors(fw, t);
+      }
+    }
+    const fl = fw.clone().applyQuaternion(iq), nl = nw.clone().applyQuaternion(iq);
+    const adj = [];
+    hb2.traverse((o) => {
+      if (!o.isBone || !/(index|ring|little).?1|(index|ring|little).*proximal/i.test(o.name)) return;
+      const ch = o.children.find((c2) => c2.isBone);
+      if (!ch) return;
+      const op = o.getWorldPosition(new TH.Vector3()), d = ch.getWorldPosition(new TH.Vector3()).sub(op);
+      d.addScaledVector(nw, -d.dot(nw)).normalize();
+      const ang = Math.atan2(new TH.Vector3().crossVectors(d, fw).dot(nw), d.dot(fw));
+      const ax = nw.clone().transformDirection(new TH.Matrix4().copy(o.matrixWorld).invert());
+      adj.push({ b: o, ax, ang: ang * 1 });
+    });
+    if (tb) {
+      const ch = tb.children.find((c2) => c2.isBone);
+      if (ch) {
+        const op = tb.getWorldPosition(new TH.Vector3()), d = ch.getWorldPosition(new TH.Vector3()).sub(op);
+        d.addScaledVector(nw, -d.dot(nw)).normalize();
+        const ang = Math.atan2(new TH.Vector3().crossVectors(d, fw).dot(nw), d.dot(fw));
+        adj.push({ b: tb, ax: nw.clone().transformDirection(new TH.Matrix4().copy(tb.matrixWorld).invert()), ang: ang * 0.75 });
+      }
+    }
+    nl.addScaledVector(fl, -nl.dot(fl)).normalize();
+    hand[sd_] = { fl, nl, adj };
+  });
+  R.glb = { m, B, J, legMid, fing, hand };
+  if (sk) {
+    try {
+      accAttach(R, p, sk, m, COL[p.team].shirt);
+    } catch (e) {
+      console.warn("配件", e);
+    }
+  }
+  if (sk) R.glb.vx = vrmSetup(R, m, src);
+  R.simple.forEach((o) => o.visible = false);
+  return true;
+}
+var PK = ["hips", "neck", "spine", "Ls", "Rs", "Le", "Re", "Lw", "Rw", "Lt", "Rt", "Lh", "Rh", "Lk", "Rk", "La", "Ra", "Lo", "Ro", "hipX", "chestX", "hLA", "hRA", "hLL", "hRL"];
+function handPlatform(R, k) {
+  const G2 = R.glb, B = G2 && G2.B;
+  if (!B || !G2.hand || k <= 1e-3) return;
+  HP.x.set(1, 0, 0).transformDirection(R.g.matrixWorld);
+  if (!HP.avg) HP.avg = new TH.Vector3();
+  HP.avg.set(0, 0, 0);
+  for (const sd_ of ["Left", "Right"]) {
+    const F = B[sd_ + "ForeArm"], H = B[sd_ + "Hand"];
+    if (!F || !H) return;
+    F.getWorldPosition(HP.p1);
+    H.getWorldPosition(HP.p2);
+    HP.avg.add(HP.p2.sub(HP.p1).normalize());
+  }
+  HP.avg.normalize();
+  for (const sd_ of ["Left", "Right"]) {
+    const F = B[sd_ + "ForeArm"], H = B[sd_ + "Hand"], L = G2.hand[sd_];
+    if (!F || !H || !L) continue;
+    const top = sd_ === "Left";
+    F.getWorldPosition(HP.p1);
+    H.getWorldPosition(HP.p2);
+    HP.a.subVectors(HP.p2, HP.p1).normalize();
+    HP.n.copy(HP.u).addScaledVector(HP.a, -HP.u.dot(HP.a)).normalize();
+    HP.f.copy(HP.avg).addScaledVector(HP.n, -HP.avg.dot(HP.n)).normalize().multiplyScalar(Math.cos(0.3)).addScaledVector(HP.n, -Math.sin(0.3) + (top ? 0.12 : -0.05)).normalize();
+    HP.n.addScaledVector(HP.f, -HP.n.dot(HP.f)).normalize();
+    H.getWorldQuaternion(HP.q);
+    HP.c.copy(L.nl).applyQuaternion(HP.q);
+    const np = HP.p1.copy(HP.c).addScaledVector(HP.a, -HP.c.dot(HP.a)), tp = HP.p2.copy(HP.n).addScaledVector(HP.a, -HP.n.dot(HP.a));
+    if (np.lengthSq() > 1e-6 && tp.lengthSq() > 1e-6) {
+      np.normalize();
+      tp.normalize();
+      const th = Math.atan2(HP.c.crossVectors(np, tp).dot(HP.a), np.dot(tp));
+      HP.q.setFromAxisAngle(HP.a, th * 0.6 * k);
+      F.getWorldQuaternion(HP.q2);
+      HP.q2.premultiply(HP.q);
+      F.parent.getWorldQuaternion(HP.q).invert();
+      F.quaternion.copy(HP.q.multiply(HP.q2));
+      F.updateMatrixWorld(true);
+    }
+    HP.c.crossVectors(L.fl, L.nl);
+    HP.m1.makeBasis(L.fl, L.nl, HP.c);
+    HP.p1.crossVectors(HP.f, HP.n);
+    HP.m2.makeBasis(HP.f, HP.n, HP.p1);
+    HP.m2.multiply(HP.m1.transpose());
+    HP.q2.setFromRotationMatrix(HP.m2);
+    H.getWorldQuaternion(HP.q);
+    HP.q.slerp(HP.q2, k);
+    H.parent.getWorldQuaternion(HP.q2).invert();
+    H.quaternion.copy(HP.q2.multiply(HP.q));
+    for (const f of L.adj || []) {
+      HP.q.setFromAxisAngle(f.ax, f.ang * k);
+      f.b.quaternion.multiply(HP.q);
+    }
+    H.updateMatrixWorld(true);
+  }
+}
+function frameQ(a, l, out2) {
+  RT.y.copy(a).normalize();
+  RT.x.copy(l).addScaledVector(RT.y, -l.dot(RT.y)).normalize();
+  RT.z.crossVectors(RT.x, RT.y);
+  RT.m.makeBasis(RT.x, RT.y, RT.z);
+  return out2.setFromRotationMatrix(RT.m);
+}
+function retarget(R) {
+  const G2 = R.glb;
+  if (!G2) return;
+  R.g.updateMatrixWorld(true);
+  if (!G2.P) {
+    G2.P = {};
+    PK.forEach((k) => G2.P[k] = new TH.Vector3());
+  }
+  const P = G2.P, [aL, aR] = R.arms, [gL, gR] = R.legs, lw = (o, x, y, z, t) => t.set(x, y, z).applyMatrix4(o.matrixWorld);
+  R.hips.getWorldPosition(P.hips);
+  lw(R.spine, 0, 0.6, 0, P.neck);
+  R.spine.getWorldPosition(P.spine);
+  aR.sh.getWorldPosition(P.Ls);
+  aL.sh.getWorldPosition(P.Rs);
+  aR.el.getWorldPosition(P.Le);
+  aL.el.getWorldPosition(P.Re);
+  aR.hd.getWorldPosition(P.Lw);
+  aL.hd.getWorldPosition(P.Rw);
+  lw(aR.hd, 0, -0.09, 0, P.Lt);
+  lw(aL.hd, 0, -0.09, 0, P.Rt);
+  gR.th.getWorldPosition(P.Lh);
+  gL.th.getWorldPosition(P.Rh);
+  gR.kn.getWorldPosition(P.Lk);
+  gL.kn.getWorldPosition(P.Rk);
+  gR.ft.getWorldPosition(P.La);
+  gL.ft.getWorldPosition(P.Ra);
+  lw(gR.ft, 0, -0.04, 0.16, P.Lo);
+  lw(gL.ft, 0, -0.04, 0.16, P.Ro);
+  P.hipX.set(1, 0, 0).applyQuaternion(R.hips.getWorldQuaternion(RT.q3));
+  P.chestX.subVectors(P.Ls, P.Rs);
+  P.hLA.set(-1, 0, 0).applyQuaternion(aR.sh.getWorldQuaternion(RT.q3));
+  P.hRA.set(-1, 0, 0).applyQuaternion(aL.sh.getWorldQuaternion(RT.q3));
+  P.hLL.set(1, 0, 0).applyQuaternion(gR.th.getWorldQuaternion(RT.q3));
+  P.hRL.set(1, 0, 0).applyQuaternion(gL.th.getWorldQuaternion(RT.q3));
+  if (R.mw > 0 && R.pl && R.pl.act) blendMocap(R, P, R.pl, R.mw);
+  const D2 = (a, b) => RT.d.subVectors(P[a], P[b]);
+  const dirOf = (n) => {
+    switch (n) {
+      case "Hips":
+        return D2("neck", "hips");
+      case "Spine":
+        return D2("neck", "spine");
+      case "LeftArm":
+        return D2("Le", "Ls");
+      case "LeftForeArm":
+        return D2("Lw", "Le");
+      case "LeftHand":
+        return D2("Lt", "Lw");
+      case "RightArm":
+        return D2("Re", "Rs");
+      case "RightForeArm":
+        return D2("Rw", "Re");
+      case "RightHand":
+        return D2("Rt", "Rw");
+      case "LeftUpLeg":
+        return D2("Lk", "Lh");
+      case "LeftLeg":
+        return D2("La", "Lk");
+      case "LeftFoot":
+        return D2("Lo", "La");
+      case "RightUpLeg":
+        return D2("Rk", "Rh");
+      case "RightLeg":
+        return D2("Ra", "Rk");
+      case "RightFoot":
+        return D2("Ro", "Ra");
+    }
+    return null;
+  };
+  for (const j of G2.J) {
+    const d = dirOf(j.name);
+    if (!d) continue;
+    d.normalize();
+    const b = j.b;
+    b.parent.getWorldQuaternion(RT.q1);
+    RT.q2.copy(RT.q1).multiply(j.q0);
+    RT.a0.copy(j.a).applyQuaternion(RT.q2);
+    const lat = j.name === "Hips" ? P.hipX : j.name === "Spine" ? P.chestX : j.hk ? P[j.hk] : null;
+    if (j.l && lat) {
+      RT.l0.copy(j.l).applyQuaternion(RT.q2);
+      frameQ(RT.a0, RT.l0, RT.f0);
+      RT.w.copy(d);
+      frameQ(RT.w, lat, RT.f1);
+      RT.rq.copy(RT.f1).multiply(RT.f0.invert());
+    } else RT.rq.setFromUnitVectors(RT.a0, d);
+    RT.rq.multiply(RT.q2);
+    b.quaternion.copy(RT.q1.invert()).multiply(RT.rq);
+    b.updateWorldMatrix(false, false);
+    if (j.name === "Hips") {
+      RT.mid.copy(G2.legMid).applyMatrix4(b.matrixWorld);
+      RT.w.addVectors(P.Lh, P.Rh).multiplyScalar(0.5).sub(RT.mid);
+      RT.mid.setFromMatrixPosition(b.matrixWorld).add(RT.w);
+      b.parent.worldToLocal(RT.mid);
+      b.position.copy(RT.mid);
+      b.updateWorldMatrix(false, false);
+    }
+  }
+  headLook(R, G2);
+}
+function headLook(R, G2) {
+  const hb = G2.B.Head;
+  if (!hb) return;
+  if (!G2.h0) G2.h0 = hb.quaternion.clone();
+  hb.quaternion.copy(G2.h0);
+  hb.updateMatrixWorld(true);
+  if (!WORLD.ball || !R.pl || !(WORLD.state === "play" || WORLD.state === "serve") || R.pl.dive > 0 || R.pl.stun > 0) {
+    if (R.hl) R.hl.y = R.hl.p = 0;
+    return;
+  }
+  hb.getWorldPosition(HL.hp);
+  HL.d.set(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z).sub(HL.hp);
+  const L = HL.d.length();
+  if (L < 0.3) return;
+  const yaw = R.g.rotation.y, ay = clamp(angDiff(yaw, Math.atan2(HL.d.x, HL.d.z)), -0.9, 0.9), pit = clamp(Math.atan2(HL.d.y, Math.hypot(HL.d.x, HL.d.z)), -0.4, 0.6), w = R.pl.y > 0.2 ? 0.4 : 0.75;
+  R.hl = R.hl || { y: 0, p: 0 };
+  R.hl.y += (ay * w - R.hl.y) * 0.25;
+  R.hl.p += (pit * w - R.hl.p) * 0.25;
+  HL.qy.setFromAxisAngle(HL.up, R.hl.y);
+  HL.ax.set(Math.cos(yaw + R.hl.y), 0, -Math.sin(yaw + R.hl.y));
+  HL.qp.setFromAxisAngle(HL.ax, -R.hl.p);
+  hb.getWorldQuaternion(HL.q);
+  HL.q.premultiply(HL.qy).premultiply(HL.qp);
+  hb.parent.getWorldQuaternion(HL.pq);
+  hb.quaternion.copy(HL.pq.invert().multiply(HL.q));
+  hb.updateMatrixWorld(true);
+}
+function rebuildRigs() {
+  rigs.forEach((r) => scene.remove(r.g));
+  rigs = WORLD.players.map((p) => buildRig(p));
+  buildBlobs();
+  blobs.forEach((b) => b.visible = !(S.gfx >= 1));
+  rigs.forEach((r) => r.g.traverse((o) => {
+    if (o.isSkinnedMesh || o.isMesh && o.material && o.material.isMeshToonMaterial) o.castShadow = true;
+  }));
+  rigs.forEach((Rg) => Rg.g.traverse((o) => {
+    if (o.isMesh && o !== Rg.aura && o.material && !Array.isArray(o.material)) o.material = o.material.clone();
+  }));
+  if (renderer) try {
+    renderer.compile(scene, cam);
+  } catch (e) {
+  }
+}
+var blobs = [];
+function buildBlobs() {
+  blobs.forEach((b) => scene.remove(b));
+  blobs = WORLD.players.map(() => {
+    const m = new TH.Mesh(BLOBG, BLOBM);
+    m.rotation.x = -Math.PI / 2;
+    m.renderOrder = 1;
+    scene.add(m);
+    return m;
+  });
+}
+function init_view_character_rig() {
+  RT = {
+    q1: new TH.Quaternion(),
+    q2: new TH.Quaternion(),
+    q3: new TH.Quaternion(),
+    f0: new TH.Quaternion(),
+    f1: new TH.Quaternion(),
+    rq: new TH.Quaternion(),
+    a0: new TH.Vector3(),
+    l0: new TH.Vector3(),
+    d: new TH.Vector3(),
+    x: new TH.Vector3(),
+    y: new TH.Vector3(),
+    z: new TH.Vector3(),
+    m: new TH.Matrix4(),
+    w: new TH.Vector3(),
+    mid: new TH.Vector3()
+  };
+  HP = { a: new TH.Vector3(), n: new TH.Vector3(), f: new TH.Vector3(), c: new TH.Vector3(), u: new TH.Vector3(0, 1, 0), x: new TH.Vector3(), q: new TH.Quaternion(), q2: new TH.Quaternion(), m1: new TH.Matrix4(), m2: new TH.Matrix4(), p1: new TH.Vector3(), p2: new TH.Vector3() };
+  HL = { d: new TH.Vector3(), hp: new TH.Vector3(), q: new TH.Quaternion(), qy: new TH.Quaternion(), qp: new TH.Quaternion(), pq: new TH.Quaternion(), ax: new TH.Vector3(), up: new TH.Vector3(0, 1, 0) };
+  BLOBM = new TH.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.32, depthWrite: false });
+  BLOBG = new TH.CircleGeometry(0.42, 20);
+}
+
+// src/ui/settings.js
+function syncSeg() {
+  document.querySelectorAll(".seg[data-k]").forEach((seg) => {
+    const k = seg.dataset.k;
+    seg.querySelectorAll(".opt").forEach((b) => b.setAttribute("aria-pressed", String(String(S[k]) === b.dataset.v)));
+  });
+}
+var setFromPause = false;
+function openSettings() {
+  setFromPause = inMatch();
+  if (setFromPause) {
+    PRES.paused = true;
+    $("vPause").hidden = true;
+  }
+  INP.capture = null;
+  renderKB();
+  $("vSet").hidden = false;
+  $("vSet").querySelector(".opt").focus();
+}
+function closeSettings() {
+  INP.capture = null;
+  $("vSet").hidden = true;
+  if (setFromPause) show("vPause");
+}
+function statBars(base, add) {
+  return Object.keys(STAT).map((k) => {
+    const b = base[k], x = add && add[k] || 0;
+    return `<span>${STAT[k]}</span><i><em style="width:${Math.min(100, (b + x) * 100 / 12)}%"></em><b style="width:${b * 100 / 12}%"></b></i><span>${b + x}</span>`;
+  }).join("");
+}
+function press(box2, v) {
+  box2.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+}
+function init_ui_settings() {
+  document.querySelectorAll(".seg[data-k]").forEach((seg) => {
+    const k = seg.dataset.k;
+    seg.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => {
+      S[k] = k === "diff" ? b.dataset.v : +b.dataset.v;
+      saveS();
+      syncSeg();
+      if (k === "gfx") {
+        applyGfx();
+        rebuildRigs();
+      }
+      if (k === "sound" && AMB) AMB.gain.value = 0.028 * (+S.sound || 0);
+    }));
+  });
+  syncSeg();
+  $("bBack").onclick = closeSettings;
+  $("bPSet").onclick = openSettings;
+}
+
+// src/ui/prep.js
+function renderMode() {
+  const box2 = $("pMode");
+  if (!box2) return;
+  if (MATCH.mode !== "stage" && MATCH.mode !== "career") MATCH.mode = "free";
+  const car = MATCH.mode === "career";
+  $("pModeSec").hidden = car;
+  {
+    const tg = $("pCareerTag");
+    tg.hidden = !car;
+    if (car) tg.textContent = `生涯賽・對手：${MATCH.career.n}（${DIFF_N[MATCH.career.diff]}・${MATCH.career.win} 分）`;
+  }
+  box2.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === MATCH.mode));
+  $("pFree").hidden = MATCH.mode !== "free";
+  $("pStage").hidden = MATCH.mode !== "stage";
+  $("pDiff").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === S.diff));
+  const L = $("pStages");
+  L.innerHTML = "";
+  STAGES.forEach((st, i) => {
+    const lock = i > stageProg, b = document.createElement("button");
+    b.className = "stg" + (i === MATCH.stage ? " on" : "") + (lock ? " lock" : "") + (i < stageProg ? " done" : "");
+    b.disabled = lock;
+    b.innerHTML = `<b>第 ${i + 1} 關</b><span class="sn">${st.name}</span><span class="so">${st.opp}・${DIFF_N[st.diff]}${st.bonus ? "・能力 +" + st.bonus : ""}・王牌 ${"★".repeat(st.aces || 1)}・對手技能 Lv ${[1, 3, 6, 9, 12, 15][i]}・${st.win} 分</span><span class="sd">${lock ? "🔒 先打贏上一關" : i < stageProg ? "✓ 已過關・" : ""}${lock ? "" : st.note}</span>`;
+    b.onclick = () => {
+      MATCH.stage = i;
+      renderMode();
+    };
+    L.appendChild(b);
+  });
+  $("pGo").textContent = car ? `出賽：對 ${MATCH.career.n} ▶` : MATCH.mode === "stage" ? `挑戰第 ${MATCH.stage + 1} 關 ▶` : "開始比賽 ▶";
+}
+function renderPrep() {
+  const side = $("pSide");
+  side.querySelectorAll(".pill").forEach((b) => b.onclick = () => {
+    prep.side = +b.dataset.v;
+    savePrep();
+    renderPrep();
+  });
+  press(side, String(prep.side));
+  const rb = $("pRole"), face = (id) => {
+    const th = PV.thumbs[id], c = ROLES.map((r) => CHARS[r].find((c2) => c2.id === id)).find(Boolean);
+    return `<img class="th" data-th="${id}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw" style="background:${c.hair}" ${th ? "hidden" : ""}></span>`;
+  };
+  rb.innerHTML = ROLES.map((r) => {
+    const c = CHARS[r].find((c2) => c2.id === prep.chars[r]) || CHARS[r][0], can = PLAYABLE.includes(r);
+    return `<button class="slot" data-v="${r}" ${can ? "" : "disabled"}>${face(c.id)}${r === prep.role ? '<span class="you">YOU</span>' : ""}<span class="sr">${ROLE[r].name}</span><span class="sn">${c.name}</span></button>`;
+  }).join("");
+  rb.querySelectorAll(".slot").forEach((b) => b.onclick = () => {
+    prep.role = b.dataset.v;
+    savePrep();
+    PV.role = null;
+    renderPrep();
+  });
+  press(rb, prep.role);
+  const sb = $("pSkins");
+  if (sb) {
+    sb.innerHTML = "";
+    prep.skinPin = prep.skinPin || {};
+    const ids = Object.keys(SKINS).filter((id) => SKINS[id].gltf || SKINS[id].remote);
+    ROLES.forEach((r) => {
+      const sel = document.createElement("select");
+      sel.className = "slotSkin";
+      sel.title = ROLE[r].name + "的外觀";
+      const o = (v, t) => {
+        const e = document.createElement("option");
+        e.value = v;
+        e.textContent = t;
+        sel.appendChild(e);
+      };
+      o("__char", "外觀：跟著球員");
+      ids.forEach((id) => o(id, SKINS[id].name + (SKINS[id].gltf ? "" : `（${Math.round(SKINS[id].size / 1048576)} MB，選了才下載）`)));
+      sel.value = prep.skinPin[r] && prep.skins[r] && SKINS[prep.skins[r]] ? prep.skins[r] : "__char";
+      sel.onchange = async () => {
+        const v = sel.value;
+        if (v === "__char") {
+          delete prep.skinPin[r];
+          const c = CHAR_SKIN[prep.chars[r]];
+          if (c) prep.skins[r] = c;
+        } else {
+          prep.skinPin[r] = 1;
+          prep.skins[r] = v;
+          savePrep();
+          if (!SKINS[v].gltf) {
+            sel.disabled = true;
+            sel.options[sel.selectedIndex].textContent = "下載中…";
+            await loadRemote(v);
+          }
+        }
+        savePrep();
+        rebuildRigs();
+        PV.role = null;
+        if (!$("vPrep").hidden) {
+          renderPrep();
+          pvShow(r, prep.chars[r]);
+        }
+      };
+      sb.appendChild(sel);
+    });
+  }
+  const tb = $("pTeam");
+  if (tb) {
+    tb.querySelectorAll(".pill").forEach((b) => b.onclick = () => {
+      S.team = +b.dataset.v;
+      saveS();
+      renderPrep();
+    });
+    press(tb, String(+S.team === 6 ? 6 : 4));
+  }
+  const six = +S.team === 6, box2 = $("pChars");
+  box2.innerHTML = "";
+  ROLES.forEach((r) => {
+    const line = document.createElement("div");
+    line.className = "line";
+    line.innerHTML = `<div class="lbl">${ROLE[r].name}${r === prep.role ? "<small>你</small>" : '<small style="color:var(--dim)">隊友</small>'}</div><div class="cards"></div>`;
+    const cards = line.querySelector(".cards");
+    CHARS[r].forEach((c) => {
+      const b = document.createElement("button");
+      b.className = "cc";
+      b.dataset.v = c.id;
+      const th = PV.thumbs[c.id];
+      b.innerHTML = `<div class="top"><img class="th" data-th="${c.id}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw" style="background:${c.hair}" ${th ? "hidden" : ""}></span><div><div class="nm">${c.name}</div><div class="ty">${c.type}</div><small style="color:var(--dim)">Lv ${(GROW[c.id] || { lv: 1 }).lv}${(GROW[c.id] || {}).pts ? `・+${GROW[c.id].pts} 點` : ""}</small></div></div>`;
+      b.onclick = () => {
+        pickChar(r, c.id);
+        renderPrep();
+        pvShow(r, c.id);
+      };
+      cards.appendChild(b);
+    });
+    press(cards, prep.chars[r]);
+    box2.appendChild(line);
+  });
+  if (!PV.role || !$("pChars").contains(document.activeElement)) pvShow(prep.role, prep.chars[prep.role]);
+  renderMode();
+}
+function renderHelp() {
+  const K = (a) => `<kbd>${k1(a)}</kbd>`, air = "<i>空中</i>", hold = "<i>按住</i>";
+  const G2 = [
+    { t: "移動與鏡頭", rows: [["滑鼠", "轉鏡頭（點一下畫面鎖定游標）"], [`${K("fwd")}${K("left")}${K("back")}${K("right")}`, "往鏡頭方向跑"], [K("jump"), "跳；往網前跑幾步再跳＝助跑，跳更高、打更重"], [K("cam"), "切換鏡頭：動作視角／固定視角／轉播"]] },
+    { t: "進攻", sub: "球托給你時", rows: [[`${K("jump")} → ${air}${K("atk")}`, "扣球：按下去就一定打得到，在跳躍最高點出手最強"], ["準星", "畫面中央的準星指到哪裡，球就往哪裡打"], ["攔網牆", "起跳後網上會出現對方攔網手的紅色矩形：打縫隙或頭上＝乾淨過網；虛線外側＝可能打手出界；打正中間要看力量"], ["力量", "助跑越長、跳越高、在最高點出手，球越重越難攔"], ["旋球", "空中按滑鼠左鍵＝左旋扣球、右鍵＝右旋扣球（球會往那邊彎），鍵盤扣球鍵＝不旋；出手前滑鼠甩動會再加旋轉，往下甩＝上旋"], [`${K("call")}`, "要球：舉球員會把下一球舉給你"], [`${K("stype")}／滾輪`, "要哪種球：自動／高球／平快／快攻（快攻要先衝到網前、早一點起跳；一傳不好會降級）"], [`${air}${K("tip")}`, "輕打：把球輕輕推到準星位置"], [K("call"), "叫球（按一下開、再按一下關）：開著時舉球手優先托給你；好幾個人都開著就由舉球手挑"]] },
+    { t: "舉球", sub: "你選舉球手時，隊友一傳後輪到你", rows: [["黃圈", "地上的黃圈是球落到頭上的位置，跑過去（一傳會傳高一點，球飛過來時畫面變慢，慢的程度在設定「舉球思考時間」調整）"], ["準星", "對準要托給的攻手（頭上出現黃色標記）"], [K("atk"), "舉球（差一點會自動跨一步）"], [`${K("jump")} → ${air}${K("rcv")}`, "跳舉：一傳靠網又高時跳起來，在空中按右鍵托球，節奏更快"], [`${K("jump")} → ${air}${K("atk")}`, "二次攻擊：跳起來按左鍵直接扣過網"], [`${K("jump")} → ${air}${K("tip")}`, "二次球：舉球員直接吊過網"], [`${K("s1")}${K("s2")}${K("s3")}`, "直接指定托給左攻／中間／右攻（不按就看準星）；對方發球或進攻時就能先選好下一球"], [`${K("stype")}／滾輪`, "切換攻擊方式：自動、高球（最穩）、平快（低平快，攔網來不及）、快攻（只有中間手，托在身邊、第一時間打；選左右攻會改成平快）；一傳太差時會改托修正高球"], [K("tip"), "二次吊球：直接把球推過網"], [`${hold}${K("rcv")}`, "墊球舉：比較保險，但沒那麼準"]] },
+    { t: "接球・防守", rows: [[`${hold}${K("rcv")}`, "接球姿勢：球掉進手臂就自動墊給舉球手"], [`<i>跑動中</i>${K("rcv")}`, "球太遠時飛撲"], [`<i>網前</i>${K("block")}`, "攔網：對方攻手起跳時按，原地起跳、手自動舉高、會往球的位置橫移"]] },
+    { t: "發球", sub: "輪到你發球時", rows: [[K("stype") + "／滾輪", "切換發球類型：飄球、跳發、平飄、跳飄（畫面上會顯示目前選的）"], [K("atk"), "拋球（發目前選的類型），球到手上方再按一次"], [`${hold}${K("mod")}＋${K("atk")}`, "跳發：快又重"], [K("rcv"), "跳飄球：右鍵拋球，自動助跑起跳，在空中再按一次（左右鍵都可以）。球不旋轉、弧線平、會飄，最難接"], ["準星", "發球落點"]] },
+    { t: "技能", sub: "右下角量表滿了才能用", rows: [[K("skill"), "發動技能：在「球員培養」技能樹裡挑一個主動技能帶上場（不綁位置，威力看那一欄對應的能力）"], ["集氣", "碰到球、得分、每打完一球都會集氣；一場至少能放一兩次"]] },
+    { t: "其他", rows: [[K("pause"), "暫停（Esc 也會放開滑鼠；多人連線時不會暫停）"]] }
+  ];
+  const notes = [
+    ["畫面提示", ["球後面的白線是飛行軌跡，前面的點是接下來會飛的路線：黃色會落在我方，藍色落在對方", "球跑出畫面時，畫面邊緣會有黃色箭頭指向球", "地上的光圈是落點；黃色起跳圈出現時，跑過去在「跳！」時起跳"]],
+    ["成長", ["每個角色有自己的等級，比賽依表現拿經驗值，升級得能力點，在賽前準備頁的角色預覽裡加點", "主選單「訓練」：扣球／接發／攔網練習，加該能力的經驗值（滿 100 加 1 點），成長最多到 12", "每場兩隊各有一位隨機「王牌」（頭上有 ★），屬性 +2"]],
+    ["多人連線", ["主選單「多人連線」：房主建立房間，朋友輸入代碼加入，各自選位置，沒人坐的位置由 AI 打", "需要先執行 server.js（離線包裡有「多人連線伺服器.bat」），再用 cloudflared 分享網址"]],
+    ["規則", ["4 對 4，先取設定分數且領先 2 分獲勝", "得分的一方發球；換發時換下一位發球（四個人輪流，舉球員也要發）", "每隊最多碰三次，同一人不能連碰，攔網不算次數"]]
+  ];
+  $("helpList").innerHTML = G2.map((g) => `<div class="cg"><h4>${g.t}${g.sub ? `<small>${g.sub}</small>` : ""}</h4>${g.rows.map(([k, t]) => `<div class="cr"><span class="ck">${k}</span><span>${t}</span></div>`).join("")}</div>`).join("") + notes.map(([t, l]) => `<div class="cg"><h4>${t}</h4><ul>${l.map((x) => `<li>${x}</li>`).join("")}</ul></div>`).join("");
+}
+function init_ui_prep() {
+  if ($("pMode")) {
+    $("pMode").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      MATCH.mode = b.dataset.v;
+      if (MATCH.mode === "stage") MATCH.stage = Math.min(stageProg, STAGES.length - 1);
+      renderMode();
+    };
+    $("pDiff").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      S.diff = b.dataset.v;
+      saveS();
+      if (typeof syncSeg === "function") syncSeg();
+      renderMode();
+    };
+  }
+}
+function init_ui_prep_2() {
+  $("pGo").onclick = () => {
+    show(null);
+    newGame();
+    g3.focus();
+    try {
+      const r = g3.requestPointerLock();
+      if (r && r.catch) r.catch(() => {
+      });
+    } catch (e) {
+    }
+  };
+}
+
+// src/ui/tree.js
+var TV = { cid: null, sel: null, hov: null, prev: null };
+function openTree(cid) {
+  TV.from = PAGES.find((x) => x !== "vTree" && !$(x).hidden) || "vMenu";
+  const fallback = cid || PV.cid || prep.chars[prep.role] || Object.values(CHARS)[0][0].id;
+  TV.cid = fallback;
+  TV.sel = null;
+  show("vTree");
+  $("trBack").textContent = TV.from === "vMenu" ? "← 主選單" : "← 賽前準備";
+  renderTree();
+}
+function treeChars() {
+  return ROLES.flatMap((r) => CHARS[r].map((c) => ({ r, c })));
+}
+function effSt(cid, extra) {
+  const r = charRole(cid), c = CHARS[r].find((x) => x.id === cid), g = treeOf(cid), st = {};
+  for (const k of STAT_KEYS) {
+    st[k] = Math.min(GROW_CAP, c.st[k] + (g.add[k] || 0) + (extra === k ? 1 : 0));
+  }
+  return { base: c.st, st };
+}
+function radarSvg(cid, prevK) {
+  const { base, st } = effSt(cid), pv = prevK ? effSt(cid, prevK).st : null, K = ["pow", "jmp", "spd", "blk", "set", "rcv"], R = 86, c = 110;
+  const pt = (i, v) => {
+    const a = -Math.PI / 2 + i * Math.PI / 3, r = R * (0.1 + 0.9 * Math.min(1, v / GROW_CAP));
+    return [c + Math.cos(a) * r, c + Math.sin(a) * r];
+  };
+  const poly2 = (S2) => K.map((k, i) => pt(i, S2[k]).map((v) => v.toFixed(1)).join(",")).join(" ");
+  const ring3 = (s) => K.map((k, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 3;
+    return (c + Math.cos(a) * R * s).toFixed(1) + "," + (c + Math.sin(a) * R * s).toFixed(1);
+  }).join(" ");
+  const lab = K.map((k, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 3, x = c + Math.cos(a) * (R + 16), y = c + Math.sin(a) * (R + 16) + 4, an = Math.abs(x - c) < 4 ? "middle" : x > c ? "start" : "end", ad = st[k] - base[k];
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${an}" class="rdL">${STAT[k]} <tspan class="rdV">${st[k]}</tspan>${ad ? `<tspan class="rdA"> +${ad}</tspan>` : ""}</text>`;
+  }).join("");
+  return `<svg viewBox="-34 -6 288 232" class="radar" role="img" aria-label="能力雷達圖">${[0.25, 0.5, 0.75, 1].map((s) => `<polygon points="${ring3(s)}" class="rdG"/>`).join("")}
+    ${K.map((k, i) => {
+    const p2 = pt(i, GROW_CAP);
+    return `<line x1="${c}" y1="${c}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" class="rdG"/>`;
+  }).join("")}
+    <polygon points="${poly2(st)}" class="rdCur"/><polygon points="${poly2(base)}" class="rdBase"/>${pv ? `<polygon points="${poly2(pv)}" class="rdPrev"/>` : ""}${lab}</svg>`;
+}
+function nodeHTML(g, s, cid) {
+  const r = g.tree[s.id] || 0, lock = gateReason(g.tree, s), can = canInvest(g, s), st = effSt(cid).st, b = TB.find((x) => x.id === s.br);
+  const seg = Array.from({ length: s.max }, (_, i) => `<i class="${i < r ? "on" : ""}"></i>`).join("");
+  return `<button class="tNode${s.act ? " act" : ""}${s.tier === 3 ? " t3" : ""}${lock ? " lock" : ""}${can ? " can" : ""}${r >= s.max ? " max" : ""}${TV.sel === s.id ? " sel" : ""}${g.eq === s.id ? " eq" : ""}" data-sk="${s.id}" style="--bc:${s.col || b.col}" aria-label="${s.name} ${r}/${s.max}">
+    <span class="tIc">${s.act ? "◆" : "●"}</span><span class="tNm">${s.name}</span><span class="tSeg">${seg}</span>${g.eq === s.id ? '<em class="tEq">Q</em>' : ""}</button>`;
+}
+function renderTree() {
+  const box2 = $("trBody");
+  if (!box2 || !TV.cid) return;
+  const cid = TV.cid, g = treeOf(cid), role = charRole(cid), ch = CHARS[role].find((c) => c.id === cid), { st } = effSt(cid);
+  const whoH = ROLES.map((r) => {
+    const rcs = CHARS[r].map((c) => `<button class="pill" data-tc="${c.id}" aria-pressed="${c.id === cid}">${c.name}<small> Lv${gOf(c.id).lv}</small></button>`).join("");
+    return `<span class="trWhoGrp"><small>${ROLE[r].short}</small>${rcs}</span>`;
+  }).join("");
+  $("trWho").innerHTML = whoH;
+  $("trPts").innerHTML = `<span>Lv <b>${g.lv}</b></span><span>技能點 <b>${g.sp}</b></span><span>屬性點 <b>${g.pts}</b></span><span class="trEqN">上場技能（Q）：<b style="color:${g.eq ? TS[g.eq].col : "var(--dim)"}">${g.eq ? TS[g.eq].name : "沒有"}</b></span>`;
+  let h = "";
+  for (const b of TB) {
+    const n = brPts(g.tree, b.id), m = 0.7 + st[b.stat] * 0.06;
+    h += `<div class="tCol" style="--bc:${b.col}"><div class="tHd"><b>${b.name}</b><small>${n} 點・威力看${STAT[b.stat]} ${st[b.stat]}（×${m.toFixed(2)}）</small></div>`;
+    for (const t of [1, 2, 3]) {
+      if (t > 1) {
+        const need = TIER_REQ[t], have = brPts(g.tree, b.id, t);
+        h += `<div class="tGate${have >= need ? " ok" : ""}">${Math.min(have, need)} / ${need}${have >= need ? " ✓" : ""}</div>`;
+      }
+      h += `<div class="tRow">${TSK.filter((s) => s.br === b.id && s.tier === t).map((s) => nodeHTML(g, s, cid)).join("")}</div>`;
+    }
+    h += "</div>";
+  }
+  $("trTree").innerHTML = h;
+  renderInfo();
+  renderRadar();
+}
+function renderInfo() {
+  const cid = TV.cid, g = treeOf(cid), { st } = effSt(cid);
+  document.querySelectorAll("#trTree .tNode").forEach((n) => n.classList.toggle("sel", n.dataset.sk === TV.sel));
+  const sid = TV.sel || TV.hov, s = sid && TS[sid];
+  if (s) {
+    const r = g.tree[s.id] || 0, b = TB.find((x) => x.id === s.br), m = 0.7 + st[b.stat] * 0.06, lock = gateReason(g.tree, s);
+    $("trInfo").innerHTML = `<div class="tiH"><b style="color:${s.col || b.col}">${s.name}</b><span>${s.act ? "主動技能（帶上場，量表滿了按 Q）" : "被動技能（一直有效）"}・${b.name} 第 ${s.tier} 層・${r} / ${s.max}</span></div>
+      <div class="tiE">${r ? `目前：${s.d(r, m)}` : "還沒學"}${r < s.max ? `<br><span class="tiN">${r ? "下一級" : "學會後"}：${s.d(r + 1, m)}</span>` : ""}</div>
+      ${s.act ? `<div class="tiM">威力看${STAT[b.stat]}：目前 ${st[b.stat]} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>` : ""}
+      ${lock ? `<div class="tiL">🔒 ${lock}</div>` : ""}
+      <div class="big2"><button class="tb" data-tact="inv" ${canInvest(g, s) ? "" : "disabled"}>投 1 點</button><button class="tb" data-tact="ref" ${canRefund(g, s) ? "" : "disabled"}>退 1 點</button>${s.act ? `<button class="tb" data-tact="eq" ${r && g.eq !== s.id ? "" : "disabled"}>${g.eq === s.id ? "已帶上場" : "帶上場（Q）"}</button>` : ""}</div>`;
+  } else $("trInfo").innerHTML = '<div class="tiE">點一個技能看說明。雙擊（或按「投 1 點」）投點，右鍵退點。◆＝主動技能（挑一個帶上場），●＝被動技能。</div>';
+}
+function renderRadar() {
+  const cid = TV.cid, g = treeOf(cid), { st } = effSt(cid);
+  $("trRadar").innerHTML = radarSvg(cid, TV.prev) + `<div class="trStat">${STAT_KEYS.map((k) => {
+    const full = st[k] >= GROW_CAP;
+    return `<button class="tb" data-ts="${k}" ${g.pts > 0 && !full ? "" : "disabled"}>＋ ${STAT[k]} <small>${st[k]}${full ? " MAX" : ""}</small></button>`;
+  }).join("")}</div>
+    <p class="sub" style="font-size:12px;margin:6px 0 0">灰色＝原本能力、金色＝加點後；游標停在 ＋ 上會用虛線預覽。能力最多 ${GROW_CAP}。</p>`;
+}
+function init_ui_tree() {
+  document.addEventListener("click", (e) => {
+    if ($("vTree").hidden) return;
+    const w = e.target.closest("[data-tc]");
+    if (w) {
+      TV.cid = w.dataset.tc;
+      TV.sel = null;
+      renderTree();
+      return;
+    }
+    const n = e.target.closest("[data-sk]");
+    if (n) {
+      TV.sel = n.dataset.sk;
+      renderInfo();
+      return;
+    }
+    const a = e.target.closest("[data-tact]");
+    if (a && TV.sel) {
+      const k = a.dataset.tact;
+      if (k === "inv" ? invest(TV.cid, TV.sel) : k === "ref" ? refund(TV.cid, TV.sel) : equip(TV.cid, TV.sel)) {
+        SFX.call && SFX.call();
+      }
+      renderTree();
+      return;
+    }
+    const s = e.target.closest("[data-ts]");
+    if (s) {
+      if (gSpend(TV.cid, s.dataset.ts)) {
+        SFX.call && SFX.call();
+      }
+      renderTree();
+      return;
+    }
+    if (e.target.id === "trAuto") {
+      autoInvest(TV.cid);
+      renderTree();
+      return;
+    }
+    if (e.target.id === "trReset") {
+      const b = e.target;
+      if (b.dataset.arm !== "1") {
+        b.dataset.arm = "1";
+        b.textContent = "再按一次確認";
+        setTimeout(() => {
+          b.dataset.arm = "";
+          b.textContent = "重置技能點";
+        }, 3e3);
+        return;
+      }
+      treeReset(TV.cid);
+      renderTree();
+      return;
+    }
+    if (e.target.id === "trBack") {
+      show(TV.from || "vPrep");
+    }
+  });
+  document.addEventListener("dblclick", (e) => {
+    if ($("vTree").hidden) return;
+    const n = e.target.closest("[data-sk]");
+    if (n && invest(TV.cid, n.dataset.sk)) {
+      TV.sel = n.dataset.sk;
+      SFX.call && SFX.call();
+      renderTree();
+    }
+  });
+  document.addEventListener("contextmenu", (e) => {
+    if ($("vTree").hidden) return;
+    const n = e.target.closest("[data-sk]");
+    if (n) {
+      e.preventDefault();
+      if (refund(TV.cid, n.dataset.sk)) {
+        TV.sel = n.dataset.sk;
+        renderTree();
+      }
+    }
+  });
+  document.addEventListener("mouseover", (e) => {
+    if ($("vTree").hidden) return;
+    const s = e.target.closest("[data-ts]"), n = e.target.closest("[data-sk]");
+    const pk = s && !s.disabled ? s.dataset.ts : null, hv = n ? n.dataset.sk : null;
+    if (pk !== TV.prev) {
+      TV.prev = pk;
+      renderRadar();
+    }
+    if (!TV.sel && hv !== TV.hov) {
+      TV.hov = hv;
+      renderInfo();
+    }
+  });
+}
+
+// src/ui/growth.js
+function growthHTML(cid) {
+  const g = GROW[cid] || { lv: 1, xp: 0, pts: 0, add: {}, sx: {} }, need = xpNeed(g.lv);
+  return `<div class="gr"><div class="grH"><b>Lv ${g.lv}</b><i><em style="width:${g.lv >= GROW_MAX_LV ? 100 : Math.round(g.xp * 100 / need)}%"></em></i><span>${g.lv >= GROW_MAX_LV ? "MAX" : g.xp + " / " + need}</span></div>` + (g.pts > 0 ? `<div class="grP">可分配能力點：<b>${g.pts}</b>　點下面的 ＋ 加點</div><div class="grB">${STAT_KEYS.map((k) => `<button class="tb" data-gs="${k}" ${gBase(cid, k) + (g.add[k] || 0) >= GROW_CAP ? "disabled" : ""}>＋${STAT_N[k]}</button>`).join("")}</div>` : "") + `<button class="tb" data-opentree="${cid}">技能樹・屬性 ▶ <small>技能點 ${treeOf(cid).sp}・上場技能 ${treeOf(cid).eq ? TS[treeOf(cid).eq].name : "沒有"}</small></button><div class="grS">訓練經驗：${STAT_KEYS.filter((k) => g.sx[k]).map((k) => `${STAT_N[k]} ${g.sx[k]}/100`).join("、") || "還沒有（主選單 → 訓練）"}</div></div>`;
+}
+function growthAdd(cid) {
+  const g = GROW[cid];
+  return g ? g.add : {};
+}
+function init_ui_growth() {
+  document.addEventListener("click", (e) => {
+    const o = e.target.closest("[data-opentree]");
+    if (o) {
+      openTree(o.dataset.opentree);
+      return;
+    }
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-gs]");
+    if (!b || !PV.cid) return;
+    if (gSpend(PV.cid, b.dataset.gs)) {
+      SFX.call && SFX.call();
+      pvShow(PV.role, PV.cid);
+      if (typeof renderPrep === "function") renderPrep();
+    }
+  });
+}
+
+// src/ui/preview.js
+function pickChar(r, cid) {
+  prep.chars[r] = cid;
+  if (!(prep.skinPin && prep.skinPin[r]) && CHAR_SKIN[cid]) prep.skins[r] = CHAR_SKIN[cid];
+  savePrep();
+}
+var PV = { rend: null, sc: null, cam: null, rig: null, p: null, role: null, cid: null, orbit: 0, drag: null, thumbs: {}, tq: [], tT: 0, rt: null };
+function pvInit() {
+  if (PV.rend || !renderer) return;
+  const c = $("pView");
+  try {
+    PV.rend = new TH.WebGLRenderer({ canvas: c, antialias: true });
+  } catch (e) {
+    return;
+  }
+  PV.rend.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  PV.sc = new TH.Scene();
+  PV.sc.background = new TH.Color("#15152a");
+  PV.sc.add(new TH.HemisphereLight("#f2f8ff", "#3a5a5c", 0.85));
+  const dl = new TH.DirectionalLight("#fff", 0.6);
+  dl.position.set(2, 5, 3);
+  PV.sc.add(dl);
+  const fl = new TH.Mesh(new TH.CircleGeometry(1.3, 40), new TH.MeshLambertMaterial({ color: "#2e2e4a" }));
+  fl.rotation.x = -Math.PI / 2;
+  PV.sc.add(fl);
+  PV.fl = fl;
+  PV.cam = new TH.PerspectiveCamera(36, 1, 0.05, 50);
+  PV.rt = new TH.WebGLRenderTarget(160, 160);
+  c.addEventListener("pointerdown", (e) => {
+    PV.drag = e.clientX;
+    c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener("pointermove", (e) => {
+    if (PV.drag !== null) {
+      PV.orbit -= (e.clientX - PV.drag) * 0.01;
+      PV.drag = e.clientX;
+    }
+  });
+  c.addEventListener("pointerup", () => PV.drag = null);
+}
+function pvSkinOf(r, cid) {
+  return cid === prep.chars[r] && prep.skins[r] || CHAR_SKIN[cid] || "__none";
+}
+function pvMakeP(r, cid) {
+  const p = mkP(WORLD.ME || 0, r, charOf(r, cid), false);
+  p.x = p.z = p.y = p.ox = p.oz = p.oy = 0;
+  p.yaw = p.oyaw = 0;
+  p.skinId = pvSkinOf(r, cid);
+  p.num = [4, 1, 7, 3][ROLES.indexOf(r)] + (WORLD.ME ? 8 : 0);
+  return p;
+}
+function pvShow(r, cid) {
+  pvInit();
+  PV.role = r;
+  PV.cid = cid;
+  const c = charOf(r, cid);
+  $("pvInfo").innerHTML = `<div class="pvN"><b></b><span></span></div><div class="pvR"></div><div class="pvT"></div><div class="stats">${statBars(c.st, growthAdd(cid))}</div>${growthHTML(cid)}`;
+  $("pvInfo").querySelector("b").textContent = c.name;
+  $("pvInfo").querySelector(".pvN span").textContent = c.type;
+  $("pvInfo").querySelector(".pvR").textContent = `${ROLE[r].name}${r === prep.role ? "・你操控" : ""}${PV.sc ? "" : "（這個瀏覽器無法顯示 3D）"}`;
+  $("pvInfo").querySelector(".pvT").textContent = c.note;
+  pvRig();
+}
+function pvRig() {
+  if (!PV.sc) return;
+  if (PV.rig) PV.sc.remove(PV.rig.g);
+  PV.rig = null;
+  if (!PV.role) return;
+  PV.p = pvMakeP(PV.role, PV.cid);
+  PV.rig = buildRig(PV.p, PV.sc);
+  PV.rig.aura.visible = false;
+}
+function pvPose(p, R, dt) {
+  p.ready = false;
+  p.charging = false;
+  p.y = 0;
+  p.vy = 0;
+  p.swing = 0;
+  p.pose = "";
+  p.vx = 0;
+  p.vz = 0;
+  p.oy = 0;
+  const st = WORLD.state;
+  WORLD.state = "menu";
+  try {
+    poseRig(p, R, dt);
+  } catch (e) {
+  }
+  WORLD.state = st;
+}
+function pvThumb(r, cid) {
+  const sid = CHAR_SKIN[cid];
+  if (!PV.sc || !sid || !SKINS[sid] || !SKINS[sid].gltf) return false;
+  const p = pvMakeP(r, cid);
+  p.skinId = sid;
+  const R = buildRig(p, PV.sc);
+  R.aura.visible = false;
+  if (PV.rig) PV.rig.g.visible = false;
+  PV.fl.visible = false;
+  for (let i = 0; i < 20; i++) pvPose(p, R, 1 / 30);
+  R.g.updateMatrixWorld(true);
+  const hp = new TH.Vector3();
+  (R.glb && R.glb.B.Head ? R.glb.B.Head : R.g).getWorldPosition(hp);
+  const cam2 = new TH.PerspectiveCamera(30, 1, 0.05, 20);
+  cam2.position.set(0.18, hp.y + 0.12, 1.05);
+  cam2.lookAt(0, hp.y + 0.06, 0);
+  PV.rend.setRenderTarget(PV.rt);
+  PV.rend.render(PV.sc, cam2);
+  const px = new Uint8Array(160 * 160 * 4);
+  PV.rend.readRenderTargetPixels(PV.rt, 0, 0, 160, 160, px);
+  PV.rend.setRenderTarget(null);
+  PV.sc.remove(R.g);
+  if (PV.rig) PV.rig.g.visible = true;
+  PV.fl.visible = true;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 160;
+  const g = cv.getContext("2d"), im = g.createImageData(160, 160);
+  for (let y = 0; y < 160; y++) im.data.set(px.subarray((159 - y) * 640, (160 - y) * 640), y * 640);
+  g.putImageData(im, 0, 0);
+  PV.thumbs[cid] = cv.toDataURL("image/jpeg", 0.88);
+  document.querySelectorAll(`img[data-th="${cid}"]`).forEach((img) => {
+    img.src = PV.thumbs[cid];
+    img.hidden = false;
+    const sw = img.nextElementSibling;
+    if (sw && sw.classList.contains("sw")) sw.hidden = true;
+  });
+  return true;
+}
+function pvFrame(dt) {
+  if (!PV.rend || $("vPrep").hidden) return;
+  const c = $("pView"), w = c.clientWidth, h = c.clientHeight;
+  if (!w) return;
+  if (PV.rend._w !== w || PV.rend._h !== h) {
+    PV.rend._w = w;
+    PV.rend._h = h;
+    PV.rend.setSize(w, h, false);
+    PV.cam.aspect = w / h;
+    PV.cam.updateProjectionMatrix();
+  }
+  PV.tT -= dt;
+  if (PV.tT <= 0) {
+    PV.tT = 0.12;
+    const need = ROLES.flatMap((r) => CHARS[r].map((c2) => [r, c2.id])).filter(([r, id]) => !PV.thumbs[id]);
+    for (const [r, id] of need) {
+      if (pvThumb(r, id)) break;
+    }
+  }
+  if (PV.rig && PV.p && PV.p.skinId !== "__none" && SKINS[PV.p.skinId] && !PV.rig.glb) pvRig();
+  if (!PV.rig) return;
+  if (PV.drag === null) PV.orbit += dt * 0.35;
+  const nar = w / h < 0.8, dd = nar ? 4.4 : 3.4;
+  PV.cam.position.set(Math.sin(PV.orbit) * dd, 1.3, Math.cos(PV.orbit) * dd);
+  PV.cam.lookAt(0, 0.95, 0);
+  pvPose(PV.p, PV.rig, dt);
+  PV.rend.render(PV.sc, PV.cam);
+}
+
 // src/view/character/skins.js
 var SKINS = {};
 var baseSkin = (p) => p.team === WORLD.ME ? prep.skins[p.role] : OPP_SKIN[p.role];
@@ -6078,7 +6078,19 @@ async function loadExtras() {
     if (!r.ok) return;
     const L = await r.json();
     for (const x of L) if (!SKINS[x.id]) SKINS[x.id] = { id: x.id, name: x.name, credit: x.credit, gltf: null, remote: x.url, size: x.size, miss: [], builtin: 1 };
-    for (const id of new Set(Object.values(prep.skins || {}))) if (SKINS[id] && SKINS[id].remote) await loadRemote(id);
+    const X = L.map((x) => x.id);
+    if (X.length) {
+      let n = 0;
+      for (const r2 of SK_ROLES) for (const c of CHARS[r2]) CHAR_SKIN[c.id] = X[n++ % X.length];
+      [1, 4, 5, 0].forEach((k, q) => {
+        OPP_SKIN[SK_ROLES[q]] = X[k % X.length];
+      });
+      for (const r2 of SK_ROLES) if (!(prep.skinPin && prep.skinPin[r2]) && CHAR_SKIN[prep.chars[r2]]) prep.skins[r2] = CHAR_SKIN[prep.chars[r2]];
+      for (const k in PV.thumbs) delete PV.thumbs[k];
+    }
+    const first = [.../* @__PURE__ */ new Set([...Object.values(prep.skins || {}), ...Object.values(OPP_SKIN)])].filter((id) => SKINS[id] && SKINS[id].remote);
+    for (const id of first) await loadRemote(id);
+    if (X.length) for (const id of X) await loadRemote(id);
     if (!$("vSkin").hidden) skRender();
   } catch (e) {
   }

@@ -2,7 +2,9 @@
 import { b64buf } from '../../core/base64.js';
 import { $ } from '../../core/dom.js';
 import { idbAll } from '../../core/idb.js';
+import { CHARS } from '../../data/characters.js';
 import { BUILTIN, CHAR_SKIN, OPP_SKIN, SK_ROLES } from '../../data/skins.js';
+import { PV } from '../../ui/preview.js';
 import { NET } from '../../net/session.js';
 import { prep, savePrep } from '../../model/lineup.js';
 import { PRES } from '../../sim/pres.js';
@@ -42,7 +44,15 @@ export async function loadRemote(id){const s=SKINS[id];if(!s||!s.remote||s.gltf|
   if(PRES.GLBSRC)rebuildRigs();if(!$('vSkin').hidden){skRender();skRig();}}
 export async function loadExtras(){if(location.protocol==='file:')return;try{const r=await fetch('skins/extra/list.json');if(!r.ok)return;const L=await r.json();
     for(const x of L)if(!SKINS[x.id])SKINS[x.id]={id:x.id,name:x.name,credit:x.credit,gltf:null,remote:x.url,size:x.size,miss:[],builtin:1};
-    for(const id of new Set(Object.values(prep.skins||{})))if(SKINS[id]&&SKINS[id].remote)await loadRemote(id);
+    // 伺服器上有額外角色時，整個陣容換成它們：12 位球員各對應一個（不夠就從頭再排），對手用我方預設陣容沒用到的那幾個。
+    // 在「角色外觀」頁或選角畫面自己指定過的位置不動。場上用到的先下載，其他在背景慢慢載（選角頭像要等載完才有）。
+    const X=L.map(x=>x.id);if(X.length){let n=0;for(const r of SK_ROLES)for(const c of CHARS[r])CHAR_SKIN[c.id]=X[n++%X.length];
+      [1,4,5,0].forEach((k,q)=>{OPP_SKIN[SK_ROLES[q]]=X[k%X.length];});
+      for(const r of SK_ROLES)if(!(prep.skinPin&&prep.skinPin[r])&&CHAR_SKIN[prep.chars[r]])prep.skins[r]=CHAR_SKIN[prep.chars[r]];
+      for(const k in PV.thumbs)delete PV.thumbs[k];}
+    const first=[...new Set([...Object.values(prep.skins||{}),...Object.values(OPP_SKIN)])].filter(id=>SKINS[id]&&SKINS[id].remote);
+    for(const id of first)await loadRemote(id);
+    if(X.length)for(const id of X)await loadRemote(id);
     if(!$('vSkin').hidden)skRender();}catch(e){}}
 
 export function init_view_character_skins(){
