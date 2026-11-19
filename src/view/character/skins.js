@@ -7,6 +7,7 @@ import { BUILTIN, CHAR_SKIN, OPP_SKIN, SK_ROLES } from '../../data/skins.js';
 import { PV } from '../../ui/preview.js';
 import { NET } from '../../net/session.js';
 import { prep, savePrep } from '../../model/lineup.js';
+import { S } from '../../model/settings.js';
 import { PRES } from '../../sim/pres.js';
 import { WORLD } from '../../sim/world.js';
 import { skRender, skRig } from '../../ui/skinEditor.js';
@@ -24,7 +25,7 @@ function altSkin(p){const used=new Set(SK_ROLES.flatMap(r=>[prep.skins[r],OPP_SK
   return pool.length?pool[(p.team*2+p.slot-4)%pool.length]:baseSkin(p);}
 // 多人連線：每個位置的外觀照座位表（大家看到的都一樣）。座位有指定就用指定的，沒有就用那位球員的樣貌；還沒下載的伺服器角色先去下載
 function netSkinId(p){if(!NET.on||WORLD.players.length!==NET.slots.length)return null;const s=NET.slots[WORLD.players.indexOf(p)];if(!s)return null;
-  const id=s.skin||CHAR_SKIN[p.ch&&p.ch.id],k=id&&SKINS[id];if(k&&!k.gltf&&k.remote&&!k.busy&&!k.fail)loadRemote(id);return k&&k.gltf?id:null;}
+  const id=s.skin||CHAR_SKIN[p.ch&&p.ch.id],k=id&&SKINS[id];if(+S.roster===0&&/^b-x-/.test(id||''))return null;/* 這台選了「內建」：不載別人指定的重模型 */if(k&&!k.gltf&&k.remote&&!k.busy&&!k.fail)loadRemote(id);return k&&k.gltf?id:null;}
 export function skinOf(p){if(!p||p.noSkin)return null;const id=p.skinId||netSkinId(p)||(p.slot>=4?altSkin(p):baseSkin(p));return id&&SKINS[id]&&SKINS[id].gltf?SKINS[id]:null;}
 // 讀內建角色：用網址開時直接抓檔；直接雙擊 index.html（file://）時瀏覽器不准抓檔，改讀同名的 .vrm.js（模型存成 base64 的腳本）
 export function skinScript(b){return new Promise((ok,no)=>{window.__SKB=window.__SKB||{};if(window.__SKB[b.id])return ok();const s=document.createElement('script');s.src=b.url.replace(/\.vrm\.wasm$/,'.vrm.js');s.onload=()=>ok();s.onerror=()=>no(new Error('skin'));document.head.appendChild(s);});}
@@ -42,17 +43,22 @@ export async function loadSkins(){loadBuiltins();try{const all=await idbAll();fo
 export async function loadRemote(id){const s=SKINS[id];if(!s||!s.remote||s.gltf||s.busy)return;s.busy=1;if(!$('vSkin').hidden)skRender();
   try{const r=await fetch(s.remote);if(!r.ok)throw 0;const data=await r.arrayBuffer(),n=await parseSkin({id,name:s.name,data});n.builtin=1;n.credit=s.credit;SKINS[id]=n;}catch(e){s.busy=0;s.fail=1;}
   if(PRES.GLBSRC)rebuildRigs();if(!$('vSkin').hidden){skRender();skRig();}}
+// 角色陣容切換（設定「角色陣容」，S.roster）：
+//   新角色＝伺服器上有額外角色時，12 位球員和對手的樣貌整個換成它們（不夠就從頭再排），對手用我方預設陣容沒用到的那幾個；
+//   內建＝用遊戲原本的角色（輕很多，電腦比較慢的人用這個）。多人連線時也是各自的電腦自己決定，不影響別人。
+// 自己指定過外觀的位置不動。切換後馬上生效；新角色要下載，載完之前先顯示內建的。
+let XIDS=[];const ORIG_CH={...CHAR_SKIN},ORIG_OPP={...OPP_SKIN};
+export function applyRoster(quiet){const on=+S.roster!==0&&XIDS.length>0;Object.assign(CHAR_SKIN,ORIG_CH);Object.assign(OPP_SKIN,ORIG_OPP);
+  if(on){let n=0;for(const r of SK_ROLES)for(const c of CHARS[r])CHAR_SKIN[c.id]=XIDS[n++%XIDS.length];[1,4,5,0].forEach((k,q)=>{OPP_SKIN[SK_ROLES[q]]=XIDS[k%XIDS.length];});}
+  for(const r of SK_ROLES)if(!(prep.skinPin&&prep.skinPin[r])&&CHAR_SKIN[prep.chars[r]])prep.skins[r]=CHAR_SKIN[prep.chars[r]];
+  for(const k in PV.thumbs)delete PV.thumbs[k];if(quiet)return;
+  if(PRES.GLBSRC)rebuildRigs();if(on)(async()=>{for(const id of XIDS)await loadRemote(id);})();}
 export async function loadExtras(){if(location.protocol==='file:')return;try{const r=await fetch('skins/extra/list.json');if(!r.ok)return;const L=await r.json();
     for(const x of L)if(!SKINS[x.id])SKINS[x.id]={id:x.id,name:x.name,credit:x.credit,gltf:null,remote:x.url,size:x.size,miss:[],builtin:1};
-    // 伺服器上有額外角色時，整個陣容換成它們：12 位球員各對應一個（不夠就從頭再排），對手用我方預設陣容沒用到的那幾個。
-    // 在「角色外觀」頁或選角畫面自己指定過的位置不動。場上用到的先下載，其他在背景慢慢載（選角頭像要等載完才有）。
-    const X=L.map(x=>x.id);if(X.length){let n=0;for(const r of SK_ROLES)for(const c of CHARS[r])CHAR_SKIN[c.id]=X[n++%X.length];
-      [1,4,5,0].forEach((k,q)=>{OPP_SKIN[SK_ROLES[q]]=X[k%X.length];});
-      for(const r of SK_ROLES)if(!(prep.skinPin&&prep.skinPin[r])&&CHAR_SKIN[prep.chars[r]])prep.skins[r]=CHAR_SKIN[prep.chars[r]];
-      for(const k in PV.thumbs)delete PV.thumbs[k];}
+    XIDS=L.map(x=>x.id);applyRoster(true);
     const first=[...new Set([...Object.values(prep.skins||{}),...Object.values(OPP_SKIN)])].filter(id=>SKINS[id]&&SKINS[id].remote);
     for(const id of first)await loadRemote(id);
-    if(X.length)for(const id of X)await loadRemote(id);
+    if(+S.roster!==0)for(const id of XIDS)await loadRemote(id);
     if(!$('vSkin').hidden)skRender();}catch(e){}}
 
 export function init_view_character_skins(){

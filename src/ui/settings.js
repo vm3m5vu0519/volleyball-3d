@@ -1,4 +1,5 @@
 // 設定頁
+import { applyRoster } from '../view/character/skins.js';
 import { AMB } from '../audio/synth.js';
 import { $ } from '../core/dom.js';
 import { STAT } from '../data/characters.js';
@@ -20,6 +21,6 @@ export function statBars(base,add){return Object.keys(STAT).map(k=>{const b=base
 export function press(box,v){box.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));}
 
 export function init_ui_settings(){
-document.querySelectorAll('.seg[data-k]').forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{S[k]=k==='diff'?b.dataset.v:+b.dataset.v;saveS();syncSeg();if(k==='gfx'){applyGfx();rebuildRigs();}if(k==='sound'&&AMB)AMB.gain.value=.028*(+S.sound||0);}));});syncSeg();
+document.querySelectorAll('.seg[data-k]').forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{S[k]=k==='diff'?b.dataset.v:+b.dataset.v;saveS();syncSeg();if(k==='gfx'){applyGfx();rebuildRigs();}if(k==='roster')applyRoster();if(k==='sound'&&AMB)AMB.gain.value=.028*(+S.sound||0);}));});syncSeg();
 $('bBack').onclick=closeSettings;$('bPSet').onclick=openSettings;
 }

@@ -360,7 +360,7 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
     <div class="nSlots" id="nSlots"></div>
     <p class="sub" id="nPeers" style="font-size:13px"></p>
     <div id="nHostOpt">
-      <div class="row2"><span>人數</span><div class="big2" id="nTeam"><button class="pill" data-v="4">4 人制</button><button class="pill" data-v="6">6 人制</button></div></div>
+
       <div class="row2"><span>勝利分數</span><div class="big2" id="nWin"><button class="pill" data-v="15">15</button><button class="pill" data-v="21">21</button><button class="pill" data-v="25">25</button></div></div>
       <div class="row2"><span>AI 強度</span><div class="big2" id="nDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button></div></div>
     </div>
@@ -471,6 +471,7 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
   <div class="row"><span>舉球思考時間</span><div class="seg" data-k="setSlow"><button class="opt" data-v="0">正常</button><button class="opt" data-v="1">慢</button><button class="opt" data-v="2">很慢</button></div></div>
   <div class="row"><span>扣球慢動作</span><div class="seg" data-k="slow"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>音效</span><div class="seg" data-k="sound"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
+  <div class="row"><span>角色陣容</span><div class="seg" data-k="roster"><button class="opt" data-v="1">新角色</button><button class="opt" data-v="0">內建（電腦跑不動選這個）</button></div></div>
   <div class="row"><span>大招演出</span><div class="seg" data-k="cutin"><button class="opt" data-v="1">完整（自己發動時停格）</button><button class="opt" data-v="2">精簡</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>畫面震動</span><div class="seg" data-k="shake"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>畫質</span><div class="seg" data-k="gfx"><button class="opt" data-v="2">高</button><button class="opt" data-v="1">中</button><button class="opt" data-v="0">低</button></div></div>
@@ -527,7 +528,7 @@ function saveS() {
   store("fb-set", S);
 }
 function init_model_settings() {
-  S = Object.assign({ pace: 0.85, diff: "normal", win: 25, sound: 1, shake: 1, hint: 1, traj: 1, cam: 0, gfx: 1, sens: 1, slow: 0, setSlow: 1, cutin: 1 }, load("fb-set", {}));
+  S = Object.assign({ pace: 0.85, diff: "normal", win: 25, sound: 1, shake: 1, hint: 1, traj: 1, cam: 0, gfx: 1, sens: 1, slow: 0, setSlow: 1, cutin: 1, roster: 1 }, load("fb-set", {}));
   if (!S.fbUI) {
     S.traj = 0;
     S.hint = 0;
@@ -5433,6 +5434,7 @@ function init_ui_settings() {
         applyGfx();
         rebuildRigs();
       }
+      if (k === "roster") applyRoster();
       if (k === "sound" && AMB) AMB.gain.value = 0.028 * (+S.sound || 0);
     }));
   });
@@ -6014,6 +6016,7 @@ function netSkinId(p) {
   const s = NET.slots[WORLD.players.indexOf(p)];
   if (!s) return null;
   const id = s.skin || CHAR_SKIN[p.ch && p.ch.id], k = id && SKINS[id];
+  if (+S.roster === 0 && /^b-x-/.test(id || "")) return null;
   if (k && !k.gltf && k.remote && !k.busy && !k.fail) loadRemote(id);
   return k && k.gltf ? id : null;
 }
@@ -6111,6 +6114,27 @@ async function loadRemote(id) {
     skRig();
   }
 }
+var XIDS = [];
+var ORIG_CH = { ...CHAR_SKIN }, ORIG_OPP = { ...OPP_SKIN };
+function applyRoster(quiet) {
+  const on2 = +S.roster !== 0 && XIDS.length > 0;
+  Object.assign(CHAR_SKIN, ORIG_CH);
+  Object.assign(OPP_SKIN, ORIG_OPP);
+  if (on2) {
+    let n = 0;
+    for (const r of SK_ROLES) for (const c of CHARS[r]) CHAR_SKIN[c.id] = XIDS[n++ % XIDS.length];
+    [1, 4, 5, 0].forEach((k, q) => {
+      OPP_SKIN[SK_ROLES[q]] = XIDS[k % XIDS.length];
+    });
+  }
+  for (const r of SK_ROLES) if (!(prep.skinPin && prep.skinPin[r]) && CHAR_SKIN[prep.chars[r]]) prep.skins[r] = CHAR_SKIN[prep.chars[r]];
+  for (const k in PV.thumbs) delete PV.thumbs[k];
+  if (quiet) return;
+  if (PRES.GLBSRC) rebuildRigs();
+  if (on2) (async () => {
+    for (const id of XIDS) await loadRemote(id);
+  })();
+}
 async function loadExtras() {
   if (location.protocol === "file:") return;
   try {
@@ -6118,19 +6142,11 @@ async function loadExtras() {
     if (!r.ok) return;
     const L = await r.json();
     for (const x of L) if (!SKINS[x.id]) SKINS[x.id] = { id: x.id, name: x.name, credit: x.credit, gltf: null, remote: x.url, size: x.size, miss: [], builtin: 1 };
-    const X = L.map((x) => x.id);
-    if (X.length) {
-      let n = 0;
-      for (const r2 of SK_ROLES) for (const c of CHARS[r2]) CHAR_SKIN[c.id] = X[n++ % X.length];
-      [1, 4, 5, 0].forEach((k, q) => {
-        OPP_SKIN[SK_ROLES[q]] = X[k % X.length];
-      });
-      for (const r2 of SK_ROLES) if (!(prep.skinPin && prep.skinPin[r2]) && CHAR_SKIN[prep.chars[r2]]) prep.skins[r2] = CHAR_SKIN[prep.chars[r2]];
-      for (const k in PV.thumbs) delete PV.thumbs[k];
-    }
+    XIDS = L.map((x) => x.id);
+    applyRoster(true);
     const first = [.../* @__PURE__ */ new Set([...Object.values(prep.skins || {}), ...Object.values(OPP_SKIN)])].filter((id) => SKINS[id] && SKINS[id].remote);
     for (const id of first) await loadRemote(id);
-    if (X.length) for (const id of X) await loadRemote(id);
+    if (+S.roster !== 0) for (const id of XIDS) await loadRemote(id);
     if (!$("vSkin").hidden) skRender();
   } catch (e) {
   }
