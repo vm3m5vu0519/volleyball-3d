@@ -16,7 +16,9 @@ const server=http.createServer((req,res)=>{
   if(!f.startsWith(ROOT+path.sep)&&f!==ROOT){res.writeHead(403);return res.end();}
   if(path.basename(f)==='server.js'){res.writeHead(404);return res.end();}
   fs.stat(f,(e,st)=>{if(e||!st.isFile()){res.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return res.end('找不到檔案');}
-    res.writeHead(200,{'content-type':MIME[path.extname(f).toLowerCase()]||'application/octet-stream','cache-control':'no-cache'});fs.createReadStream(f).pipe(res);});
+    const lm=new Date(Math.floor(st.mtimeMs/1000)*1000).toUTCString();   // 大檔（角色模型）沒變就回 304，不用每次重新下載
+    if(req.headers['if-modified-since']===lm){res.writeHead(304,{'last-modified':lm,'cache-control':'no-cache'});return res.end();}
+    res.writeHead(200,{'content-type':MIME[path.extname(f).toLowerCase()]||'application/octet-stream','cache-control':'no-cache','last-modified':lm,'content-length':st.size});fs.createReadStream(f).pipe(res);});
 });
 
 // ---------- 最小的 WebSocket 實作（RFC 6455，只用文字訊息） ----------

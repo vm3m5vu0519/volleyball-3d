@@ -17,4 +17,5 @@ export const BUILTIN=[{id:'b-girl',name:'三葉（pixiv 範例）',url:'skins/gi
 // 預設：雙方 8 個人都套角色。上衣會染成隊伍顏色，同一個模型也會換不同髮色，分得出誰是誰
 export const SKIN_DEFAULT={oh:'b-shino',mb:'b-girl',op:'b-hair',set:'b-vivi'};export const OPP_SKIN={oh:'b-shibu',mb:'b-twist',op:'b-fumi',set:'b-vic'};
 
-export const CHAR_SKIN={go:'b-shino',ryu:'b-dshibu',kenta:'b-shibu',taiki:'b-girl',sho:'b-vita',ren:'b-twist',misaki:'b-hair',shan:'b-seed',fu:'b-fumi',momo:'b-vivi',yukina:'b-vic',ming:'b-girl'};
+// 每位球員的樣貌（選角畫面選了誰，場上就換成誰的樣子）。每個位置的第一位＝SKIN_DEFAULT，預設陣容的樣子不變
+export const CHAR_SKIN={oh1:'b-shino',oh2:'b-dshibu',oh3:'b-shibu',mb1:'b-girl',mb2:'b-vita',mb3:'b-twist',op1:'b-hair',op2:'b-seed',op3:'b-fumi',s1:'b-vivi',s2:'b-vic',s3:'b-girl'};

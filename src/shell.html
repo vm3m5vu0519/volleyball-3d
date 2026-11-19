@@ -212,6 +212,80 @@ kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim)
 .mcItem b{font-weight:normal;font-size:16px}.mcItem .sub{font-size:12px}.mcItem.on{background:var(--panel2)}
 .mcItem .big2{gap:6px}.mcItem .tb{font-size:13px;padding:4px 10px}
 .res h2{font-size:54px}.res .sc{text-align:center;font-size:40px}
+
+/* ===== 格鬥遊戲風主題（2026-11 重做）：黑底、斜切色塊、粗斜體大字、黃＋紅強調色 ===== */
+:root{--bg:#07070d;--panel:rgba(16,16,28,.93);--panel2:#1c1c2e;--ink:#f4f4f8;--dim:#9a9ab4;--red:#ff2d4a;--gold:#ffd400;--mint:#19e0c8;--cut:14px}
+.mb,.tb,.pill,.tab,.sec,.cc,.opt,.node,.uc,.talSide,.stg,.nSlot,.skName,.accRow,.accImp,.pvBox,.nForm input,.skAs select{border-radius:0}
+button:focus-visible{outline:none;box-shadow:inset 0 0 0 3px #fff}
+.page{background:repeating-linear-gradient(115deg,rgba(255,255,255,.022) 0 2px,transparent 2px 26px),linear-gradient(115deg,rgba(7,7,13,.97) 0%,rgba(7,7,13,.92) 62%,rgba(48,8,20,.92) 100%)}
+.page.clear{background:linear-gradient(105deg,rgba(7,7,13,.96) 0%,rgba(7,7,13,.86) 43%,transparent 43.1%),linear-gradient(105deg,transparent 43%,var(--gold) 43.1%,var(--gold) 43.8%,transparent 43.9%,transparent 45%,var(--red) 45.1%,var(--red) 45.5%,transparent 45.6%)}
+@media (max-width:900px){.page.clear{background:rgba(7,7,13,.9)}}
+.logo h1{font-style:italic;font-weight:900;letter-spacing:.02em;-webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:6px 6px 0 var(--red)}
+.logo h1::first-letter{color:var(--gold)}
+.logo .kick{color:var(--gold);font-weight:900;font-style:italic;letter-spacing:.34em}
+.logo .tag{background:var(--red);border-radius:0;font-style:italic;transform:skewX(-12deg);padding:4px 16px}
+.menuNav{gap:8px;width:min(360px,100%)}
+.mb{border:0;border-left:6px solid var(--gold);background:linear-gradient(90deg,#22223a,#14141f);clip-path:polygon(0 0,100% 0,calc(100% - var(--cut)) 100%,0 100%);font-weight:900;font-style:italic;letter-spacing:.08em;padding:10px 30px 10px 16px;transition:transform .12s,background .12s,color .12s}
+.mb:hover,.mb:focus-visible{background:var(--gold);color:#000;transform:translateX(10px)}
+.mb.big{background:linear-gradient(90deg,var(--red),#b0102a);border-left-color:#fff;font-size:26px;padding:14px 34px 14px 18px}.mb.big:hover,.mb.big:focus-visible{background:var(--gold);color:#000}
+.tb{border:0;background:#26263c;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);padding:7px 22px;font-weight:700;transition:background .12s,color .12s}.tb:hover{background:#fff;color:#000}
+.pill{border:0;background:#26263c;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);padding:9px 26px;font-weight:900;font-style:italic}
+.pill:hover{color:#fff;background:#34344e}
+.opt{border:0;background:#26263c;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);padding:6px 16px;font-weight:700}
+.head{border-bottom:3px solid var(--gold);padding-bottom:10px}
+.head h2{font-size:38px;font-style:italic;color:#fff;letter-spacing:.04em;text-shadow:3px 3px 0 var(--red)}
+.head h2 small{font-size:14px;color:var(--gold);letter-spacing:.3em;margin-left:14px;text-shadow:none;font-weight:900}
+.sec{border:0;border-left:4px solid var(--red);background:var(--panel)}
+.sec h3{color:#fff;font-style:italic}.sec h3::before{content:"";display:inline-block;width:10px;height:14px;background:var(--gold);transform:skewX(-14deg);margin-right:10px}
+.box{border:0;border-top:6px solid var(--gold);box-shadow:none;clip-path:polygon(0 0,100% 0,100% calc(100% - 24px),calc(100% - 24px) 100%,0 100%);padding-bottom:30px}
+.box h2{font-weight:900;font-style:italic;color:#fff;text-shadow:3px 3px 0 var(--red)}.box h3{font-weight:900;font-style:italic}
+.res h2{color:var(--gold);text-shadow:5px 5px 0 var(--red);-webkit-text-stroke:2px #000;paint-order:stroke fill}.res .sc{font-weight:900;font-style:italic}
+.stg,.nSlot,.skName,.accRow{border:0;border-left:4px solid #3a3a56;background:#1a1a2a}.stg.on{outline:0;border-left-color:var(--gold);background:#2c2a18}
+kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transform:skewX(-8deg);display:inline-block}
+.cg{border:0;border-top:3px solid var(--red)}.cg h4{font-weight:900;font-style:italic}
+#vMenu .wrap{margin:0;max-width:none;padding-left:clamp(0px,4vw,70px);align-items:flex-start;justify-content:center}
+/* 選角畫面 */
+.selWrap{max-width:1280px}
+.selMain{display:grid;grid-template-columns:minmax(300px,40%) minmax(0,1fr);gap:20px;align-items:start}
+.selStage{position:sticky;top:8px;background:linear-gradient(165deg,#24243c 0%,#0b0b14 70%);border-left:6px solid var(--gold);clip-path:polygon(0 0,100% 0,100% calc(100% - 30px),calc(100% - 30px) 100%,0 100%);padding-bottom:18px;min-width:0}
+#pView{width:100%;height:min(50vh,440px);display:block;touch-action:none;cursor:grab;border-radius:0}
+#pvInfo{padding:0 18px}
+#pvInfo .pvN b{font-size:36px;font-style:italic;font-weight:900;text-shadow:3px 3px 0 var(--red)}#pvInfo .pvN span{background:var(--gold);color:#000;font-weight:900;padding:1px 10px;transform:skewX(-10deg);font-size:13px}
+.selLbl{font-weight:900;font-style:italic;font-size:19px;color:var(--gold);margin:2px 0 8px;letter-spacing:.06em}.selLbl small{color:var(--dim);font-size:12px;font-style:normal;margin-left:10px;font-weight:500;letter-spacing:0}
+.selSlots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:18px}
+.slot{position:relative;display:flex;flex-direction:column;padding:0 0 6px;border:0;background:#1a1a2a;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);text-align:center;overflow:hidden;min-width:0;transition:background .12s}
+.slot .th,.slot .sw{width:100%;aspect-ratio:5/4;height:auto;object-fit:cover;display:block;border:0;border-radius:0;background:#12121c}
+.slot .sr{font-size:12px;color:var(--dim);margin-top:4px}.slot .sn{font-weight:900;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px}
+.slot .you{position:absolute;top:6px;left:14px;background:var(--red);color:#fff;font-weight:900;font-style:italic;font-size:12px;padding:1px 10px;transform:skewX(-12deg);letter-spacing:.1em}
+.slot[aria-pressed="true"]{background:var(--gold);color:#000}.slot[aria-pressed="true"] .sr{color:#000}
+.slot:hover{background:#2c2c44}.slot[aria-pressed="true"]:hover{background:var(--gold)}
+.slotSkin{font:inherit;font-size:12px;min-width:0;width:100%;background:#26263c;color:var(--ink);border:0;border-bottom:3px solid var(--gold);padding:5px 6px}
+#pChars{display:flex;flex-direction:column;gap:8px;min-width:0}
+#pChars .line{grid-template-columns:70px minmax(0,1fr);align-items:center}
+#pChars .lbl{padding:0;font-weight:900;font-style:italic;font-size:15px}
+#pChars .cards{gap:6px}
+.cc{border:0;border-left:4px solid #3a3a56;background:#1a1a2a;padding:6px 8px;transition:background .12s,transform .12s}
+.cc:hover{background:#2c2c44;transform:translateX(3px)}
+.cc[aria-pressed="true"]{background:#34301a;box-shadow:none;border-left-color:var(--gold)}
+.cc .th,.cc .sw{width:60px;height:60px;border-radius:0;border:0}
+.cc .nm{font-weight:900;font-size:16px}.cc .ty{font-style:italic;font-weight:700}
+.selOpt{border-left-color:var(--gold)}
+.selOpt .row2{margin:2px 0}.selOpt .row2>span{min-width:4.5em;font-weight:900;color:var(--ink)}
+.selOpt .pill{font-size:15px;padding:7px 22px}
+.go .mb.big{font-size:30px;padding:16px 60px 16px 26px}
+@media (max-width:900px){.selMain{grid-template-columns:1fr}.selStage{position:static}#pView{height:240px}.selSlots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 生涯模式 */
+.cSlots{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.cSlot{background:var(--panel);border-top:5px solid #3a3a56;padding:16px;display:flex;flex-direction:column;gap:8px;clip-path:polygon(0 0,100% 0,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%);min-height:170px}
+.cSlot.has{border-top-color:var(--gold)}.cSlot b{font-size:24px;font-weight:900;font-style:italic}.cSlot .cNo{color:var(--dim);font-size:12px;letter-spacing:.2em;font-weight:900}
+.cSlot input{font:inherit;font-size:16px;padding:8px 10px;border:0;border-bottom:3px solid var(--gold);background:#1a1a2a;color:var(--ink);min-width:0}
+.cHub{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}@media (max-width:900px){.cHub{grid-template-columns:1fr}}
+.cVs{background:linear-gradient(110deg,#1a1a2a 0%,#1a1a2a 55%,#3a0c18 55.2%,#3a0c18 100%);border-left:6px solid var(--gold);padding:18px 20px;display:flex;flex-direction:column;gap:8px}
+.cVs .v{font-size:clamp(28px,4.4vw,46px);font-weight:900;font-style:italic;line-height:1.1;text-shadow:3px 3px 0 #000}.cVs .v em{color:var(--red);font-style:italic;margin:0 12px;-webkit-text-stroke:1px #fff}
+.cVs .m{color:var(--dim);font-size:14px}.cVs .m b{color:var(--gold)}
+.cTab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.cTab th{font-size:11px;color:var(--dim);font-weight:500;text-align:left;padding:4px 8px;border-bottom:2px solid #3a3a56}
+.cTab td{padding:6px 8px;border-bottom:1px solid #26263c}.cTab tr.me td{background:rgba(255,212,0,.12);font-weight:900}.cTab td.w{color:#6fdc8c}.cTab td.l{color:#ff7a8a}
+.cTot{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.cTot div{background:#1a1a2a;padding:8px 10px;border-left:3px solid var(--red)}.cTot b{display:block;font-size:24px;font-weight:900;font-style:italic;color:var(--gold)}.cTot span{font-size:12px;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -220,9 +294,10 @@ kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim)
 
 <div class="page clear" id="vMenu">
   <div class="wrap center"><div>
-    <div class="logo"><span class="kick">VOLLEY ARENA・4 VS 4</span><h1>熱血排球</h1><span class="tag">3D・4 對 4 排球</span></div>
+    <div class="logo"><span class="kick">VOLLEY ARENA</span><h1>熱血排球</h1><span class="tag">3D・4 對 4 排球</span></div>
     <nav class="menuNav">
       <button class="mb big" id="mStart">開始比賽</button>
+      <button class="mb" id="mCareer">生涯模式</button>
       <button class="mb" id="mNet">多人連線</button>
       <button class="mb" id="mTrain">訓練</button>
       <button class="mb" id="mTree">球員培養（技能樹）</button>
@@ -236,31 +311,37 @@ kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim)
   </div></div>
 </div>
 
-<div class="page" id="vPrep" hidden><div class="wrap">
-  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>賽前準備</h2></div>
-  <div class="sec"><h3>隊伍<small>兩邊打起來完全一樣</small></h3>
-    <div class="big2" id="pSide"><button class="pill red" data-v="0">紅隊</button><button class="pill blue" data-v="1">藍隊</button></div></div>
-  <div class="sec"><h3>比賽模式<small>自由比賽可以自己設定對手強度；關卡挑戰一關一關變強</small></h3>
-    <div class="big2" id="pMode"><button class="pill" data-v="free">自由比賽</button><button class="pill" data-v="stage">關卡挑戰</button></div>
-    <div id="pFree" style="margin-top:12px"><div style="color:var(--dim);font-size:13px;margin-bottom:6px">對手強度（只影響對手，隊友固定普通）</div>
-      <div class="big2" id="pDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button></div></div>
-    <div id="pStage" hidden style="margin-top:12px"><div class="stgList" id="pStages"></div></div></div>
-  <div class="sec"><h3>人數<small>6 人制照正式規則：得到發球權就輪轉、後排不能在三公尺線前扣球和攔網、發球時站位不能重疊</small></h3>
-    <div class="big2" id="pTeam"><button class="pill" data-v="4">4 人制</button><button class="pill" data-v="6">6 人制（輪轉）</button></div></div>
-  <div class="sec"><h3>你的位置<small>整場比賽都操控這名球員；選舉球手就由你負責第二球</small></h3><div class="big2" id="pRole"></div></div>
-  <div class="sec"><h3>選擇球員<small>點卡片選人，右邊看樣貌和能力；標「你」的是你操控的人</small></h3>
-    <div class="prepGrid"><div id="pChars" style="display:flex;flex-direction:column;gap:12px;min-width:0"></div>
-      <div class="pvBox"><canvas id="pView"></canvas><div id="pvInfo"></div></div></div></div>
+<div class="page" id="vPrep" hidden><div class="wrap selWrap">
+  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>選擇隊伍<small>TEAM SELECT</small></h2><span class="sub" id="pCareerTag" hidden></span></div>
+  <div class="selMain">
+    <div class="selStage"><canvas id="pView"></canvas><div id="pvInfo"></div></div>
+    <div style="min-width:0">
+      <div class="selLbl">出場陣容<small>點一格，換成你操控那個位置；下面的選單可以換成別的角色模型（含伺服器上的角色）</small></div>
+      <div class="selSlots" id="pRole"></div>
+      <div class="selSlots" id="pSkins" style="margin-top:-12px"></div>
+      <div class="selLbl">球員<small>點頭像換人，每個位置各選一位；左邊看樣貌和能力</small></div>
+      <div id="pChars"></div>
+    </div>
+  </div>
+  <div class="sec selOpt">
+    <div class="row2"><span>隊伍</span><div class="big2" id="pSide"><button class="pill red" data-v="0">紅隊</button><button class="pill blue" data-v="1">藍隊</button></div></div>
+    <div class="row2"><span>人數</span><div class="big2" id="pTeam"><button class="pill" data-v="4">4 人制</button><button class="pill" data-v="6">6 人制（輪轉）</button></div></div>
+    <div id="pModeSec">
+      <div class="row2"><span>模式</span><div class="big2" id="pMode"><button class="pill" data-v="free">自由比賽</button><button class="pill" data-v="stage">關卡挑戰</button></div></div>
+      <div class="row2" id="pFree"><span>對手強度</span><div class="big2" id="pDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button></div></div>
+      <div id="pStage" hidden style="margin-top:8px"><div class="stgList" id="pStages"></div></div>
+    </div>
+  </div>
   <div class="go"><button class="mb big" id="pGo">開始比賽 ▶</button></div>
 </div></div>
 
 <div class="page" id="vTrain" hidden><div class="wrap">
-  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>訓練</h2></div>
+  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>訓練<small>TRAINING</small></h2></div>
   <div class="sec"><h3>選一個練習<small>用你在「開始比賽」頁選的位置和角色（舉球員練扣球會換成左攻、練攔網換成中間）；成績換成該能力的經驗值，滿 100 加 1 點</small></h3>
   <div class="stgList" id="tList"></div></div>
 </div></div>
 <div class="page" id="vNet" hidden><div class="wrap">
-  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>多人連線</h2></div>
+  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>多人連線<small>ONLINE</small></h2></div>
   <div class="sec" id="nConn">
     <p class="sub" id="nWarn" style="color:#ffb07a;margin:0 0 10px">多人連線要從 server.js 開的網頁進來（離線包裡的「多人連線伺服器.bat」或 <code>node server.js</code>），這個頁面不是從伺服器開的，請手動填伺服器網址。</p>
     <div class="nForm">
@@ -283,19 +364,24 @@ kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim)
       <div class="row2"><span>勝利分數</span><div class="big2" id="nWin"><button class="pill" data-v="15">15</button><button class="pill" data-v="21">21</button><button class="pill" data-v="25">25</button></div></div>
       <div class="row2"><span>AI 強度</span><div class="big2" id="nDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button></div></div>
     </div>
-    <p class="sub" id="nWait">等房主開始比賽…（點上面的格子換位置；角色用你在「開始比賽」頁選的那位）</p>
+    <p class="sub" id="nWait">等房主開始比賽…（點上面的格子換位置；角色用你在「開始比賽」頁選的那位，格子下面的選單可以換外觀）</p>
     <div class="go" style="gap:10px;display:flex;flex-wrap:wrap"><button class="mb big" id="nGo">開始比賽 ▶</button><button class="mb" id="nLeave">離開房間</button></div>
   </div>
   <p class="sub" id="nStat" style="min-height:1.5em"></p>
 </div></div>
 
+<div class="page" id="vCareer" hidden><div class="wrap">
+  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>生涯模式<small>CAREER</small></h2></div>
+  <div id="cBody" style="display:flex;flex-direction:column;gap:16px"></div>
+</div></div>
+
 <div class="page" id="vHelp" hidden><div class="wrap">
-  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>操作說明</h2></div>
+  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>操作說明<small>HOW TO PLAY</small></h2></div>
   <div class="help" id="helpList"></div>
 </div></div>
 
 <div class="page" id="vTree" hidden><div class="wrap">
-  <div class="head"><button class="tb" id="trBack">← 賽前準備</button><h2>球員培養</h2></div>
+  <div class="head"><button class="tb" id="trBack">← 賽前準備</button><h2>球員培養<small>SKILL TREE</small></h2></div>
   <div class="big2" id="trWho"></div>
   <div class="sec trTop"><div id="trPts" class="trPts"></div><div class="big2"><button class="tb" id="trAuto">自動配點</button><button class="tb" id="trReset">重置技能點</button></div></div>
   <div class="trGrid" id="trBody">
@@ -358,8 +444,11 @@ kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim)
   <h2>暫停</h2>
   <button class="mb" id="bResume">繼續比賽</button>
   <button class="mb" id="bPSet">遊戲設定・按鍵</button>
+  <button class="mb" id="bNetPause" hidden>暫停比賽（所有人）</button>
   <button class="mb" id="bRestart">重新開始</button>
   <button class="mb" id="bTitle">放棄比賽・回主選單</button>
+  <button class="mb" id="bNetLeave" hidden>退出比賽・離開房間</button>
+  <p class="sub" id="pNetNote" hidden style="text-align:center;font-size:13px"></p>
 </div></div></div>
 
 <div class="page" id="vOver" hidden><div class="wrap center"><div class="box small res">
@@ -382,6 +471,7 @@ kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim)
   <div class="row"><span>舉球思考時間</span><div class="seg" data-k="setSlow"><button class="opt" data-v="0">正常</button><button class="opt" data-v="1">慢</button><button class="opt" data-v="2">很慢</button></div></div>
   <div class="row"><span>扣球慢動作</span><div class="seg" data-k="slow"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>音效</span><div class="seg" data-k="sound"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
+  <div class="row"><span>大招演出</span><div class="seg" data-k="cutin"><button class="opt" data-v="1">完整（自己發動時停格）</button><button class="opt" data-v="2">精簡</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>畫面震動</span><div class="seg" data-k="shake"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>畫質</span><div class="seg" data-k="gfx"><button class="opt" data-v="2">高</button><button class="opt" data-v="1">中</button><button class="opt" data-v="0">低</button></div></div>
   <h3>按鍵設定</h3>

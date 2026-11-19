@@ -18,14 +18,14 @@ export function endMatch(){WORLD.state='over';if(IO.NET.on){IO.netOver();return;
   if(MATCH.mode==='train'){trainEnd();return;}
   const GR=settleGrowth(win);IO.showResults(win,GR);}
 
-export const winPts=()=>MATCH.mode==='stage'?STAGES[MATCH.stage].win:MATCH.mode==='net'?MATCH.win:MATCH.mode==='train'?999:+S.win;
+export const winPts=()=>MATCH.mode==='stage'?STAGES[MATCH.stage].win:MATCH.mode==='career'?MATCH.career.win:MATCH.mode==='net'?MATCH.win:MATCH.mode==='train'?999:+S.win;
 export function matchSetup(){const opp=1-prep.side;MATCH.diff=['normal','normal'];MATCH.teamSize=+S.team===6?6:4;
   const DB={easy:-1,normal:0,hard:1,hell:2};MATCH.bonus=[0,0];
-  if(MATCH.mode==='stage'){const st=STAGES[MATCH.stage];MATCH.diff[opp]=st.diff;MATCH.bonus[opp]=DB[st.diff]+st.bonus;}
+  if(MATCH.mode==='stage'||MATCH.mode==='career'){const st=MATCH.mode==='career'?MATCH.career:STAGES[MATCH.stage];MATCH.diff[opp]=st.diff;MATCH.bonus[opp]=DB[st.diff]+st.bonus;}
   else{MATCH.diff[opp]=S.diff in DIFF?S.diff:'normal';MATCH.bonus[opp]=DB[MATCH.diff[opp]];}}
 // 每場每隊隨機一位王牌：屬性 +2（可以超過 10，最多 12）
 // 王牌人數：我方 1 人；對手照關卡（後面的關卡 2～4 人），自由比賽照對手強度（困難 2、地獄 3）
-export function aceCount(t){if(t===WORLD.ME&&MATCH.mode!=='net')return 1;if(MATCH.mode==='stage')return STAGES[MATCH.stage].aces||1;if(MATCH.mode==='free'){const d=MATCH.diff[t];return d==='hell'?3:d==='hard'?2:1;}return 1;}
+export function aceCount(t){if(t===WORLD.ME&&MATCH.mode!=='net')return 1;if(MATCH.mode==='stage')return STAGES[MATCH.stage].aces||1;if(MATCH.mode==='career')return MATCH.career.aces||1;if(MATCH.mode==='free'){const d=MATCH.diff[t];return d==='hell'?3:d==='hard'?2:1;}return 1;}
 export function pickAces(){for(const t of [0,1]){const n=aceCount(t);let pool=team(t).slice();
   for(let i=0;i<n&&pool.length;i++){const c=pool.filter(p=>p.role!=='set'||rnd()<.25||pool.every(q=>q.role==='set')),a=(c.length?c:pool)[Math.floor(rnd()*(c.length||pool.length))];pool=pool.filter(p=>p!==a);a.ace=true;
     const st={};for(const k in a.st)st[k]=Math.min(12,a.st[k]+2);a.st=st;a.jumpH=.62+Math.min(10,st.jmp)*.045+Math.max(0,st.jmp-10)*.03;}}

@@ -6,7 +6,8 @@ import { COL } from '../data/court.js';
 import { ROLE } from '../data/roles.js';
 import { prep } from '../model/lineup.js';
 import { netWrapFx } from '../net/host.js';
-import { NET, netInitSlots, netLeave, netLobby, netN, netSeat, netStart, slotRoles } from '../net/session.js';
+import { NET, netInitSlots, netLeave, netLobby, netN, netSeat, netSkin, netSkinOk, netStart, slotRoles } from '../net/session.js';
+import { SKINS } from '../view/character/skins.js';
 import { netConnect, netDefaultURL, netSend } from '../net/transport.js';
 import { WORLD } from '../sim/world.js';
 import { putStats } from './results.js';
@@ -27,7 +28,13 @@ export function renderNet(){const conn=$('nConn'),room=$('nRoom');if(!conn)retur
     slotRoles().forEach((r,k)=>{const i=t*netN()+k,s=NET.slots[i]||{},me=s.owner===NET.id,b=document.createElement('button');b.className='nSlot'+(me?' me':s.owner?' taken':'');
       const ch=(CHARS[r].find(c=>c.id===s.ch)||CHARS[r][0]);
       b.innerHTML=`<span class="nr">${ROLE[r].name}</span><span class="nn">${s.owner?(me?'你・':'')+s.name:'AI'}</span><span class="nc">${ch.name}</span>`;
-      b.disabled=!!s.owner&&!me;b.onclick=()=>{const chId=prep.chars[r];if(NET.host)netSeat(NET.id,NET.name,i,chId);else netSend({t:'seat',i,ch:chId});};col.appendChild(b);});
+      b.disabled=!!s.owner&&!me;b.onclick=()=>{const chId=prep.chars[r],sk=prep.skinPin&&prep.skinPin[r]&&netSkinOk(prep.skins[r])?prep.skins[r]:'';if(NET.host)netSeat(NET.id,NET.name,i,chId,sk);else netSend({t:'seat',i,ch:chId,skin:sk});};col.appendChild(b);
+      // 外觀：自己的位置自己換；沒人坐的位置由房主換。只列大家都有的角色（內建＋伺服器上的）
+      const can=me||(NET.host&&!s.owner),sel=document.createElement('select');sel.className='slotSkin';sel.disabled=!can;sel.title='這個位置的角色外觀';
+      const o=(v,t)=>{const e=document.createElement('option');e.value=v;e.textContent=t;sel.appendChild(e);};o('','外觀：跟著球員');
+      Object.keys(SKINS).filter(id=>netSkinOk(id)&&(SKINS[id].gltf||SKINS[id].remote)).forEach(id=>o(id,SKINS[id].name));
+      if(s.skin&&!SKINS[s.skin])o(s.skin,'（這台沒有的角色）');sel.value=s.skin||'';
+      sel.onchange=()=>{if(NET.host)netSkin(NET.id,i,sel.value);else netSend({t:'skin',i,skin:sel.value});};col.appendChild(sel);});
     g.appendChild(col);}
   const n=Object.keys(NET.peers).length;$('nPeers').textContent=`房間裡 ${n} 人：`+Object.values(NET.peers).join('、');
   $('nHostOpt').hidden=!NET.host;$('nWait').hidden=NET.host;$('nGo').hidden=!NET.host;

@@ -18,9 +18,9 @@ import { TH, renderer } from '../view/renderer.js';
 export function pickChar(r,cid){prep.chars[r]=cid;if(!(prep.skinPin&&prep.skinPin[r])&&CHAR_SKIN[cid])prep.skins[r]=CHAR_SKIN[cid];savePrep();}
 export const PV={rend:null,sc:null,cam:null,rig:null,p:null,role:null,cid:null,orbit:0,drag:null,thumbs:{},tq:[],tT:0,rt:null};
 export function pvInit(){if(PV.rend||!renderer)return;const c=$('pView');try{PV.rend=new TH.WebGLRenderer({canvas:c,antialias:true});}catch(e){return;}
-  PV.rend.setPixelRatio(Math.min(devicePixelRatio||1,1.5));PV.sc=new TH.Scene();PV.sc.background=new TH.Color('#12303a');
+  PV.rend.setPixelRatio(Math.min(devicePixelRatio||1,1.5));PV.sc=new TH.Scene();PV.sc.background=new TH.Color('#15152a');
   PV.sc.add(new TH.HemisphereLight('#f2f8ff','#3a5a5c',.85));const dl=new TH.DirectionalLight('#fff',.6);dl.position.set(2,5,3);PV.sc.add(dl);
-  const fl=new TH.Mesh(new TH.CircleGeometry(1.3,40),new TH.MeshLambertMaterial({color:'#bf5c2c'}));fl.rotation.x=-Math.PI/2;PV.sc.add(fl);PV.fl=fl;
+  const fl=new TH.Mesh(new TH.CircleGeometry(1.3,40),new TH.MeshLambertMaterial({color:'#2e2e4a'}));fl.rotation.x=-Math.PI/2;PV.sc.add(fl);PV.fl=fl;
   PV.cam=new TH.PerspectiveCamera(36,1,.05,50);PV.rt=new TH.WebGLRenderTarget(160,160);
   c.addEventListener('pointerdown',e=>{PV.drag=e.clientX;c.setPointerCapture(e.pointerId);});c.addEventListener('pointermove',e=>{if(PV.drag!==null){PV.orbit-=(e.clientX-PV.drag)*.01;PV.drag=e.clientX;}});
   c.addEventListener('pointerup',()=>PV.drag=null);}

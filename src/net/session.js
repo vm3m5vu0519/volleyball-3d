@@ -16,6 +16,7 @@ import { PRES } from '../sim/pres.js';
 import { NUMS, setupServe, teamRoles } from '../sim/rules/rally.js';
 import { WORLD, inMatch, sd } from '../sim/world.js';
 import { netStatus, renderNet } from '../ui/lobby.js';
+import { netPauseSet, netPauseUI } from '../ui/pause.js';
 import { show, toMenu } from '../ui/screens.js';
 import { rebuildRigs } from '../view/character/rig.js';
 export let NET;
@@ -24,7 +25,7 @@ export let NET;
 export const netN=()=>NET.team===6?6:4;
 export const slotRoles=()=>teamRoles(netN());
 export const slotIdx=(t,r)=>t*netN()+slotRoles().indexOf(r);
-export function netReset(){if(NET.ws){try{NET.ws.onclose=null;NET.ws.close();}catch(e){}}Object.assign(NET,{on:false,host:false,client:false,ws:null,id:0,code:'',slots:[],peers:{},q:[],started:false,trig:new Set(),ev:[],last:{}});
+export function netReset(){if(NET.ws){try{NET.ws.onclose=null;NET.ws.close();}catch(e){}}Object.assign(NET,{on:false,host:false,client:false,ws:null,id:0,code:'',slots:[],peers:{},q:[],started:false,trig:new Set(),ev:[],last:{},frozen:false,menu:false});PRES.paused=false;netPauseUI();
   MATCH.mode='free';}
 export function netLeave(){const wasMatch=inMatch();netReset();if(wasMatch){WORLD.state='menu';WORLD.human=null;}netStatus('已離開房間');renderNet();show('vNet');}
 // 房主：座位表（紅藍各 4 或 6 個位置），owner＝玩家 id，沒人坐就是 AI
@@ -34,8 +35,12 @@ export function netInitSlots(){const old=NET.slots||[],oldN=old.length/2;NET.slo
   const seated=old.map((s,i)=>({s,t:oldN?Math.floor(i/oldN):0,r:teamRoles(oldN)[oldN?i%oldN:0]})).filter(x=>x.s&&x.s.owner);
   if(!seated.length)seated.push({s:{owner:NET.id,name:NET.name,ch:prep.chars[prep.role]},t:0,r:prep.role});
   for(const x of seated){const k=NET.slots.findIndex((s,i)=>!s.owner&&Math.floor(i/netN())===x.t&&rs[i%netN()]===x.r);if(k>=0)NET.slots[k]={...x.s};}}
-export function netSeat(id,name,i,ch){if(i<0||i>=NET.slots.length)return;const s=NET.slots[i];if(s.owner&&s.owner!==id)return;
-  NET.slots.forEach(x=>{if(x.owner===id){x.owner=null;x.name='';}});s.owner=id;s.name=name;if(ch&&CHARS[slotRoles()[i%netN()]].some(c=>c.id===ch))s.ch=ch;netLobby();}
+// 座位的外觀（s.skin）：只收內建和伺服器上的角色（b- 開頭），大家的電腦才都有；存在自己瀏覽器的上傳模型別人看不到
+export const netSkinOk=v=>typeof v==='string'&&/^b-[\w-]{1,60}$/.test(v);
+// 換外觀：坐在那個位置的人可以換自己的；沒人坐的位置（AI）由房主換
+export function netSkin(id,i,skin){const s=NET.slots[i];if(!s||(s.owner?s.owner!==id:id!==NET.id)||!NET.host)return;s.skin=netSkinOk(skin)?skin:'';netLobby();}
+export function netSeat(id,name,i,ch,skin){if(i<0||i>=NET.slots.length)return;const s=NET.slots[i];if(s.owner&&s.owner!==id)return;
+  NET.slots.forEach(x=>{if(x.owner===id){x.owner=null;x.name='';}});s.owner=id;s.name=name;s.skin=netSkinOk(skin)?skin:'';if(ch&&CHARS[slotRoles()[i%netN()]].some(c=>c.id===ch))s.ch=ch;netLobby();}
 export function netLobby(){if(!NET.host)return;netSend({t:'lobby',slots:NET.slots,win:NET.win,diff:NET.diff,team:NET.team,peers:NET.peers});renderNet();}
 export function netMsg(m){
   if(m.t==='room'){NET.on=true;NET.id=m.id;NET.code=m.code;NET.host=m.host;NET.client=!m.host;
@@ -47,18 +52,21 @@ export function netMsg(m){
     if(m.t==='peer-'){delete NET.peers[m.id];NET.slots.forEach(x=>{if(x.owner===m.id){x.owner=null;x.name='';}});
       for(const p of WORLD.players)if(p.owner===m.id){p.owner=null;p.human=false;p.rc=null;p.pname='';if(WORLD.state!=='menu')say(`${m.name||'有玩家'}離線，由 AI 接手`,'#a9b0cc');}
       netLobby();return;}
-    if(m.t==='seat'){netSeat(m.from,NET.peers[m.from]||'玩家',m.i,m.ch);return;}
+    if(m.t==='seat'){netSeat(m.from,NET.peers[m.from]||'玩家',m.i,m.ch,m.skin);return;}
+    if(m.t==='skin'){netSkin(m.from,m.i,m.skin);return;}
+    if(m.t==='npause'){netPauseSet(!!m.v,NET.peers[m.from]||'玩家');return;}
     if(m.t==='in'){const p=WORLD.players.find(x=>x.owner===m.from&&x.rc);if(!p)return;const rc=p.rc;rc.held=new Set(m.h||[]);(m.tr||[]).forEach(a=>rc.trig.add(a));
       rc.cy=+m.cy||0;rc.cp=+m.cp||0;rc.cf=m.cf||[1,0];rc.cg=m.cg||[0,0,false];rc.sp=m.sp||[0,0];return;}
     if(m.t==='pong'){return;}
     return;}
   // 其他玩家
+  if(m.t==='npause'){NET.frozen=!!m.v;netPauseUI(m.by);return;}
   if(m.t==='lobby'){NET.slots=m.slots;NET.win=m.win;NET.diff=m.diff;NET.team=m.team||4;NET.peers=m.peers||{};renderNet();return;}
-  if(m.t==='start'){NET.slots=m.slots;NET.win=m.win;NET.diff=m.diff;NET.team=m.team||4;netStartLocal(m.serve,m.rot);return;}
+  if(m.t==='start'){NET.frozen=false;NET.menu=false;netPauseUI();NET.slots=m.slots;NET.win=m.win;NET.diff=m.diff;NET.team=m.team||4;netStartLocal(m.serve,m.rot);return;}
   if(m.t==='s'){NET.q.push(m);if(NET.q.length>8)NET.q.splice(0,NET.q.length-4);return;}
   if(m.t==='lobbyback'){if(inMatch()||WORLD.state==='over'){WORLD.state='menu';WORLD.human=null;NET.started=false;toMenu('vNet');}renderNet();return;}}
 // 開賽：房主和每個人都用同一張座位表建立球員（id 順序一致），之後只有房主在跑比賽
-export function netStart(){if(!NET.host)return;const empty=Object.keys(NET.peers).filter(id=>!NET.slots.some(s=>s.owner===+id));
+export function netStart(){if(!NET.host)return;NET.frozen=false;PRES.paused=false;const empty=Object.keys(NET.peers).filter(id=>!NET.slots.some(s=>s.owner===+id));
   if(empty.length){netStatus('還有人沒選位置：'+empty.map(id=>NET.peers[id]).join('、'),true);return;}
   const serve=rnd()<.5?0:1,rot=[rnd()*6|0,rnd()*6|0];netSend({t:'lock',v:true});netSend({t:'start',slots:NET.slots,win:NET.win,diff:NET.diff,team:NET.team,serve,rot});netStartLocal(serve,rot);}
 export function netStartLocal(serveT,rot){

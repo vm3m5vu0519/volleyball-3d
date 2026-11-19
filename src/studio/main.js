@@ -3,6 +3,7 @@
 // 只用 core／data 層和 studio 自己的檔案；遊戲本體的 view 模組要等第 1 期整理成可共用之後再接。
 import { BUILTIN } from '../data/skins.js';
 import { checkModel, readVrm } from './check.js';
+import { initWorkshop } from './workshop.js';
 
 const T = window.THREE;
 const $ = id => document.getElementById(id);
@@ -89,6 +90,7 @@ function loadBuffer(buf, name) {
     model.position.y -= st.box.min.y;
     orbit.ty = st.height * 0.55; orbit.dist = Math.max(2, st.height * 2.2);
     show(name, g.parser.json, { ...st, bytes: buf.byteLength });
+    curName = (readVrm(g.parser.json).meta || {}).title || name;
     msg(name);
   }, e => { msg('載入失敗：' + (e && e.message || e)); });
 }
@@ -121,5 +123,9 @@ view.addEventListener('dragleave', () => drop.classList.remove('on'));
 view.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('on'); const f = e.dataTransfer.files[0]; if (f) readFile(f); });
 $('tpose').onclick = () => { if (model) model.traverse(o => { if (o.isSkinnedMesh) o.skeleton.pose(); }); };
 
+// 繪圖工坊：特寫＝目前畫面（畫完馬上讀，才讀得到內容）
+let curName = '';
+const workshop = initWorkshop(() => { try { placeCam(); renderer.render(scene, cam); return renderer.domElement.toDataURL('image/jpeg', 0.9); } catch (e) { return null; } }, () => curName);
+
 // 給測試用
-window.__studio = { loadUrl, checkModel, BUILTIN };
+window.__studio = { loadUrl, checkModel, BUILTIN, workshop };

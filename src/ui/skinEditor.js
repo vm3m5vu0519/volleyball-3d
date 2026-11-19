@@ -11,7 +11,7 @@ import { accPanel } from './accessoryPanel.js';
 import { show } from './screens.js';
 import { poseRig } from '../view/character/animator.js';
 import { buildRig, rebuildRigs } from '../view/character/rig.js';
-import { SKINS } from '../view/character/skins.js';
+import { SKINS, loadRemote } from '../view/character/skins.js';
 import { BONE_ZH, parseSkin, vrmMap } from '../view/character/vrm.js';
 import { TH, renderer } from '../view/renderer.js';
 
@@ -22,10 +22,10 @@ export function skRender(){
   const L=$('skList');L.innerHTML='';const ids=Object.keys(SKINS);
   if(!ids.length)L.innerHTML='<p class="sub">還沒有角色。先上傳一個 VRM 或 GLB 檔。</p>';
   ids.forEach(id=>{const s=SKINS[id],row=document.createElement('div');row.className='skRow'+(SKX.sel===id?' on':'');
-    const ok=!!s.gltf,info=ok?(s.credit||`${(s.size/1048576).toFixed(1)} MB${s.vrm?'・VRM':''}`):`不能用：找不到 ${s.miss.map(n=>BONE_ZH[n]||n).slice(0,4).join('、')}${s.miss.length>4?'…':''}`;
-    row.innerHTML=`<button class="skName" ${ok?'':'disabled'}><b></b><small></small></button>${s.builtin?'<span class="sub" style="align-self:center;font-size:12px">內建</span>':'<button class="tb skDel">刪除</button>'}`;
+    const rem=!s.gltf&&!!s.remote,ok=!!s.gltf||rem,info=rem?`伺服器角色・${(s.size/1048576).toFixed(0)} MB・${s.busy?'下載中…':s.fail?'下載失敗，點一下再試':'點一下下載'}${s.credit?'・'+s.credit:''}`:ok?(s.credit||`${(s.size/1048576).toFixed(1)} MB${s.vrm?'・VRM':''}`):`不能用：找不到 ${s.miss.map(n=>BONE_ZH[n]||n).slice(0,4).join('、')}${s.miss.length>4?'…':''}`;
+    row.innerHTML=`<button class="skName" ${ok?'':'disabled'}><b></b><small></small></button>${s.builtin?`<span class="sub" style="align-self:center;font-size:12px">${/^b-x-/.test(id)?'伺服器':'內建'}</span>`:'<button class="tb skDel">刪除</button>'}`;
     row.querySelector('b').textContent=s.name;row.querySelector('small').textContent=info;if(!ok)row.querySelector('small').style.color='#ff8a7a';
-    row.querySelector('.skName').onclick=()=>{SKX.sel=id;skRender();skRig();accPanel();};
+    row.querySelector('.skName').onclick=()=>{if(rem){s.fail=0;loadRemote(id);return;}SKX.sel=id;skRender();skRig();accPanel();};
     const del=row.querySelector('.skDel');if(del)del.onclick=async()=>{if(del.dataset.arm!=='1'){del.dataset.arm='1';del.textContent='再按一次確認';setTimeout(()=>{del.dataset.arm='';del.textContent='刪除';},3000);return;}await idbDel(id).catch(()=>{});delete SKINS[id];
       for(const r of SK_ROLES)if(prep.skins[r]===id){delete prep.skins[r];if(prep.skinPin)delete prep.skinPin[r];}savePrep();if(SKX.sel===id)SKX.sel=null;skRender();skRig();rebuildRigs();};
     L.appendChild(row);});

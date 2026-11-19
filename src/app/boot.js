@@ -6,6 +6,7 @@ import { $ } from '../core/dom.js';
 import { demo } from '../sim/modes/demo.js';
 import { PRES } from '../sim/pres.js';
 import { inMatch } from '../sim/world.js';
+import { NET } from '../net/session.js';
 import { togglePause } from '../ui/pause.js';
 import { show } from '../ui/screens.js';
 import { rebuildRigs } from '../view/character/rig.js';
@@ -18,6 +19,6 @@ applyGfx();demo();show('vMenu');loadModel();
 if(!renderer)$('vMenu').querySelector('.sub').textContent='這個瀏覽器無法啟用 WebGL，3D 畫面無法顯示。';
 requestAnimationFrame(loop);
 // 鎖定的滑鼠被 Esc 放開時，順便暫停
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&inMatch()&&!PRES.paused&&!TUNE.open)togglePause();});   // 調整面板開著時不自動暫停（邊看邊調）
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&inMatch()&&!PRES.paused&&!TUNE.open&&!(NET.on&&NET.menu))togglePause();});   // 調整面板開著時不自動暫停（邊看邊調）
 
 }

@@ -28,6 +28,7 @@ h2{font-size:13px;color:var(--sub);margin:16px 0 6px;font-weight:600}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
 button,label.btn{background:#24314c;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit}
 button:hover,label.btn:hover{border-color:var(--acc)}
+.ws{display:grid;gap:6px;margin:6px 0}.ws label{display:grid;grid-template-columns:5em 1fr auto;gap:6px;align-items:center;font-size:13px}.ws input,.ws select{font:inherit;background:#10141c;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-width:0}.ws input[type=color]{padding:0;height:28px}.wsB{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 @media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:auto 60vh auto}aside{border:0}}
 </style>
 </head>
@@ -49,6 +50,19 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     <div id="check" class="sub">尚未載入</div>
     <h2>姿勢</h2>
     <button id="tpose">T-pose／原始姿勢</button>
+    <h2>繪圖工坊：大招演出</h2>
+    <div class="sub">主動技能發動時閃過畫面的動畫。特寫用目前畫面上的角色（先轉到想要的角度）。</div>
+    <div class="ws">
+      <label>技能<select id="ciSk"></select></label>
+      <label>小字<input id="ciTag" maxlength="24"></label>
+      <label>顯示名稱<input id="ciText" maxlength="16"></label>
+      <label>樣式<select id="ciStyle"></select></label>
+      <label>主色<input id="ciCol" type="color"></label>
+      <label>副色<input id="ciCol2" type="color"></label>
+      <label>長度<input id="ciDur" type="range" min="0.6" max="2.5" step="0.05"><span id="ciDurV" class="sub"></span></label>
+    </div>
+    <div class="wsB"><button id="ciPlay">▶ 預覽</button><button id="ciSave">存到遊戲</button><button id="ciReset">還原</button><button id="ciExport">匯出</button><label class="btn">匯入<input id="ciImport" type="file" accept=".json" hidden></label></div>
+    <div id="ciMsg" class="sub"></div>
   </aside>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -144,11 +158,204 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     return out;
   }
 
+  // src/core/storage.js
+  function load(k, d) {
+    try {
+      const v = JSON.parse(localStorage.getItem(k) || "null");
+      return v ?? d;
+    } catch (e) {
+      return d;
+    }
+  }
+  function store(k, v) {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch (e) {
+    }
+  }
+
+  // src/data/cutins.js
+  var CUTIN_STYLES = [["slash", "斜切色帶"], ["burst", "放射集中線"]];
+  var CUTIN_DEF = { style: "slash", dur: 1.25, col2: "#ffffff", tag: "SKILL" };
+  var CUTINS = {
+    power: { tag: "FULL POWER", style: "burst" },
+    precise: { tag: "PIN POINT" }
+  };
+  function cutinOf(id, custom2) {
+    return Object.assign({}, CUTIN_DEF, CUTINS[id] || {}, custom2 && custom2[id] || {});
+  }
+
+  // src/data/skilltree.js
+  var TSK = [
+    { id: "power", br: "atk", tier: 1, max: 3, act: 1, name: "強力扣球", col: "#ff9a3c", dur: 0, when: "下一次扣球", d: (r, m) => `下一次扣球品質至少 GOOD、球速 +${pc((0.05 + 0.02 * r) * m)}、攻擊力 +${(2 + r * 0.6 * m).toFixed(1)}` },
+    { id: "a_pow", br: "atk", tier: 1, max: 3, name: "重砲", d: (r) => `扣球球速 +${3 * r}%、攻擊力 +${(0.3 * r).toFixed(1)}` },
+    { id: "a_aim", br: "atk", tier: 2, max: 2, name: "落點控制", d: (r) => `扣球落點偏差 −${10 * r}%` },
+    { id: "a_tool", br: "atk", tier: 2, max: 2, name: "打手出界", d: (r) => `打到攔網手外緣時，打手出界機率 +${6 * r}%` },
+    { id: "precise", br: "atk", tier: 3, max: 1, act: 1, name: "精準扣球", col: "#5ad1ff", dur: 0, when: "下一次扣球", d: (r, m) => `下一次扣球照準星落點、完全不偏，品質至少 GOOD、攻擊力 +${(1 + m).toFixed(1)}` },
+    { id: "eye", br: "def", tier: 1, max: 3, act: 1, name: "鷹眼接球", col: "#3ee0a0", dur: 8, when: "", d: (r, m) => `8 秒內接球、救球品質 +${pc((0.06 + 0.04 * r) * m)}` },
+    { id: "d_pass", br: "def", tier: 1, max: 3, name: "穩定一傳", d: (r) => `接發球、接扣球品質 +${2.5 * r}%` },
+    { id: "d_dive", br: "def", tier: 2, max: 2, name: "飛撲", d: (r) => `飛撲救球的範圍 +${6 * r}%` },
+    { id: "d_float", br: "def", tier: 2, max: 2, name: "飄球剋星", d: (r) => `飄球、跳飄球對接球的影響 −${30 * r}%` },
+    { id: "guard", br: "def", tier: 3, max: 1, act: 1, name: "銅牆防守", col: "#7ad7ff", dur: 10, when: "", d: (r, m) => `10 秒內飛撲範圍 +${pc(0.3 * m)}，救起的球品質至少 50%` },
+    { id: "wall", br: "blk", tier: 1, max: 3, act: 1, name: "鐵壁攔網", col: "#7af0c0", dur: 8, when: "", d: (r, m) => `8 秒內攔網手寬 +${Math.round((8 + 3 * r) * m)} 公分、攔網力量 +${((2 + r) * m).toFixed(1)}` },
+    { id: "b_reach", br: "blk", tier: 1, max: 3, name: "手長", d: (r) => `攔網手的寬度 +${4 * r}%` },
+    { id: "b_str", br: "blk", tier: 2, max: 2, name: "壓網", d: (r) => `攔網力量 +${(0.5 * r).toFixed(1)}` },
+    { id: "b_soft", br: "blk", tier: 2, max: 2, name: "收手", d: (r) => `被打手出界的機率 −${6 * r}%` },
+    { id: "kill", br: "blk", tier: 3, max: 1, act: 1, name: "攔死", col: "#b6ff7a", dur: 0, when: "下一次攔網", d: (r, m) => `下一次攔網碰到球時攔網力量 +${(3 * m).toFixed(1)}（很容易直接攔網得分）` },
+    { id: "toss", br: "set", tier: 1, max: 3, act: 1, name: "神準舉球", col: "#ffd23f", dur: 0, when: "下一次舉球", d: (r, m) => `下一次舉球完全不偏、不會被降級，攻手扣球品質 +${pc((0.06 + 0.04 * r) * m)}` },
+    { id: "s_toss", br: "set", tier: 1, max: 3, name: "手感", d: (r) => `舉球偏差 −${12 * r}%` },
+    { id: "s_serve", br: "set", tier: 2, max: 2, name: "發球手", d: (r) => `發球落點偏差 −${12 * r}%、球速 +${2 * r}%` },
+    { id: "s_quick", br: "set", tier: 2, max: 2, name: "快攻節奏", d: (r) => `平快、快攻的舉球偏差 −${12 * r}%` },
+    { id: "ace", br: "set", tier: 3, max: 1, act: 1, name: "重砲發球", col: "#ff6b6b", dur: 0, when: "下一次發球", d: (r, m) => `下一次發球品質 PERFECT、球速 +${pc(0.1 * m)}，飄球飄得更兇` }
+  ];
+  var pc = (v) => Math.round(v * 100) + "%";
+
+  // src/view/cutin.js
+  var host = null;
+  var CSS = `
+.cutin{position:fixed;left:0;right:0;top:50%;height:min(34vh,300px);transform:translateY(-50%);z-index:60;pointer-events:none;overflow:hidden;
+  clip-path:polygon(0 18%,100% 0,100% 82%,0 100%);animation:ciBand var(--d) cubic-bezier(.2,.9,.2,1) both;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+.cutin .ciBg{position:absolute;inset:0;background:linear-gradient(100deg,#07070d 0%,#12121e 38%,var(--c) 39%,var(--c) 41%,#12121e 42%,#07070d 100%)}
+.cutin.burst .ciBg{background:repeating-conic-gradient(from 0deg at 72% 50%,#0a0a14 0deg 5deg,#3a3a4a 5deg 7deg)}
+.cutin .ciLines{position:absolute;inset:-20% 0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.09) 46px 49px,transparent 49px 120px);transform:skewX(-24deg);animation:ciLines .35s linear infinite}
+.cutin .ciEdge{position:absolute;left:0;right:0;height:5px;background:var(--c);box-shadow:0 0 18px var(--c)}.cutin .ciEdge.t{top:9%;transform:rotate(-2.2deg)}.cutin .ciEdge.b{bottom:9%;transform:rotate(-2.2deg)}
+.cutin .ciImg{position:absolute;top:-8%;bottom:-8%;right:6%;aspect-ratio:1;background-size:cover;background-position:center;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%);
+  animation:ciImg var(--d) cubic-bezier(.1,.9,.2,1) both;filter:contrast(1.1) saturate(1.15)}
+.cutin .ciTxt{position:absolute;left:7%;top:50%;transform:translateY(-50%) skewX(-10deg);animation:ciTxt var(--d) cubic-bezier(.1,.9,.2,1) both;text-shadow:0 3px 0 #000,0 0 22px rgba(0,0,0,.8)}
+.cutin .ciTag{display:inline-block;font-size:clamp(12px,1.6vw,18px);font-weight:900;letter-spacing:.3em;color:#000;background:var(--c2);padding:2px 12px;text-shadow:none}
+.cutin .ciSk{font-size:clamp(34px,7vw,92px);font-weight:900;font-style:italic;line-height:1.05;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke fill;letter-spacing:.04em}
+.cutin .ciSk::first-letter{color:var(--c)}
+.cutin .ciNm{font-size:clamp(14px,2.2vw,26px);font-weight:900;color:var(--c);letter-spacing:.12em}
+.cutin .ciFlash{position:absolute;inset:0;background:#fff;animation:ciFlash var(--d) linear both}
+.cutin.right .ciImg{right:auto;left:6%}.cutin.right .ciTxt{left:auto;right:7%;text-align:right}
+.cutin.right{clip-path:polygon(0 0,100% 18%,100% 100%,0 82%)}.cutin.right .ciEdge{transform:rotate(2.2deg)}
+/* 精簡版：畫面側邊的小標籤，不擋球場中央（隊友、對手發動，或多人連線時用） */
+.cutin.mini{top:15%;left:0;right:auto;width:min(430px,48vw);height:84px;transform:none;clip-path:polygon(0 0,100% 0,calc(100% - 28px) 100%,0 100%);animation:ciMini var(--d) cubic-bezier(.2,.9,.2,1) both}
+.cutin.mini.right{left:auto;right:0;clip-path:polygon(28px 0,100% 0,100% 100%,0 100%);animation-name:ciMiniR}
+.cutin.mini .ciBg{background:linear-gradient(90deg,#07070d,#1a1a2a)}.cutin.mini .ciEdge.t{display:none}.cutin.mini .ciEdge.b{bottom:0;transform:none;height:4px}
+.cutin.mini .ciImg{top:0;bottom:0;left:0;right:auto;animation:none;-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent);mask-image:linear-gradient(90deg,#000 60%,transparent)}
+.cutin.mini.right .ciImg{left:auto;right:0;-webkit-mask-image:linear-gradient(270deg,#000 60%,transparent);mask-image:linear-gradient(270deg,#000 60%,transparent)}
+.cutin.mini .ciTxt{left:96px;right:auto;animation:none;transform:translateY(-50%) skewX(-10deg)}.cutin.mini.right .ciTxt{left:auto;right:96px}
+.cutin.mini .ciTag{font-size:10px;padding:0 8px;letter-spacing:.2em}.cutin.mini .ciSk{font-size:28px;-webkit-text-stroke:1px #000}.cutin.mini .ciNm{font-size:13px}
+@keyframes ciMini{0%{transform:translateX(-100%)}12%{transform:translateX(0)}86%{transform:translateX(0);opacity:1}100%{transform:translateX(-100%);opacity:0}}
+@keyframes ciMiniR{0%{transform:translateX(100%)}12%{transform:translateX(0)}86%{transform:translateX(0);opacity:1}100%{transform:translateX(100%);opacity:0}}
+@keyframes ciBand{0%{opacity:0;transform:translateY(-50%) scaleY(.05)}8%{opacity:1;transform:translateY(-50%) scaleY(1.06)}14%{transform:translateY(-50%) scaleY(1)}86%{opacity:1;transform:translateY(-50%) scaleY(1)}100%{opacity:0;transform:translateY(-50%) scaleY(.02)}}
+@keyframes ciImg{0%{transform:translateX(60%) scale(1.25);opacity:0}16%{transform:translateX(0) scale(1.08);opacity:1}86%{transform:translateX(-5%) scale(1.12);opacity:1}100%{transform:translateX(-40%) scale(1.12);opacity:0}}
+@keyframes ciTxt{0%{transform:translate(-80%,-50%) skewX(-10deg);opacity:0}18%{transform:translate(0,-50%) skewX(-10deg);opacity:1}86%{transform:translate(3%,-50%) skewX(-10deg);opacity:1}100%{transform:translate(60%,-50%) skewX(-10deg);opacity:0}}
+@keyframes ciFlash{0%{opacity:.9}12%{opacity:0}100%{opacity:0}}
+@keyframes ciLines{to{background-position:-120px 0}}
+@media (prefers-reduced-motion:reduce){.cutin,.cutin *{animation-duration:.01s!important}}
+`;
+  function playCutin(o) {
+    if (!host) {
+      const st = document.createElement("style");
+      st.textContent = CSS;
+      document.head.appendChild(st);
+      host = document.createElement("div");
+      document.body.appendChild(host);
+    }
+    const d = Math.max(0.5, +o.dur || 1.25), el = document.createElement("div");
+    el.className = "cutin " + (o.style === "burst" ? "burst" : "slash") + (o.right ? " right" : "") + (o.mini ? " mini" : "");
+    el.style.setProperty("--c", o.col || "#ffd400");
+    el.style.setProperty("--c2", o.col2 || "#ffffff");
+    el.style.setProperty("--d", d + "s");
+    el.innerHTML = '<div class="ciBg"></div><div class="ciLines"></div><div class="ciImg"></div><div class="ciEdge t"></div><div class="ciEdge b"></div><div class="ciTxt"><span class="ciTag"></span><div class="ciSk"></div><div class="ciNm"></div></div><div class="ciFlash"></div>';
+    const q = (c) => el.querySelector(c);
+    q(".ciTag").textContent = o.tag || "SKILL";
+    q(".ciSk").textContent = o.skill || "";
+    q(".ciNm").textContent = o.name || "";
+    if (o.img) q(".ciImg").style.backgroundImage = `url(${o.img})`;
+    else q(".ciImg").remove();
+    host.appendChild(el);
+    setTimeout(() => el.remove(), d * 1e3 + 80);
+    return el;
+  }
+
+  // src/studio/workshop.js
+  var $ = (id) => document.getElementById(id);
+  var ACT = TSK.filter((s) => s.act);
+  var custom = load("v3d-cutin", {}) || {};
+  function initWorkshop(snap, name) {
+    const sk = $("ciSk"), cur = () => ACT.find((s) => s.id === sk.value) || ACT[0];
+    sk.innerHTML = ACT.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
+    $("ciStyle").innerHTML = CUTIN_STYLES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+    const conf = () => {
+      const s = cur(), c = cutinOf(s.id, custom);
+      return { ...c, col: c.col || s.col, text: c.text || "" };
+    };
+    const fill = () => {
+      const c = conf();
+      $("ciTag").value = c.tag;
+      $("ciText").value = c.text;
+      $("ciText").placeholder = cur().name;
+      $("ciStyle").value = c.style;
+      $("ciCol").value = c.col;
+      $("ciCol2").value = c.col2;
+      $("ciDur").value = c.dur;
+      $("ciDurV").textContent = (+c.dur).toFixed(2) + " 秒";
+    };
+    const read = () => {
+      const o = { tag: $("ciTag").value.slice(0, 24), style: $("ciStyle").value, col: $("ciCol").value, col2: $("ciCol2").value, dur: +$("ciDur").value };
+      const t = $("ciText").value.trim().slice(0, 16);
+      if (t) o.text = t;
+      custom[cur().id] = o;
+      $("ciDurV").textContent = o.dur.toFixed(2) + " 秒";
+    };
+    const play = () => {
+      const c = conf();
+      playCutin({ name: name() || "角色名稱", skill: c.text || cur().name, col: c.col, col2: c.col2, tag: c.tag, style: c.style, dur: c.dur, img: snap() });
+    };
+    const say = (t) => {
+      $("ciMsg").textContent = t;
+    };
+    sk.onchange = fill;
+    for (const id of ["ciTag", "ciText", "ciStyle", "ciCol", "ciCol2", "ciDur"]) $(id).oninput = read;
+    $("ciPlay").onclick = play;
+    $("ciSave").onclick = () => {
+      read();
+      store("v3d-cutin", custom);
+      say("已存到這個瀏覽器，遊戲重新整理後生效");
+    };
+    $("ciReset").onclick = () => {
+      delete custom[cur().id];
+      store("v3d-cutin", custom);
+      fill();
+      say("這個技能已還原成預設");
+    };
+    $("ciExport").onclick = () => {
+      read();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(custom, null, 1)], { type: "application/json" }));
+      a.download = "volleyball-cutin.json";
+      a.click();
+    };
+    $("ciImport").onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      f.text().then((t) => {
+        try {
+          const d = JSON.parse(t);
+          if (d && typeof d === "object") {
+            custom = d;
+            store("v3d-cutin", custom);
+            fill();
+            say("已匯入");
+          }
+        } catch (err) {
+          say("檔案讀不懂");
+        }
+      });
+    };
+    fill();
+    return { play };
+  }
+
   // src/studio/main.js
   var T = window.THREE;
-  var $ = (id) => document.getElementById(id);
+  var $2 = (id) => document.getElementById(id);
   var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  var view = $("view");
+  var view = $2("view");
   var renderer = new T.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.outputEncoding = T.sRGBEncoding;
@@ -201,7 +408,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
   })();
   resize();
   var msg = (t) => {
-    $("msg").textContent = t || "";
+    $2("msg").textContent = t || "";
   };
   function measure(root) {
     let tris = 0, maxTex = 0;
@@ -225,13 +432,13 @@ button:hover,label.btn:hover{border-color:var(--acc)}
   function show(name, json, stats) {
     const v = readVrm(json);
     const meta = v.meta || {};
-    $("info").innerHTML = [
+    $2("info").innerHTML = [
       ["名稱", meta.title || meta.name || name],
       ["作者", meta.author || meta.authors && meta.authors.join("、") || "—"],
       ["人形骨頭", Object.keys(v.bones).length + " 根"]
     ].map(([k, x]) => `<div><span class="sub">${k}</span>　${esc(x)}</div>`).join("");
     const icon = { ok: "✓", warn: "⚠", bad: "✗" };
-    $("check").innerHTML = checkModel(json, stats).map((c) => `<div class="ck ${c.lv}"><b>${icon[c.lv]}</b><span>${esc(c.t)}</span></div>`).join("");
+    $2("check").innerHTML = checkModel(json, stats).map((c) => `<div class="ck ${c.lv}"><b>${icon[c.lv]}</b><span>${esc(c.t)}</span></div>`).join("");
   }
   function loadBuffer(buf, name) {
     msg("解析中…");
@@ -245,6 +452,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       orbit.ty = st.height * 0.55;
       orbit.dist = Math.max(2, st.height * 2.2);
       show(name, g.parser.json, { ...st, bytes: buf.byteLength });
+      curName = (readVrm(g.parser.json).meta || {}).title || name;
       msg(name);
     }, (e) => {
       msg("載入失敗：" + (e && e.message || e));
@@ -260,7 +468,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       msg("下載失敗（要用網址開啟，不能直接雙擊檔案）：" + e.message);
     }
   }
-  var list = $("list");
+  var list = $2("list");
   BUILTIN.forEach((b) => {
     const row = document.createElement("div");
     row.className = "row";
@@ -272,11 +480,11 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     list.appendChild(row);
   });
   var readFile = (f) => f.arrayBuffer().then((b) => loadBuffer(b, f.name));
-  $("file").onchange = (e) => {
+  $2("file").onchange = (e) => {
     const f = e.target.files[0];
     if (f) readFile(f);
   };
-  var drop = $("drop");
+  var drop = $2("drop");
   view.addEventListener("dragover", (e) => {
     e.preventDefault();
     drop.classList.add("on");
@@ -288,12 +496,22 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     const f = e.dataTransfer.files[0];
     if (f) readFile(f);
   });
-  $("tpose").onclick = () => {
+  $2("tpose").onclick = () => {
     if (model) model.traverse((o) => {
       if (o.isSkinnedMesh) o.skeleton.pose();
     });
   };
-  window.__studio = { loadUrl, checkModel, BUILTIN };
+  var curName = "";
+  var workshop = initWorkshop(() => {
+    try {
+      placeCam();
+      renderer.render(scene, cam);
+      return renderer.domElement.toDataURL("image/jpeg", 0.9);
+    } catch (e) {
+      return null;
+    }
+  }, () => curName);
+  window.__studio = { loadUrl, checkModel, BUILTIN, workshop };
 })();
 
 </script>

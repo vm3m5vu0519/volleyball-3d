@@ -2,7 +2,8 @@
 import { b64buf } from '../../core/base64.js';
 import { $ } from '../../core/dom.js';
 import { idbAll } from '../../core/idb.js';
-import { BUILTIN, OPP_SKIN, SK_ROLES } from '../../data/skins.js';
+import { BUILTIN, CHAR_SKIN, OPP_SKIN, SK_ROLES } from '../../data/skins.js';
+import { NET } from '../../net/session.js';
 import { prep, savePrep } from '../../model/lineup.js';
 import { PRES } from '../../sim/pres.js';
 import { WORLD } from '../../sim/world.js';
@@ -19,7 +20,10 @@ const baseSkin=p=>p.team===WORLD.ME?prep.skins[p.role]:OPP_SKIN[p.role];
 function altSkin(p){const used=new Set(SK_ROLES.flatMap(r=>[prep.skins[r],OPP_SKIN[r]]));
   const pool=BUILTIN.map(b=>b.id).filter(id=>!used.has(id)&&SKINS[id]&&SKINS[id].gltf);
   return pool.length?pool[(p.team*2+p.slot-4)%pool.length]:baseSkin(p);}
-export function skinOf(p){if(!p||p.noSkin)return null;const id=p.skinId||(p.slot>=4?altSkin(p):baseSkin(p));return id&&SKINS[id]&&SKINS[id].gltf?SKINS[id]:null;}
+// 多人連線：每個位置的外觀照座位表（大家看到的都一樣）。座位有指定就用指定的，沒有就用那位球員的樣貌；還沒下載的伺服器角色先去下載
+function netSkinId(p){if(!NET.on||WORLD.players.length!==NET.slots.length)return null;const s=NET.slots[WORLD.players.indexOf(p)];if(!s)return null;
+  const id=s.skin||CHAR_SKIN[p.ch&&p.ch.id],k=id&&SKINS[id];if(k&&!k.gltf&&k.remote&&!k.busy&&!k.fail)loadRemote(id);return k&&k.gltf?id:null;}
+export function skinOf(p){if(!p||p.noSkin)return null;const id=p.skinId||netSkinId(p)||(p.slot>=4?altSkin(p):baseSkin(p));return id&&SKINS[id]&&SKINS[id].gltf?SKINS[id]:null;}
 // 讀內建角色：用網址開時直接抓檔；直接雙擊 index.html（file://）時瀏覽器不准抓檔，改讀同名的 .vrm.js（模型存成 base64 的腳本）
 export function skinScript(b){return new Promise((ok,no)=>{window.__SKB=window.__SKB||{};if(window.__SKB[b.id])return ok();const s=document.createElement('script');s.src=b.url.replace(/\.vrm\.wasm$/,'.vrm.js');s.onload=()=>ok();s.onerror=()=>no(new Error('skin'));document.head.appendChild(s);});}
 export async function skinBuf(b){if(location.protocol!=='file:'){try{const r=await fetch(b.url);if(r.ok)return await r.arrayBuffer();}catch(e){}}
@@ -32,6 +36,15 @@ export async function loadSkins(){loadBuiltins();try{const all=await idbAll();fo
   let ch=false;for(const r of SK_ROLES)if(prep.skins[r]&&!/^b-/.test(prep.skins[r])&&!SKINS[prep.skins[r]]){delete prep.skins[r];if(prep.skinPin)delete prep.skinPin[r];ch=true;}if(ch)savePrep();
   if(Object.keys(SKINS).length&&PRES.GLBSRC)rebuildRigs();}
 
+// 伺服器上額外的角色（skins/extra/list.json，由 tools/stage-server.mjs 從 server-skins/ 產生）：檔案大，先只列名字，選用時才下載
+export async function loadRemote(id){const s=SKINS[id];if(!s||!s.remote||s.gltf||s.busy)return;s.busy=1;if(!$('vSkin').hidden)skRender();
+  try{const r=await fetch(s.remote);if(!r.ok)throw 0;const data=await r.arrayBuffer(),n=await parseSkin({id,name:s.name,data});n.builtin=1;n.credit=s.credit;SKINS[id]=n;}catch(e){s.busy=0;s.fail=1;}
+  if(PRES.GLBSRC)rebuildRigs();if(!$('vSkin').hidden){skRender();skRig();}}
+export async function loadExtras(){if(location.protocol==='file:')return;try{const r=await fetch('skins/extra/list.json');if(!r.ok)return;const L=await r.json();
+    for(const x of L)if(!SKINS[x.id])SKINS[x.id]={id:x.id,name:x.name,credit:x.credit,gltf:null,remote:x.url,size:x.size,miss:[],builtin:1};
+    for(const id of new Set(Object.values(prep.skins||{})))if(SKINS[id]&&SKINS[id].remote)await loadRemote(id);
+    if(!$('vSkin').hidden)skRender();}catch(e){}}
+
 export function init_view_character_skins(){
-loadSkins();
+loadSkins();loadExtras();
 }

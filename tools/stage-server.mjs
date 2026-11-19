@@ -20,6 +20,20 @@ if (fs.existsSync(path.join(H, 'dist/studio.html'))) fs.writeFileSync(path.join(
 fs.copyFileSync(need('net/server.js'), path.join(O, 'server.js'));
 for (const d of ['skins', 'pose', 'data']) if (fs.existsSync(path.join(H, d))) fs.cpSync(path.join(H, d), path.join(O, d), { recursive: true });
 
+// 伺服器專用的額外角色：server-skins/*.vrm（不進 git）→ out/play/skins/extra/，名稱和作者讀 VRM 檔裡的資料
+{ const SD = path.join(H, 'server-skins'), XD = path.join(O, 'skins', 'extra'), list = [];
+  if (fs.existsSync(SD)) { fs.mkdirSync(XD, { recursive: true });
+    for (const f of fs.readdirSync(SD).filter(f => /\.vrm$/i.test(f)).sort()) {
+      const src = path.join(SD, f), fd = fs.openSync(src, 'r'), h = Buffer.alloc(20); fs.readSync(fd, h, 0, 20, 0);
+      const b = Buffer.alloc(h.readUInt32LE(12)); fs.readSync(fd, b, 0, b.length, 20); fs.closeSync(fd);
+      let m = {}; try { const e = JSON.parse(b.toString('utf8')).extensions || {}; m = (e.VRM && e.VRM.meta) || (e.VRMC_vrm && e.VRMC_vrm.meta) || {}; } catch (e) {}
+      const id = 'b-x-' + f.replace(/\.vrm$/i, '').replace(/[^\w-]/g, '_'), out = id + '.vrm.wasm';
+      fs.copyFileSync(src, path.join(XD, out));
+      const author = m.author || (m.authors || []).join('、');
+      list.push({ id, name: String(m.title || m.name || f).trim(), credit: (author ? '作者 ' + author + '・' : '') + '非營利使用', url: 'skins/extra/' + out, size: fs.statSync(src).size }); }
+    fs.writeFileSync(path.join(XD, 'list.json'), JSON.stringify(list));
+    console.log(`額外角色 ${list.length} 個：` + list.map(x => x.name).join('、')); } }
+
 // three.js r128：網頁用到的檔案都從 CDN 網址換成本機
 const T = need('node_modules/three'), L = path.join(O, 'lib', 'three');
 fs.mkdirSync(L, { recursive: true });

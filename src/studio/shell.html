@@ -28,6 +28,7 @@ h2{font-size:13px;color:var(--sub);margin:16px 0 6px;font-weight:600}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
 button,label.btn{background:#24314c;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit}
 button:hover,label.btn:hover{border-color:var(--acc)}
+.ws{display:grid;gap:6px;margin:6px 0}.ws label{display:grid;grid-template-columns:5em 1fr auto;gap:6px;align-items:center;font-size:13px}.ws input,.ws select{font:inherit;background:#10141c;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-width:0}.ws input[type=color]{padding:0;height:28px}.wsB{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 @media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:auto 60vh auto}aside{border:0}}
 </style>
 </head>
@@ -49,6 +50,19 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     <div id="check" class="sub">尚未載入</div>
     <h2>姿勢</h2>
     <button id="tpose">T-pose／原始姿勢</button>
+    <h2>繪圖工坊：大招演出</h2>
+    <div class="sub">主動技能發動時閃過畫面的動畫。特寫用目前畫面上的角色（先轉到想要的角度）。</div>
+    <div class="ws">
+      <label>技能<select id="ciSk"></select></label>
+      <label>小字<input id="ciTag" maxlength="24"></label>
+      <label>顯示名稱<input id="ciText" maxlength="16"></label>
+      <label>樣式<select id="ciStyle"></select></label>
+      <label>主色<input id="ciCol" type="color"></label>
+      <label>副色<input id="ciCol2" type="color"></label>
+      <label>長度<input id="ciDur" type="range" min="0.6" max="2.5" step="0.05"><span id="ciDurV" class="sub"></span></label>
+    </div>
+    <div class="wsB"><button id="ciPlay">▶ 預覽</button><button id="ciSave">存到遊戲</button><button id="ciReset">還原</button><button id="ciExport">匯出</button><label class="btn">匯入<input id="ciImport" type="file" accept=".json" hidden></label></div>
+    <div id="ciMsg" class="sub"></div>
   </aside>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

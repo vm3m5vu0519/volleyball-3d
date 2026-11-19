@@ -15,10 +15,14 @@ import { newGame } from '../sim/rules/rally.js';
 import { growthAdd } from './growth.js';
 import { PV, pickChar, pvShow } from './preview.js';
 import { show } from './screens.js';
+import { CHAR_SKIN } from '../data/skins.js';
+import { rebuildRigs } from '../view/character/rig.js';
+import { SKINS, loadRemote } from '../view/character/skins.js';
 import { press, statBars, syncSeg } from './settings.js';
 
 // 賽前準備頁：模式、對手強度、關卡列表
-export function renderMode(){const box=$('pMode');if(!box)return;if(MATCH.mode!=='stage')MATCH.mode='free';
+export function renderMode(){const box=$('pMode');if(!box)return;if(MATCH.mode!=='stage'&&MATCH.mode!=='career')MATCH.mode='free';const car=MATCH.mode==='career';$('pModeSec').hidden=car;
+  {const tg=$('pCareerTag');tg.hidden=!car;if(car)tg.textContent=`生涯賽・對手：${MATCH.career.n}（${DIFF_N[MATCH.career.diff]}・${MATCH.career.win} 分）`;}
   box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===MATCH.mode));
   $('pFree').hidden=MATCH.mode!=='free';$('pStage').hidden=MATCH.mode!=='stage';
   $('pDiff').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.diff));
@@ -26,19 +30,31 @@ export function renderMode(){const box=$('pMode');if(!box)return;if(MATCH.mode!=
   STAGES.forEach((st,i)=>{const lock=i>stageProg,b=document.createElement('button');b.className='stg'+(i===MATCH.stage?' on':'')+(lock?' lock':'')+(i<stageProg?' done':'');b.disabled=lock;
     b.innerHTML=`<b>第 ${i+1} 關</b><span class="sn">${st.name}</span><span class="so">${st.opp}・${DIFF_N[st.diff]}${st.bonus?'・能力 +'+st.bonus:''}・王牌 ${'★'.repeat(st.aces||1)}・對手技能 Lv ${[1,3,6,9,12,15][i]}・${st.win} 分</span><span class="sd">${lock?'🔒 先打贏上一關':i<stageProg?'✓ 已過關・':''}${lock?'':st.note}</span>`;
     b.onclick=()=>{MATCH.stage=i;renderMode();};L.appendChild(b);});
-  $('pGo').textContent=MATCH.mode==='stage'?`挑戰第 ${MATCH.stage+1} 關 ▶`:'開始比賽 ▶';}
+  $('pGo').textContent=car?`出賽：對 ${MATCH.career.n} ▶`:MATCH.mode==='stage'?`挑戰第 ${MATCH.stage+1} 關 ▶`:'開始比賽 ▶';}
 export function renderPrep(){
   const side=$('pSide');side.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{prep.side=+b.dataset.v;savePrep();renderPrep();});press(side,String(prep.side));
-  const rb=$('pRole');rb.innerHTML=PLAYABLE.map(r=>`<button class="pill" data-v="${r}">${ROLE[r].name}</button>`).join('');
-  rb.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{prep.role=b.dataset.v;savePrep();PV.role=null;renderPrep();});press(rb,prep.role);
+  const rb=$('pRole'),face=id=>{const th=PV.thumbs[id],c=ROLES.map(r=>CHARS[r].find(c=>c.id===id)).find(Boolean);return `<img class="th" data-th="${id}" alt="" ${th?`src="${th}"`:'hidden'}><span class="sw" style="background:${c.hair}" ${th?'hidden':''}></span>`;};
+  rb.innerHTML=ROLES.map(r=>{const c=CHARS[r].find(c=>c.id===prep.chars[r])||CHARS[r][0],can=PLAYABLE.includes(r);
+    return `<button class="slot" data-v="${r}" ${can?'':'disabled'}>${face(c.id)}${r===prep.role?'<span class="you">YOU</span>':''}<span class="sr">${ROLE[r].name}</span><span class="sn">${c.name}</span></button>`;}).join('');
+  rb.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{prep.role=b.dataset.v;savePrep();PV.role=null;renderPrep();});press(rb,prep.role);
+  // 每個位置的外觀：跟著球員，或指定任何一個角色模型（伺服器上的角色選了才下載）
+  const sb=$('pSkins');if(sb){sb.innerHTML='';prep.skinPin=prep.skinPin||{};const ids=Object.keys(SKINS).filter(id=>SKINS[id].gltf||SKINS[id].remote);
+    ROLES.forEach(r=>{const sel=document.createElement('select');sel.className='slotSkin';sel.title=ROLE[r].name+'的外觀';
+      const o=(v,t)=>{const e=document.createElement('option');e.value=v;e.textContent=t;sel.appendChild(e);};o('__char','外觀：跟著球員');
+      ids.forEach(id=>o(id,SKINS[id].name+(SKINS[id].gltf?'':`（${Math.round(SKINS[id].size/1048576)} MB，選了才下載）`)));
+      sel.value=prep.skinPin[r]&&prep.skins[r]&&SKINS[prep.skins[r]]?prep.skins[r]:'__char';
+      sel.onchange=async()=>{const v=sel.value;if(v==='__char'){delete prep.skinPin[r];const c=CHAR_SKIN[prep.chars[r]];if(c)prep.skins[r]=c;}
+        else{prep.skinPin[r]=1;prep.skins[r]=v;savePrep();if(!SKINS[v].gltf){sel.disabled=true;sel.options[sel.selectedIndex].textContent='下載中…';await loadRemote(v);}}
+        savePrep();rebuildRigs();PV.role=null;if(!$('vPrep').hidden){renderPrep();pvShow(r,prep.chars[r]);}};
+      sb.appendChild(sel);});}
   const tb=$('pTeam');if(tb){tb.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{S.team=+b.dataset.v;saveS();renderPrep();});press(tb,String(+S.team===6?6:4));}
   const six=+S.team===6,box=$('pChars');box.innerHTML='';
   ROLES.forEach(r=>{const line=document.createElement('div');line.className='line';
-    line.innerHTML=`<div class="lbl">${ROLE[r].name}${r===prep.role?'<small>你</small>':'<small style="color:var(--dim)">隊友</small>'}${six&&(r==='oh'||r==='mb')?'<small style="color:var(--dim)">6 人制有兩位，另一位自動選</small>':''}</div><div class="cards"></div>`;
+    line.innerHTML=`<div class="lbl">${ROLE[r].name}${r===prep.role?'<small>你</small>':'<small style="color:var(--dim)">隊友</small>'}</div><div class="cards"></div>`;
     const cards=line.querySelector('.cards');
     CHARS[r].forEach(c=>{const b=document.createElement('button');b.className='cc';b.dataset.v=c.id;const th=PV.thumbs[c.id];
-      b.innerHTML=`<div class="top"><img class="th" data-th="${c.id}" alt="" ${th?`src="${th}"`:'hidden'}><span class="sw" style="background:${c.hair}" ${th?'hidden':''}></span><div><div class="nm">${c.name}<small style="color:var(--gold);margin-left:6px">Lv ${(GROW[c.id]||{lv:1}).lv}${(GROW[c.id]||{}).pts?` ・+${GROW[c.id].pts}點`:""}</small></div><div class="ty">${c.type}</div></div></div><div class="nt">${c.note}</div><div class="stats">${statBars(c.st,growthAdd(c.id))}</div>`;
-      b.onclick=()=>{pickChar(r,c.id);press(cards,c.id);pvShow(r,c.id);};cards.appendChild(b);});
+      b.innerHTML=`<div class="top"><img class="th" data-th="${c.id}" alt="" ${th?`src="${th}"`:'hidden'}><span class="sw" style="background:${c.hair}" ${th?'hidden':''}></span><div><div class="nm">${c.name}</div><div class="ty">${c.type}</div><small style="color:var(--dim)">Lv ${(GROW[c.id]||{lv:1}).lv}${(GROW[c.id]||{}).pts?`・+${GROW[c.id].pts} 點`:""}</small></div></div>`;
+      b.onclick=()=>{pickChar(r,c.id);renderPrep();pvShow(r,c.id);};cards.appendChild(b);});
     press(cards,prep.chars[r]);box.appendChild(line);});
   if(!PV.role||!$('pChars').contains(document.activeElement))pvShow(prep.role,prep.chars[prep.role]);
   renderMode();

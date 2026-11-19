@@ -2,7 +2,7 @@
 import { $ } from '../core/dom.js';
 import { STAGES } from '../data/stages.js';
 import { held } from '../input/devices.js';
-import { NET, netStart } from '../net/session.js';
+import { NET, netLeave, netStart } from '../net/session.js';
 import { netSend } from '../net/transport.js';
 import { MATCH } from '../sim/modes/config.js';
 import { trainStart } from '../sim/modes/training.js';
@@ -12,13 +12,28 @@ import { WORLD, inMatch } from '../sim/world.js';
 import { renderNet } from './lobby.js';
 import { show, toMenu } from './screens.js';
 
-export function togglePause(){if(!inMatch())return;if(NET.on){if(document.pointerLockElement)document.exitPointerLock();return;}PRES.paused=!PRES.paused;if(PRES.paused&&document.pointerLockElement)document.exitPointerLock();for(const k in held)held[k]=false;show(PRES.paused?'vPause':null);}
+// 多人連線：Esc 開的是自己的選單（比賽照常進行）；選單裡可以「暫停比賽（所有人）」或「退出比賽」。
+// 暫停是全場一起停：任何人都可以暫停和解除，實際由房主的電腦停住比賽（NET.frozen），畫面上方會顯示是誰暫停的。
+export function netPauseUI(by){const on=NET.on&&NET.frozen&&inMatch();if(by!==undefined)NET.frozenBy=by;
+  let bar=NET.bar;if(!bar){bar=NET.bar=document.createElement('div');bar.style.cssText='position:fixed;top:84px;left:50%;transform:translateX(-50%) skewX(-10deg);z-index:40;background:#ffd400;color:#000;font-weight:900;font-style:italic;padding:8px 28px;font-size:18px;pointer-events:none;white-space:nowrap';document.body.appendChild(bar);}
+  bar.hidden=!on;if(on)bar.textContent=`⏸ ${NET.frozenBy||'有人'} 暫停了比賽（按 Esc 開選單可以解除）`;syncPauseBtns();}
+// 房主執行：真的把比賽停住／恢復，並通知所有人
+export function netPauseSet(v,by){if(!NET.host||!inMatch())return;NET.frozen=!!v;PRES.paused=!!v;netSend({t:'npause',v:!!v,by});netPauseUI(by);}
+export function netPauseAsk(v){if(NET.host)netPauseSet(v,NET.name);else netSend({t:'npause',v});}
+export function syncPauseBtns(){const n=NET.on;$('bRestart').hidden=n;$('bTitle').hidden=n;$('bNetPause').hidden=!n;$('bNetLeave').hidden=!n;$('pNetNote').hidden=!n;
+  if(n){$('bNetPause').textContent=NET.frozen?'解除暫停（所有人）':'暫停比賽（所有人）';$('bNetLeave').textContent=NET.host?'退出比賽（你是房主，房間會關閉）':'退出比賽・離開房間';$('bNetLeave').dataset.arm='';
+    $('pNetNote').textContent=NET.frozen?'比賽暫停中。':'這個選單開著時比賽還在進行；要全場停下來請按「暫停比賽」。';}}
+export function togglePause(){if(!inMatch())return;
+  if(NET.on){NET.menu=!NET.menu;for(const k in held)held[k]=false;if(NET.menu&&document.pointerLockElement)document.exitPointerLock();syncPauseBtns();show(NET.menu?'vPause':null);return;}
+  PRES.paused=!PRES.paused;if(PRES.paused&&document.pointerLockElement)document.exitPointerLock();for(const k in held)held[k]=false;syncPauseBtns();show(PRES.paused?'vPause':null);}
 
 export function init_ui_pause(){
 $('bResume').onclick=togglePause;
+$('bNetPause').onclick=()=>{netPauseAsk(!NET.frozen);};
+$('bNetLeave').onclick=()=>{const b=$('bNetLeave');if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次確認退出';return;}NET.menu=false;PRES.paused=false;netLeave();netPauseUI();};
 $('bRestart').onclick=()=>{PRES.paused=false;show(null);newGame();};
 $('bTitle').onclick=()=>{PRES.paused=false;toMenu('vMenu');};
 $('bAgain').onclick=()=>{if(NET.on){if(NET.host)netStart();return;}$('bAgain').textContent='再來一場';if(MATCH.mode==='train'){trainStart(MATCH.drill);return;}show(null);newGame();};
 $('bNext').onclick=()=>{MATCH.stage=Math.min(MATCH.stage+1,STAGES.length-1);show(null);newGame();};
-$('bMenu').onclick=()=>{if(NET.on){if(NET.host){netSend({t:'lock',v:false});netSend({t:'lobbyback'});}WORLD.state='menu';WORLD.human=null;NET.started=false;$('bMenu').textContent='回主選單';$('bAgain').hidden=false;show('vNet');renderNet();return;}toMenu('vMenu');};
+$('bMenu').onclick=()=>{if(NET.on){if(NET.host){netSend({t:'lock',v:false});netSend({t:'lobbyback'});}WORLD.state='menu';WORLD.human=null;NET.started=false;$('bMenu').textContent='回主選單';$('bAgain').hidden=false;show('vNet');renderNet();return;}if(MATCH.mode==='career'){$('bMenu').textContent='回主選單';$('bAgain').hidden=false;toMenu('vMenu');show('vCareer');return;}toMenu('vMenu');};
 }
