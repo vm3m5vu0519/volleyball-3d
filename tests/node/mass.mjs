@@ -116,3 +116,5 @@ if (argv.includes('--stuffWho')) { const a = (R.blocks.stuff || []).filter(e => 
   console.log(`完美擊球 ${pf.length} 球：得分 ${pct(pf.filter(s => s.res === 'kill').length, pf.length)}、碰攔網 ${pct(pf.filter(s => s.res === 'blocked').length, pf.length)}　（一般 得分 ${pct(np.filter(s => s.res === 'kill').length, np.length)}、碰攔網 ${pct(np.filter(s => s.res === 'blocked').length, np.length)}）`);
   const bk = sl.filter(s => s.back); if (bk.length) console.log(`後排攻擊 ${bk.length} 球（${pct(bk.length, sl.length)}）：得分 ${pct(bk.filter(s => s.res === 'kill').length, bk.length)}、碰攔網 ${pct(bk.filter(s => s.res === 'blocked').length, bk.length)}、被防起 ${pct(bk.filter(s => s.res === 'dug').length, bk.length)}`);
   const sp = sl.map(s => s.sp).sort((a, b) => a - b); console.log(`扣球球速 中位 ${sp[sp.length >> 1].toFixed(1)}　90% ${sp[Math.floor(sp.length * .9)].toFixed(1)} m/s`); }
+// AI 讀人的各種反應發生幾次（ai/react.js）
+try { const { RSTAT2 } = await sim.imp('sim/ai/react.js'); console.log('AI 反應次數：跟著提早起跳 ' + RSTAT2.commit + '、看出推球 ' + RSTAT2.free + '、空中變招 ' + RSTAT2.replan + '、看攔網改舉 ' + RSTAT2.setRead); } catch (e) {}

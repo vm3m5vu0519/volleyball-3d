@@ -3,7 +3,7 @@
 // playCutin({name:角色名, skill:技能名, col:主色, col2:副色, tag:小字, style, dur, img:角色特寫圖（可以沒有）, right:從右邊進場})
 let host=null;
 const CSS=`
-.cutin{position:fixed;left:0;right:0;top:50%;height:min(34vh,300px);transform:translateY(-50%);z-index:60;pointer-events:none;overflow:hidden;
+.cutin{position:fixed;left:0;right:0;top:74%;height:min(30vh,260px);transform:translateY(-50%);z-index:60;pointer-events:none;overflow:hidden;
   clip-path:polygon(0 18%,100% 0,100% 82%,0 100%);animation:ciBand var(--d) cubic-bezier(.2,.9,.2,1) both;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
 .cutin .ciBg{position:absolute;inset:0;background:linear-gradient(100deg,#07070d 0%,#12121e 38%,var(--c) 39%,var(--c) 41%,#12121e 42%,#07070d 100%)}
 .cutin.burst .ciBg{background:repeating-conic-gradient(from 0deg at 72% 50%,#0a0a14 0deg 5deg,#3a3a4a 5deg 7deg)}
@@ -35,7 +35,7 @@ const CSS=`
 @keyframes ciTxt{0%{transform:translate(-80%,-50%) skewX(-10deg);opacity:0}18%{transform:translate(0,-50%) skewX(-10deg);opacity:1}86%{transform:translate(3%,-50%) skewX(-10deg);opacity:1}100%{transform:translate(60%,-50%) skewX(-10deg);opacity:0}}
 @keyframes ciFlash{0%{opacity:.9}12%{opacity:0}100%{opacity:0}}
 @keyframes ciLines{to{background-position:-120px 0}}
-@media (prefers-reduced-motion:reduce){.cutin,.cutin *{animation-duration:.01s!important}}
+@media (prefers-reduced-motion:reduce){.cutin .ciLines{animation:none}}
 `;
 export function playCutin(o){
   if(!host){const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);host=document.createElement('div');document.body.appendChild(host);}

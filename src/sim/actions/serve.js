@@ -4,6 +4,7 @@ import { BR, COL, G, HANDUP, M, NETH } from '../../data/court.js';
 import { TS, pr, skM } from '../../model/loadout.js';
 import { floatServeSpeedBase, jumpFloatBase, jumpServeSpeedBase, servePower } from '../../model/mechanics.js';
 import { humanAim } from './aim.js';
+import { openAt, openSpot } from '../ai/react.js';
 import { driveTo, lobTo, stepB } from '../ball/physics.js';
 import { doShake, pop, say } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
@@ -34,10 +35,12 @@ export function doServe(p,kind,q){
   if(p.human){const a=humanAim(t);d=a.d;z=a.z;}
   else{// AI 發球落點策略：深角、短球、兩人中間的縫、指定接球比較差的人、隨便發
     const rc=team(1-t).filter(x=>x.role!=='set'),r=rnd();
-    if(r<.26){WORLD.ball.serveTag='深角';d=7.4+rnd()*1.1;z=(rnd()<.5?-1:1)*(M.wid-.5-rnd()*.7);}
-    else if(r<.4&&kind!=='jump'){WORLD.ball.serveTag='短球';d=2.3+rnd()*1.3;z=(rnd()-.5)*5.5;}
+    //   會看接球的人站哪：深角挑比較空的那一角、短球只在對方都站得深時才發、其餘找離接球的人最遠的空檔
+    if(r<.26){WORLD.ball.serveTag='深角';d=7.4+rnd()*1.1;z=(rnd()<.5?-1:1)*(M.wid-.5-rnd()*.7);if(rnd()<.7&&openAt(t,d,-z)>openAt(t,d,z)+.4)z=-z;}
+    else if(r<.4&&kind!=='jump'&&rc.every(x=>Math.abs(x.x)>4.4)){WORLD.ball.serveTag='短球';d=2.3+rnd()*1.3;z=(rnd()-.5)*5.5;}
     else if(r<.66&&rc.length>1){WORLD.ball.serveTag='兩人中間';const a=rc[Math.floor(rnd()*rc.length)],b=rc.filter(x=>x!==a).reduce((m,x)=>Math.hypot(x.x-a.x,x.z-a.z)<Math.hypot(m.x-a.x,m.z-a.z)?x:m);d=clamp((Math.abs(a.x)+Math.abs(b.x))/2,2.5,8.4);z=clamp((a.z+b.z)/2,-M.wid+.5,M.wid-.5);}
     else if(r<.82&&rc.length){WORLD.ball.serveTag='追人';const w=rc.reduce((m,x)=>x.st.rcv+rnd()*3<m.st.rcv+rnd()*3?x:m);d=clamp(Math.abs(w.x)+(rnd()-.5),2.5,8.5);z=clamp(w.z+(rnd()-.5)*.8,-M.wid+.4,M.wid-.4);}
+    else if(r<.93){WORLD.ball.serveTag='空檔';const a=openSpot(t,4.6,7.7,5,M.wid-1);d=a.d;z=a.z;}
     else WORLD.ball.serveTag='一般';
     if(kind==='jump')d=Math.max(d,5.6); // 跳發球速快，太短的落點會直接打網
   }

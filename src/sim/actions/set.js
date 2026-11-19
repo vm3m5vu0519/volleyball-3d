@@ -5,6 +5,7 @@ import { pr, skM, skRk } from '../../model/loadout.js';
 import { setErrMul } from '../../model/mechanics.js';
 import { doOver, doTip } from './attack.js';
 import { REQ_N } from './request.js';
+import { RSTAT2 } from '../ai/react.js';
 import { lobTo, predict, sendTo } from '../ball/physics.js';
 import { say, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
@@ -107,6 +108,12 @@ export function doSet(p,q,z){
   if(!p.human){const callers=cands.filter(calling);
     if(callers.length){if(!(planOK&&calling(P.h)))h=callers.length===1?callers[0]:pickHitter(t,callers,WORLD.ball.passQ??.7);}
     else for(const hu of cands){if(!hu.human||planOK&&P.h===hu)continue;if(hu.run>.35&&hu.y===0&&!(planOK&&P.h.human)){h=hu;break;}}}
+  // 看攔網改舉（AI 舉球員）：暗號要托的攻手面前，對方攔網已經跳起來等（跟著快攻提早跳）或提早站到邊線攻手前面，
+  //   而別的攻手面前沒人 → 有時臨時改托高球給別人（舉球能力越好越常看到）。原本要托給玩家的球不改，也不會突然改托給玩家
+  if(!p.human&&!h&&planOK&&!P.h.human&&!SKs&&!bump){const opp=team(1-t).filter(o=>o.stun<=0&&Math.abs(o.x)<2.2),lz=c=>laneFor(c,'high').z,
+      wait=c=>opp.filter(o=>Math.abs(o.z-lz(c))<1.5&&(c.role==='mb'?o.y>.05||o.jumpAt>0:true)).length;
+    if(wait(P.h)>=1){const alt=cands.filter(c=>c!==P.h&&!c.human&&!backRow(c)&&c.y===0&&c.role!=='mb'&&opp.every(o=>Math.abs(o.z-lz(c))>=1.5));
+      if(alt.length&&rnd()<.2+p.st.set*.04){h=alt[Math.floor(rnd()*alt.length)];RSTAT2.setRead++;}}}
   // 已經起跳的攻手（快攻）：直接送到他手上
   const air=cands.filter(x=>x.y>.25&&x.vy>-1&&Math.abs(x.x)<2.6);
   if(!bump&&!h&&air.length&&(!planOK||air.includes(P.h))){const a=planOK?P.h:air.find(x=>x.human)||air[0],tA=timeToApex(a),tt=clamp(tA+.12,.42,.75),hy=heightAfter(a,tt)+HANDUP,fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);

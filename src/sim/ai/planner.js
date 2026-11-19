@@ -1,20 +1,53 @@
 // AI 進攻選擇、落點
 import { clamp, rnd } from '../../core/math.js';
 import { M } from '../../data/court.js';
-import { aiToolShotWeight } from '../../model/mechanics.js';
+import { aiToolShotWeight, attackIQ } from '../../model/mechanics.js';
 import { aiMul } from '../../model/tune.js';
 import { aiAim } from '../actions/aim.js';
 import { blockRead } from '../actions/block.js';
+import { RSTAT2, openAt, openSpot } from './react.js';
 import { is6 } from '../rules/rotation.js';
+import { team } from '../world.js';
 
-export const PLAN_N={short:'斜線短球',power:'重扣',deep:'長球',tool:'打手',tip:'吊球'};
-export function aiPlan(p){const B=blockRead(p.team);
-  const w=B.up&&B.air&&!B.late?{short:.12,power:.1,deep:.3,tool:aiToolShotWeight(p),tip:.2}:B.up&&!B.late?{short:.2,power:.3,deep:.25,tool:.1,tip:.15}:{short:.3,power:.45,deep:.2,tool:0,tip:.05};
+// 球路：重扣（找空檔）、斜線短球、小斜線（貼邊線的銳角）、直線、長球、打兩人中間、打手出界、吊球（網前）、長吊（越過攔網落在中後場）
+export const PLAN_N={short:'斜線短球',power:'重扣',deep:'長球',tool:'打手',tip:'吊球',line:'直線',cut:'小斜線',seam:'打中間',roll:'長吊'};
+const KINDS=Object.keys(PLAN_N);
+export const softShot=k=>k==='tip'||k==='roll';
+// 每個 AI 攻手有自己這陣子愛打的球路（各球路 0.55～1.65 倍），打 4～8 球換一次，所以同一個人不會整場同一套
+function styleOf(p){if(!p.style||--p.style.left<=0){const s={left:4+Math.floor(rnd()*5)};for(const k of KINDS)s[k]=.55+rnd()*1.1;p.style=s;}return p.style;}
+// 兩個後場防守者中間的縫
+function seamOf(t){const back=team(1-t).filter(q=>q.stun<=0&&Math.abs(q.x)>2.6).sort((a,b)=>a.z-b.z);if(back.length<2)return null;
+  let best=null;for(let i=0;i<back.length-1;i++){const a=back[i],b=back[i+1],w=Math.hypot(a.x-b.x,a.z-b.z);if(!best||w>best.w)best={w,d:clamp((Math.abs(a.x)+Math.abs(b.x))/2,3.5,7.6),z:(a.z+b.z)/2};}return best;}
+// 各球路大概會打到哪（用來看那裡現在有沒有人守）
+function center(p,k,cross){const side=Math.sign(p.z||1);return k==='short'?{d:2.8,z:cross*2.75}:k==='cut'?{d:2.75,z:cross*3.7}:k==='line'?{d:6.4,z:side*3.8}:k==='deep'?{d:7.3,z:p.z}:k==='tip'?{d:2.4,z:p.z*.5}:null;}
+export function aiPlan(p){const B=blockRead(p.team),t=p.team,cross=-Math.sign(p.z||1),wing=Math.abs(p.z)>1.4;
+  const w=B.up&&B.air&&!B.late?{short:.12,power:.1,deep:.3,tool:aiToolShotWeight(p),tip:.2,line:.05,cut:.08,seam:.08,roll:.1}
+    :B.up&&!B.late?{short:.2,power:.3,deep:.25,tool:.1,tip:.15,line:.07,cut:.1,seam:.1,roll:.05}
+    :{short:.3,power:.45,deep:.2,tool:0,tip:.05,line:.09,cut:.12,seam:.12,roll:.02};
+  if(!wing)w.line=0; // 中間打沒有直線可言
+  const sm=seamOf(t);if(!sm||sm.w<2.4)w.seam=0;
+  // 看對方站位：那個落點離最近的防守者越遠越想打、有人站在那裡就少打（看得準不準看攻手能力）
+  const iq=clamp(attackIQ(p),.3,1.1),st=styleOf(p);
+  for(const k of KINDS){if(!w[k])continue;const c=center(p,k,cross);if(c)w[k]*=1+(clamp(openAt(t,c.d,c.z)/2.6,.2,2.2)-1)*clamp(iq+.3,0,1);w[k]*=st[k];}
+  if(sm&&w.seam)w.seam*=clamp(sm.w/4,.6,1.7);
   // 調整面板的進攻風格：積極＝多重扣、打手，消極＝多吊球、短球（預設倍率是 1，不改變原本的機率）
-  const ag=aiMul(p,'atk',.4,1.8);if(ag!==1){w.power*=ag;w.tip/=ag;w.short/=ag;}
+  const ag=aiMul(p,'atk',.4,1.8);if(ag!==1){w.power*=ag;w.tip/=ag;w.short/=ag;w.roll/=ag;}
   let r=rnd()*Object.values(w).reduce((a,b)=>a+b,0);for(const k in w){r-=w[k];if(r<=0)return{k,B};}return{k:'power',B};}
-export function planAim(p,k,B){const t=p.team,cross=-Math.sign(p.z||1);
+export function planAim(p,k,B){const t=p.team,cross=-Math.sign(p.z||1),side=Math.sign(p.z||1);
   if(k==='short')return{d:2+rnd()*1.6,z:cross*(1.5+rnd()*2.5)};
+  if(k==='cut')return{d:2.6+rnd()*.9,z:cross*(M.wid-1.3-rnd()*.7)};
+  if(k==='line')return{d:4.4+rnd()*2.6,z:side*(M.wid-1.2-rnd()*.6)};
+  if(k==='seam'){const s=seamOf(t);if(s)return{d:clamp(s.d+(rnd()-.5),3.2,7.8),z:clamp(s.z+(rnd()-.5)*.7,-M.wid+.6,M.wid-.6)};}
   if(k==='deep')return is6()?aiAim(t,true):{d:6.6+rnd()*1.4,z:clamp(p.z+(rnd()-.5)*2,-M.wid+.6,M.wid-.6)};
   if(k==='tool'&&B.b)return{d:5+rnd()*2,z:clamp(B.b.z+(rnd()<.5?-1:1)*.45,-M.wid,M.wid)};
+  if(k==='tip')return openSpot(t,1.2,3.6,2);
+  if(k==='roll')return openSpot(t,4.2,6.4,3);
   return aiAim(t);}
+// 空中臨時變招（擊球那一刻再看一次攔網，跟起跳時決定的不一樣就可能改）：
+//   本來要吊，結果對方沒人跳起來攔 → 改成扣；本來要扣，結果面前攔網到位 → 改成吊、長吊或打手
+// 會不會改看攻手能力；起跳時地上的預告線指的是原本的打算，所以這是玩家看不到的變化
+export function replan(p,plan){if(!plan||plan.re)return plan;plan.re=1;const B=blockRead(p.team),wall=B.up&&B.air&&!B.late,was=plan.B&&plan.B.up&&plan.B.air&&!plan.B.late,iq=clamp(attackIQ(p),.3,1.1);
+  let k=null;
+  if(softShot(plan.k)&&!(B.up&&B.air)&&rnd()<.5*iq)k=rnd()<.6?'power':'short';
+  else if(!softShot(plan.k)&&plan.k!=='tool'&&plan.k!=='deep'&&wall&&!was&&rnd()<.45*iq)k=rnd()<.4?'tip':rnd()<.5?'roll':'tool';
+  if(!k)return plan;RSTAT2.replan++;return{k,B,re:1,aim:planAim(p,k,B)};}

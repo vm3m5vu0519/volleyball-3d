@@ -1,5 +1,5 @@
 // 大招演出的觸發：每一格看場上有沒有人剛發動主動技能，有就拍一張那個角色的特寫、播放 cut-in
-// 不改比賽內容；單機自己發動時只是把時間停住（跟擊球停格同一個機制）。
+// 不改比賽內容；單機自己發動時只是放慢一下（跟扣球慢動作同一個機制），不會整場停住。
 import { load } from '../core/storage.js';
 import { COL } from '../data/court.js';
 import { cutinOf } from '../data/cutins.js';
@@ -24,12 +24,12 @@ export function cutinPortrait(p){if(!renderer||!scene)return null;try{const N=32
     const px=new Uint8Array(N*N*4);renderer.readRenderTargetPixels(rt,0,0,N,N,px);renderer.setRenderTarget(old);
     const cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),im=g.createImageData(N,N);
     for(let y=0;y<N;y++)im.data.set(px.subarray((N-1-y)*N*4,(N-y)*N*4),y*N*4);g.putImageData(im,0,0);return cv.toDataURL('image/jpeg',.9);}catch(e){return null;}}
-// 完整版會蓋住畫面中央，所以只在「單機、自己發動」時用，而且比賽停格到演出結束（不會漏看球）；
+// 完整版是橫跨畫面下方的大橫幅（不擋上半部的球），只在「單機、自己發動」時用，同時比賽放慢約半秒；
 // 隊友、對手發動，或多人連線（不能停格）時用精簡版：側邊小標籤，不擋球場。設定「大招演出」可以改成全部精簡或關掉。
 export function cutinFor(p){const sk=skOf(p);if(!sk)return;custom=custom||load('v3d-cutin',{})||{};const c=cutinOf(sk.id,custom);
   const full=+S.cutin===1&&p===WORLD.human&&!NET.on,dur=full?Math.min(+c.dur||1.25,1.1):1.6;
   playCutin({name:`${COL[p.team].name}　${p.ch.name}`,skill:c.text||sk.name,col:c.col||sk.col,col2:c.col2,tag:c.tag,style:c.style,dur,img:cutinPortrait(p),right:p.team!==WORLD.ME,mini:!full});
-  if(full)PRES.hitstop=Math.max(PRES.hitstop,dur*.86);}
+  if(full)PRES.slowT=Math.max(PRES.slowT,.55);}
 export function cutinFrame(dt){busyT-=dt;const st=WORLD.state;if(st!=='play'&&st!=='serve'&&st!=='point'){on.clear();return;}if(+S.cutin===0)return;
   for(const p of WORLD.players){const was=on.get(p)||null,now=p.skOn||null;on.set(p,now);
     if(now&&now!==was&&busyT<=0){busyT=.6;cutinFor(p);}}}   // 同時好幾個人發動時只播第一個，不疊在一起
