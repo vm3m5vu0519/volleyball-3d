@@ -31,9 +31,9 @@ export function netReset(){if(NET.ws){try{NET.ws.onclose=null;NET.ws.close();}ca
 export function netLeave(){const wasMatch=inMatch();netReset();if(wasMatch){WORLD.state='menu';WORLD.human=null;}netStatus('已離開房間');renderNet();show('vNet');}
 // 房主：座位表（紅藍各 4 或 6 個位置），owner＝玩家 id，沒人坐就是 AI
 // 換人數時：原本坐下的人盡量換到同一隊、同角色的格子
-// 伺服器上有額外角色（b-x- 開頭）時，多人連線預設就用它們：每隊前三個位置各放一個，兩隊錯開；之後每個座位還是可以自己換
+// 伺服器上有額外角色（b-x- 開頭）時，多人連線預設就用它們：照座位順序一個位置放一個，不夠就從頭再排；之後每個座位還是可以自己換
 export function netInitSlots(){const old=NET.slots||[],oldN=old.length/2;NET.slots=[];const rs=slotRoles();const X=Object.keys(SKINS).filter(id=>/^b-x-/.test(id));
-  for(const t of [0,1])rs.forEach((r,k)=>{const c=CHARS[r][(t*2+k)%CHARS[r].length];NET.slots.push({owner:null,name:'',ch:c.id,skin:X.length&&k<3?X[(k+t)%X.length]:''});});
+  for(const t of [0,1])rs.forEach((r,k)=>{const c=CHARS[r][(t*2+k)%CHARS[r].length];NET.slots.push({owner:null,name:'',ch:c.id,skin:X.length?X[(t*rs.length+k)%X.length]:''});});
   const seated=old.map((s,i)=>({s,t:oldN?Math.floor(i/oldN):0,r:teamRoles(oldN)[oldN?i%oldN:0]})).filter(x=>x.s&&x.s.owner);
   if(!seated.length)seated.push({s:{owner:NET.id,name:NET.name,ch:prep.chars[prep.role]},t:0,r:prep.role});
   for(const x of seated){const k=NET.slots.findIndex((s,i)=>!s.owner&&Math.floor(i/netN())===x.t&&rs[i%netN()]===x.r);if(k>=0)NET.slots[k]={...x.s,skin:x.s.skin||NET.slots[k].skin};}}

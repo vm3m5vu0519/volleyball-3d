@@ -6487,7 +6487,7 @@ function netInitSlots() {
   const X = Object.keys(SKINS).filter((id) => /^b-x-/.test(id));
   for (const t of [0, 1]) rs.forEach((r, k) => {
     const c = CHARS[r][(t * 2 + k) % CHARS[r].length];
-    NET.slots.push({ owner: null, name: "", ch: c.id, skin: X.length && k < 3 ? X[(k + t) % X.length] : "" });
+    NET.slots.push({ owner: null, name: "", ch: c.id, skin: X.length ? X[(t * rs.length + k) % X.length] : "" });
   });
   const seated = old.map((s, i) => ({ s, t: oldN ? Math.floor(i / oldN) : 0, r: teamRoles(oldN)[oldN ? i % oldN : 0] })).filter((x) => x.s && x.s.owner);
   if (!seated.length) seated.push({ s: { owner: NET.id, name: NET.name, ch: prep.chars[prep.role] }, t: 0, r: prep.role });
