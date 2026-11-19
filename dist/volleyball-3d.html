@@ -504,12 +504,12 @@ function init_input_camera() {
 
 // src/ui/keybinds.js
 function renderKB() {
-  const box = $("kbList");
-  box.innerHTML = "";
+  const box2 = $("kbList");
+  box2.innerHTML = "";
   ACTS.forEach((a) => {
     const l = document.createElement("span");
     l.textContent = ACT_LABEL[a];
-    box.appendChild(l);
+    box2.appendChild(l);
     [0, 1].forEach((i) => {
       const b = document.createElement("button");
       const c = KB[a][i], w = INP.capture && INP.capture.a === a && INP.capture.i === i;
@@ -520,7 +520,7 @@ function renderKB() {
         INP.capture = { a, i };
         renderKB();
       };
-      box.appendChild(b);
+      box2.appendChild(b);
     });
   });
 }
@@ -1010,6 +1010,48 @@ function init_model_loadout() {
   TSK.forEach((s) => TS[s.id] = s);
 }
 
+// src/model/tune.js
+var AI_ITEMS = [["blk", "攔網起跳", "少跳", "每球都跳"], ["atk", "進攻方式", "吊球、輕打", "重扣、打手"], ["srv", "發球", "穩穩發進", "大力跳發"]];
+var HIT_ACTS = [["spike", "扣球／跳發"], ["bump", "墊球"], ["over", "托球"]];
+var mkAI = () => {
+  const o = { all: 0.5 };
+  for (const [k] of AI_ITEMS) o[k] = 0.5;
+  return o;
+};
+var TUNE = { ai: [mkAI(), mkAI()], hit: {}, speed: 1, mark: null, open: false };
+function tuneLoad() {
+  const d = load("v3d-tune", null);
+  if (!d) return;
+  if (Array.isArray(d.ai)) d.ai.forEach((a, i) => {
+    if (TUNE.ai[i] && a) {
+      for (const k in TUNE.ai[i]) if (typeof a[k] === "number") TUNE.ai[i][k] = a[k];
+    }
+  });
+  if (d.hit && typeof d.hit === "object") TUNE.hit = d.hit;
+}
+function tuneSave() {
+  store("v3d-tune", { ai: TUNE.ai, hit: TUNE.hit });
+}
+function tuneReset() {
+  TUNE.ai = [mkAI(), mkAI()];
+  TUNE.hit = {};
+  TUNE.speed = 1;
+  tuneSave();
+}
+var aiMul = (p, k, lo, hi) => {
+  const v = TUNE.ai[p.team ? 1 : 0][k];
+  return v === 0.5 || v === void 0 ? 1 : v < 0.5 ? lo + (1 - lo) * v * 2 : 1 + (hi - 1) * (v - 0.5) * 2;
+};
+var ZERO = [0, 0, 0];
+var hitOff = (name, act2) => {
+  const c = TUNE.hit[name];
+  return c && c[act2] || ZERO;
+};
+function setHitOff(name, act2, i, v) {
+  const c = TUNE.hit[name] || (TUNE.hit[name] = {}), a = c[act2] || (c[act2] = [0, 0, 0]);
+  a[i] = v;
+}
+
 // src/model/mechanics.js
 var spikeSpeedBase = (p) => 14 + p.st.pow * 1.1;
 var heavySpike = (p) => p.st.pow >= 8;
@@ -1018,8 +1060,8 @@ var jumpServeSpeedBase = (p) => 13 + p.st.pow * 0.7;
 var servePower = (p) => p.st.pow * 0.5;
 var floatServeSpeedBase = (p) => 12.5 + p.st.pow * 0.3;
 var jumpFloatBase = (p) => 1.35 + p.st.pow * 0.02;
-var aiToolShotWeight = (p) => 0.25 + p.st.pow * 0.01;
-var aiJumpServeChance = (p) => 0.15 + p.st.pow * 0.04;
+var aiToolShotWeight = (p) => (0.25 + p.st.pow * 0.01) * aiMul(p, "atk", 0.4, 1.8);
+var aiJumpServeChance = (p) => (0.15 + p.st.pow * 0.04) * aiMul(p, "srv", 0.1, 2.4);
 var jumpHeight = (st) => 0.62 + st.jmp * 0.045;
 var passReachUp = (p) => 0.65 + p.st.jmp * 0.02;
 var runSpeedBase = (p) => 5.2 + p.st.spd * 0.34;
@@ -1036,7 +1078,7 @@ var blockHalfWidth = (p) => 0.3 + p.st.blk * 0.022;
 var blockReach = (p) => 0.04 + p.st.blk * 0.015;
 var blockStrengthBase = (p) => p.st.blk * 0.8;
 var aiBlockReadErr = (p) => 0.9 - p.st.blk * 0.05;
-var aiBlockJumpMul = (p) => 1.12 + p.st.blk * 0.025;
+var aiBlockJumpMul = (p) => (1.12 + p.st.blk * 0.025) * aiMul(p, "blk", 0.35, 1.35);
 var aiBlockTimingSpread = (p) => 0.34 - p.st.blk * 0.022;
 var aiTouchSkill = (p, k) => (k === "air" ? p.st.pow : k === "over" ? p.st.set : p.st.rcv) * 0.035;
 var attackIQ = (p) => (p.st.pow + p.st.jmp) / 20;
@@ -1650,8 +1692,8 @@ function skPoint(w) {
   const lp = WORLD.ball && WORLD.ball.lastP;
   if (lp && lp.team === w && (WORLD.ball.atk || WORLD.ball.blockTouch || WORLD.ball.tip)) skGain(lp, 5);
 }
-function skTouch(p, act, q) {
-  skGain(p, (q > 0.82 ? 6 : q > 0.5 ? 4 : 1.5) + (act === "spike" ? 2 : 0));
+function skTouch(p, act2, q) {
+  skGain(p, (q > 0.82 ? 6 : q > 0.5 ? 4 : 1.5) + (act2 === "spike" ? 2 : 0));
 }
 function init_sim_skills_runtime() {
   TSK.forEach((s) => {
@@ -2943,22 +2985,22 @@ function init_view_character_skins() {
 
 // src/ui/accessoryPanel.js
 function accPanel() {
-  const box = $("skAcc");
-  if (!box) return;
+  const box2 = $("skAcc");
+  if (!box2) return;
   const id = SKX.sel;
   if (!id || !SKINS[id] || !SKINS[id].gltf) {
-    box.innerHTML = '<p class="sub">先在左邊選一個角色。</p>';
+    box2.innerHTML = '<p class="sub">先在左邊選一個角色。</p>';
     return;
   }
   const A = accOf(id);
-  box.innerHTML = "";
+  box2.innerHTML = "";
   const name = document.createElement("p");
   name.className = "sub";
   name.textContent = `正在設定「${SKINS[id].name}」（每個角色分開存）`;
-  box.appendChild(name);
+  box2.appendChild(name);
   const grid = document.createElement("div");
   grid.className = "accGrid";
-  box.appendChild(grid);
+  box2.appendChild(grid);
   for (const k in ACC_ITEMS) {
     const it = A.items[k], row = document.createElement("label");
     row.className = "accRow" + (it.on ? " on" : "");
@@ -2982,7 +3024,7 @@ function accPanel() {
   const imp = document.createElement("div");
   imp.className = "big2";
   imp.innerHTML = '<label class="pill" for="accFile" style="cursor:pointer">匯入配件 GLB…</label><button class="pill" id="accReset">恢復這個角色的預設</button>';
-  box.appendChild(imp);
+  box2.appendChild(imp);
   imp.querySelector("#accReset").onclick = () => {
     delete ACC[id];
     accOf(id);
@@ -3025,7 +3067,7 @@ function accPanel() {
       accChanged();
       accPanel();
     };
-    box.appendChild(r);
+    box2.appendChild(r);
   }
 }
 function init_ui_accessoryPanel() {
@@ -3243,6 +3285,43 @@ function gaitS(a, ph) {
   return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
 }
 var JLIM = { eL: [-2.5, 0], eR: [-2.5, 0], kL: [0, 2.5], kR: [0, 2.5], aLx: [-3.15, 0.95], aRx: [-3.15, 0.95], tL: [-2.3, 0.7], tR: [-2.3, 0.7], aLz: [-1.3, 0.75], aRz: [-0.75, 1.3], sx: [-0.45, 1.1] };
+var _rv = null, _rm = null;
+function armReach(R, i, T, wx, wy, wz, k, straight) {
+  if (!(k > 0)) return;
+  if (!_rv) {
+    _rv = new TH.Vector3();
+    _rm = new TH.Matrix4();
+  }
+  const A = R.arms[i], sp = A.sh.parent;
+  sp.updateWorldMatrix(true, false);
+  _rm.copy(sp.matrixWorld).invert();
+  _rv.set(wx, wy, wz).applyMatrix4(_rm).sub(A.sh.position);
+  const UA = 0.3, FA = 0.36;
+  let D2 = _rv.length();
+  if (D2 < 1e-3) return;
+  const dx = _rv.x / D2, dy = _rv.y / D2, dz = _rv.z / D2;
+  D2 = clamp(D2, 0.15, UA + FA - 4e-3);
+  const e = -(Math.PI - Math.acos(clamp((UA * UA + FA * FA - D2 * D2) / (2 * UA * FA), -1, 1))), al = Math.acos(clamp((UA * UA + D2 * D2 - FA * FA) / (2 * UA * D2), -1, 1));
+  let x = Math.atan2(-dz, -dy) + (straight ? 0 : al);
+  if (x > 1.2) x -= 2 * Math.PI;
+  const z = Math.asin(clamp(dx, -1, 1));
+  const kx = i ? "aRx" : "aLx", kz = i ? "aRz" : "aLz", ke = i ? "eR" : "eL";
+  T[kx] = lerp(T[kx], x, k);
+  T[kz] = lerp(T[kz] ?? 0, z, k);
+  if (!straight) T[ke] = lerp(T[ke], e, k);
+}
+var _hp = [0, 0, 0];
+function hitPoint(p, act2, b, up, fwd) {
+  const o = hitOff(p.name, act2), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+  _hp[0] = b.x + fx * (fwd + o[1]) + fz * o[2];
+  _hp[1] = b.y + up + o[0];
+  _hp[2] = b.z + fz * (fwd + o[1]) - fx * o[2];
+  if (TUNE.mark === p.name) {
+    TUNE.mp = [_hp[0], _hp[1], _hp[2]];
+    TUNE.mt = WORLD.time;
+  }
+  return _hp;
+}
 function poseRig(p, R, dt) {
   const a = PRES.ALPHA, [aL, aR] = R.arms, [gL, gR] = R.legs;
   R.g.position.set(lerp(p.ox, p.x, a), lerp(p.oy, p.y, a), lerp(p.oz, p.z, a));
@@ -3433,6 +3512,10 @@ function poseRig(p, R, dt) {
           T.aLx = lerp(T.aLx, -1.25, k);
           T.eL = lerp(T.eL, -0.95, k);
         }
+        {
+          const u2 = clamp((1 - d) / 0.55, 0, 1), h = hitPoint(p, "spike", b, -0.02, -0.07);
+          armReach(R, 1, T, h[0], h[1], h[2], u2 * u2 * (3 - 2 * u2));
+        }
       }
     }
   }
@@ -3550,6 +3633,20 @@ function poseRig(p, R, dt) {
       T.kL = 0.2;
     }
   }
+  if (!pose && WORLD.state === "play" && WORLD.ball && WORLD.ball.setter === p && WORLD.ball.touches === 1 && WORLD.ball.lastTeam === p.team) {
+    const b = WORLD.ball, d = Math.hypot(b.x - p.x, b.z - p.z, b.y - (p.y + 2)), u = clamp((1.6 - d) / 0.8, 0, 1), k = u * u * (3 - 2 * u);
+    if (k > 0) {
+      T.aLx = lerp(T.aLx, -2.05, k);
+      T.aRx = lerp(T.aRx, -2.05, k);
+      T.aLz = lerp(T.aLz ?? 0, -0.48, k);
+      T.aRz = lerp(T.aRz ?? 0, 0.48, k);
+      T.eL = lerp(T.eL, -0.95, k);
+      T.eR = lerp(T.eR, -0.95, k);
+      const u2 = clamp((0.9 - d) / 0.45, 0, 1), k2 = u2 * u2 * (3 - 2 * u2), h = hitPoint(p, "over", b, -0.08, -0.03), sx = Math.cos(p.yaw) * 0.09, sz = -Math.sin(p.yaw) * 0.09;
+      armReach(R, 0, T, h[0] - sx, h[1], h[2] - sz, k2);
+      armReach(R, 1, T, h[0] + sx, h[1], h[2] + sz, k2);
+    }
+  }
   if ((p.ready || pose === "bump" || pose === "dig") && !air && WORLD.ball && WORLD.state === "play") {
     const bx = WORLD.ball.x - p.x, bz = WORLD.ball.z - p.z, fd = Math.sin(p.yaw) * bx + Math.cos(p.yaw) * bz, dist = Math.hypot(bx, bz, WORLD.ball.y - 1);
     if (fd > 0.1 && dist < 1.8 && WORLD.ball.y < 1.7) {
@@ -3557,6 +3654,11 @@ function poseRig(p, R, dt) {
       const want = clamp(world - tor, -2.4, -0.4);
       T.aLx = T.aRx = lerp(T.aLx, want, k);
       T.eL = T.eR = lerp(T.eL, -0.02, k);
+      {
+        const u2 = clamp((0.95 - dist) / 0.5, 0, 1), k2 = u2 * u2 * (3 - 2 * u2), h = hitPoint(p, "bump", WORLD.ball, -0.1, 0);
+        armReach(R, 0, T, h[0], h[1], h[2], k2, true);
+        armReach(R, 1, T, h[0], h[1], h[2], k2, true);
+      }
     }
   }
   if (pose === "dive") {
@@ -4511,14 +4613,14 @@ function buildRig(p, sc = scene) {
     sh.position.set(s * 0.205, 0.48, 0);
     spine.add(sh);
     add(sh, capsule(0.05, 0.3), skin);
-    const el = new TH.Group();
-    el.position.y = -0.3;
-    sh.add(el);
-    add(el, capsule(0.04, 0.27), skin);
+    const el2 = new TH.Group();
+    el2.position.y = -0.3;
+    sh.add(el2);
+    add(el2, capsule(0.04, 0.27), skin);
     const hd = new TH.Group();
     hd.position.y = -0.27;
-    el.add(hd);
-    return { sh, el, hd };
+    el2.add(hd);
+    return { sh, el: el2, hd };
   });
   const aura = new TH.Mesh(new TH.SphereGeometry(0.7, 18, 14), new TH.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.2, blending: TH.AdditiveBlending, depthWrite: false }));
   aura.position.y = 1;
@@ -5058,8 +5160,8 @@ function statBars(base, add) {
     return `<span>${STAT[k]}</span><i><em style="width:${Math.min(100, (b + x) * 100 / 12)}%"></em><b style="width:${b * 100 / 12}%"></b></i><span>${b + x}</span>`;
   }).join("");
 }
-function press(box, v) {
-  box.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+function press(box2, v) {
+  box2.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
 }
 function init_ui_settings() {
   document.querySelectorAll(".seg[data-k]").forEach((seg) => {
@@ -5287,8 +5389,8 @@ function nodeHTML(g, s, cid) {
     <span class="tIc">${s.act ? "◆" : "●"}</span><span class="tNm">${s.name}</span><span class="tSeg">${seg}</span>${g.eq === s.id ? '<em class="tEq">Q</em>' : ""}</button>`;
 }
 function renderTree() {
-  const box = $("trBody");
-  if (!box || !TV.cid) return;
+  const box2 = $("trBody");
+  if (!box2 || !TV.cid) return;
   const cid = TV.cid, g = treeOf(cid), role = charRole(cid), ch = CHARS[role].find((c) => c.id === cid), { st } = effSt(cid);
   const whoH = ROLES.map((r) => {
     const rcs = CHARS[r].map((c) => `<button class="pill" data-tc="${c.id}" aria-pressed="${c.id === cid}">${c.name}<small> Lv${gOf(c.id).lv}</small></button>`).join("");
@@ -5456,10 +5558,10 @@ function init_ui_growth() {
 
 // src/ui/prep.js
 function renderMode() {
-  const box = $("pMode");
-  if (!box) return;
+  const box2 = $("pMode");
+  if (!box2) return;
   if (MATCH.mode !== "stage") MATCH.mode = "free";
-  box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === MATCH.mode));
+  box2.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === MATCH.mode));
   $("pFree").hidden = MATCH.mode !== "free";
   $("pStage").hidden = MATCH.mode !== "stage";
   $("pDiff").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === S.diff));
@@ -5504,8 +5606,8 @@ function renderPrep() {
     });
     press(tb, String(+S.team === 6 ? 6 : 4));
   }
-  const six = +S.team === 6, box = $("pChars");
-  box.innerHTML = "";
+  const six = +S.team === 6, box2 = $("pChars");
+  box2.innerHTML = "";
   ROLES.forEach((r) => {
     const line = document.createElement("div");
     line.className = "line";
@@ -5525,7 +5627,7 @@ function renderPrep() {
       cards.appendChild(b);
     });
     press(cards, prep.chars[r]);
-    box.appendChild(line);
+    box2.appendChild(line);
   });
   if (!PV.role || !$("pChars").contains(document.activeElement)) pvShow(prep.role, prep.chars[prep.role]);
   renderMode();
@@ -5640,12 +5742,12 @@ function statsHTML() {
   }).join("") + '<p class="stN">得分率＝得分 ÷ 出手次數：扣球（含吊球）÷ 攻擊次數、攔網得分 ÷ 攔網起跳次數、發球得分 ÷ 發球次數。對方第一下沒接起來也算得分。</p>';
 }
 function putStats(on) {
-  const el = $("resStat");
-  if (!el) return;
+  const el2 = $("resStat");
+  if (!el2) return;
   const h = on ? statsHTML() : "";
-  el.innerHTML = h;
-  el.hidden = !h;
-  el.closest(".res")?.classList.toggle("wide", !!h);
+  el2.innerHTML = h;
+  el2.hidden = !h;
+  el2.closest(".res")?.classList.toggle("wide", !!h);
 }
 function showResults(win, GR) {
   $("resG").innerHTML = GR.map((o) => `<span>${o.p.ch.name} <b>+${o.xp} XP</b>${o.up ? ` <em>升級！Lv ${o.lv}</em>` : ""}</span>`).join("");
@@ -6111,6 +6213,12 @@ var PLAN_N = { short: "斜線短球", power: "重扣", deep: "長球", tool: "�
 function aiPlan(p) {
   const B = blockRead(p.team);
   const w = B.up && B.air && !B.late ? { short: 0.12, power: 0.1, deep: 0.3, tool: aiToolShotWeight(p), tip: 0.2 } : B.up && !B.late ? { short: 0.2, power: 0.3, deep: 0.25, tool: 0.1, tip: 0.15 } : { short: 0.3, power: 0.45, deep: 0.2, tool: 0, tip: 0.05 };
+  const ag = aiMul(p, "atk", 0.4, 1.8);
+  if (ag !== 1) {
+    w.power *= ag;
+    w.tip /= ag;
+    w.short /= ag;
+  }
   let r = rnd() * Object.values(w).reduce((a, b) => a + b, 0);
   for (const k in w) {
     r -= w[k];
@@ -6302,6 +6410,13 @@ function heightAfter(p, tt) {
 
 // src/sim/actions/set.js
 var BACK_LANE = (h) => ({ d: 4.4, z: h.role === "op" ? 2.6 : clamp(h.z, -2, 1) });
+var passK = (pq) => pq > 0.72 ? 0 : pq > 0.48 ? 1 : pq > 0.24 ? 2 : 3;
+var SET_SHAPE = { apex: [0, 0.12, 0.3, 0.45], err: [0.4, 0.75, 1.1, 1.4], bumpApex: 0.6, bumpErr: 1.7, bumpD: 0.45 };
+var BUMP_P = [0, 0.05, 0.45, 0.85];
+function setShape(type, pq, bump) {
+  const k = passK(pq);
+  return { apex: bump ? SET_SHAPE.bumpApex : type === "quick" ? 0 : SET_SHAPE.apex[k], err: SET_SHAPE.err[k] * (bump ? SET_SHAPE.bumpErr : 1), d: bump ? SET_SHAPE.bumpD : 0 };
+}
 var apexOf = (type, hitY, back, me) => back ? 4.6 : Math.max(hitY + (type === "quick" ? me ? 0.22 : 0.45 : type === "fast" ? 0.4 : 0.45), { quick: me ? 0 : 3.25, fast: 0, safe: 4.8, high: 4.6 }[type]);
 function laneFor(h, type) {
   if (backRow(h)) return BACK_LANE(h);
@@ -6341,6 +6456,7 @@ function planSet(t) {
   const req = h.human && h.reqType && h.reqType !== "auto" && !backRow(h);
   if (req) type = pq < 0.3 ? "safe" : h.reqType;
   else if (pq < 0.4) type = "safe";
+  if (WORLD.ball.bumpSet && (type === "quick" || type === "fast")) type = "high";
   return { h, type };
 }
 function chooseSetter(t) {
@@ -6391,14 +6507,15 @@ function setTarget(p) {
   }
   return best;
 }
-function doSet(p, q) {
+function doSet(p, q, z) {
+  const bump = !!z && (z.k === "bump" || z.k === "dig");
   const SKs = skTake(p, ["toss"]);
   if (SKs) p._skToss = (0.06 + 0.04 * skRk(p, "toss")) * skM(p, "toss");
   const t = p.team, sdt = sd(t), cands = team(t).filter((x) => x !== p && x.stun <= 0 && (x.role !== "set" || p.human));
   if (p.human && cands.length) {
     const h2 = setTarget(p);
     if (h2) {
-      if (h2.y > 0.25 && h2.vy > -1 && Math.abs(h2.x) < 2.6) {
+      if (!bump && h2.y > 0.25 && h2.vy > -1 && Math.abs(h2.x) < 2.6) {
         const tA = timeToApex(h2), tt = clamp(tA + 0.12, 0.42, 0.75), hy = heightAfter(h2, tt) + HANDUP, fx = Math.sin(h2.yaw), fz = Math.cos(h2.yaw);
         const e = (1 - q) * 0.5;
         sendTo(h2.x + h2.vx * tt + fx * 0.3 + (rnd() - 0.5) * e, hy, h2.z + h2.vz * tt + fz * 0.3 + (rnd() - 0.5) * e, tt);
@@ -6411,6 +6528,10 @@ function doSet(p, q) {
         if (wantT !== "auto") type2 = wantT === "quick" && h2.role !== "mb" ? "fast" : wantT;
         else if (type2 === "safe") type2 = "high";
       }
+      if (bump && !SKs && (type2 === "quick" || type2 === "fast")) {
+        type2 = "high";
+        if (wantT !== "auto") say("低手舉球，改托高球", "#a9b0cc");
+      }
       if (!SKs && wantT !== "auto" && type2 === "safe" && wantT !== "safe") say("一傳不好，改托修正高球", "#a9b0cc");
       const side = h2.role === "oh" ? -3.4 : h2.role === "op" ? 3.4 : clamp(spot(h2, "a").z, -2, 2);
       let lane2 = type2 === "quick" ? { d: 0.7, z: h2.role === "mb" ? clamp(spot(h2, "a").z, -1, 1.2) : clamp(p.z + Math.sign(side - p.z || 1) * 1.3, -M.wid + 0.6, M.wid - 0.6) } : type2 === "safe" ? { d: 1.6, z: clamp(h2.z, -3, 3) } : type2 === "fast" ? { d: 1, z: side * 0.92 } : { d: 1.05, z: side };
@@ -6418,11 +6539,13 @@ function doSet(p, q) {
         type2 = "high";
         lane2 = BACK_LANE(h2);
       }
-      const hitY2 = HANDUP + jumpProf(h2, 0.6).hApex - 0.1, ek = { high: 1, safe: 0.9, fast: 1.35, quick: 1.5 }[type2] * (type2 === "fast" || type2 === "quick" ? 1 - 0.12 * pr(p, "s_quick") : 1), err2 = ((1 - q) * 1.5 * setErrMul(p) + (1 - WORLD.ball.passQ) * 0.25) * ek * (SKs ? 0 : 1) * (1 - 0.12 * pr(p, "s_toss"));
-      lobTo(sdt * Math.max(0.45, lane2.d + (rnd() - 0.5) * err2), hitY2, lane2.z + (rnd() - 0.5) * err2 * 1.6, apexOf(type2, hitY2, backRow(h2), h2.human));
+      const shp2 = setShape(type2, WORLD.ball.passQ ?? 0.7, bump);
+      if (SKs) shp2.apex = shp2.d = 0;
+      const hitY2 = HANDUP + jumpProf(h2, 0.6).hApex - 0.1, ek = { high: 1, safe: 0.9, fast: 1.35, quick: 1.5 }[type2] * (type2 === "fast" || type2 === "quick" ? 1 - 0.12 * pr(p, "s_quick") : 1), err2 = ((1 - q) * 1.5 * setErrMul(p) + 0.15) * shp2.err * ek * (SKs ? 0 : 1) * (1 - 0.12 * pr(p, "s_toss"));
+      lobTo(sdt * Math.max(0.45, lane2.d + shp2.d + (rnd() - 0.5) * err2), hitY2, lane2.z + (rnd() - 0.5) * err2 * 1.6, apexOf(type2, hitY2, backRow(h2), h2.human) + shp2.apex);
       setMemo[t].push(h2.id);
       if (setMemo[t].length > 2) setMemo[t].shift();
-      finishSet(p, h2, type2);
+      finishSet(p, h2, type2, bump);
       return;
     }
   }
@@ -6441,7 +6564,7 @@ function doSet(p, q) {
     }
   }
   const air = cands.filter((x) => x.y > 0.25 && x.vy > -1 && Math.abs(x.x) < 2.6);
-  if (!h && air.length && (!planOK || air.includes(P.h))) {
+  if (!bump && !h && air.length && (!planOK || air.includes(P.h))) {
     const a = planOK ? P.h : air.find((x) => x.human) || air[0], tA = timeToApex(a), tt = clamp(tA + 0.12, 0.42, 0.75), hy = heightAfter(a, tt) + HANDUP, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
     sendTo(a.x + a.vx * tt + fx * 0.3, hy, a.z + a.vz * tt + fz * 0.3, tt);
     setMemo[t].push(a.id);
@@ -6457,7 +6580,7 @@ function doSet(p, q) {
       const pl = planSet(t);
       h = pl && cands.includes(pl.h) ? pl.h : cands[0];
     }
-    type = backRow(h) ? "high" : h.role === "mb" && WORLD.ball.passQ > 0.55 ? "quick" : "high";
+    type = backRow(h) ? "high" : h.role === "mb" && WORLD.ball.passQ > 0.55 && !bump ? "quick" : "high";
   }
   setMemo[t].push(h.id);
   if (setMemo[t].length > 2) setMemo[t].shift();
@@ -6467,37 +6590,41 @@ function doSet(p, q) {
   if (req) {
     const w = h.reqType, pq = WORLD.ball.passQ;
     type = pq >= 0.3 || SKs ? w : "safe";
+    if (bump && (type === "quick" || type === "fast")) type = "high";
     if (type !== w) say(`一傳不夠好，${REQ_N[w]}改成${{ high: "高球", fast: "平快", quick: "快攻", safe: "修正球" }[type]}`, "#a9b0cc");
   }
-  if (p.role === "set" && p.ch.id === "s2" && rnd() < 0.12 && WORLD.ball.passQ > 0.6 && !h.human) {
+  if (bump && (type === "quick" || type === "fast")) type = "high";
+  if (!bump && p.role === "set" && p.ch.id === "s2" && rnd() < 0.12 && WORLD.ball.passQ > 0.6 && !h.human) {
     doTip(p, 0.8);
     return;
   }
   const laneOf = (type2) => laneFor(h, type2);
   let lane = laneOf(type);
   const hitY = HANDUP + jumpProf(h, 0.6).hApex - 0.1;
-  let apex = apexOf(type, hitY, backRow(h), h.human);
+  const shp = setShape(type, WORLD.ball.passQ ?? 0.7, bump);
+  if (SKs) shp.apex = shp.d = 0;
+  let apex = apexOf(type, hitY, backRow(h), h.human) + shp.apex;
   if (h.human) {
     const J = jumpProf(h, 0.6), need = () => Math.max(0, Math.hypot(h.x - sdt * lane.d, h.z - lane.z) - 1.2) / spd(h) + J.tApex + 0.35, fly = (a) => Math.sqrt(2 * Math.max(0, a - WORLD.ball.y) / G) + Math.sqrt(2 * Math.max(0, a - hitY) / G);
     if (!req && fly(apex) < need()) {
       if (type === "quick" || type === "fast") {
         type = "high";
         lane = laneOf(type);
-        apex = apexOf(type, hitY, backRow(h), h.human);
+        apex = apexOf(type, hitY, backRow(h), h.human) + shp.apex;
       }
       const cap = apex + 0.6;
       while (fly(apex) < need() && apex < cap) apex += 0.1;
     }
   }
-  let err = (1 - q) * 1.3 * setErrMul(p) + (1 - WORLD.ball.passQ) * 0.3;
+  let err = ((1 - q) * 1.3 * setErrMul(p) + 0.15) * shp.err;
   if (p.role !== "set") err = err * 1.5 + 0.25;
   if (SKs) err = 0;
   if (type === "fast") err *= 1.35;
-  lobTo(sdt * Math.max(0.45, lane.d + (rnd() - 0.5) * err), hitY, lane.z + (rnd() - 0.5) * err * 1.6, apex);
-  finishSet(p, h, type);
+  lobTo(sdt * Math.max(0.45, lane.d + shp.d + (rnd() - 0.5) * err), hitY, lane.z + (rnd() - 0.5) * err * 1.6, apex);
+  finishSet(p, h, type, bump);
 }
-function finishSet(p, h, type) {
-  WORLD.ball.setInfo = { hitter: h, type };
+function finishSet(p, h, type, bump) {
+  WORLD.ball.setInfo = { hitter: h, type, bump: !!bump };
   if (p._skToss) {
     WORLD.ball.setInfo.boost = p._skToss;
     p._skToss = 0;
@@ -6506,7 +6633,7 @@ function finishSet(p, h, type) {
     say("神準舉球！", "#ffd23f", true);
   }
   const CALL = { high: "高球", quick: "快攻", safe: "修正球", fast: "平快" };
-  talk(p, (h.human ? "給你・" : "") + CALL[type] + "！");
+  talk(p, (h.human ? "給你・" : "") + (bump ? "低手・" : "") + CALL[type] + "！");
   IO.SFX.set();
 }
 var CUE_TIP = { quick: "快攻：馬上衝到舉球員旁邊，舉球前就起跳", fast: "平快：現在就往黃圈助跑，球一出手就起跳", high: "高球：先退到黃圈後面三公尺，球到最高點再助跑", safe: "修正球：球比較遠、比較高，看清楚再跳", back: "後排攻擊：在三公尺線後面起跳" };
@@ -6812,28 +6939,28 @@ function init_view_renderer_2() {
     court.receiveShadow = true;
     scene.add(court);
     const groups = {};
-    const box = (col, x, y, z, sx, sy, sz, ry = 0) => {
+    const box2 = (col, x, y, z, sx, sy, sz, ry = 0) => {
       const g = new TH.BoxGeometry(sx, sy, sz);
       g.rotateY(ry);
       g.translate(x, y, z);
       (groups[col] = groups[col] || []).push(g);
     };
-    [[0, W, HF * 2 + 0.05, 0.05], [0, -W, HF * 2 + 0.05, 0.05], [HF, 0, 0.05, W * 2], [-HF, 0, 0.05, W * 2], [0, 0, 0.05, W * 2], [3, 0, 0.05, W * 2], [-3, 0, 0.05, W * 2]].forEach(([x, z, a, b]) => box("#ffffff", x, 0.012, z, a, 0.01, b));
+    [[0, W, HF * 2 + 0.05, 0.05], [0, -W, HF * 2 + 0.05, 0.05], [HF, 0, 0.05, W * 2], [-HF, 0, 0.05, W * 2], [0, 0, 0.05, W * 2], [3, 0, 0.05, W * 2], [-3, 0, 0.05, W * 2]].forEach(([x, z, a, b]) => box2("#ffffff", x, 0.012, z, a, 0.01, b));
     [-3, 3].forEach((x) => [-1, 1].forEach((s) => {
-      for (let k = 0; k < 4; k++) box("#ffffff", x, 0.012, s * (W + 0.5 + k * 0.7), 0.05, 0.01, 0.35);
+      for (let k = 0; k < 4; k++) box2("#ffffff", x, 0.012, s * (W + 0.5 + k * 0.7), 0.05, 0.01, 0.35);
     }));
     [-1, 1].forEach((s) => {
-      box("#151b24", 0, 1.1, s * (GW - 0.08), GL * 2, 2.2, 0.16);
-      box("#1c222b", 0, (GH + 2.2) / 2, s * GW, GL * 2, GH - 2.2, 0.2);
-      box("#151b24", s * (GL - 0.08), 1.1, 0, 0.16, 2.2, GW * 2);
-      box("#1c222b", s * GL, (GH + 2.2) / 2, 0, 0.2, GH - 2.2, GW * 2);
-      box("#2a3340", 0, 2.25, s * (GW - 0.2), GL * 2, 0.06, 0.06);
-      box("#2a3340", s * (GL - 0.2), 2.25, 0, 0.06, 0.06, GW * 2);
+      box2("#151b24", 0, 1.1, s * (GW - 0.08), GL * 2, 2.2, 0.16);
+      box2("#1c222b", 0, (GH + 2.2) / 2, s * GW, GL * 2, GH - 2.2, 0.2);
+      box2("#151b24", s * (GL - 0.08), 1.1, 0, 0.16, 2.2, GW * 2);
+      box2("#1c222b", s * GL, (GH + 2.2) / 2, 0, 0.2, GH - 2.2, GW * 2);
+      box2("#2a3340", 0, 2.25, s * (GW - 0.2), GL * 2, 0.06, 0.06);
+      box2("#2a3340", s * (GL - 0.2), 2.25, 0, 0.06, 0.06, GW * 2);
     });
-    for (let x = -GL + 2; x <= GL - 2; x += 4) box("#262c35", x, GH - 0.4, 0, 0.18, 0.5, GW * 2);
-    [-1, 0, 1].forEach((k) => box("#262c35", 0, GH - 0.75, k * GW * 0.55, GL * 2, 0.12, 0.12));
-    box("#cfd5dc", 0, 0.7, -(W + 1.55), 0.6, 0.05, 0.6);
-    box("#cfd5dc", 0, 0.35, -(W + 1.55), 0.06, 0.7, 0.06);
+    for (let x = -GL + 2; x <= GL - 2; x += 4) box2("#262c35", x, GH - 0.4, 0, 0.18, 0.5, GW * 2);
+    [-1, 0, 1].forEach((k) => box2("#262c35", 0, GH - 0.75, k * GW * 0.55, GL * 2, 0.12, 0.12));
+    box2("#cfd5dc", 0, 0.7, -(W + 1.55), 0.6, 0.05, 0.6);
+    box2("#cfd5dc", 0, 0.35, -(W + 1.55), 0.06, 0.7, 0.06);
     for (const col in groups) {
       const mt = new TH.MeshLambertMaterial({ color: col });
       const m = new TH.Mesh(mergeGeos(groups[col]), mt);
@@ -7812,10 +7939,10 @@ function fxImpact(x, y, z, col, big) {
   fxSpawn({ tex: "ring", col, x, y, z, s0: 0.2, s1: 2.2 * big, life: 0.3, a: 0.9 });
   if (big > 1.2) fxSpawn({ tex: "ring", col: "#ffffff", x, y, z, s0: 0.1, s1: 3.4 * big, life: 0.42, a: 0.5 });
 }
-function hitFx$fn(p, act, q, k, v, wasAtk) {
+function hitFx$fn(p, act2, q, k, v, wasAtk) {
   if (S.gfx < 1 && !p.human) return;
   const x = WORLD.ball.x, y = WORLD.ball.y, z = WORLD.ball.z, perfect = q > 0.82, me = p.human;
-  if (act === "spike") {
+  if (act2 === "spike") {
     const col = perfect ? "#ffd23f" : "#ffffff", big = perfect ? 1.6 : 1.15;
     fxImpact(x, y, z, col, big);
     fxSparks(x, y, z, perfect ? "#ffcf4a" : "#ffffff", perfect ? 22 : 12, 6);
@@ -7827,10 +7954,10 @@ function hitFx$fn(p, act, q, k, v, wasAtk) {
     } else if (perfect) {
       FX2.ca = 0.35;
     }
-  } else if (act === "tip") {
+  } else if (act2 === "tip") {
     fxSpawn({ tex: "ring", col: "#c9f0ff", x, y, z, s0: 0.15, s1: 0.9, life: 0.25, a: 0.8 });
     fxSparks(x, y, z, "#ffffff", 5, 2);
-  } else if (act === "set" || k === "over") {
+  } else if (act2 === "set" || k === "over") {
     fxSpawn({ tex: "ring", col: perfect ? "#ffe680" : "#d9f6ff", x, y, z, s0: 0.15, s1: 1.1, life: 0.3, a: 0.8 });
     fxSpawn({ tex: "glow", col: "#fff8e8", x, y, z, s0: 0.45, s1: 0.15, life: 0.12, a: 0.55 });
     if (perfect) for (let i = 0; i < 6; i++) fxSpawn({ tex: "star", col: "#fff3b0", x: x + (rnd() - 0.5) * 0.5, y: y + (rnd() - 0.2) * 0.5, z: z + (rnd() - 0.5) * 0.5, s0: 0.05, s1: 0.28, life: 0.4, fade: "in-out", rot: rnd() * 6, spin: 2 });
@@ -8939,7 +9066,7 @@ function zoneOf(p) {
       const d = Math.hypot(hd, (by - OVERY) * 0.8);
       return { k: "over", q: clamp(1 - d / 1.25, 0, 1) };
     }
-  } else if (by > 1.55 && by < 2.7 && hd < 0.8) {
+  } else if (by > 1.55 && by < 2.7 && hd < 0.8 && !(WORLD.ball.bumpSet && WORLD.ball.setter === p && WORLD.ball.touches === 1 && WORLD.ball.lastTeam === p.team)) {
     const d = Math.hypot(hd, (by - OVERY) * 0.8);
     return { k: "over", q: clamp(1 - d / 0.85, 0, 1) };
   }
@@ -9011,6 +9138,7 @@ function touch(p, z, intent) {
     WORLD.ball.setter = null;
     WORLD.ball.quickMB = null;
     WORLD.ball.setPlan = null;
+    WORLD.ball.bumpSet = false;
   }
   WORLD.ball.touches++;
   if (WORLD.ball.touches > 3) {
@@ -9079,37 +9207,37 @@ function touch(p, z, intent) {
     IO.SFX.block();
     return;
   }
-  let act;
-  if (z.k === "air" && !fresh && WORLD.ball.touches === 2 && p === WORLD.ball.setter && intent !== "tip" && (intent === "jset" || p.human && p.role === "set" && intent !== "atk")) act = "set";
-  else if (intent === "tip" && (z.k === "air" || WORLD.ball.touches === 3 || fresh === false && WORLD.ball.touches >= 2)) act = "tip";
-  else if (z.k === "air" && (intent === "atk" || intent === "tip" || !p.human && WORLD.ball.touches >= 2 && p !== WORLD.ball.setter)) act = intent === "tip" ? "tip" : "spike";
-  else act = WORLD.ball.touches === 1 ? "pass" : WORLD.ball.touches === 2 ? "set" : "over";
-  p.pose = act === "spike" || act === "tip" && z.k === "air" ? "spike" : z.k === "over" || act === "set" && z.k !== "bump" ? "over" : z.k === "dig" ? "dig" : "bump";
+  let act2;
+  if (z.k === "air" && !fresh && WORLD.ball.touches === 2 && p === WORLD.ball.setter && intent !== "tip" && (intent === "jset" || p.human && p.role === "set" && intent !== "atk")) act2 = "set";
+  else if (intent === "tip" && (z.k === "air" || WORLD.ball.touches === 3 || fresh === false && WORLD.ball.touches >= 2)) act2 = "tip";
+  else if (z.k === "air" && (intent === "atk" || intent === "tip" || !p.human && WORLD.ball.touches >= 2 && p !== WORLD.ball.setter)) act2 = intent === "tip" ? "tip" : "spike";
+  else act2 = WORLD.ball.touches === 1 ? "pass" : WORLD.ball.touches === 2 ? "set" : "over";
+  p.pose = act2 === "spike" || act2 === "tip" && z.k === "air" ? "spike" : z.k === "over" || act2 === "set" && z.k !== "bump" ? "over" : z.k === "dig" ? "dig" : "bump";
   if (p.pose === "bump") IO.actKey(p, "bump", 0.06);
   else if (p.pose === "over") IO.actKey(p, "set", 0.08);
   else if (p.pose === "spike" && !(p.act && p.act.slot === "spike")) IO.actKey(p, "spike", 0.08);
-  if (act === "pass") doPass(p, q, wasAtk, z);
-  else if (act === "set") doSet(p, q);
-  else if (act === "spike") doSpike(p, q, z.late || 0);
-  else if (act === "tip") doTip(p, q);
+  if (act2 === "pass") doPass(p, q, wasAtk, z);
+  else if (act2 === "set") doSet(p, q, z);
+  else if (act2 === "spike") doSpike(p, q, z.late || 0);
+  else if (act2 === "tip") doTip(p, q);
   else doOver(p, q);
-  skTouch(p, act, q);
+  skTouch(p, act2, q);
   if (WORLD.ball.touches === 1 && fresh) {
     if (wasAtk) perf(p, "dig");
     else if (q > 0.7) perf(p, "goodPass");
     if (WORLD.ball.serve || wasAtk) trainEv("pass", p, q);
   }
-  if (act === "set") perf(p, "set");
-  if (WORLD.state === "play" && act !== "pass" && (p.human || act === "spike")) {
+  if (act2 === "set") perf(p, "set");
+  if (WORLD.state === "play" && act2 !== "pass" && (p.human || act2 === "spike")) {
     const lab = q > 0.82 ? ["PERFECT", "#ffd23f"] : q > 0.5 ? ["GOOD", "#3ee0a0"] : ["BAD", "#a9b0cc"];
     pop(p, lab[0], lab[1]);
   }
-  freeze(act === "spike" ? p.human ? q > 0.82 ? 0.13 : 0.09 : 0.05 : p.human ? 0.07 : wasAtk ? 0.035 : 0);
-  if (p.human) doShake(act === "spike" ? 0.25 : 0.08);
-  if (typeof HOOKS.hitFx === "function") HOOKS.hitFx(p, act, q, z.k, v, wasAtk);
-  PRES.ballPop = act === "spike" ? 1 : 0.6;
+  freeze(act2 === "spike" ? p.human ? q > 0.82 ? 0.13 : 0.09 : 0.05 : p.human ? 0.07 : wasAtk ? 0.035 : 0);
+  if (p.human) doShake(act2 === "spike" ? 0.25 : 0.08);
+  if (typeof HOOKS.hitFx === "function") HOOKS.hitFx(p, act2, q, z.k, v, wasAtk);
+  PRES.ballPop = act2 === "spike" ? 1 : 0.6;
   if (p.human) {
-    if (act === "spike" || act === "tip") PRES.fovKick = act === "spike" ? q > 0.82 ? 7 : 4.5 : 2;
+    if (act2 === "spike" || act2 === "tip") PRES.fovKick = act2 === "spike" ? q > 0.82 ? 7 : 4.5 : 2;
     else PRES.camKick = z.k === "over" ? 0.05 : 0.11;
   }
 }
@@ -9133,6 +9261,7 @@ function doPass(p, q, wasAtk, z) {
   IO.SFX.hit();
   HOOKS.cloud(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z);
   if (WORLD.state === "play") pop(p, PASS_G[g][0], PASS_G[g][1]);
+  WORLD.ball.bumpSet = !(st && st.human) && rnd() < BUMP_P["ABCD".indexOf(g)] + (st ? 0 : 0.25);
   if (st && st.human) {
     WORLD.ball.setPlan = null;
     WORLD.ball.fastPlan = false;
@@ -9360,12 +9489,12 @@ function brain(t) {
     if (tc === 1) {
       const st = chooseSetter(t);
       WORLD.ball.setter = st;
-      const Ls = predict(OVERY);
+      const Ls = predict(WORLD.ball.bumpSet && st && !st.human ? BUMPY + 0.1 : OVERY);
       if (st && !st.human && st.jsetS !== WORLD.ball.serial) {
         st.jsetS = WORLD.ball.serial;
         st.jset = null;
         const hi = predict(OVERY + 0.55);
-        if (hi && Ls && WORLD.ball.passQ > 0.55 && Math.abs(Ls.x) < 2.2 && hi.t > 0.45 && rnd() < 0.45) {
+        if (hi && Ls && !WORLD.ball.bumpSet && WORLD.ball.passQ > 0.55 && Math.abs(Ls.x) < 2.2 && hi.t > 0.45 && rnd() < 0.45) {
           const near = team(1 - t).filter((b) => Math.abs(b.x) < 1.6 && Math.abs(b.z - Ls.z) < 1.3).length;
           st.jset = !backRow(st) && (near === 0 && rnd() < 0.4 || rnd() < 0.1) ? "dump" : "set";
         }
@@ -10421,7 +10550,7 @@ function init_ui_mocapTool() {
         }
         if (i % 3 === 0) {
           mcDraw(i);
-          const el = (performance.now() - t0) / 1e3, eta = el / (i + 1) * (N - i - 1);
+          const el2 = (performance.now() - t0) / 1e3, eta = el2 / (i + 1) * (N - i - 1);
           $("mcStat").textContent = `分析中 ${i + 1} / ${N} 格・找到人的格數 ${found}・剩約 ${Math.ceil(eta)} 秒`;
         }
       }
@@ -10880,7 +11009,7 @@ function loop(ts) {
     PRES.hitstop -= d;
     PRES.ALPHA = 1;
   } else if (!PRES.paused) {
-    let sim = d * bulletScale(d) * (inMatch() ? +S.pace || 0.85 : 1);
+    let sim = d * bulletScale(d) * (inMatch() ? (+S.pace || 0.85) * TUNE.speed : 1);
     if (PRES.slowT > 0) {
       PRES.slowT -= d;
       sim = d * 0.3;
@@ -10936,7 +11065,7 @@ function init_app_boot() {
   if (!renderer) $("vMenu").querySelector(".sub").textContent = "這個瀏覽器無法啟用 WebGL，3D 畫面無法顯示。";
   requestAnimationFrame(loop);
   document.addEventListener("pointerlockchange", () => {
-    if (!document.pointerLockElement && inMatch() && !PRES.paused) togglePause();
+    if (!document.pointerLockElement && inMatch() && !PRES.paused && !TUNE.open) togglePause();
   });
 }
 
@@ -10974,6 +11103,210 @@ function init_ui_menu_2() {
   $("mHelp").onclick = () => show("vHelp");
   $("mSettings").onclick = openSettings;
   $("mMocap").onclick = () => openMocap();
+}
+
+// src/ui/tunePanel.js
+var box = null, mark = null, act = "spike", who = "";
+var el = (tag, css, txt) => {
+  const e = document.createElement(tag);
+  if (css) e.style.cssText = css;
+  if (txt !== void 0) e.textContent = txt;
+  return e;
+};
+var myTeam = () => WORLD.human ? WORLD.human.team : 0;
+function slider(par, label, lo, hi, step, val, on, ends, fmt) {
+  const row = el("div", "margin:6px 0"), top = el("div", "display:flex;justify-content:space-between;font-size:12px"), v = el("span", "color:#ffd75a", fmt(val));
+  top.append(el("span", "", label), v);
+  const r = el("input", "width:100%;margin:2px 0");
+  r.type = "range";
+  r.min = lo;
+  r.max = hi;
+  r.step = step;
+  r.value = val;
+  r.oninput = () => {
+    const x = +r.value;
+    v.textContent = fmt(x);
+    on(x);
+  };
+  row.append(top, r);
+  if (ends) {
+    const b = el("div", "display:flex;justify-content:space-between;font-size:11px;opacity:.6");
+    b.append(el("span", "", ends[0]), el("span", "", ends[1]));
+    row.append(b);
+  }
+  par.append(row);
+  return r;
+}
+var pct2 = (v) => Math.round(v * 100) + "%", cm = (v) => (v > 0 ? "+" : "") + Math.round(v * 100) + " 公分";
+function names() {
+  const s = new Set((WORLD.players || []).map((p) => p.name));
+  for (const k in TUNE.hit) s.add(k);
+  return [...s];
+}
+function render2() {
+  box.innerHTML = "";
+  const h = el("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:4px");
+  h.append(el("b", "font-size:15px", "調整面板"), el("span", "font-size:11px;opacity:.6", "F2 關閉"));
+  box.append(h);
+  const sec = (t) => {
+    const s = el("div", "border-top:1px solid #ffffff22;margin-top:10px;padding-top:8px");
+    s.append(el("div", "font-weight:700;color:#8fd0ff;margin-bottom:2px", t));
+    box.append(s);
+    return s;
+  };
+  const s0 = sec("比賽速度");
+  slider(s0, "慢動作檢查用", 0.1, 1, 0.05, TUNE.speed, (v) => {
+    TUNE.speed = v;
+  }, null, pct2);
+  if (WORLD.human) {
+    const lb = el("label", "display:flex;gap:6px;align-items:center;font-size:12px"), cb = el("input");
+    cb.type = "checkbox";
+    cb.checked = !WORLD.human.human;
+    cb.onchange = () => {
+      if (WORLD.human) WORLD.human.human = !cb.checked;
+    };
+    lb.append(cb, el("span", "", "我的角色交給 AI 代打（方便觀察）"));
+    s0.append(lb);
+  }
+  const s1 = sec("AI 行為");
+  s1.append(el("div", "font-size:11px;opacity:.6", "中間（50%）是原本的行為"));
+  [[myTeam(), "我方隊友"], [1 - myTeam(), "對手"]].forEach(([t, name]) => {
+    const A = TUNE.ai[t], g = el("div", "background:#ffffff0d;border-radius:6px;padding:6px 8px;margin-top:6px");
+    s1.append(g);
+    g.append(el("div", "font-weight:700", name));
+    const subs = [];
+    slider(g, "整體", 0, 1, 0.05, A.all, (v) => {
+      A.all = v;
+      AI_ITEMS.forEach(([k], i) => {
+        A[k] = v;
+        subs[i].value = v;
+        subs[i].oninput();
+      });
+      tuneSave();
+    }, ["消極", "積極"], pct2);
+    AI_ITEMS.forEach(([k, label, lo, hi]) => subs.push(slider(g, label, 0, 1, 0.05, A[k], (v) => {
+      A[k] = v;
+      tuneSave();
+    }, [lo, hi], pct2)));
+  });
+  const s2 = sec("角色擊球點");
+  s2.append(el("div", "font-size:11px;opacity:.6", "只調整手伸到哪裡，不影響比賽判定。把速度調慢比較好看。"));
+  const N = names();
+  if (!N.includes(who)) who = N[0] || "";
+  const pick2 = (opts, cur, on) => {
+    const s = el("select", "width:100%;margin:4px 0;background:#1a1426;color:#fff;border:1px solid #ffffff33;border-radius:4px;padding:4px");
+    opts.forEach(([v, t]) => {
+      const o = el("option", "", t);
+      o.value = v;
+      if (v === cur) o.selected = true;
+      s.append(o);
+    });
+    s.onchange = () => on(s.value);
+    return s;
+  };
+  if (!N.length) s2.append(el("div", "margin:6px 0;opacity:.7", "開始比賽後才會列出角色。"));
+  else {
+    s2.append(pick2(N.map((n) => [n, n]), who, (v) => {
+      who = v;
+      if (TUNE.mark) TUNE.mark = who;
+      render2();
+    }), pick2(HIT_ACTS, act, (v) => {
+      act = v;
+      render2();
+    }));
+    const o = hitOff(who, act);
+    ["往上", "往前", "往側邊"].forEach((t, i) => slider(s2, t, -0.4, 0.4, 0.01, o[i], (v) => {
+      setHitOff(who, act, i, v);
+      tuneSave();
+    }, null, cm));
+    const lb = el("label", "display:flex;gap:6px;align-items:center;font-size:12px;margin-top:4px"), cb = el("input");
+    cb.type = "checkbox";
+    cb.checked = !!TUNE.mark;
+    cb.onchange = () => {
+      TUNE.mark = cb.checked ? who : null;
+    };
+    lb.append(cb, el("span", "", "顯示這個角色的擊球點（粉紅色圓點）"));
+    s2.append(lb);
+  }
+  const s3 = sec("設定檔"), bt = (t, on) => {
+    const b = el("button", "margin:4px 4px 0 0;padding:4px 10px;background:#2a2140;color:#fff;border:1px solid #ffffff33;border-radius:4px;cursor:pointer;font:inherit", t);
+    b.onclick = on;
+    return b;
+  };
+  const fi = el("input");
+  fi.type = "file";
+  fi.accept = ".json";
+  fi.hidden = true;
+  fi.onchange = () => {
+    const f = fi.files[0];
+    if (!f) return;
+    f.text().then((t) => {
+      try {
+        const d = JSON.parse(t);
+        localStorage.setItem("v3d-tune", JSON.stringify({ ai: d.ai, hit: d.hit }));
+        tuneLoad();
+        render2();
+      } catch (e) {
+      }
+    });
+  };
+  s3.append(
+    bt("匯出", () => {
+      const a = el("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ ai: TUNE.ai, hit: TUNE.hit }, null, 1)], { type: "application/json" }));
+      a.download = "volleyball-tune.json";
+      a.click();
+    }),
+    bt("匯入", () => fi.click()),
+    bt("全部還原", () => {
+      tuneReset();
+      render2();
+    }),
+    fi
+  );
+}
+function frame() {
+  if (!box || box.hidden) {
+    if (mark) mark.visible = false;
+    return;
+  }
+  requestAnimationFrame(frame);
+  if (!mark && scene) {
+    mark = new TH.Mesh(new TH.SphereGeometry(0.035, 12, 8), new TH.MeshBasicMaterial({ color: 16732120, depthTest: false, transparent: true }));
+    mark.renderOrder = 999;
+    scene.add(mark);
+  }
+  if (mark) {
+    const on = !!TUNE.mark && TUNE.mp && Math.abs(WORLD.time - TUNE.mt) < 0.2;
+    mark.visible = on;
+    if (on) mark.position.set(TUNE.mp[0], TUNE.mp[1], TUNE.mp[2]);
+  }
+}
+function toggleTune() {
+  if (!box) {
+    box = el("div", 'position:fixed;top:8px;right:8px;width:270px;max-height:calc(100vh - 16px);overflow:auto;z-index:99;background:#120d1cee;color:#fff;border:1px solid #ffffff33;border-radius:10px;padding:10px 12px;font:13px/1.4 system-ui,"Microsoft JhengHei",sans-serif');
+    box.hidden = true;
+    for (const ev of ["mousedown", "mouseup", "click", "wheel", "contextmenu"]) box.addEventListener(ev, (e) => e.stopPropagation());
+    document.body.append(box);
+  }
+  box.hidden = !box.hidden;
+  TUNE.open = !box.hidden;
+  if (!box.hidden) {
+    if (document.pointerLockElement) document.exitPointerLock();
+    render2();
+    frame();
+  } else {
+    TUNE.mark = null;
+  }
+}
+function init_ui_tunePanel() {
+  tuneLoad();
+  addEventListener("keydown", (e) => {
+    if (e.code === "F2") {
+      e.preventDefault();
+      toggleTune();
+    }
+  });
 }
 
 // src/main.js
@@ -11032,6 +11365,7 @@ init_ui_screens();
 init_ui_menu_2();
 init_ui_settings();
 init_ui_pause();
+init_ui_tunePanel();
 init_ui_prep_2();
 init_app_boot();
 
