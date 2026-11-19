@@ -3422,7 +3422,7 @@ function poseRig(p, R, dt) {
       T.kL = 1.55;
       T.tR = -0.45;
       T.kR = 1.2;
-      if (WORLD.state === "play" && WORLD.ball) {
+      if ((WORLD.state === "play" || WORLD.state === "serve") && WORLD.ball) {
         const b = WORLD.ball, d = Math.hypot(b.x - p.x, b.z - p.z, b.y - (p.y + 2.25)), u = clamp((1.5 - d) / 0.9, 0, 1), k = u * u * (3 - 2 * u);
         if (k > 0) {
           T.aRx = lerp(T.aRx, -3.02, k);
@@ -3496,9 +3496,11 @@ function poseRig(p, R, dt) {
     } else if (jt) {
       const up = WORLD.ball.vy > 2.4;
       if (up) {
-        T.aLx = T.aRx = -2.6;
-        T.eL = T.eR = -0.15;
-        T.sx = 0.1;
+        if (rw < 0.5) {
+          T.aLx = T.aRx = -1.35;
+          T.eL = T.eR = -0.5;
+          T.sx = 0.1;
+        }
       } else {
         T.aLx = T.aRx = 0.9;
         T.eL = T.eR = -0.15;
@@ -3509,9 +3511,12 @@ function poseRig(p, R, dt) {
       T.aLx = lerp(-1.05, -2.95, k);
       T.aLz = lerp(0.32, 0.08, k);
       T.eL = lerp(-0.75, -0.05, k);
-      T.aRx = lerp(-0.4, -2.45, c);
-      T.aRz = lerp(0, 0.75, c);
-      T.eR = lerp(-0.6, -1.55, c);
+      const d = clamp((ta - 0.42) / 0.3, 0, 1);
+      T.aLx = lerp(T.aLx, -2.15, d);
+      T.eL = lerp(T.eL, -0.3, d);
+      T.aRx = lerp(-0.4, -2, c);
+      T.aRz = lerp(0, 0.95, c);
+      T.eR = lerp(-0.6, -2, c);
       T.sy = lerp(-0.08, 0.42, c);
       T.sx = lerp(0.12, -0.18, c);
       T.tL = -0.3;

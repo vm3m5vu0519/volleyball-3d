@@ -78,7 +78,7 @@ export function poseRig(p,R,dt){
   // 以前上升時雙臂一直留在身後，快攻來不及拉弓就直接跳到收手姿勢，看起來手沒有舉過頭
   else if(hitter&&pose!=='spike'){if(p.vy>3.2&&p.y<.22){T.aLx=T.aRx=-1.5;T.eL=T.eR=-.4;T.sx=.18;T.tL=T.tR=-.4;T.kL=T.kR=.4;}
     else{T.aLx=-2.65;T.aLz=-.12;T.eL=-.15;T.aRx=-2.85;T.aRz=.38;T.eR=-1.75;T.sx=-.42;T.sy=.4;T.tL=.15;T.kL=1.55;T.tR=-.45;T.kR=1.2;
-      if(WORLD.state==='play'&&WORLD.ball){const b=WORLD.ball,d=Math.hypot(b.x-p.x,b.z-p.z,b.y-(p.y+2.25)),u=clamp((1.5-d)/.9,0,1),k=u*u*(3-2*u);
+      if((WORLD.state==='play'||WORLD.state==='serve')&&WORLD.ball){const b=WORLD.ball,d=Math.hypot(b.x-p.x,b.z-p.z,b.y-(p.y+2.25)),u=clamp((1.5-d)/.9,0,1),k=u*u*(3-2*u);
         if(k>0){T.aRx=lerp(T.aRx,-3.02,k);T.eR=lerp(T.eR,-.22,k);T.aRz=lerp(T.aRz,.14,k);T.sy=lerp(T.sy,.06,k);T.sx=lerp(T.sx,-.12,k);T.aLx=lerp(T.aLx,-1.25,k);T.eL=lerp(T.eL,-.95,k);}}}}
   if(pose==='block'||(blk&&pose!=='spike')){T.aLx=T.aRx=-3.02;T.aLz=-.1;T.aRz=.1;T.eL=T.eR=-.06;T.sx=.06;T.sy=0;T.tL=T.tR=-.12;T.kL=T.kR=.3;}
   // 扣球收手：擊球後手臂由前上方一路揮到身體對側下方，上身跟著往前捲、轉（不是定在一個姿勢）
@@ -88,10 +88,12 @@ export function poseRig(p,R,dt){
   // 發球動作（aL＝拋球手，aR＝擊球手；拋球手那側的腳在前）
   if(WORLD.state==='serve'&&WORLD.server===p&&!air){const jt=WORLD.ball.toss&&jumpSrv(WORLD.ball.tossKind);
     if(!WORLD.ball.toss){const b=Math.sin(WORLD.time*2.2)*.03;T.aLx=-1.05+b;T.aLz=.32;T.eL=-.75;T.aRx=-.25;T.aRz=-.05;T.eR=-.55;T.tL=-.32;T.kL=.38;T.tR=.14;T.kR=.12;T.sx=.14;T.sy=-.08;}
-    else if(jt){const up=WORLD.ball.vy>2.4;if(up){T.aLx=T.aRx=-2.6;T.eL=T.eR=-.15;T.sx=.1;}else{T.aLx=T.aRx=.9;T.eL=T.eR=-.15;T.sx=.4;}}
+    else if(jt){const up=WORLD.ball.vy>2.4;if(up){if(rw<.5){T.aLx=T.aRx=-1.35;T.eL=T.eR=-.5;T.sx=.1;}}else{T.aLx=T.aRx=.9;T.eL=T.eR=-.15;T.sx=.4;}}   // 跳發助跑：拋完球雙手留在胸前上方，一開始跑就照跑步擺臂（以前高舉過頭跑步）
     else{const ta=WORLD.time-(p.tossAt||WORLD.time),k=clamp(ta/.28,0,1),c=clamp((ta-.15)/.35,0,1);
       T.aLx=lerp(-1.05,-2.95,k);T.aLz=lerp(.32,.08,k);T.eL=lerp(-.75,-.05,k);
-      T.aRx=lerp(-.4,-2.45,c);T.aRz=lerp(0,.75,c);T.eR=lerp(-.6,-1.55,c);T.sy=lerp(-.08,.42,c);T.sx=lerp(.12,-.18,c);
+      // 擊球手往後拉成拉弓（上臂抬到肩膀後上方、手肘深彎、手在頭後），拋球手拋完後慢慢放低指向球，不再兩手一起直舉停住
+      const d=clamp((ta-.42)/.3,0,1);T.aLx=lerp(T.aLx,-2.15,d);T.eL=lerp(T.eL,-.3,d);
+      T.aRx=lerp(-.4,-2.0,c);T.aRz=lerp(0,.95,c);T.eR=lerp(-.6,-2.0,c);T.sy=lerp(-.08,.42,c);T.sx=lerp(.12,-.18,c);
       T.tL=-.3;T.kL=.32;T.tR=lerp(.14,.02,c);T.kR=lerp(.12,.38,c);}}
   // 站發擊球與收手：擊球手由頭頂往前下揮，拋球手收到胸前，後腳往前踏
   if(pose==='serve'&&!air){const k=1-p.swing/.5;
