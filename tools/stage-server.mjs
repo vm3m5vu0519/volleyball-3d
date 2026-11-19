@@ -12,8 +12,9 @@ const need = f => { if (!fs.existsSync(path.join(H, f))) throw new Error(`找不
 const CDN3 = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', CDNX = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
 const local = s => s.replaceAll(CDN3, 'lib/three/three.min.js').replaceAll(CDNX, 'lib/three/examples/js/');
 
-fs.rmSync(O, { recursive: true, force: true });
+// 只清空裡面的東西、不刪資料夾本身：伺服器開著時（工作目錄在 out/play）Windows 不讓刪資料夾
 fs.mkdirSync(O, { recursive: true });
+for (const f of fs.readdirSync(O)) fs.rmSync(path.join(O, f), { recursive: true, force: true });
 fs.writeFileSync(path.join(O, 'index.html'), local(fs.readFileSync(need('dist/volleyball-3d.html'), 'utf8')));
 if (fs.existsSync(path.join(H, 'dist/studio.html'))) fs.writeFileSync(path.join(O, 'studio.html'), local(fs.readFileSync(path.join(H, 'dist/studio.html'), 'utf8')));
 fs.copyFileSync(need('net/server.js'), path.join(O, 'server.js'));
