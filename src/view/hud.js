@@ -65,8 +65,8 @@ export function drawSkillMark(g,cw,ch,sc){if(!WORLD.ball||!WORLD.ball.mark||WORL
 export function drawAces(g,cw,ch,sc){for(const p of WORLD.players){if(!p.ace)continue;const q=proj(lerp(p.ox,p.x,PRES.ALPHA),lerp(p.oy,p.y,PRES.ALPHA)+(p.pname?2.4:2.1),lerp(p.oz,p.z,PRES.ALPHA),cw,ch);if(!q.ok)continue;
   T2(g,'★',q.x,q.y,15*sc,'#ffd23f');}}
 export function drawReq(g,cw,ch,sc,x1,y0){if(!WORLD.human||WORLD.human.role==='set'||!(WORLD.state==='play'||WORLD.state==='serve'))return;
-  const called=WORLD.time-(WORLD.human.calledAt||-9)<2,rt=WORLD.human.reqType||'auto';
-  const tx=called?`已叫球：${REQ_N[rt]}`:`要球：${REQ_N[rt]}　${k1('call')} 叫球・${k1('stype')}／滾輪 換球種`;
+  const called=!!WORLD.human.callOn,rt=WORLD.human.reqType||'auto'; // 叫球是切換的
+  const tx=called?`叫球中：${REQ_N[rt]}　${k1('call')} 關掉・${k1('stype')}／滾輪 換球種`:`要球：${REQ_N[rt]}　${k1('call')} 叫球（開／關）・${k1('stype')}／滾輪 換球種`;
   g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,x1-tw+6*sc,y0-56*sc,tw,22*sc,11,called?'rgba(20,70,90,.85)':'rgba(8,22,30,.45)');
   T2(g,tx,x1-3*sc,y0-45*sc,12*sc,called?'#c9f0ff':'#cfe2ea','right');}
 export function drawTrain(g,cw,ch,sc){if(MATCH.mode!=='train')return;const D2=DRILLS[MATCH.drill],s=Math.ceil(MATCH.trainT),tx=`${D2.name}　剩 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}　${D2.unit} ${MATCH.trainN}`;

@@ -41,7 +41,8 @@ export function humanAir(p){
     const lt=clamp(Math.max(p.vy<0?-p.vy/3.5:0,(p.hoverT||0)/.2*.4,low?.75+(p.y+1.6-WORLD.ball.y)*.4:late?.5:0),0,1);touch(p,{k:'air',q,late:lt},it);}}
 export function humanInput(dt){
   const p=WORLD.human;if(!p)return;
-  if(INTENT.cur.T('call')&&(WORLD.state==='play'||WORLD.state==='serve')){p.calledAt=WORLD.time;talk(p,'給我！'+(p.reqType&&p.reqType!=='auto'?REQ_N[p.reqType]:''));IO.SFX.call();}
+  if(INTENT.cur.T('call')&&p.role!=='set'){p.callOn=!p.callOn;p.calledAt=WORLD.time; /* 叫球是切換的：按一下開、再按一下關，開著就一直叫（見 set.js calling） */
+    if(p.callOn)talk(p,'給我！'+(p.reqType&&p.reqType!=='auto'?REQ_N[p.reqType]:''));else if(!p.rc)say('叫球關掉了：照舉球員判斷','#a9b0cc');IO.SFX.call();}
   if(p.role!=='set'&&INTENT.cur.T('stype')&&!(WORLD.state==='serve'&&WORLD.server===p))reqStep(p,1); // 攻擊手：R／滾輪 決定要哪種球
   if(INTENT.cur.T('skill')){if(!skActivate(p)&&!p.skOn)say('技能量表還沒滿（'+Math.floor(p.sk||0)+'%）','#a9b0cc');}
   if(WORLD.state==='serve'&&WORLD.server===p){

@@ -38,14 +38,21 @@ export function laneFor(h,type){if(backRow(h))return BACK_LANE(h);
   if(type==='safe')return{d:1.6,z:clamp(side*.85,-3,3)};
   return type==='fast'?{d:1.0,z:side*.92}:{d:1.05,z:side};}
 // 舉球暗號：一傳出手時 AI 舉球員就先決定這球托給誰、什麼球路（真實比賽舉球員會先比手勢）
-//   托給玩家時，只有那位玩家的畫面會顯示暗號和打點，照著助跑；舉的時候照暗號舉（玩家臨時叫球、一傳變差才會改）
+//   托給玩家時，只有那位玩家的畫面會顯示暗號和打點，照著助跑；舉的時候照暗號舉（一傳後才開叫球、一傳變差才會改）
+// 叫球是切換的（V 開／關，p.callOn）：開著的玩家舉球手優先托給他；好幾個人都開著＝舉球手照平常的判斷在他們之中挑（大家都開就等於隨機舉）
+export const calling=p=>!!(p&&p.human&&p.callOn);
+// 照平常的判斷挑攻手（邊攻權重高、避開攔網多的一邊、避免連續托同一人）
+export function pickHitter(t,cands,pq){const opp=team(1-t),front=z=>opp.filter(o=>Math.abs(o.x)<2.2&&Math.abs(o.z-z)<1.6).length;
+  const w=cands.map(c=>({c,w:(backRow(c)?(pq>.5?.3:.1):c.role==='oh'?1.3:c.role==='op'?1.2:pq>.6?1.1:.3)/(1+front(spot(c,'a').z)*.35)})); // 不要太刻意避開攔網，三個攻擊點都會用到
+  w.forEach(x=>{if(setMemo[t].includes(x.c.id))x.w*=.35;}); // 避免一直托給同一個人（v7：記住前兩次）
+  let r=rnd()*w.reduce((a,b)=>a+b.w,0);for(const x of w){r-=x.w;if(r<=0)return x.c;}return cands[0];}
 export function planSet(t){const pq=WORLD.ball.passQ??.7,cands=team(t).filter(x=>x.role!=='set'&&x.stun<=0&&!(backRow(x)&&x.role==='mb'));
   if(!cands.length)return null;let h=null;
-  for(const hu of cands){if(!hu.human)continue;if(WORLD.time-hu.calledAt<1.6||rnd()<.35||MATCH.drill==='spike'&&MATCH.mode==='train'){h=hu;break;}}
-  if(!h){const opp=team(1-t),front=z=>opp.filter(o=>Math.abs(o.x)<2.2&&Math.abs(o.z-z)<1.6).length;
-    const w=cands.map(c=>({c,w:(backRow(c)?(pq>.5?.3:.1):c.role==='oh'?1.3:c.role==='op'?1.2:pq>.6?1.1:.3)/(1+front(spot(c,'a').z)*.35)})); // 不要太刻意避開攔網，三個攻擊點都會用到
-    w.forEach(x=>{if(setMemo[t].includes(x.c.id))x.w*=.35;}); // 避免一直托給同一個人（v7：記住前兩次）
-    let r=rnd()*w.reduce((a,b)=>a+b.w,0);for(const x of w){r-=x.w;if(r<=0){h=x.c;break;}}h=h||cands[0];}
+  const callers=cands.filter(calling);
+  if(callers.length)h=callers.length===1?callers[0]:pickHitter(t,callers,pq);
+  else{const hs=cands.filter(x=>x.human); // 沒人叫球：有玩家攻手時 35% 先托給玩家（好幾位就照平常判斷挑，不偏名單第一位）
+    if(hs.length&&(rnd()<.35||MATCH.drill==='spike'&&MATCH.mode==='train'))h=hs.length===1?hs[0]:pickHitter(t,hs,pq);}
+  if(!h)h=pickHitter(t,cands,pq);
   let type=backRow(h)?'high':h.role==='mb'&&pq>.55?'quick':h.role!=='mb'&&pq>.62&&rnd()<.4?'fast':'high'; // 一傳好時邊攻也會打平快
   const req=h.human&&h.reqType&&h.reqType!=='auto'&&!backRow(h);
   if(req)type=pq<.3?'safe':h.reqType;else if(pq<.4)type='safe';
@@ -95,9 +102,11 @@ export function doSet(p,q,z){
   cands.splice(0,cands.length,...cands.filter(x=>x.role!=='set'&&!(backRow(x)&&x.role==='mb'))); // 6 人制後排中柱不攻擊
   if(!cands.length){doOver(p,q);return;}
   const P=WORLD.ball.setPlan,planOK=P&&P.h&&cands.includes(P.h);
-  // 玩家臨時叫球（V）或已經在助跑：改托給他
+  // 有玩家開著叫球、暗號卻不是給叫球的人（一傳後才開）：改托給叫球的人（好幾個就照平常判斷挑）；沒人叫球時玩家已經在助跑：改托給他
   let h=null,type='high';
-  if(!p.human)for(const hu of cands){if(!hu.human||planOK&&P.h===hu)continue;if(WORLD.time-hu.calledAt<1.6||hu.run>.35&&hu.y===0&&!(planOK&&P.h.human)){h=hu;break;}}
+  if(!p.human){const callers=cands.filter(calling);
+    if(callers.length){if(!(planOK&&calling(P.h)))h=callers.length===1?callers[0]:pickHitter(t,callers,WORLD.ball.passQ??.7);}
+    else for(const hu of cands){if(!hu.human||planOK&&P.h===hu)continue;if(hu.run>.35&&hu.y===0&&!(planOK&&P.h.human)){h=hu;break;}}}
   // 已經起跳的攻手（快攻）：直接送到他手上
   const air=cands.filter(x=>x.y>.25&&x.vy>-1&&Math.abs(x.x)<2.6);
   if(!bump&&!h&&air.length&&(!planOK||air.includes(P.h))){const a=planOK?P.h:air.find(x=>x.human)||air[0],tA=timeToApex(a),tt=clamp(tA+.12,.42,.75),hy=heightAfter(a,tt)+HANDUP,fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);
