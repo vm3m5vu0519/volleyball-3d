@@ -6,7 +6,7 @@ import { attackPowerBase, blockHalfWidth, blockReach, blockStrengthBase } from '
 import { stepB } from '../ball/physics.js';
 import { doShake, freeze, pop, say, slowmo, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
-import { perf } from '../modes/stats.js';
+import { blame, perf } from '../modes/stats.js';
 import { trainEv } from '../modes/training.js';
 import { IO } from '../ports.js';
 import { skTake } from '../skills/runtime.js';
@@ -49,7 +49,7 @@ export function blockResolve(zc,yc,atkT,defT){
   const sh=WORLD.ball.atk?(WORLD.ball.spS||0)*BLK.spinZ*(Math.sign(WORLD.ball.vx)||-sd(defT)):0,Z=blockZone(R,zc+sh,yc);
   if(!Z){if(sh&&blockZone(R,zc,yc)){WORLD.ball.vz+=sh*4;say('旋球繞過攔網！','#c9bde0',true);}return false;}
   // 6 人制：後排球員不能參與攔網（碰到就是犯規）
-  if(backRow(Z.r.b)){fault(atkT,'後排球員攔網犯規');return true;}
+  if(backRow(Z.r.b)){blame(Z.r.b);fault(atkT,'後排球員攔網犯規');return true;}
   const {r,k,u}=Z,b=r.b,au=Math.abs(u),v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz)||1,ang=Math.min(1,Math.atan2(Math.abs(WORLD.ball.vz),Math.abs(WORLD.ball.vx))),
     steep=clamp(-WORLD.ball.vy/v,0,1),hpos=clamp((yc-r.hb)/(r.top-r.hb),0,1);
   const P=WORLD.ball.tip?2:(WORLD.ball.power||6)+clamp((v-22)*.12,-1,1.5);   // 球越快攔網越難控制
@@ -58,7 +58,7 @@ export function blockResolve(zc,yc,atkT,defT){
   if(skTake(b,['kill'])){B+=3*skM(b,'kill');pop(b,'攔死！',TS.kill.col);}
   b.swing=.4;b.pose='block';b.touchFx=.8;b.touchN='攔';WORLD.ball.cool=.12;WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.letGo=null;WORLD.ball.spS=0;WORLD.ball.spT=0;WORLD.ball.trail=[];WORLD.PC={};
   const fxAt=(c,n)=>{HOOKS.burst(0,yc,zc,c,n,3);};
-  const own=(vx,vy)=>{WORLD.ball.drive=false;WORLD.ball.vx=vx;WORLD.ball.vy=vy;WORLD.ball.lastTeam=defT;WORLD.ball.lastP=b;WORLD.ball.touches=0;WORLD.ball.blockTouch=true;WORLD.ball.reactT=WORLD.time+.24;WORLD.ball.atk=false;WORLD.ball.perfect=false;WORLD.ball.heavy=false;};
+  const own=(vx,vy)=>{WORLD.ball.blkAtk=WORLD.ball.lastP;WORLD.ball.blkSet=WORLD.ball.prevP;WORLD.ball.hitK='blk';WORLD.ball.prevP=null;WORLD.ball.drive=false;WORLD.ball.vx=vx;WORLD.ball.vy=vy;WORLD.ball.lastTeam=defT;WORLD.ball.lastP=b;WORLD.ball.touches=0;WORLD.ball.blockTouch=true;WORLD.ball.reactT=WORLD.time+.24;WORLD.ball.atk=false;WORLD.ball.perfect=false;WORLD.ball.heavy=false;};
   const res=k=>{BSTAT[k]=(BSTAT[k]||0)+1;if(k!=='stuff')trainEv('block',b,k);};
   // 力量對決：d 越大攔網越穩（手臂區較穩、手掌外緣較不穩）
   let d=B-P+(rnd()-.5)*3+(k==='arm'?1:k==='edge'?-1-.3*pr(WORLD.ball.attacker,'a_tool')+.3*pr(b,'b_soft'):0);

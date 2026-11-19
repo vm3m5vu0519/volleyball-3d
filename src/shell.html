@@ -163,6 +163,19 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim);font-family:var(--pix);font-size:12px;white-space:nowrap}
 .box{background:var(--panel);border:4px solid #000;box-shadow:0 0 0 3px var(--gold),6px 6px 0 3px #000;padding:18px 22px;width:min(640px,100%);margin:0 auto;display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
 .box.small{width:min(420px,100%)}
+.box.small.res.wide{width:min(900px,100%)}
+.resStat{display:flex;flex-direction:column;gap:12px;margin:2px 0 4px}
+.stH{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;font-size:15px;margin-bottom:4px}.stH span{font-size:12px;color:var(--dim)}
+.stW{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.resStat table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.resStat th{font-weight:normal;font-size:11px;color:var(--dim);padding:3px 6px;border-bottom:2px solid rgba(255,255,255,.15)}
+.resStat td{padding:4px 6px;text-align:center;border-bottom:1px solid rgba(255,255,255,.07)}
+.resStat td b{display:block;font-weight:normal;color:var(--ink)}.resStat td small{display:block;font-size:10px;color:var(--dim)}.resStat td i{color:var(--dim);font-style:normal}
+.resStat td.nm{text-align:left}.resStat td.nm small{display:inline;margin-left:6px}.resStat td.nm em{color:var(--gold);font-style:normal}
+.resStat .no{display:inline-block;min-width:1.8em;color:var(--dim)}.resStat td.pt{font-size:16px;color:var(--ink)}
+.resStat tr.me td{background:rgba(62,211,184,.12)}.resStat tfoot td{color:var(--dim);border-top:2px solid rgba(255,255,255,.15);border-bottom:0}
+.res.wide h2{font-size:38px;margin:0}.res.wide .sc{font-size:30px}.res.wide .sub{margin:0}
+.stN{margin:0;font-size:11px;color:var(--dim);text-align:center}
 .box h2{margin:0;font-weight:normal;color:var(--gold);text-align:center;font-size:26px;text-shadow:none}
 .box h3{margin:6px 0 0;font-weight:normal;color:var(--gold);text-align:center;font-size:18px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -352,6 +365,7 @@ kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim)
 <div class="page" id="vOver" hidden><div class="wrap center"><div class="box small res">
   <h2 id="resT">優勝！</h2><div class="sc" id="resS">11 - 7</div>
   <p class="sub" id="resN" style="text-align:center"></p>
+  <div class="resStat" id="resStat" hidden></div>
   <div class="resG" id="resG"></div><button class="mb big" id="bNext" hidden>下一關 ▶</button><button class="mb big" id="bAgain">再來一場</button><button class="mb" id="bMenu">回主選單</button>
 </div></div></div>
 

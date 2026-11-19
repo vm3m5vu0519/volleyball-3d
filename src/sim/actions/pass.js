@@ -10,7 +10,7 @@ import { doSet, planSet, setPhase } from './set.js';
 import { lobTo } from '../ball/physics.js';
 import { doShake, freeze, pop, say, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
-import { perf } from '../modes/stats.js';
+import { blame, ms, perf } from '../modes/stats.js';
 import { trainEv } from '../modes/training.js';
 import { IO } from '../ports.js';
 import { PRES } from '../pres.js';
@@ -46,14 +46,17 @@ export function missChance(p){
   return clamp(s*D(p).miss*passMissMul(p),0,.9);}
 export function touch(p,z,intent){
   const t=p.team;let q=z.q;const fresh=WORLD.ball.lastTeam!==t;
-  if(!fresh&&WORLD.ball.lastP===p&&!WORLD.ball.blockTouch){fault(1-t,'連擊犯規');return;}
+  if(!fresh&&WORLD.ball.lastP===p&&!WORLD.ball.blockTouch){blame(p);fault(1-t,'連擊犯規');return;}
   const srvK=fresh&&WORLD.ball.serve?WORLD.ball.srvKind:null,wasAtk=fresh&&(WORLD.ball.atk||WORLD.ball.serve),heavy=fresh&&WORLD.ball.heavy,v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz);
   // 攻擊發球犯規（正式規則）：人在前區（離網 3 公尺內），整顆球高於網頂時直接扣或吊對方的發球；後區跳起來扣、球低於網頂打過去都合法
-  if(fresh&&WORLD.ball.serve&&z.k==='air'&&(intent==='atk'||intent==='tip')&&Math.abs(p.x)<3&&WORLD.ball.y-BR>NETH){fault(1-t,'攻擊發球犯規');return;}
+  if(fresh&&WORLD.ball.serve&&z.k==='air'&&(intent==='atk'||intent==='tip')&&Math.abs(p.x)<3&&WORLD.ball.y-BR>NETH){blame(p);fault(1-t,'攻擊發球犯規');return;}
   // 後排攻擊犯規（6 人制）：後排球員在前區（三公尺線前）起跳，把整顆高於網頂的球扣或吊過去；三公尺線後起跳就合法
-  if(z.k==='air'&&(intent==='atk'||intent==='tip')&&backRow(p)&&frontZoneTakeoff(p)&&WORLD.ball.y-BR>NETH){fault(1-t,'後排攻擊犯規');return;}
+  if(z.k==='air'&&(intent==='atk'||intent==='tip')&&backRow(p)&&frontZoneTakeoff(p)&&WORLD.ball.y-BR>NETH){blame(p);fault(1-t,'後排攻擊犯規');return;}
+  {const B=WORLD.ball,k=B.hitK; /* 賽後數據：記下這球是誰打過來的（第一下沒接起來就算他的分）、上一個碰球的隊友（助攻） */
+    if(fresh){B.prevHit=B.lastP&&B.lastTeam!==null&&(k==='atk'||k==='srv'||k==='blk'&&B.atk)?{p:B.lastP,k:k==='atk'?'kill':k==='srv'?'ace':'blk',a:k==='blk'?B.blkAtk:null,s:k==='atk'?B.prevP:null}:null;B.prevP=null;if(k==='atk'||k==='blk'&&B.atk)ms(p,'dig');}
+    else{B.prevHit=null;B.prevP=B.lastP;}B.hitK='oth';B.blkAtk=null;B.blkSet=null;}
   if(fresh){WORLD.ball.touches=0;WORLD.ball.setInfo=null;WORLD.ball.setter=null;WORLD.ball.quickMB=null;WORLD.ball.setPlan=null;}
-  WORLD.ball.touches++;if(WORLD.ball.touches>3){fault(1-t,'四次擊球');return;}
+  WORLD.ball.touches++;if(WORLD.ball.touches>3){blame(p);fault(1-t,'四次擊球');return;}
   WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.spS=0;WORLD.ball.spT=0;WORLD.ball.trailC=null;WORLD.ball.mark=null;WORLD.ball.trail=[]; /* 拖尾只畫這次碰球之後的軌跡（不然會連到上一段，變成空中一條白線） */WORLD.ball.lastTeam=t;WORLD.ball.lastP=p;WORLD.ball.blockTouch=false;WORLD.ball.cool=.2;WORLD.ball.letGo=null;if(WORLD.ball.touches===1){WORLD.ball.passSer=WORLD.ball.serial;for(const hs of team(t))if(hs.human&&hs.setPick&&hs.setPick.s===-1)hs.setPick.s=WORLD.ball.serial;}
   const flt=fresh?(WORLD.ball.float||0):0; /* 跳飄球：飄得越兇越難接 */
   WORLD.ball.serve=false;WORLD.ball.atk=false;WORLD.ball.perfect=false;WORLD.ball.heavy=false;WORLD.ball.float=0;WORLD.ball.tip=false;

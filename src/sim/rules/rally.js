@@ -13,7 +13,7 @@ import { HOOKS } from '../hooks.js';
 import { MATCH } from '../modes/config.js';
 import { aceSay, applyBonus, matchSetup, pickAces, winPts } from '../modes/match.js';
 import { applyGrowth, treeApply } from '../modes/roster.js';
-import { perf, perfReset } from '../modes/stats.js';
+import { perf, perfReset, statPoint } from '../modes/stats.js';
 import { trainEv, trainSetup } from '../modes/training.js';
 import { mkP } from '../player/factory.js';
 import { IO } from '../ports.js';
@@ -55,7 +55,7 @@ export function setupServe(t){if(MATCH.mode==='train'){if(trainSetup(t))return;t
   WORLD.ball=newBall();WORLD.ball.held=WORLD.server;placeHeld();WORLD.ball.ox=WORLD.ball.x;WORLD.ball.oy=WORLD.ball.y;WORLD.ball.oz=WORLD.ball.z;
   WORLD.players.forEach(p=>{p.ox=p.x;p.oy=p.y;p.oz=p.z;});WORLD.PC={};}
 export function point$fn(w,why){
-  if(WORLD.state!=='play')return;WORLD.state='point';WORLD.stT=0;WORLD.score[w]++;skPoint(w);
+  statPoint(w);if(WORLD.state!=='play')return;WORLD.state='point';WORLD.stT=0;WORLD.score[w]++;skPoint(w);
   if(WORLD.ball.lastTeam===w&&!WORLD.ball.blockTouch){if(WORLD.ball.atk&&WORLD.ball.attacker){perf(WORLD.ball.attacker,'kill');trainEv('kill',WORLD.ball.attacker);}else if(WORLD.ball.serve&&WORLD.ball.lastP)perf(WORLD.ball.lastP,'ace');}
   say(why||`${COL[w].name}得分！`,COL[w].ui,true);IO.SFX.point();PRES.flash=.12;
   if(w!==WORLD.serveTeam){if(WORLD.served[w])WORLD.serverIdx[w]++;WORLD.served[w]=true;if(is6())rotate(w);}WORLD.serveTeam=w; // 6 人制：得到發球權的隊伍輪轉一格

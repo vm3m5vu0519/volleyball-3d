@@ -9,11 +9,12 @@ import { netWrapFx } from '../net/host.js';
 import { NET, netInitSlots, netLeave, netLobby, netN, netSeat, netStart, slotRoles } from '../net/session.js';
 import { netConnect, netDefaultURL, netSend } from '../net/transport.js';
 import { WORLD } from '../sim/world.js';
+import { putStats } from './results.js';
 import { show } from './screens.js';
 import { press } from './settings.js';
 
 export function netStatus(s,bad){const e=$('nStat');if(e){e.textContent=s;e.style.color=bad?'#ff8a7a':'var(--dim)';}}
-export function netOver(){$('resG').innerHTML='';if(document.pointerLockElement)document.exitPointerLock();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];
+export function netOver(){$('resG').innerHTML='';putStats(true);if(document.pointerLockElement)document.exitPointerLock();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];
   $('resT').textContent=win?'勝利！':'落敗…';$('resS').textContent=`${WORLD.score[0]} - ${WORLD.score[1]}`;$('resN').textContent=NET.host?'可以再來一場，或回到房間換位置':'等房主決定再來一場或回房間';
   $('bAgain').hidden=!NET.host;$('bNext').hidden=true;$('bMenu').textContent='回到房間';show('vOver');}
 export function renderNet(){const conn=$('nConn'),room=$('nRoom');if(!conn)return;conn.hidden=NET.on;room.hidden=!NET.on;

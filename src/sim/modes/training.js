@@ -29,4 +29,4 @@ export function trainTick(dt){if(MATCH.mode!=='train'||WORLD.state==='over'||WOR
 export function trainEnd(){const D2=DRILLS[MATCH.drill],cid=WORLD.human.ch.id,xp=MATCH.trainN*14+5;let up=gStatXp(cid,D2.stat,xp);if(D2.stat2)up+=gStatXp(cid,D2.stat2,Math.round(xp*.4));gAddXp(cid,Math.round(xp*.5));gSave();
   $('resT').textContent=D2.name+' 結束';$('resS').textContent=`${MATCH.trainN} 次${D2.unit}`;
   $('resN').textContent=`${WORLD.human.ch.name}：${STAT_N[D2.stat]}經驗 +${xp}${D2.stat2?`、${STAT_N[D2.stat2]} +${Math.round(xp*.4)}`:''}${up?`　能力提升 ${up} 點！`:''}`;
-  $('resG').innerHTML=`<span>${STAT_N[D2.stat]}：${(gOf(cid).sx[D2.stat]||0)}/100</span>`;$('bNext').hidden=true;$('bAgain').textContent='再練一次';IO.show('vOver');}
+  {const rs=$('resStat');if(rs){rs.innerHTML='';rs.hidden=true;rs.closest('.res')?.classList.remove('wide');}}$('resG').innerHTML=`<span>${STAT_N[D2.stat]}：${(gOf(cid).sx[D2.stat]||0)}/100</span>`;$('bNext').hidden=true;$('bAgain').textContent='再練一次';IO.show('vOver');}

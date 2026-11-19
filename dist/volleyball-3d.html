@@ -163,6 +163,19 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim);font-family:var(--pix);font-size:12px;white-space:nowrap}
 .box{background:var(--panel);border:4px solid #000;box-shadow:0 0 0 3px var(--gold),6px 6px 0 3px #000;padding:18px 22px;width:min(640px,100%);margin:0 auto;display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
 .box.small{width:min(420px,100%)}
+.box.small.res.wide{width:min(900px,100%)}
+.resStat{display:flex;flex-direction:column;gap:12px;margin:2px 0 4px}
+.stH{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;font-size:15px;margin-bottom:4px}.stH span{font-size:12px;color:var(--dim)}
+.stW{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.resStat table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.resStat th{font-weight:normal;font-size:11px;color:var(--dim);padding:3px 6px;border-bottom:2px solid rgba(255,255,255,.15)}
+.resStat td{padding:4px 6px;text-align:center;border-bottom:1px solid rgba(255,255,255,.07)}
+.resStat td b{display:block;font-weight:normal;color:var(--ink)}.resStat td small{display:block;font-size:10px;color:var(--dim)}.resStat td i{color:var(--dim);font-style:normal}
+.resStat td.nm{text-align:left}.resStat td.nm small{display:inline;margin-left:6px}.resStat td.nm em{color:var(--gold);font-style:normal}
+.resStat .no{display:inline-block;min-width:1.8em;color:var(--dim)}.resStat td.pt{font-size:16px;color:var(--ink)}
+.resStat tr.me td{background:rgba(62,211,184,.12)}.resStat tfoot td{color:var(--dim);border-top:2px solid rgba(255,255,255,.15);border-bottom:0}
+.res.wide h2{font-size:38px;margin:0}.res.wide .sc{font-size:30px}.res.wide .sub{margin:0}
+.stN{margin:0;font-size:11px;color:var(--dim);text-align:center}
 .box h2{margin:0;font-weight:normal;color:var(--gold);text-align:center;font-size:26px;text-shadow:none}
 .box h3{margin:6px 0 0;font-weight:normal;color:var(--gold);text-align:center;font-size:18px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -352,6 +365,7 @@ kbd{color:var(--ink);background:#000;padding:1px 7px;border:2px solid var(--dim)
 <div class="page" id="vOver" hidden><div class="wrap center"><div class="box small res">
   <h2 id="resT">優勝！</h2><div class="sc" id="resS">11 - 7</div>
   <p class="sub" id="resN" style="text-align:center"></p>
+  <div class="resStat" id="resStat" hidden></div>
   <div class="resG" id="resG"></div><button class="mb big" id="bNext" hidden>下一關 ▶</button><button class="mb big" id="bAgain">再來一場</button><button class="mb" id="bMenu">回主選單</button>
 </div></div></div>
 
@@ -577,8 +591,8 @@ function init_input_keys() {
 
 // src/input/spin.js
 var MOUSE_HIST = [];
-function mouseRecent(ms = 120) {
-  const t = performance.now() - ms;
+function mouseRecent(ms2 = 120) {
+  const t = performance.now() - ms2;
   let dx = 0, dy = 0;
   for (const m of MOUSE_HIST) if (m[0] >= t) {
     dx += m[1];
@@ -1303,6 +1317,81 @@ function predict(yT) {
   return WORLD.PC[k] = r;
 }
 
+// src/sim/modes/config.js
+var MATCH = { mode: "free", stage: 0, diff: ["normal", "normal"], bonus: [0, 0], teamSize: 4 };
+
+// src/sim/modes/stats.js
+var PERF = {};
+function perf(p, k, n = 1) {
+  if (!p || p.team !== WORLD.ME || MATCH.mode === "net" || MATCH.mode === "train") return;
+  const o = PERF[p.id] || (PERF[p.id] = {});
+  o[k] = (o[k] || 0) + n;
+}
+function perfReset() {
+  PERF = {};
+  BLAME = null;
+}
+function ms(p, k, n = 1) {
+  if (!p || MATCH.mode === "train") return;
+  const o = p.ms || (p.ms = {});
+  o[k] = (o[k] || 0) + n;
+}
+var BLAME = null;
+var blame = (p) => {
+  BLAME = p;
+};
+function statPoint(w) {
+  const ep = BLAME;
+  BLAME = null;
+  if (WORLD.state !== "play") return;
+  const B = WORLD.ball;
+  if (!B) return;
+  const lp = B.lastP, k = B.hitK;
+  if (ep && ep.team !== w) {
+    ms(ep, "err");
+    return;
+  }
+  if (B.lastTeam === w) {
+    if (k === "atk") {
+      ms(lp, "kill");
+      if (B.prevP && B.prevP !== lp && B.prevP.team === w) ms(B.prevP, "ast");
+    } else if (k === "srv") ms(lp, "ace");
+    else if (k === "blk") {
+      ms(lp, "blk");
+      ms(B.blkAtk, "blkd");
+    } else ms(lp, "oth");
+    return;
+  }
+  if (!lp) return;
+  const ph = B.prevHit;
+  if (B.touches === 1 && ph && ph.p && ph.p.team === w && k !== "atk" && k !== "srv") {
+    ms(ph.p, ph.k);
+    if (ph.a) ms(ph.a, "blkd");
+    if (ph.k === "kill" && ph.s) ms(ph.s, "ast");
+    if (ph.k !== "ace") ms(lp, "dig", -1);
+    return;
+  }
+  if (k === "blk") {
+    if (B.blkAtk && B.blkAtk.team === w) {
+      ms(B.blkAtk, "kill");
+      if (B.blkSet) ms(B.blkSet, "ast");
+    }
+    return;
+  }
+  ms(lp, k === "atk" ? "atkE" : k === "srv" ? "srvE" : "err");
+}
+function settleGrowth(win) {
+  if (MATCH.mode === "net" || MATCH.mode === "train") return [];
+  const out2 = [];
+  for (const p of team(WORLD.ME)) {
+    const o = PERF[p.id] || {}, xp = Math.round(30 + (win ? 40 : 15) + (o.kill || 0) * 8 + (o.block || 0) * 10 + (o.ace || 0) * 8 + (o.goodPass || 0) * 3 + (o.dig || 0) * 4 + (o.set || 0) * 1.5 + (MATCH.mode === "stage" ? MATCH.stage * 6 : 0));
+    const up = gAddXp(p.ch.id, xp);
+    out2.push({ p, xp, up, lv: gOf(p.ch.id).lv });
+  }
+  gSave();
+  return out2;
+}
+
 // src/sim/ports.js
 var IO = {};
 
@@ -1320,31 +1409,6 @@ var STAGES = [
   { name: "全國四強", opp: "體育班", diff: "hard", bonus: 1, win: 25, aces: 3, note: "困難 AI＋能力 +1。" },
   { name: "全國決賽", opp: "衛冕冠軍", diff: "hell", bonus: 2, win: 25, aces: 4, note: "地獄 AI＋能力 +2。打贏就破關！" }
 ];
-
-// src/sim/modes/config.js
-var MATCH = { mode: "free", stage: 0, diff: ["normal", "normal"], bonus: [0, 0], teamSize: 4 };
-
-// src/sim/modes/stats.js
-var PERF = {};
-function perf(p, k, n = 1) {
-  if (!p || p.team !== WORLD.ME || MATCH.mode === "net" || MATCH.mode === "train") return;
-  const o = PERF[p.id] || (PERF[p.id] = {});
-  o[k] = (o[k] || 0) + n;
-}
-function perfReset() {
-  PERF = {};
-}
-function settleGrowth(win) {
-  if (MATCH.mode === "net" || MATCH.mode === "train") return [];
-  const out2 = [];
-  for (const p of team(WORLD.ME)) {
-    const o = PERF[p.id] || {}, xp = Math.round(30 + (win ? 40 : 15) + (o.kill || 0) * 8 + (o.block || 0) * 10 + (o.ace || 0) * 8 + (o.goodPass || 0) * 3 + (o.dig || 0) * 4 + (o.set || 0) * 1.5 + (MATCH.mode === "stage" ? MATCH.stage * 6 : 0));
-    const up = gAddXp(p.ch.id, xp);
-    out2.push({ p, xp, up, lv: gOf(p.ch.id).lv });
-  }
-  gSave();
-  return out2;
-}
 
 // src/data/drills.js
 var DRILLS = {
@@ -1432,6 +1496,14 @@ function trainEnd() {
   $("resT").textContent = D2.name + " 結束";
   $("resS").textContent = `${MATCH.trainN} 次${D2.unit}`;
   $("resN").textContent = `${WORLD.human.ch.name}：${STAT_N[D2.stat]}經驗 +${xp}${D2.stat2 ? `、${STAT_N[D2.stat2]} +${Math.round(xp * 0.4)}` : ""}${up ? `　能力提升 ${up} 點！` : ""}`;
+  {
+    const rs = $("resStat");
+    if (rs) {
+      rs.innerHTML = "";
+      rs.hidden = true;
+      rs.closest(".res")?.classList.remove("wide");
+    }
+  }
   $("resG").innerHTML = `<span>${STAT_N[D2.stat]}：${gOf(cid).sx[D2.stat] || 0}/100</span>`;
   $("bNext").hidden = true;
   $("bAgain").textContent = "再練一次";
@@ -1727,6 +1799,10 @@ function doServe(p, kind, q) {
   WORLD.ball.touches = 0;
   WORLD.ball.cool = 0.3;
   WORLD.state = "play";
+  WORLD.ball.hitK = "srv";
+  WORLD.ball.prevHit = null;
+  WORLD.ball.prevP = null;
+  ms(p, "srv");
   p.swing = jumpSrv(kind) ? 0.35 : 0.5;
   p.pose = jumpSrv(kind) ? "spike" : "serve";
   IO.actKey(p, "serve", 0.1);
@@ -1734,7 +1810,10 @@ function doServe(p, kind, q) {
   pop(p, SERVEN[kind] + " " + lab[0], lab[1]);
   if (is6()) {
     const bt = overlapTeam();
-    if (bt !== null) HOOKS.point(1 - bt, `${COL[bt].name}站位重疊犯規`);
+    if (bt !== null) {
+      blame({ team: bt });
+      HOOKS.point(1 - bt, `${COL[bt].name}站位重疊犯規`);
+    }
   }
 }
 function srvPreview(p, kind) {
@@ -1818,6 +1897,7 @@ function blockResolve(zc, yc, atkT, defT) {
     return false;
   }
   if (backRow(Z.r.b)) {
+    blame(Z.r.b);
     fault(atkT, "後排球員攔網犯規");
     return true;
   }
@@ -1844,6 +1924,10 @@ function blockResolve(zc, yc, atkT, defT) {
     HOOKS.burst(0, yc, zc, c, n, 3);
   };
   const own = (vx2, vy2) => {
+    WORLD.ball.blkAtk = WORLD.ball.lastP;
+    WORLD.ball.blkSet = WORLD.ball.prevP;
+    WORLD.ball.hitK = "blk";
+    WORLD.ball.prevP = null;
     WORLD.ball.drive = false;
     WORLD.ball.vx = vx2;
     WORLD.ball.vy = vy2;
@@ -1995,6 +2079,7 @@ function netTouchCheck() {
       b.ntChk = b.jumpN;
       if (rnd() < 0.12) {
         NSTAT.touch = (NSTAT.touch || 0) + 1;
+        blame(b);
         fault(1 - b.team, "攔網觸網！");
         return;
       }
@@ -2222,6 +2307,7 @@ function setupServe(t) {
   WORLD.PC = {};
 }
 function point$fn(w, why) {
+  statPoint(w);
   if (WORLD.state !== "play") return;
   WORLD.state = "point";
   WORLD.stT = 0;
@@ -4328,8 +4414,8 @@ function accBuild(sk, m, B, A) {
     g.add(inner);
     o.traverse((q) => {
       if (q.isMesh && q.material) {
-        const ms = Array.isArray(q.material) ? q.material : [q.material];
-        q.material = ms.map((mt) => new TH.MeshToonMaterial({ color: mt.color ? mt.color.clone() : new TH.Color("#fff"), map: mt.map || null, gradientMap: gmS, transparent: !!mt.transparent, opacity: mt.opacity ?? 1, side: mt.side ?? TH.FrontSide }));
+        const ms2 = Array.isArray(q.material) ? q.material : [q.material];
+        q.material = ms2.map((mt) => new TH.MeshToonMaterial({ color: mt.color ? mt.color.clone() : new TH.Color("#fff"), map: mt.map || null, gradientMap: gmS, transparent: !!mt.transparent, opacity: mt.opacity ?? 1, side: mt.side ?? TH.FrontSide }));
         if (q.material.length === 1) q.material = q.material[0];
       }
     });
@@ -4509,12 +4595,12 @@ function attachGLB(R, p, hair) {
     const HAIRS = ["#ffffff", "#d9a27a", "#f2d27a", "#c9b6ff"], hc = new TH.Color(HAIRS[(ROLES.indexOf(p.role) + p.team * 2) % 4]), tc = new TH.Color(c.shirt).lerp(new TH.Color("#ffffff"), 0.35);
     m.traverse((o) => {
       if (!o.isMesh) return;
-      const ms = Array.isArray(o.material) ? o.material : [o.material], nm = o.name + " " + (o.parent ? o.parent.name : "");
-      if (/robo_arm/i.test(nm) || ms.some((mt) => /^(backpack|robo_|arm_plastic|armgear|green_emit|anim_logo)/i.test(mt.name || ""))) {
+      const ms2 = Array.isArray(o.material) ? o.material : [o.material], nm = o.name + " " + (o.parent ? o.parent.name : "");
+      if (/robo_arm/i.test(nm) || ms2.some((mt) => /^(backpack|robo_|arm_plastic|armgear|green_emit|anim_logo)/i.test(mt.name || ""))) {
         o.visible = false;
         return;
       }
-      ms.forEach((mt) => {
+      ms2.forEach((mt) => {
         const n = mt.name || "";
         if (/tops|huku/i.test(n)) mt.color.copy(tc);
         else if (/hair/i.test(n)) {
@@ -5497,6 +5583,61 @@ function init_ui_screens() {
   });
 }
 
+// src/ui/results.js
+function releasePointer() {
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+var pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
+var rate = (a, b) => b ? `<b>${pct(a, b)}</b><small>${a}/${b}</small>` : "<i>—</i>";
+var sumMs = (ps) => {
+  const o = {};
+  for (const p of ps) for (const k in p.ms || {}) o[k] = (o[k] || 0) + p.ms[k];
+  return o;
+};
+var ptsOf = (o) => (o.kill || 0) + (o.blk || 0) + (o.ace || 0) + (o.oth || 0), errOf = (o) => (o.atkE || 0) + (o.srvE || 0) + (o.err || 0);
+function statsHTML() {
+  if (!WORLD.players.length) return "";
+  const val = (p) => {
+    const o = p.ms || {};
+    return ptsOf(o) + (o.ast || 0) * 0.5 + (o.dig || 0) * 0.3 - errOf(o) * 0.5;
+  }, mvp = WORLD.players.reduce((m, p) => val(p) > val(m) ? p : m);
+  const row = (p) => {
+    const o = p.ms || {}, e = errOf(o);
+    return `<tr class="${p.human ? "me" : ""}"><td class="nm"><span class="no">${p.num}</span>${p.ch.name}<small>${(ROLE[p.role] || {}).name || p.role}${p === mvp ? " <em>MVP</em>" : ""}${p.human ? " <em>你</em>" : ""}</small></td>
+      <td class="pt">${ptsOf(o)}</td><td>${rate(o.kill || 0, o.atk || 0)}</td><td>${rate(o.blk || 0, o.bj || 0)}</td><td>${rate(o.ace || 0, o.srv || 0)}</td>
+      <td>${o.ast || 0}</td><td>${o.dig || 0}</td><td title="攻擊 ${o.atkE || 0}・發球 ${o.srvE || 0}・其他 ${o.err || 0}">${e}</td></tr>`;
+  };
+  const order = WORLD.ME ? [1, 0] : [0, 1];
+  return order.map((t) => {
+    const ps = team(t), o = sumMs(ps), gift = Math.max(0, WORLD.score[t] - ptsOf(o));
+    return `<div class="stT"><div class="stH" style="color:${COL[t].ui}"><b>${COL[t].name}${t === WORLD.ME ? "（我方）" : ""} ${WORLD.score[t]} 分</b>
+      <span>扣球 ${o.kill || 0}・攔網 ${o.blk || 0}・發球 ${o.ace || 0}${o.oth ? `・其他 ${o.oth}` : ""}・對方失誤 ${gift}</span></div>
+      <div class="stW"><table><thead><tr><th>球員</th><th>得分</th><th>扣球得分率</th><th>攔網得分率</th><th>發球得分率</th><th>助攻</th><th>防守</th><th>失誤</th></tr></thead>
+      <tbody>${ps.map(row).join("")}</tbody>
+      <tfoot><tr><td class="nm">全隊</td><td class="pt">${ptsOf(o)}</td><td>${rate(o.kill || 0, o.atk || 0)}</td><td>${rate(o.blk || 0, o.bj || 0)}</td><td>${rate(o.ace || 0, o.srv || 0)}</td><td>${o.ast || 0}</td><td>${o.dig || 0}</td><td>${errOf(o)}</td></tr></tfoot></table></div></div>`;
+  }).join("") + '<p class="stN">得分率＝得分 ÷ 出手次數：扣球（含吊球）÷ 攻擊次數、攔網得分 ÷ 攔網起跳次數、發球得分 ÷ 發球次數。對方第一下沒接起來也算得分。</p>';
+}
+function putStats(on) {
+  const el = $("resStat");
+  if (!el) return;
+  const h = on ? statsHTML() : "";
+  el.innerHTML = h;
+  el.hidden = !h;
+  el.closest(".res")?.classList.toggle("wide", !!h);
+}
+function showResults(win, GR) {
+  $("resG").innerHTML = GR.map((o) => `<span>${o.p.ch.name} <b>+${o.xp} XP</b>${o.up ? ` <em>升級！Lv ${o.lv}</em>` : ""}</span>`).join("");
+  putStats(true);
+  const nx = $("bNext");
+  if (nx) {
+    nx.hidden = !(MATCH.mode === "stage" && win && MATCH.stage + 1 < STAGES.length);
+  }
+  $("resT").textContent = win ? "勝利！" : "落敗…";
+  $("resS").textContent = `${WORLD.score[0]} - ${WORLD.score[1]}`;
+  $("resN").textContent = MATCH.mode === "stage" ? win ? MATCH.stage + 1 >= STAGES.length ? "全部關卡破關！你是冠軍！" : `第 ${MATCH.stage + 1} 關過關！下一關：${STAGES[MATCH.stage + 1].name}` : `第 ${MATCH.stage + 1} 關「${STAGES[MATCH.stage].name}」落敗，再挑戰一次！` : win ? "漂亮的比賽！" : "再來一場！";
+  show("vOver");
+}
+
 // src/ui/lobby.js
 function netStatus(s, bad) {
   const e = $("nStat");
@@ -5507,6 +5648,7 @@ function netStatus(s, bad) {
 }
 function netOver() {
   $("resG").innerHTML = "";
+  putStats(true);
   if (document.pointerLockElement) document.exitPointerLock();
   const win = WORLD.score[WORLD.ME] > WORLD.score[1 - WORLD.ME];
   $("resT").textContent = win ? "勝利！" : "落敗…";
@@ -5995,6 +6137,8 @@ function aiReadBlock(p, d, z, t) {
 
 // src/sim/actions/attack.js
 function doSpike(p, q, late = 0) {
+  WORLD.ball.hitK = "atk";
+  ms(p, "atk");
   const t = p.team, so = sd(1 - t);
   let plan = null;
   const SK = skTake(p, ["power", "precise"]);
@@ -6063,6 +6207,8 @@ function doSpike(p, q, late = 0) {
   talk(p, LINES.spike);
 }
 function doTip(p, q = 0.6) {
+  WORLD.ball.hitK = "atk";
+  ms(p, "atk");
   const t = p.team, so = sd(1 - t);
   let d, z;
   if (p.human) {
@@ -7047,22 +7193,6 @@ var localIntent = {
   spinBtn: () => INP.spinBtn(),
   consume: () => clearHits()
 };
-
-// src/ui/results.js
-function releasePointer() {
-  if (document.pointerLockElement) document.exitPointerLock();
-}
-function showResults(win, GR) {
-  $("resG").innerHTML = GR.map((o) => `<span>${o.p.ch.name} <b>+${o.xp} XP</b>${o.up ? ` <em>升級！Lv ${o.lv}</em>` : ""}</span>`).join("");
-  const nx = $("bNext");
-  if (nx) {
-    nx.hidden = !(MATCH.mode === "stage" && win && MATCH.stage + 1 < STAGES.length);
-  }
-  $("resT").textContent = win ? "勝利！" : "落敗…";
-  $("resS").textContent = `${WORLD.score[0]} - ${WORLD.score[1]}`;
-  $("resN").textContent = MATCH.mode === "stage" ? win ? MATCH.stage + 1 >= STAGES.length ? "全部關卡破關！你是冠軍！" : `第 ${MATCH.stage + 1} 關過關！下一關：${STAGES[MATCH.stage + 1].name}` : `第 ${MATCH.stage + 1} 關「${STAGES[MATCH.stage].name}」落敗，再挑戰一次！` : win ? "漂亮的比賽！" : "再來一場！";
-  show("vOver");
-}
 
 // src/view/camera.js
 var camS, _P, _L, _T, pointLook, camPrev;
@@ -8824,17 +8954,34 @@ function touch(p, z, intent) {
   let q = z.q;
   const fresh = WORLD.ball.lastTeam !== t;
   if (!fresh && WORLD.ball.lastP === p && !WORLD.ball.blockTouch) {
+    blame(p);
     fault(1 - t, "連擊犯規");
     return;
   }
   const srvK = fresh && WORLD.ball.serve ? WORLD.ball.srvKind : null, wasAtk = fresh && (WORLD.ball.atk || WORLD.ball.serve), heavy = fresh && WORLD.ball.heavy, v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz);
   if (fresh && WORLD.ball.serve && z.k === "air" && (intent === "atk" || intent === "tip") && Math.abs(p.x) < 3 && WORLD.ball.y - BR > NETH) {
+    blame(p);
     fault(1 - t, "攻擊發球犯規");
     return;
   }
   if (z.k === "air" && (intent === "atk" || intent === "tip") && backRow(p) && frontZoneTakeoff(p) && WORLD.ball.y - BR > NETH) {
+    blame(p);
     fault(1 - t, "後排攻擊犯規");
     return;
+  }
+  {
+    const B = WORLD.ball, k = B.hitK;
+    if (fresh) {
+      B.prevHit = B.lastP && B.lastTeam !== null && (k === "atk" || k === "srv" || k === "blk" && B.atk) ? { p: B.lastP, k: k === "atk" ? "kill" : k === "srv" ? "ace" : "blk", a: k === "blk" ? B.blkAtk : null, s: k === "atk" ? B.prevP : null } : null;
+      B.prevP = null;
+      if (k === "atk" || k === "blk" && B.atk) ms(p, "dig");
+    } else {
+      B.prevHit = null;
+      B.prevP = B.lastP;
+    }
+    B.hitK = "oth";
+    B.blkAtk = null;
+    B.blkSet = null;
   }
   if (fresh) {
     WORLD.ball.touches = 0;
@@ -8845,6 +8992,7 @@ function touch(p, z, intent) {
   }
   WORLD.ball.touches++;
   if (WORLD.ball.touches > 3) {
+    blame(p);
     fault(1 - t, "四次擊球");
     return;
   }
@@ -9027,6 +9175,7 @@ function doJump(p, keepV, app) {
   const blkJ = WORLD.state === "play" && Math.abs(p.x) < 1.6 && WORLD.ball && (p.blkKey || WORLD.ball.lastTeam !== p.team && Math.sign(WORLD.ball.x) !== sd(p.team));
   p.jk = blkJ ? "blk" : "";
   p.blkKey = false;
+  if (blkJ && WORLD.ball.lastTeam !== null && WORLD.ball.lastTeam !== p.team) ms(p, "bj");
   if (blkJ && IO.MOCAP.block) {
     const c = IO.MOCAP.block;
     IO.playAct(p, "block", Math.max(0, IO.clipKey(c) - 0.3), { hold: IO.clipKey(c), until: () => p.y <= 0 && p.vy <= 0 });

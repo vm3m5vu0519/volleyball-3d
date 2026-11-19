@@ -1,14 +1,37 @@
 // 比賽結算畫面（勝負、比分、經驗值、下一關）
 import { $ } from '../core/dom.js';
+import { COL } from '../data/court.js';
+import { ROLE } from '../data/roles.js';
 import { STAGES } from '../data/stages.js';
 import { MATCH } from '../sim/modes/config.js';
-import { WORLD } from '../sim/world.js';
+import { WORLD, team } from '../sim/world.js';
 import { show } from './screens.js';
 
 // 比賽結束時放開鎖定的滑鼠
 export function releasePointer(){if(document.pointerLockElement)document.exitPointerLock();}
+// 全場數據表（兩隊每個人）：得分率＝得分 ÷ 出手次數（扣球得分／攻擊次數、攔網得分／攔網起跳、發球得分／發球次數）
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+const rate=(a,b)=>b?`<b>${pct(a,b)}</b><small>${a}/${b}</small>`:'<i>—</i>';
+const sumMs=ps=>{const o={};for(const p of ps)for(const k in p.ms||{})o[k]=(o[k]||0)+p.ms[k];return o;};
+const ptsOf=o=>(o.kill||0)+(o.blk||0)+(o.ace||0)+(o.oth||0),errOf=o=>(o.atkE||0)+(o.srvE||0)+(o.err||0);
+export function statsHTML(){if(!WORLD.players.length)return'';
+  const val=p=>{const o=p.ms||{};return ptsOf(o)+(o.ast||0)*.5+(o.dig||0)*.3-errOf(o)*.5;},mvp=WORLD.players.reduce((m,p)=>val(p)>val(m)?p:m);
+  const row=p=>{const o=p.ms||{},e=errOf(o);
+    return `<tr class="${p.human?'me':''}"><td class="nm"><span class="no">${p.num}</span>${p.ch.name}<small>${(ROLE[p.role]||{}).name||p.role}${p===mvp?' <em>MVP</em>':''}${p.human?' <em>你</em>':''}</small></td>
+      <td class="pt">${ptsOf(o)}</td><td>${rate(o.kill||0,o.atk||0)}</td><td>${rate(o.blk||0,o.bj||0)}</td><td>${rate(o.ace||0,o.srv||0)}</td>
+      <td>${o.ast||0}</td><td>${o.dig||0}</td><td title="攻擊 ${o.atkE||0}・發球 ${o.srvE||0}・其他 ${o.err||0}">${e}</td></tr>`;};
+  const order=WORLD.ME?[1,0]:[0,1];
+  return order.map(t=>{const ps=team(t),o=sumMs(ps),gift=Math.max(0,WORLD.score[t]-ptsOf(o));
+    return `<div class="stT"><div class="stH" style="color:${COL[t].ui}"><b>${COL[t].name}${t===WORLD.ME?'（我方）':''} ${WORLD.score[t]} 分</b>
+      <span>扣球 ${o.kill||0}・攔網 ${o.blk||0}・發球 ${o.ace||0}${o.oth?`・其他 ${o.oth}`:''}・對方失誤 ${gift}</span></div>
+      <div class="stW"><table><thead><tr><th>球員</th><th>得分</th><th>扣球得分率</th><th>攔網得分率</th><th>發球得分率</th><th>助攻</th><th>防守</th><th>失誤</th></tr></thead>
+      <tbody>${ps.map(row).join('')}</tbody>
+      <tfoot><tr><td class="nm">全隊</td><td class="pt">${ptsOf(o)}</td><td>${rate(o.kill||0,o.atk||0)}</td><td>${rate(o.blk||0,o.bj||0)}</td><td>${rate(o.ace||0,o.srv||0)}</td><td>${o.ast||0}</td><td>${o.dig||0}</td><td>${errOf(o)}</td></tr></tfoot></table></div></div>`;}).join('')
+    +'<p class="stN">得分率＝得分 ÷ 出手次數：扣球（含吊球）÷ 攻擊次數、攔網得分 ÷ 攔網起跳次數、發球得分 ÷ 發球次數。對方第一下沒接起來也算得分。</p>';}
+// 把數據表放進結算畫面（沒有數據就收起來，例如訓練模式）
+export function putStats(on){const el=$('resStat');if(!el)return;const h=on?statsHTML():'';el.innerHTML=h;el.hidden=!h;el.closest('.res')?.classList.toggle('wide',!!h);}
 // GR：settleGrowth 的結果（每位球員得到的經驗值、是否升級）
 export function showResults(win,GR){$('resG').innerHTML=GR.map(o=>`<span>${o.p.ch.name} <b>+${o.xp} XP</b>${o.up?` <em>升級！Lv ${o.lv}</em>`:''}</span>`).join('');
-  const nx=$('bNext');if(nx){nx.hidden=!(MATCH.mode==='stage'&&win&&MATCH.stage+1<STAGES.length);}
+  putStats(true);const nx=$('bNext');if(nx){nx.hidden=!(MATCH.mode==='stage'&&win&&MATCH.stage+1<STAGES.length);}
   $('resT').textContent=win?'勝利！':'落敗…';$('resS').textContent=`${WORLD.score[0]} - ${WORLD.score[1]}`;
   $('resN').textContent=MATCH.mode==='stage'?(win?(MATCH.stage+1>=STAGES.length?'全部關卡破關！你是冠軍！':`第 ${MATCH.stage+1} 關過關！下一關：${STAGES[MATCH.stage+1].name}`):`第 ${MATCH.stage+1} 關「${STAGES[MATCH.stage].name}」落敗，再挑戰一次！`):(win?'漂亮的比賽！':'再來一場！');show('vOver');}
