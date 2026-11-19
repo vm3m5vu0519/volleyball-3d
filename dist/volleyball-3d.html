@@ -826,6 +826,7 @@ function freeze(t) {
 // src/net/snapshot.js
 var NET_SKIP;
 var NET_DT = 1 / 30;
+var NET_BUF = 90;
 function ser(v, d) {
   if (v === null || v === void 0) return v === null ? null : void 0;
   const ty = typeof v;
@@ -890,7 +891,7 @@ function netSnap() {
   }
   const ev = NET.ev;
   NET.ev = [];
-  return { t: "s", P, B, G: G2, ev };
+  return { t: "s", ht: Math.round((performance.now() - (NET.lagMs || 0)) * 10) / 10, P, B, G: G2, ev };
 }
 function init_net_snapshot() {
   NET_SKIP = /* @__PURE__ */ new Set(["ch", "st", "ox", "oy", "oz", "oyaw", "holdP", "hitS", "rc", "owner", "pname", "rolls", "diveAim"]);
@@ -6819,7 +6820,6 @@ function netMsg(m) {
   }
   if (m.t === "s") {
     NET.q.push(m);
-    if (NET.q.length > 8) NET.q.splice(0, NET.q.length - 4);
     return;
   }
   if (m.t === "lobbyback") {
@@ -6852,6 +6852,7 @@ function netStartLocal(serveT, rot) {
   NET.overShown = false;
   NET.q = [];
   NET.acc = 0;
+  NET.rt = NET.aht = NET.pht = void 0;
   NET.last = {};
   NET.ev = [];
   MATCH.mode = "net";
@@ -9730,22 +9731,36 @@ function netClientFrame(d) {
     netSend({ t: "in", h: H, tr: [...NET.trig], cy: +CAMC.camYaw.toFixed(3), cp: +CAMC.camPitch.toFixed(3), cf: [+CAMC.camFwd.x.toFixed(3), +CAMC.camFwd.z.toFixed(3)], cg: [+cursorG.x.toFixed(2), +cursorG.z.toFixed(2), cursorG.ok], sp: mouseRecent() });
     NET.trig.clear();
   }
-  NET.acc += d;
-  const lag = NET.q.length > 3;
-  while (NET.q.length && (NET.acc >= NET_DT || lag && NET.q.length > 2)) {
-    netApply(NET.q.shift());
-    NET.acc = Math.max(0, NET.acc - NET_DT);
+  const q = NET.q;
+  if (q.length && q[0].ht === void 0) {
+    NET.acc += d;
+    while (q.length && NET.acc >= NET_DT) {
+      netApply(q.shift());
+      NET.acc = Math.max(0, NET.acc - NET_DT);
+    }
+    if (!q.length) NET.acc = Math.min(NET.acc, NET_DT);
+    PRES.ALPHA = clamp(NET.acc / NET_DT, 0, 1);
+  } else if (q.length || NET.aht !== void 0) {
+    const newest = q.length ? q[q.length - 1].ht : NET.aht, want = newest - NET_BUF;
+    if (NET.rt === void 0 || !(Math.abs(want - NET.rt) <= 450)) NET.rt = want;
+    else NET.rt += d * 1e3 * (1 + clamp((want - NET.rt) / 250, -0.15, 0.15));
+    let n = 0;
+    while (q.length && (NET.aht === void 0 || NET.rt >= NET.aht) && n++ < 30) {
+      const m = q.shift();
+      NET.pht = NET.aht;
+      NET.aht = m.ht;
+      netApply(m);
+    }
+    PRES.ALPHA = NET.pht !== void 0 && NET.aht > NET.pht ? clamp((NET.rt - NET.pht) / (NET.aht - NET.pht), 0, 1) : 1;
   }
-  if (!NET.q.length) NET.acc = Math.min(NET.acc, NET_DT);
-  PRES.ALPHA = clamp(NET.acc / NET_DT, 0, 1);
-  for (const q of PRES.parts) {
-    q.x += q.vx * d;
-    q.y += q.vy * d;
-    q.z += q.vz * d;
-    q.vy -= 9 * d;
-    q.t -= d;
+  for (const q2 of PRES.parts) {
+    q2.x += q2.vx * d;
+    q2.y += q2.vy * d;
+    q2.z += q2.vz * d;
+    q2.vy -= 9 * d;
+    q2.t -= d;
   }
-  PRES.parts = PRES.parts.filter((q) => q.t > 0 && q.y > -0.2);
+  PRES.parts = PRES.parts.filter((q2) => q2.t > 0 && q2.y > -0.2);
   if (WORLD.state === "over" && !NET.overShown) {
     NET.overShown = true;
     netOver();
@@ -11936,7 +11951,10 @@ function loop(ts) {
     clearHits();
     PRES.ALPHA = 1;
   }
-  if (NET.host) netHostFrame(d);
+  if (NET.host) {
+    NET.lagMs = acc / (PRES.slowT > 0 ? 0.3 : Math.max(0.2, (+S.pace || 0.85) * TUNE.speed)) * 1e3;
+    netHostFrame(d);
+  }
   const t1 = performance.now();
   render(PRES.paused ? 0 : d);
   mcFrame(d);

@@ -4,6 +4,7 @@ import { WORLD } from '../sim/world.js';
 export let NET_SKIP;
 
 export const NET_DT=1/30;
+export const NET_BUF=90; // 成員端的播放緩衝（毫秒）：畫面比最新收到的狀態晚這麼多，網路忽快忽慢時才有東西可以播
 export function ser(v,d){if(v===null||v===undefined)return v===null?null:undefined;const ty=typeof v;
   if(ty==='number')return Number.isInteger(v)?v:Math.round(v*1000)/1000;if(ty==='string'||ty==='boolean')return v;if(ty!=='object')return undefined;
   if(v.id!==undefined&&v.role&&v.team!==undefined&&v.st)return{__p:v.id};
@@ -20,7 +21,7 @@ export function netSnap(){const P=[];
     P.push(d);});
   const B={};if(WORLD.ball)for(const k in WORLD.ball){if(k==='trail'||k==='ox'||k==='oy'||k==='oz')continue;const s=ser(WORLD.ball[k],1);if(s!==undefined)B[k]=s;}
   const G={};for(const k of NET_G){let v;try{v=(0,eval)(k);}catch(e){continue;}G[k]=ser(v,1);}
-  const ev=NET.ev;NET.ev=[];return{t:'s',P,B,G,ev};}
+  const ev=NET.ev;NET.ev=[];return{t:'s',ht:Math.round((performance.now()-(NET.lagMs||0))*10)/10,P,B,G,ev};}
 
 export function init_net_snapshot(){NET_SKIP=new Set(['ch','st','ox','oy','oz','oyaw','holdP','hitS','rc','owner','pname','rolls','diveAim']);
 }

@@ -7,7 +7,7 @@ import { ACTS } from '../input/keys.js';
 import { mouseRecent } from '../input/spin.js';
 import { S, saveS } from '../model/settings.js';
 import { NET } from './session.js';
-import { NET_DT, deser } from './snapshot.js';
+import { NET_BUF, NET_DT, deser } from './snapshot.js';
 import { netSend } from './transport.js';
 import { newBall } from '../sim/ball/physics.js';
 import { say } from '../sim/feedback.js';
@@ -38,9 +38,14 @@ export function netClientFrame(d){
   clearHits();NET.inT+=d;
   if(NET.inT>=1/30||NET.trig.size){NET.inT=0;netSend({t:'in',h:H,tr:[...NET.trig],cy:+CAMC.camYaw.toFixed(3),cp:+CAMC.camPitch.toFixed(3),cf:[+CAMC.camFwd.x.toFixed(3),+CAMC.camFwd.z.toFixed(3)],cg:[+cursorG.x.toFixed(2),+cursorG.z.toFixed(2),cursorG.ok],sp:mouseRecent()});NET.trig.clear();}
   // 收到的狀態用固定節奏套用（保留一點緩衝，網路忽快忽慢時畫面比較穩）
-  NET.acc+=d;const lag=NET.q.length>3;
-  while(NET.q.length&&(NET.acc>=NET_DT||lag&&NET.q.length>2)){netApply(NET.q.shift());NET.acc=Math.max(0,NET.acc-NET_DT);}
-  if(!NET.q.length)NET.acc=Math.min(NET.acc,NET_DT);
-  PRES.ALPHA=clamp(NET.acc/NET_DT,0,1);
+  // 照房主的時間播放（快照帶房主送出時的時間 ht，毫秒）：畫面時間 NET.rt 落後最新收到的快照 NET_BUF 毫秒，在前後兩張快照之間內插。
+  //   以前是「收到一張就當成剛好過了 1/30 秒」：房主其實不是等間隔送（看他的格數，間隔在 16～50 毫秒之間跳），經過網路後到達時間又忽快忽慢，
+  //   所以只有房主順，其他人看到的人和球一頓一頓。現在到達時間不影響播放速度；緩衝太多或太少時只把播放速度微調 ±15%，差太多才直接對齊。
+  const q=NET.q;
+  if(q.length&&q[0].ht===undefined){NET.acc+=d;while(q.length&&NET.acc>=NET_DT){netApply(q.shift());NET.acc=Math.max(0,NET.acc-NET_DT);}if(!q.length)NET.acc=Math.min(NET.acc,NET_DT);PRES.ALPHA=clamp(NET.acc/NET_DT,0,1);} // 舊版房主（沒有 ht）
+  else if(q.length||NET.aht!==undefined){const newest=q.length?q[q.length-1].ht:NET.aht,want=newest-NET_BUF;
+    if(NET.rt===undefined||!(Math.abs(want-NET.rt)<=450))NET.rt=want;else NET.rt+=d*1000*(1+clamp((want-NET.rt)/250,-.15,.15));
+    let n=0;while(q.length&&(NET.aht===undefined||NET.rt>=NET.aht)&&n++<30){const m=q.shift();NET.pht=NET.aht;NET.aht=m.ht;netApply(m);}
+    PRES.ALPHA=NET.pht!==undefined&&NET.aht>NET.pht?clamp((NET.rt-NET.pht)/(NET.aht-NET.pht),0,1):1;}
   for(const q of PRES.parts){q.x+=q.vx*d;q.y+=q.vy*d;q.z+=q.vz*d;q.vy-=9*d;q.t-=d;}PRES.parts=PRES.parts.filter(q=>q.t>0&&q.y>-.2);
   if(WORLD.state==='over'&&!NET.overShown){NET.overShown=true;netOver();}}

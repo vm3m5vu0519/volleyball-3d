@@ -65,14 +65,14 @@ export function netMsg(m){
   if(m.t==='npause'){NET.frozen=!!m.v;netPauseUI(m.by);return;}
   if(m.t==='lobby'){NET.slots=m.slots;NET.win=m.win;NET.diff=m.diff;NET.team=m.team||4;NET.peers=m.peers||{};renderNet();return;}
   if(m.t==='start'){NET.frozen=false;NET.menu=false;netPauseUI();NET.slots=m.slots;NET.win=m.win;NET.diff=m.diff;NET.team=m.team||4;netStartLocal(m.serve,m.rot);return;}
-  if(m.t==='s'){NET.q.push(m);if(NET.q.length>8)NET.q.splice(0,NET.q.length-4);return;}
+  if(m.t==='s'){NET.q.push(m);return;} /* 不丟快照：內容是差異，丟了會漏掉變化；積太多時成員端一次套用完（client.js） */
   if(m.t==='lobbyback'){if(inMatch()||WORLD.state==='over'){WORLD.state='menu';WORLD.human=null;NET.started=false;toMenu('vNet');}renderNet();return;}}
 // 開賽：房主和每個人都用同一張座位表建立球員（id 順序一致），之後只有房主在跑比賽
 export function netStart(){if(!NET.host)return;NET.frozen=false;PRES.paused=false;const empty=Object.keys(NET.peers).filter(id=>!NET.slots.some(s=>s.owner===+id));
   if(empty.length){netStatus('還有人沒選位置：'+empty.map(id=>NET.peers[id]).join('、'),true);return;}
   const serve=rnd()<.5?0:1,rot=[rnd()*6|0,rnd()*6|0];netSend({t:'lock',v:true});netSend({t:'start',slots:NET.slots,win:NET.win,diff:NET.diff,team:NET.team,serve,rot});netStartLocal(serve,rot);}
 export function netStartLocal(serveT,rot){
-  NET.started=true;NET.overShown=false;NET.q=[];NET.acc=0;NET.last={};NET.ev=[];
+  NET.started=true;NET.overShown=false;NET.q=[];NET.acc=0;NET.rt=NET.aht=NET.pht=undefined;NET.last={};NET.ev=[];
   MATCH.mode='net';MATCH.win=NET.win;MATCH.teamSize=netN();show(null);const N=netN();
   WORLD.players=[];WORLD.PID=0;WORLD.human=null;const my=NET.slots.findIndex(s=>s.owner===NET.id);WORLD.ME=my>=0?Math.floor(my/N):0;
   MATCH.diff=[NET.diff,NET.diff];MATCH.bonus=[0,0];
