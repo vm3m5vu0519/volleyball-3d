@@ -5,6 +5,8 @@
 // p 是場上球員（p.st 是有效屬性：基礎＋成長＋王牌等加成）。
 
 // ── 力量 pow ──
+import { aiMul } from './tune.js';
+
 export const spikeSpeedBase = p => 14 + p.st.pow * 1.1;           // 扣球球速基礎（之後乘上時機、助跑…）
 export const heavySpike = p => p.st.pow >= 8;                      // 力量 8 以上、時機好的扣球是重球
 export const attackPowerBase = p => p.st.pow * .5;                 // 攻擊力（對攔網判定）基礎
@@ -12,8 +14,8 @@ export const jumpServeSpeedBase = p => 13 + p.st.pow * .7;         // 跳發球�
 export const servePower = p => p.st.pow * .5;                      // 跳發的球威（影響接發）
 export const floatServeSpeedBase = p => 12.5 + p.st.pow * .3;      // 平飄球速基礎
 export const jumpFloatBase = p => 1.35 + p.st.pow * .02;           // 跳飄的飄度基礎
-export const aiToolShotWeight = p => .25 + p.st.pow * .01;         // AI 打手出界的偏好（攔網跳起來時）
-export const aiJumpServeChance = p => .15 + p.st.pow * .04;        // AI 選跳發的機率
+export const aiToolShotWeight = p => (.25 + p.st.pow * .01) * aiMul(p, 'atk', .4, 1.8);         // AI 打手出界的偏好（攔網跳起來時）
+export const aiJumpServeChance = p => (.15 + p.st.pow * .04) * aiMul(p, 'srv', .1, 2.4);        // AI 選跳發的機率
 
 // ── 彈跳 jmp ──
 export const jumpHeight = st => .62 + st.jmp * .045;               // 起跳高度（公尺）；建立球員時算一次
@@ -40,7 +42,7 @@ export const blockHalfWidth = p => .3 + p.st.blk * .022;           // 攔網手�
 export const blockReach = p => .04 + p.st.blk * .015;              // 攔網手往球移動的距離
 export const blockStrengthBase = p => p.st.blk * .8;               // 攔網力量（對攻擊力判定）基礎
 export const aiBlockReadErr = p => .9 - p.st.blk * .05;            // AI 讀攻擊方向的誤差
-export const aiBlockJumpMul = p => 1.12 + p.st.blk * .025;         // AI 起跳攔網的機率倍率（×難度 blk .75：攔網 5 約 93%，以前約 66%，太常不跳）
+export const aiBlockJumpMul = p => (1.12 + p.st.blk * .025) * aiMul(p, 'blk', .35, 1.35);         // AI 起跳攔網的機率倍率（×難度 blk .75：攔網 5 約 93%，以前約 66%，太常不跳）
 export const aiBlockTimingSpread = p => .34 - p.st.blk * .022;     // AI 起跳時機的誤差
 
 // ── 綜合 ──

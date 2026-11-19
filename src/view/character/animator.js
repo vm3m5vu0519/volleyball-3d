@@ -1,6 +1,7 @@
 // 姿勢：步態、腳步鎖定、關節限制
 import { angLerp, clamp, lerp } from '../../core/math.js';
 import { jumpSrv } from '../../sim/actions/serve.js';
+import { TUNE, hitOff } from '../../model/tune.js';
 import { PRES } from '../../sim/pres.js';
 import { WORLD, sd } from '../../sim/world.js';
 import { MOCAP, clipKey, playAct, tickAct } from './mocap.js';
@@ -34,6 +35,20 @@ export function gaitS(a,ph){const n=a.length,x=((ph%1)+1)%1*n,i=Math.floor(x),t=
   return .5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);}
 // 人體關節範圍（弧度）：手肘只能往前彎、膝蓋只能往後彎、肩膀往後最多約 55°、大腿往後最多約 40°
 export const JLIM={eL:[-2.5,0],eR:[-2.5,0],kL:[0,2.5],kR:[0,2.5],aLx:[-3.15,.95],aRx:[-3.15,.95],tL:[-2.3,.7],tR:[-2.3,.7],aLz:[-1.3,.75],aRz:[-.75,1.3],sx:[-.45,1.1]};
+// 手伸向球（只影響畫面）：把目標點換到脊椎座標，反推肩膀兩個角度和手肘彎曲，寫進姿勢目標 T；k＝混合比例（0 不動、1 完全對準）
+// i＝第幾隻手（R.arms 的順序）；目標是掌心要到的世界座標。手臂不夠長時伸直指向目標。straight＝手肘不彎，只轉肩膀對準方向。
+let _rv=null,_rm=null;
+function armReach(R,i,T,wx,wy,wz,k,straight){if(!(k>0))return;if(!_rv){_rv=new TH.Vector3();_rm=new TH.Matrix4();}
+  const A=R.arms[i],sp=A.sh.parent;sp.updateWorldMatrix(true,false);_rm.copy(sp.matrixWorld).invert();_rv.set(wx,wy,wz).applyMatrix4(_rm).sub(A.sh.position);
+  const UA=.3,FA=.36;let D=_rv.length();if(D<1e-3)return;const dx=_rv.x/D,dy=_rv.y/D,dz=_rv.z/D;D=clamp(D,.15,UA+FA-.004);
+  const e=-(Math.PI-Math.acos(clamp((UA*UA+FA*FA-D*D)/(2*UA*FA),-1,1))),al=Math.acos(clamp((UA*UA+D*D-FA*FA)/(2*UA*D),-1,1));
+  let x=Math.atan2(-dz,-dy)+(straight?0:al);if(x>1.2)x-=2*Math.PI;const z=Math.asin(clamp(dx,-1,1));
+  const kx=i?'aRx':'aLx',kz=i?'aRz':'aLz',ke=i?'eR':'eL';T[kx]=lerp(T[kx],x,k);T[kz]=lerp(T[kz]??0,z,k);if(!straight)T[ke]=lerp(T[ke],e,k);}
+// 擊球點：球的位置＋這個角色在調整面板設定的位移（上、前、側）；面板選到這個角色時記下位置給標記用
+const _hp=[0,0,0];
+function hitPoint(p,act,b,up,fwd){const o=hitOff(p.name,act),fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);
+  _hp[0]=b.x+fx*(fwd+o[1])+fz*o[2];_hp[1]=b.y+up+o[0];_hp[2]=b.z+fz*(fwd+o[1])-fx*o[2];
+  if(TUNE.mark===p.name){TUNE.mp=[_hp[0],_hp[1],_hp[2]];TUNE.mt=WORLD.time;}return _hp;}
 export function poseRig(p,R,dt){
   const a=PRES.ALPHA,[aL,aR]=R.arms,[gL,gR]=R.legs;
   R.g.position.set(lerp(p.ox,p.x,a),lerp(p.oy,p.y,a),lerp(p.oz,p.z,a));R.g.rotation.y=angLerp(p.oyaw??p.yaw,p.yaw,a);
@@ -79,7 +94,8 @@ export function poseRig(p,R,dt){
   else if(hitter&&pose!=='spike'){if(p.vy>3.2&&p.y<.22){T.aLx=T.aRx=-1.5;T.eL=T.eR=-.4;T.sx=.18;T.tL=T.tR=-.4;T.kL=T.kR=.4;}
     else{T.aLx=-2.65;T.aLz=-.12;T.eL=-.15;T.aRx=-2.85;T.aRz=.38;T.eR=-1.75;T.sx=-.42;T.sy=.4;T.tL=.15;T.kL=1.55;T.tR=-.45;T.kR=1.2;
       if((WORLD.state==='play'||WORLD.state==='serve')&&WORLD.ball){const b=WORLD.ball,d=Math.hypot(b.x-p.x,b.z-p.z,b.y-(p.y+2.25)),u=clamp((1.5-d)/.9,0,1),k=u*u*(3-2*u);
-        if(k>0){T.aRx=lerp(T.aRx,-3.02,k);T.eR=lerp(T.eR,-.22,k);T.aRz=lerp(T.aRz,.14,k);T.sy=lerp(T.sy,.06,k);T.sx=lerp(T.sx,-.12,k);T.aLx=lerp(T.aLx,-1.25,k);T.eL=lerp(T.eL,-.95,k);}}}}
+        if(k>0){T.aRx=lerp(T.aRx,-3.02,k);T.eR=lerp(T.eR,-.22,k);T.aRz=lerp(T.aRz,.14,k);T.sy=lerp(T.sy,.06,k);T.sx=lerp(T.sx,-.12,k);T.aLx=lerp(T.aLx,-1.25,k);T.eL=lerp(T.eL,-.95,k);}
+        {const u2=clamp((1.0-d)/.55,0,1),h=hitPoint(p,'spike',b,-.02,-.07);armReach(R,1,T,h[0],h[1],h[2],u2*u2*(3-2*u2));}}}}
   if(pose==='block'||(blk&&pose!=='spike')){T.aLx=T.aRx=-3.02;T.aLz=-.1;T.aRz=.1;T.eL=T.eR=-.06;T.sx=.06;T.sy=0;T.tL=T.tR=-.12;T.kL=T.kR=.3;}
   // 扣球收手：擊球後手臂由前上方一路揮到身體對側下方，上身跟著往前捲、轉（不是定在一個姿勢）
   else if(pose==='spike'){const k=clamp(1-p.swing/.35,0,1);T.aRx=lerp(-1.55,-.25,k);T.aRz=lerp(.05,-.3,k);T.eR=lerp(-.05,-.35,k);T.aLx=-.4;T.eL=-.75;T.sx=lerp(.35,.6,k);T.sy=lerp(-.2,-.45,k);T.tL=-.7;T.kL=.55;T.tR=-.3;T.kR=.8;}
@@ -99,10 +115,16 @@ export function poseRig(p,R,dt){
   if(pose==='serve'&&!air){const k=1-p.swing/.5;
     if(k<.18){T.aRx=-2.9;T.aRz=.28;T.eR=-.08;T.aLx=-1.4;T.eL=-1.1;T.sx=.05;T.sy=.1;}
     else{const f=clamp((k-.18)/.5,0,1);T.aRx=lerp(-2.6,-.7,f);T.aRz=lerp(.1,-.35,f);T.eR=lerp(-.1,-.35,f);T.aLx=lerp(-1.2,-.5,f);T.eL=-1.15;T.sx=lerp(.15,.38,f);T.sy=lerp(.05,-.3,f);T.tR=lerp(.05,-.45,f);T.kR=lerp(.3,.55,f);T.tL=.1;T.kL=.2;}}
+  // 托球前：被指定舉球的人在球落到頭上之前先把雙手舉到額頭前上方，球靠近時雙手對準球（以前碰到球之後手才舉起來）
+  if(!pose&&WORLD.state==='play'&&WORLD.ball&&WORLD.ball.setter===p&&WORLD.ball.touches===1&&WORLD.ball.lastTeam===p.team){const b=WORLD.ball,d=Math.hypot(b.x-p.x,b.z-p.z,b.y-(p.y+2.0)),u=clamp((1.6-d)/.8,0,1),k=u*u*(3-2*u);
+    if(k>0){T.aLx=lerp(T.aLx,-2.05,k);T.aRx=lerp(T.aRx,-2.05,k);T.aLz=lerp(T.aLz??0,-.48,k);T.aRz=lerp(T.aRz??0,.48,k);T.eL=lerp(T.eL,-.95,k);T.eR=lerp(T.eR,-.95,k);
+      const u2=clamp((.9-d)/.45,0,1),k2=u2*u2*(3-2*u2),h=hitPoint(p,'over',b,-.08,-.03),sx=Math.cos(p.yaw)*.09,sz=-Math.sin(p.yaw)*.09;
+      armReach(R,0,T,h[0]-sx,h[1],h[2]-sz,k2);armReach(R,1,T,h[0]+sx,h[1],h[2]+sz,k2);}}
   // 手去碰球：接球姿勢或墊球時，球靠近就把雙臂平台對準球（簡化的手臂 IK），接觸那一刻手真的在球的位置
   if((p.ready||pose==='bump'||pose==='dig')&&!air&&WORLD.ball&&WORLD.state==='play'){const bx=WORLD.ball.x-p.x,bz=WORLD.ball.z-p.z,fd=Math.sin(p.yaw)*bx+Math.cos(p.yaw)*bz,dist=Math.hypot(bx,bz,WORLD.ball.y-1);
     if(fd>.1&&dist<1.8&&WORLD.ball.y<1.7){const sy=1.1,dy=WORLD.ball.y-sy,k=clamp((1.8-dist)/1.0,0,1),world=-Math.atan2(fd,-dy),tor=T.pt+T.sx;
-      const want=clamp(world-tor,-2.4,-.4);T.aLx=T.aRx=lerp(T.aLx,want,k);T.eL=T.eR=lerp(T.eL,-.02,k);}}
+      const want=clamp(world-tor,-2.4,-.4);T.aLx=T.aRx=lerp(T.aLx,want,k);T.eL=T.eR=lerp(T.eL,-.02,k);
+      {const u2=clamp((.95-dist)/.5,0,1),k2=u2*u2*(3-2*u2),h=hitPoint(p,'bump',WORLD.ball,-.1,0);armReach(R,0,T,h[0],h[1],h[2],k2,true);armReach(R,1,T,h[0],h[1],h[2],k2,true);}}}   // 墊球手臂保持伸直，只對準方向（球打在前臂上）
   if(pose==='dive'){const k=1-p.dive/(p.diveT||.5);
     if(k<.22){T.pt=.6;T.hy=.72;T.sx=.25;T.aLx=T.aRx=-1.4;T.eL=T.eR=-.2;T.tL=-1.05;T.kL=1.2;T.tR=.35;T.kR=.5;}
     else if(k<.62){T.pt=1.38;T.hy=.48;T.sx=-.1;T.aLx=T.aRx=-2.95;T.aLz=.15;T.aRz=-.15;T.eL=T.eR=0;T.tL=.25;T.kL=.25;T.tR=.4;T.kR=.35;}

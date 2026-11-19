@@ -3,6 +3,7 @@ import { clamp } from '../core/math.js';
 import { HANDUP, OVERY } from '../data/court.js';
 import { clearHits } from '../input/devices.js';
 import { S } from '../model/settings.js';
+import { TUNE } from '../model/tune.js';
 import { netClientFrame } from '../net/client.js';
 import { netHostFrame } from '../net/host.js';
 import { NET } from '../net/session.js';
@@ -30,7 +31,7 @@ export function loop(ts){const now=ts/1000;if(!last)last=now;const d=Math.min(.1
   const t0=performance.now();
   if(NET.client){netClientFrame(d);}
   else if(!PRES.paused&&PRES.hitstop>0){PRES.hitstop-=d;PRES.ALPHA=1;}
-  else if(!PRES.paused){let sim=d*bulletScale(d)*(inMatch()?(+S.pace||.85):1);if(PRES.slowT>0){PRES.slowT-=d;sim=d*.3;}acc+=sim;let n=0;while(acc>=STEP&&n<6){snap();update(STEP);acc-=STEP;n++;}if(n===6)acc=0;PRES.ALPHA=clamp(acc/STEP,0,1);}
+  else if(!PRES.paused){let sim=d*bulletScale(d)*(inMatch()?(+S.pace||.85)*TUNE.speed:1);if(PRES.slowT>0){PRES.slowT-=d;sim=d*.3;}acc+=sim;let n=0;while(acc>=STEP&&n<6){snap();update(STEP);acc-=STEP;n++;}if(n===6)acc=0;PRES.ALPHA=clamp(acc/STEP,0,1);}
   else{clearHits();PRES.ALPHA=1;}
   if(NET.host)netHostFrame(d);
   const t1=performance.now();render(PRES.paused?0:d);mcFrame(d);skFrame(d);pvFrame(d);const t2=performance.now();HOOKS.drawHUD();const t3=performance.now();

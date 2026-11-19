@@ -1,4 +1,5 @@
 // 啟動：載入內建模型、套用畫質、顯示主選單、開始主迴圈
+import { TUNE } from '../model/tune.js';
 import { loop } from './loop.js';
 import { b64buf } from '../core/base64.js';
 import { $ } from '../core/dom.js';
@@ -17,6 +18,6 @@ applyGfx();demo();show('vMenu');loadModel();
 if(!renderer)$('vMenu').querySelector('.sub').textContent='這個瀏覽器無法啟用 WebGL，3D 畫面無法顯示。';
 requestAnimationFrame(loop);
 // 鎖定的滑鼠被 Esc 放開時，順便暫停
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&inMatch()&&!PRES.paused)togglePause();});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&inMatch()&&!PRES.paused&&!TUNE.open)togglePause();});   // 調整面板開著時不自動暫停（邊看邊調）
 
 }
