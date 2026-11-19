@@ -56,7 +56,7 @@ export function update0(dt){
   if(WORLD.state!=='play'){INTENT.local.consume();return;}
   const order=WORLD.players.slice().sort((a,b)=>(WORLD.ball.call[b.team]===b)-(WORLD.ball.call[a.team]===a));
   for(const p of order){
-    if(Math.sign(WORLD.ball.x)!==sd(p.team)&&Math.abs(WORLD.ball.x)>.25)continue;
+    if(Math.sign(WORLD.ball.x)!==sd(p.team)&&Math.abs(WORLD.ball.x)>BR)continue; /* 整顆球過到對方上空就不能碰（攔網另外判定） */
     if(WORLD.ball.cool>0&&p.team===WORLD.ball.lastTeam)continue;
     if(WORLD.ball.serve&&p.team===WORLD.ball.lastTeam)continue; /* 同隊發球不能碰（現實也是犯規） */
     if(WORLD.ball.lastTeam===p.team&&WORLD.ball.lastP===p&&!WORLD.ball.blockTouch)continue;
@@ -68,6 +68,7 @@ export function update0(dt){
       if(p.ready&&z.k!=='air'&&WORLD.ball.vy<.5){p.arm=null;touch(p,{k:z.k,q:clamp(z.q*.65+.35*Math.min(1,p.readyT/.3),0,1)},'rcv');break;}
       // 舉球手把球托給你、你卻沒跳：球掉到身邊時自動接（只會變成過網球）
       continue;}
+    if(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches>=3&&!WORLD.ball.blockTouch)continue; /* 自己隊已經碰滿三次（例如玩家第三下把球推過去）：AI 隊友不能再碰，不然會四次擊球 */
     if(WORLD.ball.lastTeam!==p.team&&p.rolls[WORLD.ball.serial]===undefined)p.rolls[WORLD.ball.serial]=rnd()<missChance(p);
     // 判定這球會失誤：不是呆站讓球落地，而是去接、但接壞（球亂飛）
     if(p.rolls[WORLD.ball.serial]){if(p.rolls[WORLD.ball.serial]===true&&z.k!=='air'&&WORLD.ball.y<1.3&&WORLD.ball.vy<0){p.rolls[WORLD.ball.serial]='done';touch(p,{k:z.k,q:z.q,shank:true},'rcv');break;}continue;}

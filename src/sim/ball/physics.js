@@ -18,5 +18,5 @@ export function driveTo(tx,tz,speed){const dx=tx-WORLD.ball.x,dz=tz-WORLD.ball.z
 export function sendTo(tx,ty,tz,t){WORLD.ball.vx=(tx-WORLD.ball.x)/t;WORLD.ball.vz=(tz-WORLD.ball.z)/t;WORLD.ball.vy=(ty-WORLD.ball.y+.5*G*t*t)/t;WORLD.ball.drive=true;WORLD.PC={};}
 export function predict(yT){if(!WORLD.ball)return null;const k=yT.toFixed(2);if(k in WORLD.PC)return WORLD.PC[k];
   const b={x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,vx:WORLD.ball.vx,vy:WORLD.ball.vy,vz:WORLD.ball.vz,spS:WORLD.ball.spS||0,spT:WORLD.ball.spT||0,spX:WORLD.ball.spX||0},dt=1/60;let t=0,r=null;
-  for(let i=0;i<600;i++){const py=b.y;stepB(b,dt);t+=dt;if(b.vy<0&&b.y<=yT){const f=(py-yT)/((py-b.y)||1);r={x:b.x-b.vx*dt*(1-f),z:b.z-b.vz*dt*(1-f),t:t-dt*(1-f)};break;}}
+  for(let i=0;i<600;i++){const py=b.y;stepB(b,dt);t+=dt;if(b.vy<0&&b.y<=yT){const f=Math.min(1,Math.max(0,(py-yT)/((py-b.y)||1))); /* 球一開始就已經比 yT 低、還在往下掉：f 會變成很大的負數，往回外插出離譜的位置（x 二十幾公尺、t 負的），限制在這一步之內 */r={x:b.x-b.vx*dt*(1-f),z:b.z-b.vz*dt*(1-f),t:t-dt*(1-f)};break;}}
   return WORLD.PC[k]=r;}

@@ -1,6 +1,6 @@
 // 真人玩家的輸入 → 動作（地面、空中）
 import { clamp, lerp } from '../../core/math.js';
-import { BUMPY, HANDUP, OVERY } from '../../data/court.js';
+import { BR, BUMPY, HANDUP, OVERY } from '../../data/court.js';
 import { touch } from '../actions/pass.js';
 import { REQ_N, reqStep } from '../actions/request.js';
 import { SERVEN, doServe, jumpSrv, srvContact, srvStep, startToss } from '../actions/serve.js';
@@ -18,7 +18,7 @@ export function humanAir(p){
   if(p.y<=.15||p.hitDone||!p.swingReq||WORLD.state!=='play')return;
   if(WORLD.ball.lastTeam===p.team&&WORLD.ball.lastP===p)return;
   if(WORLD.ball.serve&&WORLD.ball.lastTeam===p.team)return; /* 自己隊發的球還沒過網：隊友不能碰 */
-  if(Math.sign(WORLD.ball.x)!==sd(p.team)&&Math.abs(WORLD.ball.x)>.3)return;
+  if(Math.sign(WORLD.ball.x)!==sd(p.team)&&Math.abs(WORLD.ball.x)>BR)return; /* 球已經整顆過到對方場地上空：不能再打（以前 0.3 公尺內都算，會把已經過網的球從對方那邊吸回來扣） */
   if(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches>=3)return;
   // 對方扣過來、吊過來的球交給攔網判定（手臂矩形），不能在空中把球吸到手上再扣回去；對方其他的球（過網球、發球）吸球範圍也縮小
   const opp=WORLD.ball.lastTeam!==p.team;if(opp&&(WORLD.ball.atk||WORLD.ball.tip))return;const MG=opp?1:MAGNET;
