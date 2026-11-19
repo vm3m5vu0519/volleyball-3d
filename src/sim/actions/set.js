@@ -20,13 +20,16 @@ import { WORLD, sd, team } from '../world.js';
 export const BACK_LANE=h=>({d:4.4,z:h.role==='op'?2.6:clamp(h.z,-2,1)});
 // 各球路的最高點（公尺）。三種球路要一眼看得出來：快攻 約 0.4 秒到、平快 約 0.6 秒（低平、橫著飛）、高球 約 1.1 秒（高高拋起）
 //   hitY＝攻手跳起來的擊球高度；平快只比擊球點高一點點，快攻托在舉球員身邊
-export const apexOf=(type,hitY,back)=>back?4.6:Math.max(hitY+(type==='fast'?.4:.45),{quick:3.25,fast:0,safe:4.8,high:4.6}[type]);
-// 托球位置（d＝離網、z＝左右）。托給玩家：照玩家現在站的左右位置送（跑到哪就托到哪），AI 攻手托到各自的攻擊位置
-export function laneFor(h,type){if(backRow(h))return BACK_LANE(h);const W=M.wid;
-  if(type==='quick')return{d:.7,z:h.human?clamp(h.z,-W+.6,W-.6):clamp(h.z,-1,1.2)};
-  if(type==='safe')return{d:1.6,z:clamp(h.z,-3,3)};
-  if(h.human)return{d:type==='fast'?1.0:1.05,z:clamp(h.z,-W+.5,W-.5)};
-  const side=h.role==='oh'?-3.4:h.role==='op'?3.4:clamp(h.z,-2,2);return type==='fast'?{d:1.0,z:side*.92}:{d:1.05,z:side};}
+//   me＝托給玩家：快攻只比擊球點高一點（球一出手馬上到，跟平快拉開）；AI 中間手照舊（太低會掛網）
+export const apexOf=(type,hitY,back,me)=>back?4.6:Math.max(hitY+(type==='quick'?(me?.22:.45):type==='fast'?.4:.45),{quick:me?0:3.25,fast:0,safe:4.8,high:4.6}[type]);
+// 托球位置（d＝離網、z＝左右）：照攻手的定位（左攻／右攻／攔中）托到他前方固定的攻擊點，不管人現在站哪
+//   一傳偏掉只影響準度（舉球誤差），不會改位置；玩家照暗號的圈跑過去就對了
+//   快攻：中間手＝舉球員旁邊；左右攻選快攻＝往舉球員那側收一半的短快球
+export function laneFor(h,type){if(backRow(h))return BACK_LANE(h);
+  const side=h.role==='oh'?-3.4:h.role==='op'?3.4:clamp(h.human?spot(h,'a').z:h.z,-2,2);
+  if(type==='quick')return h.role==='mb'||h.role==='set'?{d:.7,z:clamp(h.human?spot(h,'a').z:h.z,-1,1.2)}:{d:.8,z:side*.5};
+  if(type==='safe')return{d:1.6,z:clamp(side*.85,-3,3)};
+  return type==='fast'?{d:1.0,z:side*.92}:{d:1.05,z:side};}
 // 舉球暗號：一傳出手時 AI 舉球員就先決定這球托給誰、什麼球路（真實比賽舉球員會先比手勢）
 //   托給玩家時，只有那位玩家的畫面會顯示暗號和打點，照著助跑；舉的時候照暗號舉（玩家臨時叫球、一傳變差才會改）
 export function planSet(t){const pq=WORLD.ball.passQ??.7,cands=team(t).filter(x=>x.role!=='set'&&x.stun<=0&&!(backRow(x)&&x.role==='mb'));
@@ -37,8 +40,8 @@ export function planSet(t){const pq=WORLD.ball.passQ??.7,cands=team(t).filter(x=
     w.forEach(x=>{if(setMemo[t].includes(x.c.id))x.w*=.35;}); // 避免一直托給同一個人（v7：記住前兩次）
     let r=rnd()*w.reduce((a,b)=>a+b.w,0);for(const x of w){r-=x.w;if(r<=0){h=x.c;break;}}h=h||cands[0];}
   let type=backRow(h)?'high':h.role==='mb'&&pq>.55?'quick':h.role!=='mb'&&pq>.62&&rnd()<.4?'fast':'high'; // 一傳好時邊攻也會打平快
-  if(h.human&&h.reqType&&h.reqType!=='auto'&&WORLD.time-h.calledAt<2&&!backRow(h))type=h.reqType==='quick'&&h.role!=='mb'?'fast':h.reqType;
-  if(pq<.4)type='safe';
+  const req=h.human&&h.reqType&&h.reqType!=='auto'&&!backRow(h);
+  if(req)type=pq<.3?'safe':h.reqType;else if(pq<.4)type='safe';
   return{h,type};}
 export function chooseSetter(t){const tm=team(t).filter(p=>p!==WORLD.ball.lastP&&p.stun<=0);const Ls=predict(OVERY)||{x:WORLD.ball.x,z:WORLD.ball.z,t:1},dist=p=>Math.hypot(p.x-Ls.x,p.z-Ls.z);
   const s=tm.find(p=>p.role==='set');if(s&&dist(s)/spd(s)<(Ls.t||1)+.6)return s;
@@ -76,7 +79,7 @@ export function doSet(p,q){
       type==='safe'?{d:1.6,z:clamp(h.z,-3,3)}:type==='fast'?{d:1.0,z:side*.92}:{d:1.05,z:side};
     if(backRow(h)){type='high';lane=BACK_LANE(h);} // 6 人制後排攻手：托到三公尺線後面
     const hitY=HANDUP+jumpProf(h,.6).hApex-.1,ek={high:1,safe:.9,fast:1.35,quick:1.5}[type]*(type==='fast'||type==='quick'?1-.12*pr(p,'s_quick'):1),err=((1-q)*1.5*setErrMul(p)+(1-WORLD.ball.passQ)*.25)*ek*(SKs?0:1)*(1-.12*pr(p,'s_toss'));
-    lobTo(sdt*Math.max(.45,lane.d+(rnd()-.5)*err),hitY,lane.z+(rnd()-.5)*err*1.6,apexOf(type,hitY,backRow(h)));
+    lobTo(sdt*Math.max(.45,lane.d+(rnd()-.5)*err),hitY,lane.z+(rnd()-.5)*err*1.6,apexOf(type,hitY,backRow(h),h.human));
     setMemo[t].push(h.id);if(setMemo[t].length>2)setMemo[t].shift();finishSet(p,h,type);return;}}
   cands.splice(0,cands.length,...cands.filter(x=>x.role!=='set'&&!(backRow(x)&&x.role==='mb'))); // 6 人制後排中柱不攻擊
   if(!cands.length){doOver(p,q);return;}
@@ -95,21 +98,20 @@ export function doSet(p,q){
   if(backRow(h))type='high';
   if(WORLD.ball.passQ<.4&&!SKs)type='safe';
   // 玩家攻擊手叫球（V）＋指定球種（R／滾輪）：照他要的舉，一傳不夠好才降級
-  if(h.human&&h.reqType&&h.reqType!=='auto'&&WORLD.time-h.calledAt<2&&!backRow(h)){const w=h.reqType,pq=WORLD.ball.passQ;
-    type=w==='quick'?(pq>=.45||SKs?'quick':pq>=.3?'fast':'safe'):w==='fast'?(pq>=.3||SKs?'fast':'safe'):'high';
+  const req=h.human&&h.reqType&&h.reqType!=='auto'&&!backRow(h);
+  if(req){const w=h.reqType,pq=WORLD.ball.passQ;type=pq>=.3||SKs?w:'safe';
     if(type!==w)say(`一傳不夠好，${REQ_N[w]}改成${{high:'高球',fast:'平快',quick:'快攻',safe:'修正球'}[type]}`,'#a9b0cc');}
   if(p.role==='set'&&p.ch.id==='s2'&&rnd()<.12&&WORLD.ball.passQ>.6&&!h.human){doTip(p,.8);return;}
   const laneOf=type=>laneFor(h,type);
   let lane=laneOf(type);
   const hitY=HANDUP+jumpProf(h,.6).hApex-.1;
-  let apex=apexOf(type,hitY,backRow(h));
+  let apex=apexOf(type,hitY,backRow(h),h.human);
   // 托給玩家攻手：球在空中的時間不夠玩家反應＋助跑＋起跳（例如網前爭球後馬上就舉）時
   //   快攻／平快改成高球 → 落點往玩家現在的位置靠（橫向最多 1.5 公尺、離網最多多 1 公尺）→ 還不夠才托高，但最多只比原本高 1 公尺
   //   （托太高玩家煞腳時鏡頭看不到球，抓不到擊球點）
   if(h.human){const J=jumpProf(h,.6),need=()=>Math.max(0,Math.hypot(h.x-sdt*lane.d,h.z-lane.z)-1.2)/spd(h)+J.tApex+.35,fly=a=>Math.sqrt(2*Math.max(0,a-WORLD.ball.y)/G)+Math.sqrt(2*Math.max(0,a-hitY)/G);
-    if(fly(apex)<need()){if(type==='quick'||type==='fast'){type='high';lane=laneOf(type);apex=apexOf(type,hitY,backRow(h));}
-      lane={d:backRow(h)?lane.d:clamp(lane.d+clamp(Math.abs(h.x)-lane.d-1.5,0,1),.45,2.2),z:clamp(lane.z+clamp(h.z-lane.z,-1.5,1.5),-M.wid+.5,M.wid-.5)};
-      const cap=apex+1;while(fly(apex)<need()&&apex<cap)apex+=.1;say('來不及助跑：托近一點','#a9b0cc');}}
+    if(!req&&fly(apex)<need()){if(type==='quick'||type==='fast'){type='high';lane=laneOf(type);apex=apexOf(type,hitY,backRow(h),h.human);}
+      const cap=apex+.6;while(fly(apex)<need()&&apex<cap)apex+=.1;}}
   let err=(1-q)*1.3*setErrMul(p)+(1-WORLD.ball.passQ)*.3;if(p.role!=='set')err=err*1.5+.25;if(SKs)err=0;
   if(type==='fast')err*=1.35;
   lobTo(sdt*Math.max(.45,lane.d+(rnd()-.5)*err),hitY,lane.z+(rnd()-.5)*err*1.6,apex);
@@ -121,3 +123,6 @@ export const CUE_TIP={quick:'快攻：馬上衝到舉球員旁邊，舉球前就
 export const CUE_COL={quick:'#ff6464',fast:'#ffb020',high:'#46c8ff',safe:'#b8bfd6',back:'#c08cff'};
 export function setCue(me){const b=WORLD.ball,P=b&&b.setPlan;if(!me||!me.human||WORLD.state!=='play'||!P||!P.h||b.touches!==1||b.lastTeam!==me.team||b.lastP===me&&P.h!==me||b.setter&&b.setter.human)return null;
   if(P.h!==me)return{other:P.h,type:P.type};const L=laneFor(me,P.type),k=backRow(me)?'back':P.type;return{type:P.type,k,x:sd(me.team)*L.d,z:L.z};}
+// 舉出去之後：球托給你 → 擊球點（球掉到你跳起來手的高度時的位置）
+export function hitCue(me){const b=WORLD.ball,I=b&&b.setInfo;if(!me||!me.human||WORLD.state!=='play'||!I||I.hitter!==me||b.touches!==2||b.lastTeam!==me.team||b.lastP===me||me.hitDone&&me.y>0)return null;
+  const hy=HANDUP+jumpProf(me,.6).hApex-.1,L=predict(hy);if(!L)return null;return{type:I.type,k:backRow(me)?'back':I.type,x:L.x,y:hy,z:L.z,t:L.t};}

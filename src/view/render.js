@@ -4,7 +4,7 @@ import { BR, HANDUP, M, OVERY } from '../data/court.js';
 import { cursorG } from '../input/devices.js';
 import { S } from '../model/settings.js';
 import { humanAim } from '../sim/actions/aim.js';
-import { CUE_COL, setCue, setPhase } from '../sim/actions/set.js';
+import { CUE_COL, hitCue, setCue, setPhase } from '../sim/actions/set.js';
 import { predict } from '../sim/ball/physics.js';
 import { PRES } from '../sim/pres.js';
 import { WORLD, inMatch, sd, team } from '../sim/world.js';
@@ -50,9 +50,9 @@ export function render(dt){
     if(hh){const tx=sd(WORLD.ME)*hh.plan.aim.d,tz=hh.plan.aim.z,sx=lerp(hh.ox,hh.x,PRES.ALPHA),sz=lerp(hh.oz,hh.z,PRES.ALPHA),dx=tx-sx,dz=tz-sz,L=Math.hypot(dx,dz)||1,k=clamp((hh.airT||0)/.35,0,1);
       tellM.position.set((sx+tx)/2,.025,(sz+tz)/2);tellM.rotation.set(-Math.PI/2,0,0);tellM.rotation.y=Math.atan2(dx,dz)+Math.PI;tellM.scale.set(hh.plan.k==='tip'?.7:1.1,L,1);
       tellM.material.opacity=.1+.25*k;tellD.position.set(tx,.026,tz);tellD.scale.setScalar(hh.plan.k==='tip'?.9:1.3);tellD.material.opacity=.06+.14*k;}}
-  let showL=false;
+  let showL=false;const hc=hitCue(WORLD.human);
   const spH=WORLD.human&&setPhase(WORLD.human);   // 舉球時一定標出球到頭上的位置
-  if(vis&&WORLD.state==='play'&&(S.hint||spH)){const L=spH?predict(OVERY):predict(0);if(L){const mine=Math.sign(L.x)===sd(WORLD.ME),out=!spH&&(Math.abs(L.x)>M.half+BR||Math.abs(L.z)>M.wid+BR),you=spH||WORLD.ball.call[WORLD.ME]===WORLD.human&&mine;
+  if(vis&&WORLD.state==='play'&&(S.hint||spH)&&!hc){ /* 球托給你之後只標擊球點，不另外標落地點（兩個圈會搞混） */const L=spH?predict(OVERY):predict(0);if(L){const mine=Math.sign(L.x)===sd(WORLD.ME),out=!spH&&(Math.abs(L.x)>M.half+BR||Math.abs(L.z)>M.wid+BR),you=spH||WORLD.ball.call[WORLD.ME]===WORLD.human&&mine;
     if(mine||S.hint==2){showL=true;const col=out?'#a6adc2':you?'#ffe14d':mine?'#ff6b7f':'#ffffff',r=.85+Math.min(L.t,1.5)*.6,pl=.7+.3*Math.sin(WORLD.time*14),op=mine?1:.6;
       for(const m of [ring,disc,ring2])m.position.set(L.x,.03,L.z);ring.scale.setScalar(r);disc.scale.setScalar(r);ring2.scale.setScalar(r*1.08);ring.rotation.z=WORLD.time*2.2;ring2.rotation.z=-WORLD.time*1.4;
       ring.material.color.set(col);disc.material.color.set(col);ring2.material.color.set(col);ring.material.opacity=op*pl;ring2.material.opacity=.85*op;
@@ -60,7 +60,7 @@ export function render(dt){
   ring.visible=disc.visible=ring2.visible=showL;if(!showL)dropL.visible=false;
   meRing.visible=false;if(WORLD.human){meRing.position.set(lerp(WORLD.human.ox,WORLD.human.x,PRES.ALPHA),.03,lerp(WORLD.human.oz,WORLD.human.z,PRES.ALPHA));meRing.material.opacity=.55+.3*Math.sin(WORLD.time*5);}
   // 舉球暗號的打點（只有被托球的玩家看得到）：顏色照球路，一閃一閃
-  const cue=setCue(WORLD.human);cueM.visible=!!(cue&&!cue.other);if(cueM.visible){cueM.position.set(cue.x,.035,cue.z);cueM.material.color.set(CUE_COL[cue.k]);cueM.scale.setScalar(2+.25*Math.sin(WORLD.time*9));}
+  const cue=setCue(WORLD.human)||hc;cueM.visible=!!(cue&&!cue.other);if(cueM.visible){cueM.position.set(cue.x,.035,cue.z);cueM.material.color.set(CUE_COL[cue.k]);cueM.scale.setScalar(2+.25*Math.sin(WORLD.time*9));}
   // 瞄準落點：發球時、扣球（在空中、自己隊的第二／三球）時都顯示準星對到的落點；球已經掉過擊球點（晚打）變橘色＝會打得比較深、比較弱
   const H=WORLD.human,spAim=!!H&&WORLD.state==='play'&&H.y>0&&!H.hitDone&&WORLD.ball.lastTeam===H.team&&WORLD.ball.touches>=1&&WORLD.ball.lastP!==H;
   aimM.visible=!!H&&(WORLD.state==='serve'&&WORLD.server===H||spAim);if(aimM.visible){const a=humanAim(H.team),lateB=spAim&&WORLD.ball.vy<0&&WORLD.ball.y<H.y+HANDUP-.1;aimM.material.color.set(lateB?'#ffa040':'#c8ff3a');aimM.position.set(sd(1-H.team)*a.d,.03,a.z);aimM.scale.setScalar(1+.06*Math.sin(WORLD.time*10));aimM.rotation.z=WORLD.time*1.8;}

@@ -10,7 +10,7 @@ import { blockHalfWidth, blockReach } from '../model/mechanics.js';
 import { NET } from '../net/session.js';
 import { REQ_N } from '../sim/actions/request.js';
 import { SERVEN, SRV_ORDER } from '../sim/actions/serve.js';
-import { CUE_COL, CUE_TIP, SET_TN, SET_TYPES, setCue, setPhase, setTarget, setTypeFor } from '../sim/actions/set.js';
+import { CUE_COL, CUE_TIP, SET_TN, SET_TYPES, hitCue, setCue, setPhase, setTarget, setTypeFor } from '../sim/actions/set.js';
 import { predict, stepB } from '../sim/ball/physics.js';
 import { jumpProf } from '../sim/player/motion.js';
 import { BLK, blockRects } from '../sim/duel/attackBlock.js';
@@ -115,6 +115,11 @@ export function drawHUD$fn(){
   else if(WORLD.human&&WORLD.human.role==='set'&&(WORLD.state==='play'||WORLD.state==='serve')){const pk=WORLD.human.setPick&&WORLD.human.setPick.s===-1?{oh:'左攻',mb:'中間',op:'右攻'}[WORLD.human.setPick.r]:'看準星';
     const tx=`下一球：${SET_TN[WORLD.human.setType||'auto']}・${pk}　（${k1('stype')} 切換方式、${k1('s1')}/${k1('s2')}/${k1('s3')} 先選人）`;g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+24;rr(g,cw/2-tw/2,ch*.86,tw,24*sc,12,'rgba(8,22,30,.6)');T2(g,tx,cw/2,ch*.86+12*sc,12*sc,'#e6eef2');}
   // 3e) 舉球暗號（只有自己看得到）：一傳在飛的時候，AI 舉球員打算托給你什麼球路 → 照著助跑；地上的圈是打點（render.js）
+  // 托出去之後：擊球點（空中一個圈＋地上的圈，球到那裡時你的手剛好在最高點）
+  {const hc=hitCue(WORLD.human);if(hc){const col=CUE_COL[hc.k],q=proj(hc.x,hc.y,hc.z,cw,ch),q0=proj(hc.x,.03,hc.z,cw,ch);
+    if(q.ok){const q2=proj(hc.x,hc.y+.35,hc.z,cw,ch),r=clamp(Math.abs(q2.y-q.y),8,40),pl=1+.12*Math.sin(WORLD.time*12);g.save();g.strokeStyle=col;g.lineWidth=3*sc;g.globalAlpha=.95;
+      g.beginPath();g.arc(q.x,q.y,r*pl,0,Math.PI*2);g.stroke();if(q0.ok){g.setLineDash([4*sc,5*sc]);g.lineWidth=1.5*sc;g.globalAlpha=.6;g.beginPath();g.moveTo(q.x,q.y+r);g.lineTo(q0.x,q0.y);g.stroke();g.setLineDash([]);}
+      g.globalAlpha=1;T2(g,`${SET_TN[hc.type]||''} ${hc.t.toFixed(1)}s`,q.x,q.y-r-10*sc,13*sc,col);g.restore();}}}
   {const cu=setCue(WORLD.human);if(cu){const big=!cu.other,col=big?CUE_COL[cu.k]:'#e6eef2';
     const tx=big?`暗號・給你：${cu.k==='back'?'後排攻擊':SET_TN[cu.type]}`:`暗號：${SET_TN[cu.type]} → ${ROLE[cu.other.role].name}`;
     g.font=`800 ${(big?18:13)*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+34*sc,y0=ch*.17;rr(g,cw/2-tw/2,y0,tw,(big?34:26)*sc,14,big?'rgba(8,22,30,.82)':'rgba(8,22,30,.55)');
