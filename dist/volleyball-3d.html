@@ -5156,7 +5156,7 @@ function radarSvg(cid, prevK) {
     const a = -Math.PI / 2 + i * Math.PI / 3, r = R * (0.1 + 0.9 * Math.min(1, v / GROW_CAP));
     return [c + Math.cos(a) * r, c + Math.sin(a) * r];
   };
-  const poly = (S2) => K.map((k, i) => pt(i, S2[k]).map((v) => v.toFixed(1)).join(",")).join(" ");
+  const poly2 = (S2) => K.map((k, i) => pt(i, S2[k]).map((v) => v.toFixed(1)).join(",")).join(" ");
   const ring3 = (s) => K.map((k, i) => {
     const a = -Math.PI / 2 + i * Math.PI / 3;
     return (c + Math.cos(a) * R * s).toFixed(1) + "," + (c + Math.sin(a) * R * s).toFixed(1);
@@ -5170,7 +5170,7 @@ function radarSvg(cid, prevK) {
     const p2 = pt(i, GROW_CAP);
     return `<line x1="${c}" y1="${c}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" class="rdG"/>`;
   }).join("")}
-    <polygon points="${poly(st)}" class="rdCur"/><polygon points="${poly(base)}" class="rdBase"/>${pv ? `<polygon points="${poly(pv)}" class="rdPrev"/>` : ""}${lab}</svg>`;
+    <polygon points="${poly2(st)}" class="rdCur"/><polygon points="${poly2(base)}" class="rdBase"/>${pv ? `<polygon points="${poly2(pv)}" class="rdPrev"/>` : ""}${lab}</svg>`;
 }
 function nodeHTML(g, s, cid) {
   const r = g.tree[s.id] || 0, lock = gateReason(g.tree, s), can = canInvest(g, s), st = effSt(cid).st, b = TB.find((x) => x.id === s.br);
@@ -7984,7 +7984,10 @@ var _v;
 function drawBlockWall(g, cw, ch, sc) {
   if (!WORLD.human || WORLD.state !== "play" || !WORLD.ball) return;
   const atk = WORLD.human.y > 0.2 && WORLD.ball.lastTeam === WORLD.human.team && WORLD.ball.touches >= 1 || WORLD.ball.setInfo && WORLD.ball.setInfo.hitter === WORLD.human && WORLD.ball.touches === 2;
-  if (!atk) return;
+  if (!atk) {
+    drawMyBlock(g, cw, ch, sc);
+    return;
+  }
   const R = blockRects(1 - WORLD.human.team);
   for (const r of R) {
     const pts = [[r.cz - r.hw, r.top], [r.cz + r.hw, r.top], [r.cz + r.hw, r.hb], [r.cz - r.hw, r.hb]].map(([z, y]) => proj(0, y, z, cw, ch));
@@ -8022,6 +8025,75 @@ function drawBlockWall(g, cw, ch, sc) {
     }
     g.restore();
   }
+}
+function poly(g, pts, cw, ch) {
+  const q = pts.map(([z, y]) => proj(0, y, z, cw, ch));
+  if (q.some((v) => !v.ok)) return false;
+  g.beginPath();
+  q.forEach((v, i) => i ? g.lineTo(v.x, v.y) : g.moveTo(v.x, v.y));
+  g.closePath();
+  return true;
+}
+function drawMyBlock(g, cw, ch, sc) {
+  const p = WORLD.human, b = WORLD.ball;
+  if (b.lastTeam === p.team || b.serve) return;
+  let r = blockRects(p.team).find((x) => x.b === p), pre = false;
+  if (!r) {
+    if (p.y > 0 || Math.abs(p.x) > 1.6) return;
+    const hw = blockHalfWidth(p) * (1 + 0.04 * pr(p, "b_reach")), top = jumpProf(p, 0, "blk").hApex + HANDUP + 0.36;
+    r = { cz: p.z, hw, top, hb: top - BLK.handH, aw: hw * BLK.armK };
+    pre = true;
+  }
+  const reach = blockReach(p), A = pre ? 0.5 : 1;
+  g.save();
+  g.lineWidth = 1.6 * sc;
+  if (!pre && poly(g, [[r.cz - r.aw, r.hb], [r.cz + r.aw, r.hb], [r.cz + r.aw, NETH], [r.cz - r.aw, NETH]], cw, ch)) {
+    g.globalAlpha = 0.16;
+    g.fillStyle = "#4aa8ff";
+    g.fill();
+  }
+  if (poly(g, [[r.cz - r.hw, r.top], [r.cz + r.hw, r.top], [r.cz + r.hw, r.hb], [r.cz - r.hw, r.hb]], cw, ch)) {
+    if (!pre) {
+      g.globalAlpha = 0.28;
+      g.fillStyle = "#4aa8ff";
+      g.fill();
+    } else g.setLineDash([5 * sc, 4 * sc]);
+    g.globalAlpha = 0.85 * A;
+    g.strokeStyle = "#9fd4ff";
+    g.stroke();
+    g.setLineDash([]);
+  }
+  if (poly(g, [[r.cz - r.hw, r.top + BLK.tipH], [r.cz + r.hw, r.top + BLK.tipH], [r.cz + r.hw, r.top], [r.cz - r.hw, r.top]], cw, ch)) {
+    g.globalAlpha = 0.35 * A;
+    g.fillStyle = "#d8eeff";
+    g.fill();
+  }
+  g.setLineDash([4 * sc, 4 * sc]);
+  g.strokeStyle = "#9fd4ff";
+  for (const s of [-1, 1]) {
+    g.globalAlpha = 0.7 * A;
+    const z = r.cz + s * r.hw * BLK.edge;
+    if (poly(g, [[z, r.top], [z, r.hb]], cw, ch)) g.stroke();
+    g.globalAlpha = 0.3 * A;
+    const z2 = r.cz + s * (r.hw + reach);
+    if (poly(g, [[z2, r.top], [z2, r.hb]], cw, ch)) g.stroke();
+  }
+  g.setLineDash([]);
+  if (b.atk && Math.sign(b.x) !== sd(p.team)) {
+    const c = { ...b };
+    for (let i = 0; i < 120 && Math.sign(c.x) !== sd(p.team); i++) stepB(c, 1 / 60);
+    if (Math.sign(c.x) === sd(p.team)) {
+      const q = proj(0, c.y, c.z, cw, ch), inB = Math.abs(c.z - r.cz) <= r.hw + reach && c.y <= r.top + BLK.tipH && c.y >= NETH - 0.12;
+      if (q.ok) {
+        g.globalAlpha = 0.95;
+        g.fillStyle = inB ? "#5cff8a" : "#ffffff";
+        g.beginPath();
+        g.arc(q.x, q.y, 5 * sc, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  }
+  g.restore();
 }
 function drawSrvMark(g, cw, ch, sc) {
   const sg = srvGuide;
