@@ -3376,13 +3376,17 @@ function poseRig(p, R, dt) {
   }
   if (air) {
     const up = p.vy > 1;
-    T.tL = up ? -0.5 : -0.7;
-    T.kL = up ? 0.5 : 1.1;
-    T.tR = up ? -0.2 : -0.25;
-    T.kR = up ? 0.3 : 0.6;
-    T.aLx = T.aRx = up ? -2.4 : -1.3;
-    T.eL = T.eR = -0.3;
+    T.tL = up ? -0.5 : -0.4;
+    T.kL = up ? 0.5 : 0.6;
+    T.tR = up ? -0.2 : -0.18;
+    T.kR = up ? 0.3 : 0.38;
+    T.aLx = T.aRx = up ? -2.4 : -0.5;
+    T.eL = T.eR = up ? -0.3 : -0.6;
     T.sx = 0.05;
+    if (!up) {
+      T.aLz = -0.42;
+      T.aRz = 0.42;
+    }
   }
   if (p.charging && air && pose !== "spike") {
     const c = p.power;
@@ -3399,11 +3403,11 @@ function poseRig(p, R, dt) {
     T.tR = -0.45;
     T.kR = 1.25;
   } else if (hitter && pose !== "spike") {
-    if (p.vy > 3.2) {
-      T.aLx = T.aRx = 0.95;
-      T.eL = T.eR = -0.1;
-      T.sx = 0.38;
-      T.tL = T.tR = -0.45;
+    if (p.vy > 3.2 && p.y < 0.22) {
+      T.aLx = T.aRx = -1.5;
+      T.eL = T.eR = -0.4;
+      T.sx = 0.18;
+      T.tL = T.tR = -0.4;
       T.kL = T.kR = 0.4;
     } else {
       T.aLx = -2.65;
@@ -3418,6 +3422,18 @@ function poseRig(p, R, dt) {
       T.kL = 1.55;
       T.tR = -0.45;
       T.kR = 1.2;
+      if (WORLD.state === "play" && WORLD.ball) {
+        const b = WORLD.ball, d = Math.hypot(b.x - p.x, b.z - p.z, b.y - (p.y + 2.25)), u = clamp((1.5 - d) / 0.9, 0, 1), k = u * u * (3 - 2 * u);
+        if (k > 0) {
+          T.aRx = lerp(T.aRx, -3.02, k);
+          T.eR = lerp(T.eR, -0.22, k);
+          T.aRz = lerp(T.aRz, 0.14, k);
+          T.sy = lerp(T.sy, 0.06, k);
+          T.sx = lerp(T.sx, -0.12, k);
+          T.aLx = lerp(T.aLx, -1.25, k);
+          T.eL = lerp(T.eL, -0.95, k);
+        }
+      }
     }
   }
   if (pose === "block" || blk && pose !== "spike") {
@@ -3430,13 +3446,14 @@ function poseRig(p, R, dt) {
     T.tL = T.tR = -0.12;
     T.kL = T.kR = 0.3;
   } else if (pose === "spike") {
-    T.aRx = -0.8;
-    T.aRz = 0.05;
-    T.eR = -0.08;
+    const k = clamp(1 - p.swing / 0.35, 0, 1);
+    T.aRx = lerp(-1.55, -0.25, k);
+    T.aRz = lerp(0.05, -0.3, k);
+    T.eR = lerp(-0.05, -0.35, k);
     T.aLx = -0.4;
     T.eL = -0.75;
-    T.sx = 0.55;
-    T.sy = -0.38;
+    T.sx = lerp(0.35, 0.6, k);
+    T.sy = lerp(-0.2, -0.45, k);
     T.tL = -0.7;
     T.kL = 0.55;
     T.tR = -0.3;

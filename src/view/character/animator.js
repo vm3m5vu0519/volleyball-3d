@@ -71,12 +71,18 @@ export function poseRig(p,R,dt){
   // 落地緩衝
   if(p.landT>0&&!air&&!pose){T.tL=T.tR=-.85;T.kL=T.kR=1.3;T.sx=.4;T.aLx=T.aRx=-.3;T.eL=T.eR=-.6;}
   // 空中：上升時雙臂往上擺、下降時腿收
-  if(air){const up=p.vy>1;T.tL=up?-.5:-.7;T.kL=up?.5:1.1;T.tR=up?-.2:-.25;T.kR=up?.3:.6;T.aLx=T.aRx=up?-2.4:-1.3;T.eL=T.eR=-.3;T.sx=.05;}
+  // 下降：手臂放下、微張在身體兩側保持平衡（不再平舉在身前），腿伸向地面準備落地
+  if(air){const up=p.vy>1;T.tL=up?-.5:-.4;T.kL=up?.5:.6;T.tR=up?-.2:-.18;T.kR=up?.3:.38;T.aLx=T.aRx=up?-2.4:-.5;T.eL=T.eR=up?-.3:-.6;T.sx=.05;if(!up){T.aLz=-.42;T.aRz=.42;}}
   if(p.charging&&air&&pose!=='spike'){const c=p.power;T.aLx=-2.5;T.aLz=-.12;T.eL=-.15;T.aRx=-2.6-.4*c;T.aRz=.4;T.eR=-1.5-.5*c;T.sx=-.35-.25*c;T.sy=.35+.2*c;T.tL=.1;T.kL=1.6;T.tR=-.45;T.kR=1.25;}
-  else if(hitter&&pose!=='spike'){if(p.vy>3.2){T.aLx=T.aRx=.95;T.eL=T.eR=-.1;T.sx=.38;T.tL=T.tR=-.45;T.kL=T.kR=.4;}
-    else{T.aLx=-2.65;T.aLz=-.12;T.eL=-.15;T.aRx=-2.85;T.aRz=.38;T.eR=-1.75;T.sx=-.42;T.sy=.4;T.tL=.15;T.kL=1.55;T.tR=-.45;T.kR=1.2;}}
+  // 扣球起跳（真人的順序）：離地瞬間雙臂由後往前上甩 → 空中拉弓（非擊球手指向球、擊球手肘往後拉）→ 球靠近時手臂往上伸直去打
+  // 以前上升時雙臂一直留在身後，快攻來不及拉弓就直接跳到收手姿勢，看起來手沒有舉過頭
+  else if(hitter&&pose!=='spike'){if(p.vy>3.2&&p.y<.22){T.aLx=T.aRx=-1.5;T.eL=T.eR=-.4;T.sx=.18;T.tL=T.tR=-.4;T.kL=T.kR=.4;}
+    else{T.aLx=-2.65;T.aLz=-.12;T.eL=-.15;T.aRx=-2.85;T.aRz=.38;T.eR=-1.75;T.sx=-.42;T.sy=.4;T.tL=.15;T.kL=1.55;T.tR=-.45;T.kR=1.2;
+      if(WORLD.state==='play'&&WORLD.ball){const b=WORLD.ball,d=Math.hypot(b.x-p.x,b.z-p.z,b.y-(p.y+2.25)),u=clamp((1.5-d)/.9,0,1),k=u*u*(3-2*u);
+        if(k>0){T.aRx=lerp(T.aRx,-3.02,k);T.eR=lerp(T.eR,-.22,k);T.aRz=lerp(T.aRz,.14,k);T.sy=lerp(T.sy,.06,k);T.sx=lerp(T.sx,-.12,k);T.aLx=lerp(T.aLx,-1.25,k);T.eL=lerp(T.eL,-.95,k);}}}}
   if(pose==='block'||(blk&&pose!=='spike')){T.aLx=T.aRx=-3.02;T.aLz=-.1;T.aRz=.1;T.eL=T.eR=-.06;T.sx=.06;T.sy=0;T.tL=T.tR=-.12;T.kL=T.kR=.3;}
-  else if(pose==='spike'){T.aRx=-.8;T.aRz=.05;T.eR=-.08;T.aLx=-.4;T.eL=-.75;T.sx=.55;T.sy=-.38;T.tL=-.7;T.kL=.55;T.tR=-.3;T.kR=.8;}
+  // 扣球收手：擊球後手臂由前上方一路揮到身體對側下方，上身跟著往前捲、轉（不是定在一個姿勢）
+  else if(pose==='spike'){const k=clamp(1-p.swing/.35,0,1);T.aRx=lerp(-1.55,-.25,k);T.aRz=lerp(.05,-.3,k);T.eR=lerp(-.05,-.35,k);T.aLx=-.4;T.eL=-.75;T.sx=lerp(.35,.6,k);T.sy=lerp(-.2,-.45,k);T.tL=-.7;T.kL=.55;T.tR=-.3;T.kR=.8;}
   else if(pose==='bump'||pose==='dig'){const f=p.swing>.18;T.pt=.3;T.tL=T.tR=(f?-1.1:-.8)-T.pt;T.kL=T.kR=f?1.55:1.15;T.sx=.25;T.aLx=T.aRx=(f?-1.1:-1.35)-.55;T.aLz=.24;T.aRz=-.24;T.eL=T.eR=-.03;}
   else if(pose==='over'){T.aLx=T.aRx=-2.05;T.aLz=-.48;T.aRz=.48;T.eL=T.eR=-.95;T.sx=-.08;T.kL=T.kR=.45;T.tL=T.tR=-.22;}
   // 發球動作（aL＝拋球手，aR＝擊球手；拋球手那側的腳在前）
