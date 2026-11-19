@@ -2843,14 +2843,14 @@ var ACC_ITEMS = {
   bib: { n: "背號布", c: "team" }
 };
 var ACC_DEF = {
-  "b-shino": { knee: 1, wrist: 1, band: 1, bib: 1 },
-  "b-girl": { knee: 1, bow: 1, bib: 1 },
-  "b-hair": { knee: 1, calf: 1, wrist: 1, bib: 1 },
-  "b-vivi": { knee: 1, sleeve: 1, bib: 1 },
-  "b-shibu": { knee: 1, band: 1, bib: 1 },
-  "b-twist": { knee: 1, wrist: 1, bib: 1 },
-  "b-fumi": { knee: 1, bow: 1, bib: 1 },
-  "b-vic": { knee: 1, calf: 1, bib: 1 }
+  "b-shino": { knee: 1, wrist: 1, band: 1 },
+  "b-girl": { knee: 1, bow: 1 },
+  "b-hair": { knee: 1, calf: 1, wrist: 1 },
+  "b-vivi": { knee: 1, sleeve: 1 },
+  "b-shibu": { knee: 1, band: 1 },
+  "b-twist": { knee: 1, wrist: 1 },
+  "b-fumi": { knee: 1, bow: 1 },
+  "b-vic": { knee: 1, calf: 1 }
 };
 var ACC_BONES = { Head: "頭", Neck: "脖子", Spine: "胸背", Hips: "腰", LeftHand: "左手", RightHand: "右手", LeftForeArm: "左前臂", RightForeArm: "右前臂", LeftLeg: "左小腿", RightLeg: "右小腿", LeftFoot: "左腳", RightFoot: "右腳" };
 
@@ -4317,7 +4317,7 @@ function init_ui_skinEditor() {
 var ACC, GC, _aw, _ab;
 function accOf(id) {
   if (!ACC[id]) {
-    const d = ACC_DEF[id] || { knee: 1, bib: 1 }, it = {};
+    const d = ACC_DEF[id] || { knee: 1 }, it = {};
     for (const k in ACC_ITEMS) it[k] = { on: !!d[k], c: ACC_ITEMS[k].c };
     ACC[id] = { items: it, glb: [] };
   }
@@ -4780,6 +4780,11 @@ function accChanged() {
 }
 function init_view_character_accessories() {
   ACC = load("v3d-acc", {});
+  if (!load("v3d-acc-nobib", 0)) {
+    for (const k in ACC) if (ACC[k] && ACC[k].items && ACC[k].items.bib) ACC[k].items.bib.on = false;
+    store("v3d-acc", ACC);
+    store("v3d-acc-nobib", 1);
+  }
   GC = [TH.BufferAttribute.prototype.getX, TH.BufferAttribute.prototype.getY, TH.BufferAttribute.prototype.getZ, TH.BufferAttribute.prototype.getW];
   _aw = new TH.Vector3();
   _ab = new TH.Vector3();

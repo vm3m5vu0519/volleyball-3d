@@ -10,7 +10,7 @@ import { SKINS } from './skins.js';
 import { TH, gmS } from '../renderer.js';
 export let ACC, GC, _aw, _ab;
 
-export function accOf(id){if(!ACC[id]){const d=ACC_DEF[id]||{knee:1,bib:1},it={};for(const k in ACC_ITEMS)it[k]={on:!!d[k],c:ACC_ITEMS[k].c};ACC[id]={items:it,glb:[]};}
+export function accOf(id){if(!ACC[id]){const d=ACC_DEF[id]||{knee:1},it={};for(const k in ACC_ITEMS)it[k]={on:!!d[k],c:ACC_ITEMS[k].c};ACC[id]={items:it,glb:[]};}
   const a=ACC[id];for(const k in ACC_ITEMS)if(!a.items[k])a.items[k]={on:false,c:ACC_ITEMS[k].c};return a;}
 export function accSave(){store('v3d-acc',ACC);}
 export const ACCG={};   // 匯入的 GLB：id → 解析好的場景
@@ -133,6 +133,8 @@ export let accT=0;export function accChanged(){accSave();skRig();clearTimeout(ac
 
 export function init_view_character_accessories(){
 ACC=load('v3d-acc',{});
+// 背號布預設拿掉（2026-11）：以前存過的設定也關掉一次；之後想要可以在「角色外觀」的配件裡自己打開
+if(!load('v3d-acc-nobib',0)){for(const k in ACC)if(ACC[k]&&ACC[k].items&&ACC[k].items.bib)ACC[k].items.bib.on=false;store('v3d-acc',ACC);store('v3d-acc-nobib',1);}
 // 量模型：每根骨頭（取權重最大的那根）收一份頂點樣本，存成模型座標，同一個角色共用
 GC=[TH.BufferAttribute.prototype.getX,TH.BufferAttribute.prototype.getY,TH.BufferAttribute.prototype.getZ,TH.BufferAttribute.prototype.getW];
 _aw=new TH.Vector3();_ab=new TH.Vector3();
