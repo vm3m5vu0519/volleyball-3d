@@ -41,3 +41,23 @@ const t = out
   .replaceAll('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/', 'node_modules/three/examples/js/');
 fs.writeFileSync(path.join(H, 'test.html'), t);
 console.log('dist/volleyball-3d.html', out.length);
+
+// ---------- 角色工作室（獨立網頁，docs/studio-design.md）----------
+// 跟遊戲分開打包：一般的 iife，不需要保留全域名稱
+const rs = await esbuild.build({
+  entryPoints: [path.join(S, 'studio', 'main.js')],
+  bundle: true,
+  format: 'iife',
+  write: false,
+  charset: 'utf8',
+  target: 'es2020',
+  legalComments: 'none',
+  logLevel: 'warning',
+});
+const stu = fs.readFileSync(path.join(S, 'studio', 'shell.html'), 'utf8')
+  .replace('<script>/*STUDIO*/</script>', () => '<script>\n' + rs.outputFiles[0].text + '\n</script>');
+fs.writeFileSync(path.join(H, 'dist', 'studio.html'), stu);
+fs.writeFileSync(path.join(H, 'studio.html'), stu
+  .replaceAll('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'node_modules/three/build/three.min.js')
+  .replaceAll('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/', 'node_modules/three/examples/js/'));
+console.log('dist/studio.html', stu.length);

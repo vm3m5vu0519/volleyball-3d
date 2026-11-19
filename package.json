@@ -4,7 +4,8 @@
     "build": "node tools/check-layers.mjs --strict && node build.mjs",
     "serve": "node tests/node/serve.mjs 8765",
     "compare": "node tests/node/compare.mjs",
-    "compare:quick": "node tests/node/compare.mjs ui smoke"
+    "compare:quick": "node tests/node/compare.mjs ui smoke",
+    "test:studio": "node tests/node/studio.mjs"
   },
   "dependencies": {
     "three": "0.128.0"

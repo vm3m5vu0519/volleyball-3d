@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>熱血排球 3D：角色工作室</title>
+<style>
+:root{--bg:#10141c;--panel:#182030;--line:#2a3550;--fg:#e8eef8;--sub:#9aa8c0;--ok:#6fdc8c;--warn:#ffcf5a;--bad:#ff7a6a;--acc:#4fa3ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,"Microsoft JhengHei",sans-serif}
+#app{display:grid;grid-template-columns:280px 1fr 300px;height:100%}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:12px}
+aside.r{border-right:0;border-left:1px solid var(--line)}
+h1{font-size:16px;margin:0 0 4px}
+h2{font-size:13px;color:var(--sub);margin:16px 0 6px;font-weight:600}
+.sub{color:var(--sub);font-size:12px}
+.row{padding:6px 8px;border-radius:6px;cursor:pointer;border:1px solid transparent}
+.row:hover{background:#1f2a40}
+.row.on{border-color:var(--acc);background:#1c2a44}
+.row .t{font-weight:600}
+#view{position:relative;min-width:0}
+#view canvas{display:block;width:100%;height:100%}
+#drop{position:absolute;inset:12px;border:2px dashed var(--acc);border-radius:12px;display:none;align-items:center;justify-content:center;font-size:18px;background:#10141ccc;pointer-events:none}
+#drop.on{display:flex}
+#msg{position:absolute;left:12px;bottom:12px;color:var(--sub);font-size:12px}
+.ck{display:flex;gap:6px;align-items:baseline;padding:2px 0}
+.ck b{width:1.2em;text-align:center}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+button,label.btn{background:#24314c;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit}
+button:hover,label.btn:hover{border-color:var(--acc)}
+@media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:auto 60vh auto}aside{border:0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>角色工作室</h1>
+    <div class="sub">檢視角色模型、檢查能不能放進遊戲。把 .vrm 檔拖進畫面也可以檢查。</div>
+    <h2>內建角色</h2>
+    <div id="list"></div>
+    <h2>本機檔案</h2>
+    <label class="btn">選擇 VRM／GLB…<input id="file" type="file" accept=".vrm,.glb,.wasm" hidden></label>
+  </aside>
+  <div id="view"><div id="drop">放開以載入模型</div><div id="msg"></div></div>
+  <aside class="r">
+    <h2>模型資訊</h2>
+    <div id="info" class="sub">尚未載入</div>
+    <h2>遊戲相容檢查</h2>
+    <div id="check" class="sub">尚未載入</div>
+    <h2>姿勢</h2>
+    <button id="tpose">T-pose／原始姿勢</button>
+  </aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>/*STUDIO*/</script>
+</body>
+</html>

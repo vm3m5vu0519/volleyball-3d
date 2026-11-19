@@ -11,7 +11,7 @@ const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 
 // ---------- 靜態檔案 ----------
 const server=http.createServer((req,res)=>{
-  let u=decodeURIComponent((req.url||'/').split('?')[0]);if(u==='/')u='/index.html';
+  let u=decodeURIComponent((req.url||'/').split('?')[0]);if(u==='/')u='/index.html';else if(u==='/studio'||u==='/studio/')u='/studio.html';
   const f=path.normalize(path.join(ROOT,u));
   if(!f.startsWith(ROOT+path.sep)&&f!==ROOT){res.writeHead(403);return res.end();}
   if(path.basename(f)==='server.js'){res.writeHead(404);return res.end();}

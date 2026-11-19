@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');
-const RANK = { core: 0, data: 1, model: 2, sim: 3, input: 4, net: 4, audio: 4, view: 4, ui: 4, app: 5 };
+const RANK = { core: 0, data: 1, model: 2, sim: 3, input: 4, net: 4, audio: 4, view: 4, ui: 4, app: 5, studio: 5 };
 const files = [];
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith('.js')) files.push(p); } })(SRC);
 const layer = f => path.relative(SRC, f).split(path.sep)[0];

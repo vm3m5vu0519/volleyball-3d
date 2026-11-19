@@ -25,6 +25,7 @@
 | `src/ui/` | DOM 畫面：選單、設定、賽前準備、技能樹、培養、訓練、大廳、套皮編輯器、動作擷取工具 |
 | `src/app/` | 啟動、主迴圈、設定、跨系統狀態、除錯相容層 |
 | `src/shell.html` | 網頁外殼（選單、設定、介面） |
+| `src/studio/` | 角色工作室（獨立網頁 `dist/studio.html`，伺服器路徑 `/studio`；見 [docs/studio-design.md](docs/studio-design.md)） |
 | `net/server.js` | 多人連線伺服器（Node 18＋，不需要套件） |
 | `skins/` | 內建角色（VRM，副檔名 .vrm.wasm 只是為了讓網頁伺服器能傳送） |
 | `pose/` | 動作擷取用的 MediaPipe Pose 模型 |

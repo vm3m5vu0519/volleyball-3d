@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>熱血排球 3D：角色工作室</title>
+<style>
+:root{--bg:#10141c;--panel:#182030;--line:#2a3550;--fg:#e8eef8;--sub:#9aa8c0;--ok:#6fdc8c;--warn:#ffcf5a;--bad:#ff7a6a;--acc:#4fa3ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,"Microsoft JhengHei",sans-serif}
+#app{display:grid;grid-template-columns:280px 1fr 300px;height:100%}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:12px}
+aside.r{border-right:0;border-left:1px solid var(--line)}
+h1{font-size:16px;margin:0 0 4px}
+h2{font-size:13px;color:var(--sub);margin:16px 0 6px;font-weight:600}
+.sub{color:var(--sub);font-size:12px}
+.row{padding:6px 8px;border-radius:6px;cursor:pointer;border:1px solid transparent}
+.row:hover{background:#1f2a40}
+.row.on{border-color:var(--acc);background:#1c2a44}
+.row .t{font-weight:600}
+#view{position:relative;min-width:0}
+#view canvas{display:block;width:100%;height:100%}
+#drop{position:absolute;inset:12px;border:2px dashed var(--acc);border-radius:12px;display:none;align-items:center;justify-content:center;font-size:18px;background:#10141ccc;pointer-events:none}
+#drop.on{display:flex}
+#msg{position:absolute;left:12px;bottom:12px;color:var(--sub);font-size:12px}
+.ck{display:flex;gap:6px;align-items:baseline;padding:2px 0}
+.ck b{width:1.2em;text-align:center}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+button,label.btn{background:#24314c;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit}
+button:hover,label.btn:hover{border-color:var(--acc)}
+@media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:auto 60vh auto}aside{border:0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>角色工作室</h1>
+    <div class="sub">檢視角色模型、檢查能不能放進遊戲。把 .vrm 檔拖進畫面也可以檢查。</div>
+    <h2>內建角色</h2>
+    <div id="list"></div>
+    <h2>本機檔案</h2>
+    <label class="btn">選擇 VRM／GLB…<input id="file" type="file" accept=".vrm,.glb,.wasm" hidden></label>
+  </aside>
+  <div id="view"><div id="drop">放開以載入模型</div><div id="msg"></div></div>
+  <aside class="r">
+    <h2>模型資訊</h2>
+    <div id="info" class="sub">尚未載入</div>
+    <h2>遊戲相容檢查</h2>
+    <div id="check" class="sub">尚未載入</div>
+    <h2>姿勢</h2>
+    <button id="tpose">T-pose／原始姿勢</button>
+  </aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+(() => {
+  // src/data/skins.js
+  var BUILTIN = [
+    { id: "b-girl", name: "三葉（pixiv 範例）", url: "skins/girl.vrm.wasm", credit: "three-vrm-girl © pixiv Inc." },
+    { id: "b-twist", name: "藍葉（pixiv 範例）", url: "skins/twist.vrm.wasm", credit: "VRM1_Constraint_Twist_Sample © pixiv Inc." },
+    { id: "b-seed", name: "Seed-san", url: "skins/seed.vrm.wasm", credit: "Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）" },
+    { id: "b-fumi", name: "櫻田文莉也", url: "skins/Sakurada_Fumiriya.vrm.wasm", credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0）" },
+    { id: "b-shino", name: "千駄谷篠", url: "skins/Sendagaya_Shino.vrm.wasm", credit: "Sendagaya Shino © pixiv（VRoid 範例，CC0）" },
+    { id: "b-shibu", name: "千駄谷澀", url: "skins/Sendagaya_Shibu.vrm.wasm", credit: "Sendagaya Shibu © pixiv（VRoid 範例，CC0）" },
+    { id: "b-vita", name: "Vita", url: "skins/Vita.vrm.wasm", credit: "Vita © pixiv（VRoid 範例，CC0）" },
+    { id: "b-vivi", name: "Vivi", url: "skins/Vivi.vrm.wasm", credit: "Vivi © pixiv（VRoid 範例，CC0）" },
+    { id: "b-vic", name: "Victoria", url: "skins/Victoria_Rubin.vrm.wasm", credit: "Victoria Rubin © pixiv（VRoid 範例，CC0）" },
+    { id: "b-hair", name: "髮型範例", url: "skins/HairSample_Female.vrm.wasm", credit: "HairSample_Female © pixiv（VRoid 範例，CC0）" },
+    { id: "b-dshibu", name: "暗黑澀", url: "skins/Darkness_Shibu.vrm.wasm", credit: "Darkness Shibu © pixiv（VRoid 範例，CC0）" }
+  ];
+
+  // src/studio/check.js
+  var NEED_VRM = [
+    "hips",
+    "spine",
+    "leftUpperArm",
+    "leftLowerArm",
+    "leftHand",
+    "rightUpperArm",
+    "rightLowerArm",
+    "rightHand",
+    "leftUpperLeg",
+    "leftLowerLeg",
+    "leftFoot",
+    "rightUpperLeg",
+    "rightLowerLeg",
+    "rightFoot"
+  ];
+  var NICE_VRM = ["neck", "head", "leftShoulder", "rightShoulder", "leftToes", "rightToes", "chest"];
+  var LIMITS = {
+    tris: { warn: 7e4, bad: 15e4 },
+    // 三角形數（場上同時 8～12 人）
+    mb: { warn: 15, bad: 40 },
+    // 檔案大小（MB）
+    tex: { warn: 2048, bad: 4096 },
+    // 最大貼圖邊長
+    height: { min: 1.2, max: 2.3 }
+    // 身高（公尺）
+  };
+  function readVrm(json) {
+    const ex = json && json.extensions || {};
+    const bones = {};
+    let ver = null, meta = null;
+    if (ex.VRMC_vrm) {
+      ver = "1.0";
+      meta = ex.VRMC_vrm.meta || null;
+      const hb = ex.VRMC_vrm.humanoid && ex.VRMC_vrm.humanoid.humanBones || {};
+      for (const k in hb) if (hb[k] && hb[k].node != null) bones[k] = hb[k].node;
+    } else if (ex.VRM) {
+      ver = "0.x";
+      meta = ex.VRM.meta || null;
+      for (const b of ex.VRM.humanoid && ex.VRM.humanoid.humanBones || []) if (b && b.node != null) bones[b.bone] = b.node;
+    }
+    return { ver, bones, meta };
+  }
+  function licenseText(ver, meta) {
+    if (!meta) return "沒有寫";
+    if (ver === "0.x") return [meta.licenseName, meta.commercialUssageName && "商用：" + meta.commercialUssageName].filter(Boolean).join("，") || "沒有寫";
+    return [meta.licenseUrl, meta.commercialUsage && "商用：" + meta.commercialUsage].filter(Boolean).join("，") || "沒有寫";
+  }
+  function checkModel(json, stats) {
+    const out = [];
+    const add = (lv, t) => out.push({ lv, t });
+    const v = readVrm(json);
+    if (!v.ver) add("bad", "不是 VRM（沒有人形骨架資料）。GLB 要先轉成 VRM 才能直接用。");
+    else add("ok", "VRM " + v.ver);
+    if (v.ver) {
+      const miss = NEED_VRM.filter((b) => !(b in v.bones));
+      if (miss.length) add("bad", "缺少必要骨頭：" + miss.join("、"));
+      else add("ok", "必要骨頭齊全（" + NEED_VRM.length + " 根）");
+      const nice = NICE_VRM.filter((b) => !(b in v.bones));
+      if (nice.length) add("warn", "缺少建議骨頭：" + nice.join("、"));
+    }
+    const lim = (val, L, fmt, what) => add(val > L.bad ? "bad" : val > L.warn ? "warn" : "ok", what + " " + fmt(val));
+    if (stats.tris != null) lim(stats.tris, LIMITS.tris, (n) => n.toLocaleString(), "三角形");
+    if (stats.bytes != null) lim(stats.bytes / 1048576, LIMITS.mb, (n) => n.toFixed(1) + " MB", "檔案");
+    if (stats.maxTex != null) lim(stats.maxTex, LIMITS.tex, (n) => n + " px", "最大貼圖");
+    if (stats.height != null) {
+      const h = stats.height, H = LIMITS.height;
+      add(h < H.min || h > H.max ? "warn" : "ok", "身高 " + h.toFixed(2) + " m" + (h < H.min || h > H.max ? "（單位可能不是公尺）" : ""));
+    }
+    if (v.ver) add(v.meta ? "ok" : "warn", "授權：" + licenseText(v.ver, v.meta));
+    return out;
+  }
+
+  // src/studio/main.js
+  var T = window.THREE;
+  var $ = (id) => document.getElementById(id);
+  var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  var view = $("view");
+  var renderer = new T.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputEncoding = T.sRGBEncoding;
+  view.prepend(renderer.domElement);
+  var scene = new T.Scene();
+  scene.background = new T.Color(1712691);
+  scene.add(new T.HemisphereLight(16777215, 4478310, 0.9));
+  var sun = new T.DirectionalLight(16777215, 0.8);
+  sun.position.set(2, 4, 3);
+  scene.add(sun);
+  var grid = new T.GridHelper(4, 8, 5219327, 2766160);
+  scene.add(grid);
+  var cam = new T.PerspectiveCamera(35, 1, 0.05, 100);
+  var orbit = { yaw: 0, pitch: 0.15, dist: 3.6, ty: 0.9 };
+  var model = null;
+  var drag = null;
+  function placeCam() {
+    const { yaw, pitch, dist, ty } = orbit;
+    cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, ty + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+    cam.lookAt(0, ty, 0);
+  }
+  function resize() {
+    const w = view.clientWidth, h = view.clientHeight;
+    renderer.setSize(w, h, false);
+    cam.aspect = w / Math.max(1, h);
+    cam.updateProjectionMatrix();
+  }
+  view.addEventListener("pointerdown", (e) => {
+    drag = { x: e.clientX, y: e.clientY };
+    view.setPointerCapture(e.pointerId);
+  });
+  view.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    orbit.yaw -= (e.clientX - drag.x) * 0.01;
+    orbit.pitch = Math.max(-0.6, Math.min(1.2, orbit.pitch + (e.clientY - drag.y) * 0.01));
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  view.addEventListener("pointerup", () => {
+    drag = null;
+  });
+  view.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    orbit.dist = Math.max(0.8, Math.min(10, orbit.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
+  }, { passive: false });
+  window.addEventListener("resize", resize);
+  (function loop() {
+    placeCam();
+    renderer.render(scene, cam);
+    requestAnimationFrame(loop);
+  })();
+  resize();
+  var msg = (t) => {
+    $("msg").textContent = t || "";
+  };
+  function measure(root) {
+    let tris = 0, maxTex = 0;
+    const seen = /* @__PURE__ */ new Set();
+    root.traverse((o) => {
+      if (!o.isMesh || !o.geometry) return;
+      const g = o.geometry;
+      tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      for (const m of [].concat(o.material || [])) for (const k in m) {
+        const t = m[k];
+        if (t && t.isTexture && t.image && !seen.has(t)) {
+          seen.add(t);
+          maxTex = Math.max(maxTex, t.image.width || 0, t.image.height || 0);
+        }
+      }
+    });
+    root.updateMatrixWorld(true);
+    const box = new T.Box3().setFromObject(root);
+    return { tris: Math.round(tris), maxTex, height: box.max.y - box.min.y, box };
+  }
+  function show(name, json, stats) {
+    const v = readVrm(json);
+    const meta = v.meta || {};
+    $("info").innerHTML = [
+      ["名稱", meta.title || meta.name || name],
+      ["作者", meta.author || meta.authors && meta.authors.join("、") || "—"],
+      ["人形骨頭", Object.keys(v.bones).length + " 根"]
+    ].map(([k, x]) => `<div><span class="sub">${k}</span>　${esc(x)}</div>`).join("");
+    const icon = { ok: "✓", warn: "⚠", bad: "✗" };
+    $("check").innerHTML = checkModel(json, stats).map((c) => `<div class="ck ${c.lv}"><b>${icon[c.lv]}</b><span>${esc(c.t)}</span></div>`).join("");
+  }
+  function loadBuffer(buf, name) {
+    msg("解析中…");
+    new T.GLTFLoader().parse(buf, "", (g) => {
+      if (model) scene.remove(model);
+      model = g.scene;
+      if (readVrm(g.parser.json).ver === "0.x") model.rotation.y = Math.PI;
+      scene.add(model);
+      const st = measure(model);
+      model.position.y -= st.box.min.y;
+      orbit.ty = st.height * 0.55;
+      orbit.dist = Math.max(2, st.height * 2.2);
+      show(name, g.parser.json, { ...st, bytes: buf.byteLength });
+      msg(name);
+    }, (e) => {
+      msg("載入失敗：" + (e && e.message || e));
+    });
+  }
+  async function loadUrl(url, name) {
+    msg("下載中…");
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(r.status);
+      loadBuffer(await r.arrayBuffer(), name);
+    } catch (e) {
+      msg("下載失敗（要用網址開啟，不能直接雙擊檔案）：" + e.message);
+    }
+  }
+  var list = $("list");
+  BUILTIN.forEach((b) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<div class="t">${esc(b.name)}</div><div class="sub">${esc(b.credit || "")}</div>`;
+    row.onclick = () => {
+      list.querySelectorAll(".row").forEach((x) => x.classList.toggle("on", x === row));
+      loadUrl(b.url, b.name);
+    };
+    list.appendChild(row);
+  });
+  var readFile = (f) => f.arrayBuffer().then((b) => loadBuffer(b, f.name));
+  $("file").onchange = (e) => {
+    const f = e.target.files[0];
+    if (f) readFile(f);
+  };
+  var drop = $("drop");
+  view.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    drop.classList.add("on");
+  });
+  view.addEventListener("dragleave", () => drop.classList.remove("on"));
+  view.addEventListener("drop", (e) => {
+    e.preventDefault();
+    drop.classList.remove("on");
+    const f = e.dataTransfer.files[0];
+    if (f) readFile(f);
+  });
+  $("tpose").onclick = () => {
+    if (model) model.traverse((o) => {
+      if (o.isSkinnedMesh) o.skeleton.pose();
+    });
+  };
+  window.__studio = { loadUrl, checkModel, BUILTIN };
+})();
+
+</script>
+</body>
+</html>
