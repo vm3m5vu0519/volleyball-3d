@@ -11432,7 +11432,7 @@ var CSS = `
 .cutin.mini .ciImg{top:0;bottom:0;left:0;right:auto;animation:none;-webkit-mask-image:linear-gradient(90deg,#000 60%,transparent);mask-image:linear-gradient(90deg,#000 60%,transparent)}
 .cutin.mini.right .ciImg{left:auto;right:0;-webkit-mask-image:linear-gradient(270deg,#000 60%,transparent);mask-image:linear-gradient(270deg,#000 60%,transparent)}
 .cutin.mini .ciTxt{left:96px;right:auto;animation:none;transform:translateY(-50%) skewX(-10deg)}.cutin.mini.right .ciTxt{left:auto;right:96px}
-.cutin.mini .ciTag{font-size:10px;padding:0 8px;letter-spacing:.2em}.cutin.mini .ciSk{font-size:28px;-webkit-text-stroke:1px #000}.cutin.mini .ciNm{font-size:13px}
+.cutin.mini .ciLines,.cutin.mini .ciFlash{display:none}.cutin.mini .ciTag{font-size:10px;padding:0 8px;letter-spacing:.2em}.cutin.mini .ciSk{font-size:28px;-webkit-text-stroke:1px #000}.cutin.mini .ciNm{font-size:13px}
 @keyframes ciMini{0%{transform:translateX(-100%)}12%{transform:translateX(0)}86%{transform:translateX(0);opacity:1}100%{transform:translateX(-100%);opacity:0}}
 @keyframes ciMiniR{0%{transform:translateX(100%)}12%{transform:translateX(0)}86%{transform:translateX(0);opacity:1}100%{transform:translateX(100%);opacity:0}}
 @keyframes ciBand{0%{opacity:0;transform:translateY(-50%) scaleY(.05)}8%{opacity:1;transform:translateY(-50%) scaleY(1.06)}14%{transform:translateY(-50%) scaleY(1)}86%{opacity:1;transform:translateY(-50%) scaleY(1)}100%{opacity:0;transform:translateY(-50%) scaleY(.02)}}
@@ -11469,7 +11469,20 @@ function playCutin(o) {
 
 // src/ui/cutinWatch.js
 var on = /* @__PURE__ */ new Map();
-var rt = null, pc2 = null, custom = null, busyT = 0;
+var rt = null, pc2 = null, custom = null, busyT = 0, warmT = 0;
+var shots = /* @__PURE__ */ new WeakMap();
+function warm(dt) {
+  warmT -= dt;
+  if (warmT > 0 || WORLD.state !== "serve" && WORLD.state !== "point") return;
+  for (let i = 0; i < WORLD.players.length; i++) {
+    const p = WORLD.players[i], R = rigs[i];
+    if (!R || !R.g || shots.has(R.g) || !skOf(p)) continue;
+    warmT = 0.5;
+    shots.set(R.g, cutinPortrait(p) || "");
+    return;
+  }
+  warmT = 1;
+}
 function cutinPortrait(p) {
   if (!renderer || !scene) return null;
   try {
@@ -11512,7 +11525,7 @@ function cutinFor(p) {
   custom = custom || load("v3d-cutin", {}) || {};
   const c = cutinOf(sk.id, custom);
   const full = +S.cutin === 1 && p === WORLD.human && !NET.on, dur = full ? Math.min(+c.dur || 1.25, 1.1) : 1.6;
-  playCutin({ name: `${COL[p.team].name}　${p.ch.name}`, skill: c.text || sk.name, col: c.col || sk.col, col2: c.col2, tag: c.tag, style: c.style, dur, img: cutinPortrait(p), right: p.team !== WORLD.ME, mini: !full });
+  playCutin({ name: `${COL[p.team].name}　${p.ch.name}`, skill: c.text || sk.name, col: c.col || sk.col, col2: c.col2, tag: c.tag, style: c.style, dur, img: ((r) => r && r.g && shots.get(r.g) || null)(rigs[WORLD.players.indexOf(p)]), right: p.team !== WORLD.ME, mini: !full });
   if (full) PRES.slowT = Math.max(PRES.slowT, 0.55);
 }
 function cutinFrame(dt) {
@@ -11523,6 +11536,7 @@ function cutinFrame(dt) {
     return;
   }
   if (+S.cutin === 0) return;
+  warm(dt);
   for (const p of WORLD.players) {
     const was = on.get(p) || null, now = p.skOn || null;
     on.set(p, now);

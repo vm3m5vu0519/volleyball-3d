@@ -12,7 +12,13 @@ import { rigs } from '../view/character/rig.js';
 import { playCutin } from '../view/cutin.js';
 import { TH, renderer, scene } from '../view/renderer.js';
 
-const on=new Map();let rt=null,pc=null,custom=null,busyT=0;
+const on=new Map();let rt=null,pc=null,custom=null,busyT=0,warmT=0;
+// 特寫先拍好存起來：拍一張要多畫一次整個場景、再把畫面讀回來，實測 80～150 毫秒（電腦慢的更久），
+// 以前是發動技能那一刻才拍，所以一開技能畫面就頓一下；連線時房主頓住，所有人跟著頓。
+// 現在只在發球前、得分後這種沒在打球的時候拍，一次一位、間隔半秒；發動時直接用存好的，還沒拍到就不放特寫。
+const shots=new WeakMap();
+function warm(dt){warmT-=dt;if(warmT>0||(WORLD.state!=='serve'&&WORLD.state!=='point'))return;
+  for(let i=0;i<WORLD.players.length;i++){const p=WORLD.players[i],R=rigs[i];if(!R||!R.g||shots.has(R.g)||!skOf(p))continue;warmT=.5;shots.set(R.g,cutinPortrait(p)||'');return;}warmT=1;}
 // 特寫：用比賽的 3D 場景，從角色斜前方拍一張頭肩照（角色當下的樣子和動作）
 export function cutinPortrait(p){if(!renderer||!scene)return null;try{const N=320,i=WORLD.players.indexOf(p),R=rigs[i];if(!R)return null;
     rt=rt||new TH.WebGLRenderTarget(N,N);pc=pc||new TH.PerspectiveCamera(30,1,.05,60);
@@ -28,8 +34,8 @@ export function cutinPortrait(p){if(!renderer||!scene)return null;try{const N=32
 // 隊友、對手發動，或多人連線（不能停格）時用精簡版：側邊小標籤，不擋球場。設定「大招演出」可以改成全部精簡或關掉。
 export function cutinFor(p){const sk=skOf(p);if(!sk)return;custom=custom||load('v3d-cutin',{})||{};const c=cutinOf(sk.id,custom);
   const full=+S.cutin===1&&p===WORLD.human&&!NET.on,dur=full?Math.min(+c.dur||1.25,1.1):1.6;
-  playCutin({name:`${COL[p.team].name}　${p.ch.name}`,skill:c.text||sk.name,col:c.col||sk.col,col2:c.col2,tag:c.tag,style:c.style,dur,img:cutinPortrait(p),right:p.team!==WORLD.ME,mini:!full});
+  playCutin({name:`${COL[p.team].name}　${p.ch.name}`,skill:c.text||sk.name,col:c.col||sk.col,col2:c.col2,tag:c.tag,style:c.style,dur,img:(r=>r&&r.g&&shots.get(r.g)||null)(rigs[WORLD.players.indexOf(p)]),right:p.team!==WORLD.ME,mini:!full});
   if(full)PRES.slowT=Math.max(PRES.slowT,.55);}
-export function cutinFrame(dt){busyT-=dt;const st=WORLD.state;if(st!=='play'&&st!=='serve'&&st!=='point'){on.clear();return;}if(+S.cutin===0)return;
+export function cutinFrame(dt){busyT-=dt;const st=WORLD.state;if(st!=='play'&&st!=='serve'&&st!=='point'){on.clear();return;}if(+S.cutin===0)return;warm(dt);
   for(const p of WORLD.players){const was=on.get(p)||null,now=p.skOn||null;on.set(p,now);
     if(now&&now!==was&&busyT<=0){busyT=.6;cutinFor(p);}}}   // 同時好幾個人發動時只播第一個，不疊在一起
