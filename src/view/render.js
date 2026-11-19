@@ -1,10 +1,10 @@
 // 每一畫格的 3D 繪製
 import { clamp, lerp } from '../core/math.js';
-import { BR, M, OVERY } from '../data/court.js';
+import { BR, HANDUP, M, OVERY } from '../data/court.js';
 import { cursorG } from '../input/devices.js';
 import { S } from '../model/settings.js';
 import { humanAim } from '../sim/actions/aim.js';
-import { setPhase } from '../sim/actions/set.js';
+import { CUE_COL, setCue, setPhase } from '../sim/actions/set.js';
 import { predict } from '../sim/ball/physics.js';
 import { PRES } from '../sim/pres.js';
 import { WORLD, inMatch, sd, team } from '../sim/world.js';
@@ -59,8 +59,11 @@ export function render(dt){
       dropL.visible=WORLD.ball.y>.5;dropL.position.set(ballMesh.position.x,0,ballMesh.position.z);dropL.scale.y=Math.max(.01,ballMesh.position.y);}}}
   ring.visible=disc.visible=ring2.visible=showL;if(!showL)dropL.visible=false;
   meRing.visible=false;if(WORLD.human){meRing.position.set(lerp(WORLD.human.ox,WORLD.human.x,PRES.ALPHA),.03,lerp(WORLD.human.oz,WORLD.human.z,PRES.ALPHA));meRing.material.opacity=.55+.3*Math.sin(WORLD.time*5);}
-  const cue=null;cueM.visible=false;if(cue)cueM.position.set(cue.x,.035,cue.z);
-  aimM.visible=WORLD.state==='serve'&&WORLD.server===WORLD.human&&!!WORLD.human;if(aimM.visible){const a=humanAim(WORLD.human.team);aimM.position.set(sd(1-WORLD.human.team)*a.d,.03,a.z);aimM.scale.setScalar(1+.06*Math.sin(WORLD.time*10));aimM.rotation.z=WORLD.time*1.8;}
+  // 舉球暗號的打點（只有被托球的玩家看得到）：顏色照球路，一閃一閃
+  const cue=setCue(WORLD.human);cueM.visible=!!(cue&&!cue.other);if(cueM.visible){cueM.position.set(cue.x,.035,cue.z);cueM.material.color.set(CUE_COL[cue.k]);cueM.scale.setScalar(2+.25*Math.sin(WORLD.time*9));}
+  // 瞄準落點：發球時、扣球（在空中、自己隊的第二／三球）時都顯示準星對到的落點；球已經掉過擊球點（晚打）變橘色＝會打得比較深、比較弱
+  const H=WORLD.human,spAim=!!H&&WORLD.state==='play'&&H.y>0&&!H.hitDone&&WORLD.ball.lastTeam===H.team&&WORLD.ball.touches>=1&&WORLD.ball.lastP!==H;
+  aimM.visible=!!H&&(WORLD.state==='serve'&&WORLD.server===H||spAim);if(aimM.visible){const a=humanAim(H.team),lateB=spAim&&WORLD.ball.vy<0&&WORLD.ball.y<H.y+HANDUP-.1;aimM.material.color.set(lateB?'#ffa040':'#c8ff3a');aimM.position.set(sd(1-H.team)*a.d,.03,a.z);aimM.scale.setScalar(1+.06*Math.sin(WORLD.time*10));aimM.rotation.z=WORLD.time*1.8;}
   let n=0;for(const q of PRES.parts){if(n>=NP)break;dummy.position.set(q.x,q.y,q.z);dummy.rotation.set(q.t*9,q.t*7,0);dummy.scale.setScalar(q.big?(1.6+(.75-q.t)*7):Math.min(1,q.t*2)+.3);dummy.updateMatrix();ptsM.setMatrixAt(n,dummy.matrix);tmpC.set(q.c);ptsM.setColorAt(n,tmpC);n++;}
   ptsM.count=n;ptsM.instanceMatrix.needsUpdate=true;if(ptsM.instanceColor)ptsM.instanceColor.needsUpdate=true;
   fxRender(dt);}

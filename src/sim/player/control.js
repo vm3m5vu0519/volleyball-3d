@@ -24,17 +24,21 @@ export function humanAir(p){
   const opp=WORLD.ball.lastTeam!==p.team;if(opp&&(WORLD.ball.atk||WORLD.ball.tip))return;const MG=opp?1:MAGNET;
   const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),hx=p.x+fx*.3,hy=p.y+HANDUP+.05,hz=p.z+fz*.3,d=Math.hypot(WORLD.ball.x-hx,WORLD.ball.y-hy,WORLD.ball.z-hz);
   // 按晚了（球已經掉到手下面）也照樣打得到，只是比較弱
-  const leaving=d>p.prevD+.002,landing=p.vy<0&&p.y<.35,late=p.pressLate&&WORLD.ball.vy<0&&WORLD.ball.y<hy-.15;p.prevD=d;
+  // 球已經掉過擊球點（比手低、往下掉）：不管什麼時候按的都算晚打
+  const passed=WORLD.ball.vy<0&&WORLD.ball.y<hy-.15,leaving=d>p.prevD+.002,landing=p.vy<0&&p.y<.35,late=passed;p.prevD=d;
   // 出手後球還在飛過來：人在空中多停一下等球（最多約 0.2 秒，而且只在剛過最高點時；以前 0.5 秒，可以等對方攔網掉下來才扣）
   if(!leaving&&p.vy<.3&&p.vy>-1.2&&d<(opp?MG+.4:3)&&(p.hoverT||0)<.2){p.hangT=Math.max(p.hangT,.04);p.vy=Math.max(p.vy,-.6);p.hoverT=(p.hoverT||0)+1/60;}
-  // 球掉到頭的高度以下（腰、胸前）就打不到了
-  if(WORLD.ball.y<p.y+1.6)return;
-  if(d<.5||(d<MG&&(leaving||landing))||(late&&d<MG+.4)){
-    const apex=clamp(1-Math.abs(p.vy)/2.6,0,1),close=clamp(1-(d-.35)/(MG-.35),0,1),q=clamp((apex*.55+close*.45)*(late?.6:1),0,1);
-    WORLD.ball.x=lerp(WORLD.ball.x,hx,.9);WORLD.ball.y=lerp(WORLD.ball.y,hy,.9);WORLD.ball.z=lerp(WORLD.ball.z,hz,.9);WORLD.PC={};
+  // 球掉到胸口以下才真的打不到。以前頭的高度以下就打不到：球往下掉很快，手到頭之間只有約 0.1 秒，過了擊球點幾乎都揮空
+  //   現在頭到胸口之間算「救球」：一定打得過網，但球速、攻擊力大降、打得深（晚打 late 拉到 0.75～1）
+  const low=WORLD.ball.y<p.y+1.6;if(WORLD.ball.y<p.y+1.0)return;
+  // 吸球範圍：正常 MAGNET；晚打不變；救球（頭以下）只剩 1.1 公尺，而且只把球拉過來一半（不要整顆瞬間吸到手上）
+  const lateR=low?1.1:p.pressLate?MG+.4:MG;
+  if(d<.5||(d<MG&&(leaving||landing)&&!late)||(late&&d<lateR)){
+    const apex=clamp(1-Math.abs(p.vy)/2.6,0,1),close=clamp(1-(d-.35)/(MG-.35),0,1),q=clamp((apex*.55+close*.45)*(low?.35:late?.6:1),0,1),pull=low?.5:.9;
+    WORLD.ball.x=lerp(WORLD.ball.x,hx,pull);WORLD.ball.y=lerp(WORLD.ball.y,hy,pull);WORLD.ball.z=lerp(WORLD.ball.z,hz,pull);WORLD.PC={};
     p.hitDone=true;p.charging=false;const it=p.swingReq;p.swingReq=null;
     // 晚打：已經在往下掉（或在空中等過球）才擊球，0＝最高點、1＝很晚
-    const lt=clamp(Math.max(p.vy<0?-p.vy/3.5:0,(p.hoverT||0)/.2*.4,late?.5:0),0,1);touch(p,{k:'air',q,late:lt},it);}}
+    const lt=clamp(Math.max(p.vy<0?-p.vy/3.5:0,(p.hoverT||0)/.2*.4,low?.75+(p.y+1.6-WORLD.ball.y)*.4:late?.5:0),0,1);touch(p,{k:'air',q,late:lt},it);}}
 export function humanInput(dt){
   const p=WORLD.human;if(!p)return;
   if(INTENT.cur.T('call')&&(WORLD.state==='play'||WORLD.state==='serve')){p.calledAt=WORLD.time;talk(p,'給我！'+(p.reqType&&p.reqType!=='auto'?REQ_N[p.reqType]:''));IO.SFX.call();}

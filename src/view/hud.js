@@ -9,7 +9,7 @@ import { TS } from '../model/loadout.js';
 import { NET } from '../net/session.js';
 import { REQ_N } from '../sim/actions/request.js';
 import { SERVEN, SRV_ORDER } from '../sim/actions/serve.js';
-import { SET_TN, SET_TYPES, setPhase, setTarget, setTypeFor } from '../sim/actions/set.js';
+import { CUE_COL, CUE_TIP, SET_TN, SET_TYPES, setCue, setPhase, setTarget, setTypeFor } from '../sim/actions/set.js';
 import { predict } from '../sim/ball/physics.js';
 import { BLK, blockRects } from '../sim/duel/attackBlock.js';
 import { MATCH } from '../sim/modes/config.js';
@@ -71,7 +71,11 @@ export function drawHUD$fn(){
     g.beginPath();g.arc(bs.x,bs.y,r,0,7);g.stroke();g.restore();}
   // 2) 準星：畫面中央一個細的白色大圓（只有發球、扣球、吊球這些能瞄準的時候出現）
   mouse.x=cw/2;mouse.y=ch/2;
-  if(showAim()){g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=1.5;g.beginPath();g.arc(cw/2,ch/2,ch*.074,0,7);g.stroke();}
+  //   現在扣球、發球都照準星瞄準落點：改成精準的十字準星（中心點＋四條短線），實際落點另外畫在對方場地上（render.js 的 aimM）
+  if(showAim()){const cx=cw/2,cy=ch/2,a=ch*.012,b=ch*.032;g.save();g.lineCap='round';
+    for(const [lw,col] of [[4*sc,'rgba(8,22,30,.55)'],[1.8*sc,'rgba(255,255,255,.95)']]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();
+      g.moveTo(cx-b,cy);g.lineTo(cx-a,cy);g.moveTo(cx+a,cy);g.lineTo(cx+b,cy);g.moveTo(cx,cy-b);g.lineTo(cx,cy-a);g.moveTo(cx,cy+a);g.lineTo(cx,cy+b);g.stroke();}
+    g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.arc(cx,cy,1.8*sc,0,7);g.fill();g.restore();}
   // 3) 對方攻手頭上的標記：白色圓圈加向下箭頭（看得出球會給誰打，好準備攔網）
   if(WORLD.state==='play'&&WORLD.ball.lastTeam===1-WORLD.ME&&WORLD.ball.touches===2&&WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter){const hh=WORLD.ball.setInfo.hitter,q=proj(lerp(hh.ox,hh.x,PRES.ALPHA),hh.y+2.55,lerp(hh.oz,hh.z,PRES.ALPHA),cw,ch);
     if(q.ok)pinMark(g,q.x,q.y,13*sc);}
@@ -90,6 +94,13 @@ export function drawHUD$fn(){
   // 3c) 還沒輪到舉球時：顯示預先選好的下一球（可以在對方發球、進攻時就先決定）
   else if(WORLD.human&&WORLD.human.role==='set'&&(WORLD.state==='play'||WORLD.state==='serve')){const pk=WORLD.human.setPick&&WORLD.human.setPick.s===-1?{oh:'左攻',mb:'中間',op:'右攻'}[WORLD.human.setPick.r]:'看準星';
     const tx=`下一球：${SET_TN[WORLD.human.setType||'auto']}・${pk}　（${k1('stype')} 切換方式、${k1('s1')}/${k1('s2')}/${k1('s3')} 先選人）`;g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+24;rr(g,cw/2-tw/2,ch*.86,tw,24*sc,12,'rgba(8,22,30,.6)');T2(g,tx,cw/2,ch*.86+12*sc,12*sc,'#e6eef2');}
+  // 3e) 舉球暗號（只有自己看得到）：一傳在飛的時候，AI 舉球員打算托給你什麼球路 → 照著助跑；地上的圈是打點（render.js）
+  {const cu=setCue(WORLD.human);if(cu){const big=!cu.other,col=big?CUE_COL[cu.k]:'#e6eef2';
+    const tx=big?`暗號・給你：${cu.k==='back'?'後排攻擊':SET_TN[cu.type]}`:`暗號：${SET_TN[cu.type]} → ${ROLE[cu.other.role].name}`;
+    g.font=`800 ${(big?18:13)*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+34*sc,y0=ch*.17;rr(g,cw/2-tw/2,y0,tw,(big?34:26)*sc,14,big?'rgba(8,22,30,.82)':'rgba(8,22,30,.55)');
+    if(big){g.save();g.strokeStyle=col;g.lineWidth=2*sc;g.beginPath();g.roundRect(cw/2-tw/2,y0,tw,34*sc,14);g.stroke();g.restore();}
+    T2(g,tx,cw/2,y0+(big?17:13)*sc,(big?18:13)*sc,col);
+    if(big){const tp=CUE_TIP[cu.k];g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const w2=g.measureText(tp).width+24*sc;rr(g,cw/2-w2/2,y0+38*sc,w2,22*sc,11,'rgba(8,22,30,.65)');T2(g,tp,cw/2,y0+49*sc,12*sc,'#eef6f7');}}}
   // 3d) 輪到你發球：發球類型四格（R／滾輪切換）
   if(WORLD.human&&WORLD.state==='serve'&&WORLD.server===WORLD.human&&WORLD.ball&&!WORLD.ball.toss){const L=SRV_ORDER,cur=WORLD.human.srvType||'stand',bw=64*sc,bh=26*sc,x0=cw/2-(L.length*bw)/2,y0=ch*.7;rr(g,x0-8*sc,y0-4*sc,L.length*bw+16*sc,bh+8*sc,8,'rgba(8,22,30,.7)');
     L.forEach((t,i)=>{const on=cur===t,x=x0+i*bw;if(on)rr(g,x+2*sc,y0,bw-4*sc,bh,6,'rgba(255,214,90,.9)');T2(g,SERVEN[t],x+bw/2,y0+bh/2+1,13*sc,on?'#1a1206':'#e6eef2');});

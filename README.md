@@ -44,6 +44,7 @@ npm run compare:quick            # 行為比對（選單＋短比賽，約 1 分
 npm run compare                  # 完整行為比對（12 個情境，約 30 分鐘）
 node tests/node/probe.mjs ai_match   # 玩法統計：攔網結果、一傳評分分布（調數值時看效果）
 node --no-warnings tests/node/mass.mjs --points 20000   # 無畫面大量模擬（不開瀏覽器，約 1 萬分／2 分鐘）：回合長度、得分原因、攔網人數、攔網彈出的速度角度與追不追得到
+node --no-warnings tests/node/shots.mjs out/s --team 6 --n 6   # 截圖：AI 代打一場，每隔幾格截一張（看角色模型、動作、畫面提示）
 npm run serve                    # 在 http://localhost:8765/test.html 提供網頁（給舊的 Python 測試）
 ```
 行為比對器把重構前的版本（commit `835f1f8`）和現在的版本用同樣的亂數種子、時鐘和輸入各跑一次，逐格比對遊戲狀態、3D 與 HUD 像素、存檔和連線訊息（說明見 ARCHITECTURE.md §9.2）。**只整理程式、不改玩法的修改，必須完全一致。**刻意修改玩法時，比對當然會不一樣，這時改用 `--base <新的 commit>` 當基準。

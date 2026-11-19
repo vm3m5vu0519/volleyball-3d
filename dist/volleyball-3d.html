@@ -2773,9 +2773,15 @@ function parseSkin(rec) {
 
 // src/view/character/skins.js
 var SKINS = {};
+var baseSkin = (p) => p.team === WORLD.ME ? prep.skins[p.role] : OPP_SKIN[p.role];
+function altSkin(p) {
+  const used = new Set(SK_ROLES.flatMap((r) => [prep.skins[r], OPP_SKIN[r]]));
+  const pool = BUILTIN.map((b) => b.id).filter((id) => !used.has(id) && SKINS[id] && SKINS[id].gltf);
+  return pool.length ? pool[(p.team * 2 + p.slot - 4) % pool.length] : baseSkin(p);
+}
 function skinOf(p) {
   if (!p || p.noSkin) return null;
-  const id = p.skinId || (p.team === WORLD.ME ? prep.skins[p.role] : OPP_SKIN[p.role]);
+  const id = p.skinId || (p.slot >= 4 ? altSkin(p) : baseSkin(p));
   return id && SKINS[id] && SKINS[id].gltf ? SKINS[id] : null;
 }
 function skinScript(b) {
@@ -6128,6 +6134,48 @@ function heightAfter(p, tt) {
 
 // src/sim/actions/set.js
 var BACK_LANE = (h) => ({ d: 4.4, z: h.role === "op" ? 2.6 : clamp(h.z, -2, 1) });
+var apexOf = (type, hitY, back) => back ? 4.6 : Math.max(hitY + (type === "fast" ? 0.4 : 0.45), { quick: 3.25, fast: 0, safe: 4.8, high: 4.6 }[type]);
+function laneFor(h, type) {
+  if (backRow(h)) return BACK_LANE(h);
+  const W = M.wid;
+  if (type === "quick") return { d: 0.7, z: h.human ? clamp(h.z, -W + 0.6, W - 0.6) : clamp(h.z, -1, 1.2) };
+  if (type === "safe") return { d: 1.6, z: clamp(h.z, -3, 3) };
+  if (h.human) return { d: type === "fast" ? 1 : 1.05, z: clamp(h.z, -W + 0.5, W - 0.5) };
+  const side = h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(h.z, -2, 2);
+  return type === "fast" ? { d: 1, z: side * 0.92 } : { d: 1.05, z: side };
+}
+function planSet(t) {
+  const pq = WORLD.ball.passQ ?? 0.7, cands = team(t).filter((x) => x.role !== "set" && x.stun <= 0 && !(backRow(x) && x.role === "mb"));
+  if (!cands.length) return null;
+  let h = null;
+  for (const hu of cands) {
+    if (!hu.human) continue;
+    if (WORLD.time - hu.calledAt < 1.6 || rnd() < 0.35 || MATCH.drill === "spike" && MATCH.mode === "train") {
+      h = hu;
+      break;
+    }
+  }
+  if (!h) {
+    const opp = team(1 - t), front = (z) => opp.filter((o) => Math.abs(o.x) < 2.2 && Math.abs(o.z - z) < 1.6).length;
+    const w = cands.map((c) => ({ c, w: (backRow(c) ? pq > 0.5 ? 0.3 : 0.1 : c.role === "oh" ? 1.3 : c.role === "op" ? 1.2 : pq > 0.6 ? 1.1 : 0.3) / (1 + front(spot(c, "a").z) * 0.35) }));
+    w.forEach((x) => {
+      if (setMemo[t].includes(x.c.id)) x.w *= 0.35;
+    });
+    let r = rnd() * w.reduce((a, b) => a + b.w, 0);
+    for (const x of w) {
+      r -= x.w;
+      if (r <= 0) {
+        h = x.c;
+        break;
+      }
+    }
+    h = h || cands[0];
+  }
+  let type = backRow(h) ? "high" : h.role === "mb" && pq > 0.55 ? "quick" : h.role !== "mb" && pq > 0.62 && rnd() < 0.4 ? "fast" : "high";
+  if (h.human && h.reqType && h.reqType !== "auto" && WORLD.time - h.calledAt < 2 && !backRow(h)) type = h.reqType === "quick" && h.role !== "mb" ? "fast" : h.reqType;
+  if (pq < 0.4) type = "safe";
+  return { h, type };
+}
 function chooseSetter(t) {
   const tm2 = team(t).filter((p) => p !== WORLD.ball.lastP && p.stun <= 0);
   const Ls = predict(OVERY) || { x: WORLD.ball.x, z: WORLD.ball.z, t: 1 }, dist = (p) => Math.hypot(p.x - Ls.x, p.z - Ls.z);
@@ -6204,7 +6252,7 @@ function doSet(p, q) {
         lane2 = BACK_LANE(h2);
       }
       const hitY2 = HANDUP + jumpProf(h2, 0.6).hApex - 0.1, ek = { high: 1, safe: 0.9, fast: 1.35, quick: 1.5 }[type2] * (type2 === "fast" || type2 === "quick" ? 1 - 0.12 * pr(p, "s_quick") : 1), err2 = ((1 - q) * 1.5 * setErrMul(p) + (1 - WORLD.ball.passQ) * 0.25) * ek * (SKs ? 0 : 1) * (1 - 0.12 * pr(p, "s_toss"));
-      lobTo(sdt * Math.max(0.45, lane2.d + (rnd() - 0.5) * err2), hitY2, lane2.z + (rnd() - 0.5) * err2 * 1.6, Math.max(hitY2 + 0.45, backRow(h2) ? 4.6 : { quick: 3.2, fast: 3.45, safe: 4.5, high: 4 }[type2]));
+      lobTo(sdt * Math.max(0.45, lane2.d + (rnd() - 0.5) * err2), hitY2, lane2.z + (rnd() - 0.5) * err2 * 1.6, apexOf(type2, hitY2, backRow(h2)));
       setMemo[t].push(h2.id);
       if (setMemo[t].length > 2) setMemo[t].shift();
       finishSet(p, h2, type2);
@@ -6216,45 +6264,39 @@ function doSet(p, q) {
     doOver(p, q);
     return;
   }
-  const air = cands.filter((x) => x.y > 0.25 && x.vy > -1 && Math.abs(x.x) < 2.6);
-  if (air.length) {
-    const h2 = air.find((x) => x.human) || air[0], tA = timeToApex(h2), tt = clamp(tA + 0.12, 0.42, 0.75), hy = heightAfter(h2, tt) + HANDUP, fx = Math.sin(h2.yaw), fz = Math.cos(h2.yaw);
-    sendTo(h2.x + h2.vx * tt + fx * 0.3, hy, h2.z + h2.vz * tt + fz * 0.3, tt);
-    finishSet(p, h2, "quick");
-    return;
-  }
+  const P = WORLD.ball.setPlan, planOK = P && P.h && cands.includes(P.h);
   let h = null, type = "high";
   if (!p.human) for (const hu of cands) {
-    if (!hu.human) continue;
-    const called = WORLD.time - hu.calledAt < 1.6, running = hu.run > 0.35 && hu.y === 0;
-    if (called || running || rnd() < 0.3 || MATCH.drill === "spike" && MATCH.mode === "train") {
+    if (!hu.human || planOK && P.h === hu) continue;
+    if (WORLD.time - hu.calledAt < 1.6 || hu.run > 0.35 && hu.y === 0 && !(planOK && P.h.human)) {
       h = hu;
       break;
     }
   }
-  if (!h) {
-    const opp = team(1 - t), front = (z) => opp.filter((o) => Math.abs(o.x) < 2.2 && Math.abs(o.z - z) < 1.6).length;
-    const w = cands.map((c) => ({ c, w: (backRow(c) ? WORLD.ball.passQ > 0.5 ? 0.3 : 0.1 : c.role === "oh" ? 1.3 : c.role === "op" ? 1.2 : WORLD.ball.passQ > 0.6 ? 1.1 : 0.3) / (1 + front(spot(c, "a").z) * 0.35) }));
-    w.forEach((x) => {
-      if (setMemo[t].includes(x.c.id)) x.w *= 0.35;
-    });
-    let r = rnd() * w.reduce((a, b) => a + b.w, 0);
-    for (const x of w) {
-      r -= x.w;
-      if (r <= 0) {
-        h = x.c;
-        break;
-      }
+  const air = cands.filter((x) => x.y > 0.25 && x.vy > -1 && Math.abs(x.x) < 2.6);
+  if (!h && air.length && (!planOK || air.includes(P.h))) {
+    const a = planOK ? P.h : air.find((x) => x.human) || air[0], tA = timeToApex(a), tt = clamp(tA + 0.12, 0.42, 0.75), hy = heightAfter(a, tt) + HANDUP, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+    sendTo(a.x + a.vx * tt + fx * 0.3, hy, a.z + a.vz * tt + fz * 0.3, tt);
+    setMemo[t].push(a.id);
+    if (setMemo[t].length > 2) setMemo[t].shift();
+    finishSet(p, a, "quick");
+    return;
+  }
+  if (!h && planOK) {
+    h = P.h;
+    type = P.type;
+  } else {
+    if (!h) {
+      const pl = planSet(t);
+      h = pl && cands.includes(pl.h) ? pl.h : cands[0];
     }
-    h = h || cands[0];
+    type = backRow(h) ? "high" : h.role === "mb" && WORLD.ball.passQ > 0.55 ? "quick" : "high";
   }
   setMemo[t].push(h.id);
   if (setMemo[t].length > 2) setMemo[t].shift();
   if (backRow(h)) type = "high";
-  else if (h.role === "mb" && WORLD.ball.passQ > 0.55 && !h.human) type = "quick";
-  else if (h.role !== "mb" && (WORLD.ball.fastPlan || WORLD.ball.passQ > 0.7 && rnd() < 0.3)) type = "fast";
   if (WORLD.ball.passQ < 0.4 && !SKs) type = "safe";
-  if (h.human && h.reqType && h.reqType !== "auto" && WORLD.time - h.calledAt < 2) {
+  if (h.human && h.reqType && h.reqType !== "auto" && WORLD.time - h.calledAt < 2 && !backRow(h)) {
     const w = h.reqType, pq = WORLD.ball.passQ;
     type = w === "quick" ? pq >= 0.45 || SKs ? "quick" : pq >= 0.3 ? "fast" : "safe" : w === "fast" ? pq >= 0.3 || SKs ? "fast" : "safe" : "high";
     if (type !== w) say(`一傳不夠好，${REQ_N[w]}改成${{ high: "高球", fast: "平快", quick: "快攻", safe: "修正球" }[type]}`, "#a9b0cc");
@@ -6263,17 +6305,17 @@ function doSet(p, q) {
     doTip(p, 0.8);
     return;
   }
-  const laneOf = (type2) => type2 === "quick" ? { d: 0.7, z: h.human ? clamp(h.z, -M.wid + 0.6, M.wid - 0.6) : clamp(h.z, -1, 1.2) } : type2 === "safe" ? { d: 1.6, z: clamp(h.z, -3, 3) } : type2 === "fast" ? { d: 1, z: (h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(h.z, -2, 2)) * 0.92 } : h.human ? { d: 1.05, z: clamp(h.z, -M.wid + 0.5, M.wid - 0.5) } : { d: 1.05, z: h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(h.z, -2, 2) };
-  let lane = backRow(h) ? BACK_LANE(h) : laneOf(type);
+  const laneOf = (type2) => laneFor(h, type2);
+  let lane = laneOf(type);
   const hitY = HANDUP + jumpProf(h, 0.6).hApex - 0.1;
-  let apex = Math.max(hitY + (type === "fast" ? 0.6 : 0.45), backRow(h) ? 4.6 : type === "quick" ? 3.25 : type === "safe" ? 4.5 : type === "fast" ? 3.45 : 4);
+  let apex = apexOf(type, hitY, backRow(h));
   if (h.human) {
     const J = jumpProf(h, 0.6), need = () => Math.max(0, Math.hypot(h.x - sdt * lane.d, h.z - lane.z) - 1.2) / spd(h) + J.tApex + 0.35, fly = (a) => Math.sqrt(2 * Math.max(0, a - WORLD.ball.y) / G) + Math.sqrt(2 * Math.max(0, a - hitY) / G);
     if (fly(apex) < need()) {
       if (type === "quick" || type === "fast") {
         type = "high";
         lane = laneOf(type);
-        apex = Math.max(apex, hitY + 0.45, 4);
+        apex = apexOf(type, hitY, backRow(h));
       }
       lane = { d: backRow(h) ? lane.d : clamp(lane.d + clamp(Math.abs(h.x) - lane.d - 1.5, 0, 1), 0.45, 2.2), z: clamp(lane.z + clamp(h.z - lane.z, -1.5, 1.5), -M.wid + 0.5, M.wid - 0.5) };
       const cap = apex + 1;
@@ -6300,6 +6342,15 @@ function finishSet(p, h, type) {
   const CALL = { high: "高球", quick: "快攻", safe: "修正球", fast: "平快" };
   talk(p, (h.human ? "給你・" : "") + CALL[type] + "！");
   IO.SFX.set();
+}
+var CUE_TIP = { quick: "快攻：馬上衝到舉球員旁邊，舉球前就起跳", fast: "平快：現在就往黃圈助跑，球一出手就起跳", high: "高球：先退到黃圈後面三公尺，球到最高點再助跑", safe: "修正球：球比較遠、比較高，看清楚再跳", back: "後排攻擊：在三公尺線後面起跳" };
+var CUE_COL = { quick: "#ff6464", fast: "#ffb020", high: "#46c8ff", safe: "#b8bfd6", back: "#c08cff" };
+function setCue(me) {
+  const b = WORLD.ball, P = b && b.setPlan;
+  if (!me || !me.human || WORLD.state !== "play" || !P || !P.h || b.touches !== 1 || b.lastTeam !== me.team || b.lastP === me && P.h !== me || b.setter && b.setter.human) return null;
+  if (P.h !== me) return { other: P.h, type: P.type };
+  const L = laneFor(me, P.type), k = backRow(me) ? "back" : P.type;
+  return { type: P.type, k, x: sd(me.team) * L.d, z: L.z };
 }
 
 // src/ui/pause.js
@@ -8091,11 +8142,28 @@ function drawHUD$fn() {
   mouse.x = cw / 2;
   mouse.y = ch / 2;
   if (showAim()) {
-    g.strokeStyle = "rgba(255,255,255,.85)";
-    g.lineWidth = 1.5;
+    const cx = cw / 2, cy = ch / 2, a = ch * 0.012, b = ch * 0.032;
+    g.save();
+    g.lineCap = "round";
+    for (const [lw, col] of [[4 * sc, "rgba(8,22,30,.55)"], [1.8 * sc, "rgba(255,255,255,.95)"]]) {
+      g.strokeStyle = col;
+      g.lineWidth = lw;
+      g.beginPath();
+      g.moveTo(cx - b, cy);
+      g.lineTo(cx - a, cy);
+      g.moveTo(cx + a, cy);
+      g.lineTo(cx + b, cy);
+      g.moveTo(cx, cy - b);
+      g.lineTo(cx, cy - a);
+      g.moveTo(cx, cy + a);
+      g.lineTo(cx, cy + b);
+      g.stroke();
+    }
+    g.fillStyle = "rgba(255,255,255,.95)";
     g.beginPath();
-    g.arc(cw / 2, ch / 2, ch * 0.074, 0, 7);
-    g.stroke();
+    g.arc(cx, cy, 1.8 * sc, 0, 7);
+    g.fill();
+    g.restore();
   }
   if (WORLD.state === "play" && WORLD.ball.lastTeam === 1 - WORLD.ME && WORLD.ball.touches === 2 && WORLD.ball.setInfo && WORLD.ball.setInfo.hitter) {
     const hh = WORLD.ball.setInfo.hitter, q = proj(lerp(hh.ox, hh.x, PRES.ALPHA), hh.y + 2.55, lerp(hh.oz, hh.z, PRES.ALPHA), cw, ch);
@@ -8140,6 +8208,33 @@ function drawHUD$fn() {
     const tw = g.measureText(tx).width + 24;
     rr(g, cw / 2 - tw / 2, ch * 0.86, tw, 24 * sc, 12, "rgba(8,22,30,.6)");
     T2(g, tx, cw / 2, ch * 0.86 + 12 * sc, 12 * sc, "#e6eef2");
+  }
+  {
+    const cu = setCue(WORLD.human);
+    if (cu) {
+      const big = !cu.other, col = big ? CUE_COL[cu.k] : "#e6eef2";
+      const tx = big ? `暗號・給你：${cu.k === "back" ? "後排攻擊" : SET_TN[cu.type]}` : `暗號：${SET_TN[cu.type]} → ${ROLE[cu.other.role].name}`;
+      g.font = `800 ${(big ? 18 : 13) * sc}px "Noto Sans TC",sans-serif`;
+      const tw = g.measureText(tx).width + 34 * sc, y0 = ch * 0.17;
+      rr(g, cw / 2 - tw / 2, y0, tw, (big ? 34 : 26) * sc, 14, big ? "rgba(8,22,30,.82)" : "rgba(8,22,30,.55)");
+      if (big) {
+        g.save();
+        g.strokeStyle = col;
+        g.lineWidth = 2 * sc;
+        g.beginPath();
+        g.roundRect(cw / 2 - tw / 2, y0, tw, 34 * sc, 14);
+        g.stroke();
+        g.restore();
+      }
+      T2(g, tx, cw / 2, y0 + (big ? 17 : 13) * sc, (big ? 18 : 13) * sc, col);
+      if (big) {
+        const tp = CUE_TIP[cu.k];
+        g.font = `700 ${12 * sc}px "Noto Sans TC",sans-serif`;
+        const w2 = g.measureText(tp).width + 24 * sc;
+        rr(g, cw / 2 - w2 / 2, y0 + 38 * sc, w2, 22 * sc, 11, "rgba(8,22,30,.65)");
+        T2(g, tp, cw / 2, y0 + 49 * sc, 12 * sc, "#eef6f7");
+      }
+    }
   }
   if (WORLD.human && WORLD.state === "serve" && WORLD.server === WORLD.human && WORLD.ball && !WORLD.ball.toss) {
     const L = SRV_ORDER, cur = WORLD.human.srvType || "stand", bw = 64 * sc, bh = 26 * sc, x0 = cw / 2 - L.length * bw / 2, y0 = ch * 0.7;
@@ -8640,6 +8735,7 @@ function touch(p, z, intent) {
     WORLD.ball.setInfo = null;
     WORLD.ball.setter = null;
     WORLD.ball.quickMB = null;
+    WORLD.ball.setPlan = null;
   }
   WORLD.ball.touches++;
   if (WORLD.ball.touches > 3) {
@@ -8761,9 +8857,17 @@ function doPass(p, q, wasAtk, z) {
   IO.SFX.hit();
   HOOKS.cloud(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z);
   if (WORLD.state === "play") pop(p, PASS_G[g][0], PASS_G[g][1]);
-  const mb = team(t).find((x) => x.role === "mb" && !x.human && x !== p && x.stun <= 0 && !backRow(x));
-  if (mb && q > 0.6 && rnd() < 0.35) WORLD.ball.quickMB = mb;
-  WORLD.ball.fastPlan = q > 0.62 && rnd() < 0.3 && !(st && st.human);
+  if (st && st.human) {
+    WORLD.ball.setPlan = null;
+    WORLD.ball.fastPlan = false;
+    const mb = team(t).find((x) => x.role === "mb" && !x.human && x !== p && x.stun <= 0 && !backRow(x));
+    if (mb && q > 0.6 && rnd() < 0.35) WORLD.ball.quickMB = mb;
+  } else {
+    const P = planSet(t);
+    WORLD.ball.setPlan = P;
+    WORLD.ball.fastPlan = !!P && P.type === "fast";
+    WORLD.ball.quickMB = P && P.type === "quick" && !P.h.human && P.h !== p ? P.h : null;
+  }
   if (wasAtk && q > 0.6) talk(p, "接到了！");
 }
 
@@ -9273,25 +9377,27 @@ function humanAir(p) {
   if (opp && (WORLD.ball.atk || WORLD.ball.tip)) return;
   const MG = opp ? 1 : MAGNET;
   const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), hx = p.x + fx * 0.3, hy = p.y + HANDUP + 0.05, hz = p.z + fz * 0.3, d = Math.hypot(WORLD.ball.x - hx, WORLD.ball.y - hy, WORLD.ball.z - hz);
-  const leaving = d > p.prevD + 2e-3, landing = p.vy < 0 && p.y < 0.35, late = p.pressLate && WORLD.ball.vy < 0 && WORLD.ball.y < hy - 0.15;
+  const passed = WORLD.ball.vy < 0 && WORLD.ball.y < hy - 0.15, leaving = d > p.prevD + 2e-3, landing = p.vy < 0 && p.y < 0.35, late = passed;
   p.prevD = d;
   if (!leaving && p.vy < 0.3 && p.vy > -1.2 && d < (opp ? MG + 0.4 : 3) && (p.hoverT || 0) < 0.2) {
     p.hangT = Math.max(p.hangT, 0.04);
     p.vy = Math.max(p.vy, -0.6);
     p.hoverT = (p.hoverT || 0) + 1 / 60;
   }
-  if (WORLD.ball.y < p.y + 1.6) return;
-  if (d < 0.5 || d < MG && (leaving || landing) || late && d < MG + 0.4) {
-    const apex = clamp(1 - Math.abs(p.vy) / 2.6, 0, 1), close = clamp(1 - (d - 0.35) / (MG - 0.35), 0, 1), q = clamp((apex * 0.55 + close * 0.45) * (late ? 0.6 : 1), 0, 1);
-    WORLD.ball.x = lerp(WORLD.ball.x, hx, 0.9);
-    WORLD.ball.y = lerp(WORLD.ball.y, hy, 0.9);
-    WORLD.ball.z = lerp(WORLD.ball.z, hz, 0.9);
+  const low = WORLD.ball.y < p.y + 1.6;
+  if (WORLD.ball.y < p.y + 1) return;
+  const lateR = low ? 1.1 : p.pressLate ? MG + 0.4 : MG;
+  if (d < 0.5 || d < MG && (leaving || landing) && !late || late && d < lateR) {
+    const apex = clamp(1 - Math.abs(p.vy) / 2.6, 0, 1), close = clamp(1 - (d - 0.35) / (MG - 0.35), 0, 1), q = clamp((apex * 0.55 + close * 0.45) * (low ? 0.35 : late ? 0.6 : 1), 0, 1), pull = low ? 0.5 : 0.9;
+    WORLD.ball.x = lerp(WORLD.ball.x, hx, pull);
+    WORLD.ball.y = lerp(WORLD.ball.y, hy, pull);
+    WORLD.ball.z = lerp(WORLD.ball.z, hz, pull);
     WORLD.PC = {};
     p.hitDone = true;
     p.charging = false;
     const it = p.swingReq;
     p.swingReq = null;
-    const lt = clamp(Math.max(p.vy < 0 ? -p.vy / 3.5 : 0, (p.hoverT || 0) / 0.2 * 0.4, late ? 0.5 : 0), 0, 1);
+    const lt = clamp(Math.max(p.vy < 0 ? -p.vy / 3.5 : 0, (p.hoverT || 0) / 0.2 * 0.4, low ? 0.75 + (p.y + 1.6 - WORLD.ball.y) * 0.4 : late ? 0.5 : 0), 0, 1);
     touch(p, { k: "air", q, late: lt }, it);
   }
 }
@@ -10407,13 +10513,19 @@ function render(dt) {
     meRing.position.set(lerp(WORLD.human.ox, WORLD.human.x, PRES.ALPHA), 0.03, lerp(WORLD.human.oz, WORLD.human.z, PRES.ALPHA));
     meRing.material.opacity = 0.55 + 0.3 * Math.sin(WORLD.time * 5);
   }
-  const cue = null;
-  cueM.visible = false;
-  if (cue) cueM.position.set(cue.x, 0.035, cue.z);
-  aimM.visible = WORLD.state === "serve" && WORLD.server === WORLD.human && !!WORLD.human;
+  const cue = setCue(WORLD.human);
+  cueM.visible = !!(cue && !cue.other);
+  if (cueM.visible) {
+    cueM.position.set(cue.x, 0.035, cue.z);
+    cueM.material.color.set(CUE_COL[cue.k]);
+    cueM.scale.setScalar(2 + 0.25 * Math.sin(WORLD.time * 9));
+  }
+  const H = WORLD.human, spAim = !!H && WORLD.state === "play" && H.y > 0 && !H.hitDone && WORLD.ball.lastTeam === H.team && WORLD.ball.touches >= 1 && WORLD.ball.lastP !== H;
+  aimM.visible = !!H && (WORLD.state === "serve" && WORLD.server === H || spAim);
   if (aimM.visible) {
-    const a = humanAim(WORLD.human.team);
-    aimM.position.set(sd(1 - WORLD.human.team) * a.d, 0.03, a.z);
+    const a = humanAim(H.team), lateB = spAim && WORLD.ball.vy < 0 && WORLD.ball.y < H.y + HANDUP - 0.1;
+    aimM.material.color.set(lateB ? "#ffa040" : "#c8ff3a");
+    aimM.position.set(sd(1 - H.team) * a.d, 0.03, a.z);
     aimM.scale.setScalar(1 + 0.06 * Math.sin(WORLD.time * 10));
     aimM.rotation.z = WORLD.time * 1.8;
   }
