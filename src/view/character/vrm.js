@@ -1,4 +1,5 @@
 // VRM 解析：骨頭對照、顏色
+import { S } from '../../model/settings.js';
 import { findBone } from './skeleton.js';
 import { tagNodes } from './vrmRuntime.js';
 import { TH } from '../renderer.js';
@@ -17,5 +18,15 @@ export function vrmMap(g){const j=g.parser&&g.parser.json,ex=j&&j.extensions||{}
 export function vrm0Colors(g){const j=g.parser&&g.parser.json,mp=j&&j.extensions&&j.extensions.VRM&&j.extensions.VRM.materialProperties;if(!mp)return;const M={};
   mp.forEach((m,i)=>{const c=m.vectorProperties&&m.vectorProperties._Color;if(c)M[m.name||((j.materials[i]||{}).name)]=c;});
   g.scene.traverse(o=>{if(!o.isMesh)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(mt=>{const c=mt&&M[mt.name];if(c&&mt.color&&!mt.userData.v0c){mt.color.setRGB(c[0],c[1],c[2]);mt.userData.v0c=1;}});});}
-export function parseSkin(rec){return new Promise((ok,no)=>{try{new TH.GLTFLoader().parse(rec.data.slice(0),'',g=>{tagNodes(g);vrm0Colors(g);const v=vrmMap(g);g.scene.userData.hmap=v.hm;
+// 貼圖太大就縮小（畫質高 2048、中 1024、低 512）：下載來的角色常用 2048～4096 的貼圖，一個角色就吃 100～240 MB 顯示記憶體，
+// 八個人上場會超過內建顯示卡的記憶體、整個畫面卡住。縮小後場上看不太出差別。
+export function shrinkTex(g){const lim=+S.gfx>=2?2048:+S.gfx>=1?1024:512,seen=new Set(),done=new Map();let n=0;
+  // 好幾張貼圖可能共用同一張圖：同一張圖只縮一次、每張貼圖都換成縮好的那張，最後才釋放原圖
+  g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material||[]))for(const k in m){const t=m[k];if(!t||!t.isTexture||!t.image||seen.has(t))continue;seen.add(t);
+    const im=t.image,w=im.width||0,h=im.height||0;if(Math.max(w,h)<=lim)continue;
+    try{let c=done.get(im);if(!c){const f=lim/Math.max(w,h);c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*f));c.height=Math.max(1,Math.round(h*f));c.getContext('2d').drawImage(im,0,0,c.width,c.height);done.set(im,c);}
+      t.image=c;t.needsUpdate=true;n++;}catch(e){}}});
+  for(const im of done.keys())if(im.close)try{im.close();}catch(e){}
+  return n;}
+export function parseSkin(rec){return new Promise((ok,no)=>{try{new TH.GLTFLoader().parse(rec.data.slice(0),'',g=>{tagNodes(g);vrm0Colors(g);shrinkTex(g);const v=vrmMap(g);g.scene.userData.hmap=v.hm;
     const miss=NEED.filter(n=>!findBone(g.scene,n));ok({id:rec.id,name:rec.name,gltf:miss.length?null:g,miss,size:rec.data.byteLength,vrm:Object.keys(v.hm).length>0});},e=>no(e));}catch(e){no(e);}});}

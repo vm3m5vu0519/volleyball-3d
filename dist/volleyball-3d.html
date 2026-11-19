@@ -4049,12 +4049,47 @@ function vrm0Colors(g) {
     });
   });
 }
+function shrinkTex(g) {
+  const lim = +S.gfx >= 2 ? 2048 : +S.gfx >= 1 ? 1024 : 512, seen = /* @__PURE__ */ new Set(), done = /* @__PURE__ */ new Map();
+  let n = 0;
+  g.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material || [])) for (const k in m) {
+      const t = m[k];
+      if (!t || !t.isTexture || !t.image || seen.has(t)) continue;
+      seen.add(t);
+      const im = t.image, w = im.width || 0, h = im.height || 0;
+      if (Math.max(w, h) <= lim) continue;
+      try {
+        let c = done.get(im);
+        if (!c) {
+          const f = lim / Math.max(w, h);
+          c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(w * f));
+          c.height = Math.max(1, Math.round(h * f));
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+          done.set(im, c);
+        }
+        t.image = c;
+        t.needsUpdate = true;
+        n++;
+      } catch (e) {
+      }
+    }
+  });
+  for (const im of done.keys()) if (im.close) try {
+    im.close();
+  } catch (e) {
+  }
+  return n;
+}
 function parseSkin(rec) {
   return new Promise((ok, no) => {
     try {
       new TH.GLTFLoader().parse(rec.data.slice(0), "", (g) => {
         tagNodes(g);
         vrm0Colors(g);
+        shrinkTex(g);
         const v = vrmMap(g);
         g.scene.userData.hmap = v.hm;
         const miss = NEED.filter((n) => !findBone(g.scene, n));
@@ -4079,10 +4114,10 @@ function openSkin() {
   skRig();
   accPanel();
 }
-function skMsg(t, bad) {
+function skMsg(t, bad2) {
   const m = $("skMsg");
   m.textContent = t;
-  m.style.color = bad ? "#ff8a7a" : "";
+  m.style.color = bad2 ? "#ff8a7a" : "";
 }
 function skRender() {
   const L = $("skList");
@@ -4762,9 +4797,9 @@ function accBuild(sk, m, B, A) {
         if (q.material.length === 1) q.material = q.material[0];
       }
     });
-    const P0 = W(bone), off = it.p || [0, 0, 0];
+    const P0 = W(bone), off2 = it.p || [0, 0, 0];
     g.quaternion.setFromRotationMatrix(new TH.Matrix4().makeBasis(rt2, up, fw));
-    g.position.copy(P0).addScaledVector(rt2, off[0]).addScaledVector(up, off[1]).addScaledVector(fw, off[2]);
+    g.position.copy(P0).addScaledVector(rt2, off2[0]).addScaledVector(up, off2[1]).addScaledVector(fw, off2[2]);
     put(g, bone);
   }
   return out2;
@@ -6164,11 +6199,11 @@ function showResults(win, GR) {
 }
 
 // src/ui/lobby.js
-function netStatus(s, bad) {
+function netStatus(s, bad2) {
   const e = $("nStat");
   if (e) {
     e.textContent = s;
-    e.style.color = bad ? "#ff8a7a" : "var(--dim)";
+    e.style.color = bad2 ? "#ff8a7a" : "var(--dim)";
   }
 }
 function netOver() {
@@ -9763,9 +9798,9 @@ var passGrade = (q) => q > 0.72 ? "A" : q > 0.48 ? "B" : q > 0.24 ? "C" : "D";
 function doPass(p, q, wasAtk, z) {
   const t = p.team, sdt = sd(t), g = passGrade(q), ss = SPOT.set.a;
   const st = team(t).find((x) => x.role === "set" && x !== p && x.stun <= 0);
-  const off = { A: 0.25 * rnd(), B: 1 + rnd(), C: 2.2 + rnd() * 1.8, D: 3 + rnd() * 3 }[g];
+  const off2 = { A: 0.25 * rnd(), B: 1 + rnd(), C: 2.2 + rnd() * 1.8, D: 3 + rnd() * 3 }[g];
   const a = (g === "B" || g === "C") && rnd() < 0.2 ? Math.PI * (0.75 + rnd() * 0.5) : (rnd() - 0.5) * Math.PI * 1.2;
-  let tx = sdt * clamp(ss.d + off * Math.cos(a), 0.4, M.half + 0.5), tz = clamp(ss.z + off * Math.sin(a), -M.wid - (g === "D" ? 0.8 : -0.3), M.wid + (g === "D" ? 0.8 : -0.3));
+  let tx = sdt * clamp(ss.d + off2 * Math.cos(a), 0.4, M.half + 0.5), tz = clamp(ss.z + off2 * Math.sin(a), -M.wid - (g === "D" ? 0.8 : -0.3), M.wid + (g === "D" ? 0.8 : -0.3));
   let apex = { A: 2.85, B: 3.05, C: 3.4, D: 3 + rnd() * 1.6 }[g];
   if (st && st.human) apex += 1.9;
   if (g === "D" && q < 0.15 && rnd() < (p.human && z && z.q > 0.3 ? 0.08 : 0.25)) {
@@ -11158,6 +11193,33 @@ function init_ui_mocapTool() {
   };
 }
 
+// src/ui/autoGfx.js
+var ema = 0, bad = 0, last = -1, off = false;
+function autoGfxFrame(d) {
+  if (off || !inMatch() || PRES.paused || d <= 0 || document.hidden) {
+    ema = 0;
+    return;
+  }
+  if (last >= 0 && +S.gfx > last) {
+    off = true;
+    return;
+  }
+  ema = ema ? ema * 0.95 + d * 0.05 : d;
+  if (ema > 1 / 31) bad += d;
+  else bad = Math.max(0, bad - d * 2);
+  if (bad > 4 && +S.gfx > 0) {
+    S.gfx = +S.gfx - 1;
+    last = S.gfx;
+    saveS();
+    applyGfx();
+    rebuildRigs();
+    syncSeg();
+    say("畫面有點卡，已自動調低畫質（設定裡可以改回來）", "#ffd23f");
+    bad = 0;
+    ema = 0;
+  }
+}
+
 // src/data/cutins.js
 var CUTIN_STYLES = [["slash", "斜切色帶"], ["burst", "放射集中線"]];
 var CUTIN_DEF = { style: "slash", dur: 1.25, col2: "#ffffff", tag: "SKILL" };
@@ -11617,7 +11679,7 @@ var DRS = { k: 1, t: 0 };
 // src/app/loop.js
 var STEP = 1 / 60;
 var acc = 0;
-var last = 0;
+var last2 = 0;
 function snap() {
   WORLD.players.forEach((p) => {
     p.ox = p.x;
@@ -11652,9 +11714,9 @@ function bulletScale(d) {
 var PF = { sim: 0, ren: 0, hud: 0, n: 0, worst: 0 };
 function loop(ts) {
   const now = ts / 1e3;
-  if (!last) last = now;
-  const d = Math.min(0.1, now - last);
-  last = now;
+  if (!last2) last2 = now;
+  const d = Math.min(0.1, now - last2);
+  last2 = now;
   if (d > 0 && d < 0.1) window.__ftEMA = window.__ftEMA === void 0 ? d * 1e3 : window.__ftEMA * 0.95 + d * 1e3 * 0.05;
   if (window.__manual) {
     requestAnimationFrame(loop);
@@ -11693,6 +11755,7 @@ function loop(ts) {
   skFrame(d);
   pvFrame(d);
   cutinFrame(d);
+  autoGfxFrame(d);
   const t2 = performance.now();
   HOOKS.drawHUD();
   const t3 = performance.now();
