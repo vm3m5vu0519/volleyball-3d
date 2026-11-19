@@ -8,6 +8,10 @@
 
 操作：WASD 移動、滑鼠轉視角、空白鍵跳、左鍵扣球／發球、Shift+左鍵跳發、F 吊球、右鍵接球（移動中按是飛撲）、E 攔網、Q 叫球。
 
+## 架伺服器（多人連線）
+- **一鍵部署（Windows）：** 專案拉下來後雙擊 `deploy/部署伺服器.bat`：自動抓最新版、裝 Node.js／套件、建置、組 `out/play`、開防火牆 port、啟動伺服器並顯示網址。參數：`-Port 9000`、`-AutoStart`（登入時自動啟動）、`-Tunnel`（Cloudflare 臨時網址）。
+- **手動：** `npm run build && npm run stage`，然後在 `out/play` 執行 `node server.js 8787`。
+
 ## 專案結構
 程式碼是 ES 模組，依系統分層（詳見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)），建置時用 esbuild 打包成單一網頁。
 

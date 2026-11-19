@@ -3,6 +3,7 @@
   "scripts": {
     "build": "node tools/check-layers.mjs --strict && node build.mjs",
     "serve": "node tests/node/serve.mjs 8765",
+    "stage": "node tools/stage-server.mjs",
     "compare": "node tests/node/compare.mjs",
     "compare:quick": "node tests/node/compare.mjs ui smoke",
     "test:studio": "node tests/node/studio.mjs"
