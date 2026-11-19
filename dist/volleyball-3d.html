@@ -6484,15 +6484,16 @@ function netInitSlots() {
   const old = NET.slots || [], oldN = old.length / 2;
   NET.slots = [];
   const rs = slotRoles();
+  const X = Object.keys(SKINS).filter((id) => /^b-x-/.test(id));
   for (const t of [0, 1]) rs.forEach((r, k) => {
     const c = CHARS[r][(t * 2 + k) % CHARS[r].length];
-    NET.slots.push({ owner: null, name: "", ch: c.id });
+    NET.slots.push({ owner: null, name: "", ch: c.id, skin: X.length && k < 3 ? X[(k + t) % X.length] : "" });
   });
   const seated = old.map((s, i) => ({ s, t: oldN ? Math.floor(i / oldN) : 0, r: teamRoles(oldN)[oldN ? i % oldN : 0] })).filter((x) => x.s && x.s.owner);
   if (!seated.length) seated.push({ s: { owner: NET.id, name: NET.name, ch: prep.chars[prep.role] }, t: 0, r: prep.role });
   for (const x of seated) {
     const k = NET.slots.findIndex((s, i) => !s.owner && Math.floor(i / netN()) === x.t && rs[i % netN()] === x.r);
-    if (k >= 0) NET.slots[k] = { ...x.s };
+    if (k >= 0) NET.slots[k] = { ...x.s, skin: x.s.skin || NET.slots[k].skin };
   }
 }
 var netSkinOk = (v) => typeof v === "string" && /^b-[\w-]{1,60}$/.test(v);
@@ -6514,7 +6515,7 @@ function netSeat(id, name, i, ch, skin) {
   });
   s.owner = id;
   s.name = name;
-  s.skin = netSkinOk(skin) ? skin : "";
+  if (netSkinOk(skin)) s.skin = skin;
   if (ch && CHARS[slotRoles()[i % netN()]].some((c) => c.id === ch)) s.ch = ch;
   netLobby();
 }

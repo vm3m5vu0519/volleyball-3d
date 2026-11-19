@@ -19,6 +19,7 @@ import { netStatus, renderNet } from '../ui/lobby.js';
 import { netPauseSet, netPauseUI } from '../ui/pause.js';
 import { show, toMenu } from '../ui/screens.js';
 import { rebuildRigs } from '../view/character/rig.js';
+import { SKINS } from '../view/character/skins.js';
 export let NET;
 
 // 座位：每隊 4 或 6 格（6 人制照輪轉順序：舉球、主攻、中柱、對角、主攻、中柱）；slotIdx 給的是這隊第一個該角色的格子
@@ -30,17 +31,18 @@ export function netReset(){if(NET.ws){try{NET.ws.onclose=null;NET.ws.close();}ca
 export function netLeave(){const wasMatch=inMatch();netReset();if(wasMatch){WORLD.state='menu';WORLD.human=null;}netStatus('已離開房間');renderNet();show('vNet');}
 // 房主：座位表（紅藍各 4 或 6 個位置），owner＝玩家 id，沒人坐就是 AI
 // 換人數時：原本坐下的人盡量換到同一隊、同角色的格子
-export function netInitSlots(){const old=NET.slots||[],oldN=old.length/2;NET.slots=[];const rs=slotRoles();
-  for(const t of [0,1])rs.forEach((r,k)=>{const c=CHARS[r][(t*2+k)%CHARS[r].length];NET.slots.push({owner:null,name:'',ch:c.id});});
+// 伺服器上有額外角色（b-x- 開頭）時，多人連線預設就用它們：每隊前三個位置各放一個，兩隊錯開；之後每個座位還是可以自己換
+export function netInitSlots(){const old=NET.slots||[],oldN=old.length/2;NET.slots=[];const rs=slotRoles();const X=Object.keys(SKINS).filter(id=>/^b-x-/.test(id));
+  for(const t of [0,1])rs.forEach((r,k)=>{const c=CHARS[r][(t*2+k)%CHARS[r].length];NET.slots.push({owner:null,name:'',ch:c.id,skin:X.length&&k<3?X[(k+t)%X.length]:''});});
   const seated=old.map((s,i)=>({s,t:oldN?Math.floor(i/oldN):0,r:teamRoles(oldN)[oldN?i%oldN:0]})).filter(x=>x.s&&x.s.owner);
   if(!seated.length)seated.push({s:{owner:NET.id,name:NET.name,ch:prep.chars[prep.role]},t:0,r:prep.role});
-  for(const x of seated){const k=NET.slots.findIndex((s,i)=>!s.owner&&Math.floor(i/netN())===x.t&&rs[i%netN()]===x.r);if(k>=0)NET.slots[k]={...x.s};}}
+  for(const x of seated){const k=NET.slots.findIndex((s,i)=>!s.owner&&Math.floor(i/netN())===x.t&&rs[i%netN()]===x.r);if(k>=0)NET.slots[k]={...x.s,skin:x.s.skin||NET.slots[k].skin};}}
 // 座位的外觀（s.skin）：只收內建和伺服器上的角色（b- 開頭），大家的電腦才都有；存在自己瀏覽器的上傳模型別人看不到
 export const netSkinOk=v=>typeof v==='string'&&/^b-[\w-]{1,60}$/.test(v);
 // 換外觀：坐在那個位置的人可以換自己的；沒人坐的位置（AI）由房主換
 export function netSkin(id,i,skin){const s=NET.slots[i];if(!s||(s.owner?s.owner!==id:id!==NET.id)||!NET.host)return;s.skin=netSkinOk(skin)?skin:'';netLobby();}
 export function netSeat(id,name,i,ch,skin){if(i<0||i>=NET.slots.length)return;const s=NET.slots[i];if(s.owner&&s.owner!==id)return;
-  NET.slots.forEach(x=>{if(x.owner===id){x.owner=null;x.name='';}});s.owner=id;s.name=name;s.skin=netSkinOk(skin)?skin:'';if(ch&&CHARS[slotRoles()[i%netN()]].some(c=>c.id===ch))s.ch=ch;netLobby();}
+  NET.slots.forEach(x=>{if(x.owner===id){x.owner=null;x.name='';}});s.owner=id;s.name=name;if(netSkinOk(skin))s.skin=skin;if(ch&&CHARS[slotRoles()[i%netN()]].some(c=>c.id===ch))s.ch=ch;netLobby();}
 export function netLobby(){if(!NET.host)return;netSend({t:'lobby',slots:NET.slots,win:NET.win,diff:NET.diff,team:NET.team,peers:NET.peers});renderNet();}
 export function netMsg(m){
   if(m.t==='room'){NET.on=true;NET.id=m.id;NET.code=m.code;NET.host=m.host;NET.client=!m.host;
