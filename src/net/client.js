@@ -33,6 +33,7 @@ export function netApply(m){
   if('state' in G)WORLD.state=G.state;if(G.score)WORLD.score=G.score;if('serveTeam' in G)WORLD.serveTeam=G.serveTeam;if('server' in G)WORLD.server=deser(G.server);
   if('stT' in G)WORLD.stT=G.stT;if('time' in G)WORLD.time=G.time;if('slowT' in G)PRES.slowT=G.slowT;if('hitstop' in G)PRES.hitstop=G.hitstop;if('shake' in G)PRES.shake=G.shake;if('flash' in G)PRES.flash=G.flash;
   if(G.msgs)PRES.msgs=G.msgs;if('SERIAL' in G)WORLD.SERIAL=G.SERIAL;if(G.lastLand)WORLD.lastLand=G.lastLand;if('ballPop' in G)PRES.ballPop=G.ballPop;
+  WORLD.PC={}; /* 落點預測的暫存要清掉：成員端不跑模擬，沒清的話落點圈、舉球位置會一直停在舊的地方 */
   netPlayEv(m.ev);}
 // ── 本機預測自己的移動 ──
 // 房主跑整場比賽，成員按方向鍵要等「送到房主 → 算完 → 送回來 → 播放緩衝」才看得到自己動（0.15 秒以上），走位很鈍。

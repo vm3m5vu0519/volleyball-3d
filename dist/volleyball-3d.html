@@ -9776,6 +9776,20 @@ function drawHUD$fn() {
     rr(g, q.x - tw / 2, q.y - 10 * sc, tw, 19 * sc, 9, "rgba(8,22,30,.7)");
     T2(g, p.pname, q.x, q.y, 12 * sc, COL[p.team].ui);
   }
+  if (NET.on && NET.started) {
+    const A = NET.au, n = Object.keys(NET.peers).length - 1, d = rtcCount();
+    let tx, c = "#9fe8b0";
+    if (NET.host) tx = `房主・直連 ${d}/${n} 人`;
+    else {
+      const b = Math.round(NET.buf || 90);
+      c = b < 80 ? "#9fe8b0" : b < 130 ? "#ffe08a" : "#ff9a8a";
+      tx = `${d ? "直連" : "經伺服器"}・畫面延遲 ${b} 毫秒・抖動 ${A && A.dev !== void 0 ? Math.round(A.dev) : "?"} 毫秒`;
+    }
+    g.font = `700 ${11 * sc}px "Noto Sans TC",sans-serif`;
+    const tw = g.measureText(tx).width + 14 * sc;
+    rr(g, 8 * sc, ch - 28 * sc, tw, 19 * sc, 9, "rgba(8,22,30,.6)");
+    T2(g, tx, 15 * sc, ch - 18 * sc, 11 * sc, c, "left");
+  }
 }
 function ballScreen(cw, ch) {
   if (!WORLD.ball) return null;
@@ -10027,6 +10041,7 @@ function netApply(m) {
   if ("SERIAL" in G2) WORLD.SERIAL = G2.SERIAL;
   if (G2.lastLand) WORLD.lastLand = G2.lastLand;
   if ("ballPop" in G2) PRES.ballPop = G2.ballPop;
+  WORLD.PC = {};
   netPlayEv(m.ev);
 }
 var RAWK = ["x", "z", "ox", "oz", "vx", "vz", "yaw", "oyaw"];

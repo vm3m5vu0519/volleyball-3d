@@ -8,6 +8,7 @@ import { k1 } from '../input/keys.js';
 import { TS, pr } from '../model/loadout.js';
 import { blockHalfWidth, blockReach } from '../model/mechanics.js';
 import { NET } from '../net/session.js';
+import { rtcCount } from '../net/transport.js';
 import { REQ_N } from '../sim/actions/request.js';
 import { SERVEN, SRV_ORDER } from '../sim/actions/serve.js';
 import { CUE_COL, CUE_TIP, SET_TN, SET_TYPES, hitCue, setCue, setPhase, setTarget, setTypeFor } from '../sim/actions/set.js';
@@ -165,7 +166,12 @@ export function drawHUD$fn(){
     const q2=proj(px+.55,.05,pz,cw,ch),r=Math.max(8,Math.abs(q2.x-q.x));g.save();g.globalAlpha=.55+.25*Math.sin(WORLD.time*6);g.strokeStyle=S2.col;g.lineWidth=2.5*sc;g.beginPath();g.ellipse(q.x,q.y,r,r*.35,0,0,Math.PI*2);g.stroke();g.restore();}
   // 多人連線：其他真人玩家頭上顯示名字
   if(NET.on)for(const p of WORLD.players){if(!p.pname||p===WORLD.human)continue;const q=proj(lerp(p.ox,p.x,PRES.ALPHA),lerp(p.oy,p.y,PRES.ALPHA)+2.05,lerp(p.oz,p.z,PRES.ALPHA),cw,ch);if(!q.ok)continue;
-    g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(p.pname).width+14*sc;rr(g,q.x-tw/2,q.y-10*sc,tw,19*sc,9,'rgba(8,22,30,.7)');T2(g,p.pname,q.x,q.y,12*sc,COL[p.team].ui);}}
+    g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(p.pname).width+14*sc;rr(g,q.x-tw/2,q.y-10*sc,tw,19*sc,9,'rgba(8,22,30,.7)');T2(g,p.pname,q.x,q.y,12*sc,COL[p.team].ui);}
+  // 多人連線：左下角顯示自己的連線狀況（朋友覺得卡的時候可以直接看這行回報）
+  //   成員：直連或經伺服器、畫面比房主晚幾毫秒（播放緩衝，照網路抖動自動調整）、抖動；房主：幾位成員是直連
+  if(NET.on&&NET.started){const A=NET.au,n=Object.keys(NET.peers).length-1,d=rtcCount();let tx,c='#9fe8b0';
+    if(NET.host)tx=`房主・直連 ${d}/${n} 人`;else{const b=Math.round(NET.buf||90);c=b<80?'#9fe8b0':b<130?'#ffe08a':'#ff9a8a';tx=`${d?'直連':'經伺服器'}・畫面延遲 ${b} 毫秒・抖動 ${A&&A.dev!==undefined?Math.round(A.dev):'?'} 毫秒`;}
+    g.font=`700 ${11*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+14*sc;rr(g,8*sc,ch-28*sc,tw,19*sc,9,'rgba(8,22,30,.6)');T2(g,tx,15*sc,ch-18*sc,11*sc,c,'left');}}
 // 球在畫面上的位置和半徑
 export function ballScreen(cw,ch){if(!WORLD.ball)return null;const bx=lerp(WORLD.ball.ox,WORLD.ball.x,PRES.ALPHA),by=lerp(WORLD.ball.oy,WORLD.ball.y,PRES.ALPHA),bz=lerp(WORLD.ball.oz,WORLD.ball.z,PRES.ALPHA);const q=proj(bx,by,bz,cw,ch);if(!q.ok)return null;
   const d=cam.position.distanceTo(_v.set(bx,by,bz)),r=(BR*1.15*1.55)/Math.max(.1,d)*(ch/2)/Math.tan(cam.fov*Math.PI/360);return{x:q.x,y:q.y,r:Math.max(4,r)};}
