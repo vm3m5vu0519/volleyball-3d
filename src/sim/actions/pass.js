@@ -7,6 +7,7 @@ import { pr, skM, skRk } from '../../model/loadout.js';
 import { aiTouchSkill, digAbsorb, diveReachMul, floatResist, passMissMul, passReach, passReachUp } from '../../model/mechanics.js';
 import { doOver, doSpike, doTip } from './attack.js';
 import { BUMP_P, doSet, planSet, setPhase } from './set.js';
+import { isFastT, isQ } from '../../data/sets.js';
 import { lobTo } from '../ball/physics.js';
 import { doShake, freeze, pop, say, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
@@ -115,5 +116,5 @@ export function doPass(p,q,wasAtk,z){
   WORLD.ball.bumpSet=!(st&&st.human)&&rnd()<BUMP_P['ABCD'.indexOf(g)]+(st?0:.25);
   // 舉球暗號：AI 舉球時，一傳出手就決定托給誰、什麼球路（快攻的中柱先衝、平快的邊攻提早往前站；托給玩家時只有他的畫面會顯示）
   if(st&&st.human){WORLD.ball.setPlan=null;WORLD.ball.fastPlan=false;const mb=team(t).find(x=>x.role==='mb'&&!x.human&&x!==p&&x.stun<=0&&!backRow(x));if(mb&&q>.6&&rnd()<.35)WORLD.ball.quickMB=mb;}
-  else{const P=planSet(t);WORLD.ball.setPlan=P;WORLD.ball.fastPlan=!!P&&P.type==='fast';WORLD.ball.quickMB=P&&P.type==='quick'&&!P.h.human&&P.h!==p?P.h:null;}
+  else{const P=planSet(t);WORLD.ball.setPlan=P;WORLD.ball.fastPlan=!!P&&isFastT(P.type);WORLD.ball.quickMB=P&&isQ(P.type)&&!P.h.human&&P.h!==p?P.h:null;}
   if(wasAtk&&q>.6)talk(p,'接到了！');}

@@ -20,7 +20,7 @@ const { blockRects, BSTAT } = await imp('sim/duel/attackBlock.js');
 const { team, sd } = await imp('sim/world.js');
 const { backRow } = await imp('sim/rules/rotation.js');
 const { laneFor } = await imp('sim/actions/set.js');
-const FLY = { quick: .62, fast: .75, high: 1.15 }; // 舉球到擊球點的時間（大約）
+const FLY = { quick: .62, bq: .7, bkq: .66, fast: .75, half: .9, high: 1.15 }; // 舉球到擊球點的時間（大約）
 
 // ---------- 腳本玩家（跟 input/local.js 的意圖物件一樣的介面） ----------
 const bot = { keys: new Set(), trig: new Set(), yaw: 0, pitch: .3, fwd: { x: 1, z: 0 }, aim: { x: 0, z: 0, ok: false }, spin: 0,
@@ -33,7 +33,7 @@ const moveToward = (p, x, z) => { const dx = x - p.x, dz = z - p.z, l = Math.hyp
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const SPACE = {
   role: ['oh', 'op', 'mb'],
-  type: ['high', 'fast', 'quick'],
+  type: ['high', 'fast', 'half', 'quick', 'bq', 'bkq'],
   pq: [.95, .7, .45, .2],                  // 一傳品質
   dist: [0, 1, 2.5, 4, 6],                 // 舉球時離起跳點多遠（公尺）
   ang: [0, 45, -45, 90],                   // 助跑方向：0＝垂直網子、+45 從邊線外斜切進來、-45 從場中往外、90 沿著網子橫跑

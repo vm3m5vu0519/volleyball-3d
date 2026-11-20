@@ -6,7 +6,7 @@ import { floatServeSpeedBase, jumpFloatBase, jumpServeSpeedBase, servePower } fr
 import { humanAim } from './aim.js';
 import { openAt, openSpot } from '../ai/react.js';
 import { driveTo, lobTo, stepB } from '../ball/physics.js';
-import { doShake, pop, say } from '../feedback.js';
+import { doShake, pop, say, sayTo } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
 import { blame, ms } from '../modes/stats.js';
 import { IO } from '../ports.js';
@@ -26,7 +26,7 @@ export const SERVEN={stand:'飄球',jump:'跳發',jfloat:'平飄',jf:'跳飄'};
 // 玩家發球類型：輪到你發球時用 R／滾輪切換，發球鍵就發這一種（Shift＋發球鍵＝跳發、接球鍵＝跳飄 的舊按法照樣能用）
 export const SRV_ORDER=['stand','jump','jfloat','jf'];
 export function srvStep(p,dir){const i=Math.max(0,SRV_ORDER.indexOf(p.srvType||'stand'));p.srvType=SRV_ORDER[(i+dir+SRV_ORDER.length)%SRV_ORDER.length];
-  if(p===WORLD.human)say('發球：'+SERVEN[p.srvType],'#c9f0ff');IO.SFX.call&&IO.SFX.call();}
+  sayTo(p,'發球：'+SERVEN[p.srvType],'#c9f0ff');IO.SFX.call&&IO.SFX.call();}
 // 用真正的飛行模擬（含空氣阻力、飄球晃動）算球過網時的高度
 export function netY(){const b={x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,vx:WORLD.ball.vx,vy:WORLD.ball.vy,vz:WORLD.ball.vz,float:WORLD.ball.float,fseed:WORLD.ball.fseed};let px=b.x;for(let i=0;i<360;i++){px=b.x;stepB(b,1/60);if(Math.sign(px)!==Math.sign(b.x)&&px!==0)return b.y;if(b.y<0)return -1;}return 9;}
 export function doServe(p,kind,q){

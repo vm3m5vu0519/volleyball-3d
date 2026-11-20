@@ -110,7 +110,7 @@ export function drawHUD$fn(){
       // 攻擊方式：四格，目前選的亮起來；實際會打的方式（自動判斷或一傳太差改托）標在最後
       {const L=SET_TYPES,bw=64*sc,bh=26*sc,x0=cw/2-(L.length*bw)/2,y0=ch*.78+38*sc;rr(g,x0-8*sc,y0-4*sc,L.length*bw+16*sc,bh+8*sc,8,'rgba(8,22,30,.7)');
         L.forEach((t,i)=>{const on=(WORLD.human.setType||'auto')===t,x=x0+i*bw;if(on)rr(g,x+2*sc,y0,bw-4*sc,bh,6,'rgba(255,214,90,.9)');T2(g,SET_TN[t],x+bw/2,y0+bh/2+1,13*sc,on?'#1a1206':'#e6eef2');});
-        T2(g,`${k1('stype')}／滾輪 切換　→ 這球：${SET_TN[ty]}${WORLD.human.setType==='quick'&&h.role!=='mb'&&ty==='fast'?'（左右攻打不到快攻）':''}`,cw/2,y0+bh+16*sc,12*sc,'#cfe2ea');}}}
+        T2(g,`${k1('stype')}／滾輪 切換　→ 這球：${SET_TN[ty]}${(WORLD.human.setType||'auto')!=='auto'&&ty!=='safe'&&ty!==WORLD.human.setType?'（這個位置打不到'+SET_TN[WORLD.human.setType]+'，改'+SET_TN[ty]+'）':''}`,cw/2,y0+bh+16*sc,12*sc,'#cfe2ea');}}}
   // 3c) 還沒輪到舉球時：顯示預先選好的下一球（可以在對方發球、進攻時就先決定）
   else if(WORLD.human&&WORLD.human.role==='set'&&(WORLD.state==='play'||WORLD.state==='serve')){const pk=WORLD.human.setPick&&WORLD.human.setPick.s===-1?{oh:'左攻',mb:'中間',op:'右攻'}[WORLD.human.setPick.r]:'看準星';
     const tx=`下一球：${SET_TN[WORLD.human.setType||'auto']}・${pk}　（${k1('stype')} 切換方式、${k1('s1')}/${k1('s2')}/${k1('s3')} 先選人）`;g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+24;rr(g,cw/2-tw/2,ch*.86,tw,24*sc,12,'rgba(8,22,30,.6)');T2(g,tx,cw/2,ch*.86+12*sc,12*sc,'#e6eef2');}
@@ -139,7 +139,7 @@ export function drawHUD$fn(){
     T2(g,`${POS_N[p.pos]}・${b?'後排：三公尺線後起跳才能扣，不能攔網':'前排'}`,cw/2,6+40*sc,11*sc,b?'#ffcf8a':'#cfe2ea');
     if(WORLD.state==='serve'&&WORLD.server!==p&&overlapOf(p.team))T2(g,'站位重疊！發球那一刻會被判犯規（後排要比同一列的前排離網遠、左右順序不能交叉）',cw/2,ch*.2,14*sc,'#ff8a7a');}
   // 判定文字：一行小字
-  {const m=PRES.msgs[PRES.msgs.length-1];if(m){g.globalAlpha=clamp(m.t*2,0,1);T2(g,m.text,cw/2,ch*.13,16*sc,'#ffffff');g.globalAlpha=1;}}
+  {const me=WORLD.human&&WORLD.human.id,vis=PRES.msgs.filter(m=>m.to===undefined||m.to===me),m=vis[vis.length-1];if(m){ /* 只給某位球員的訊息（要球、叫球）別人看不到 */g.globalAlpha=clamp(m.t*2,0,1);T2(g,m.text,cw/2,ch*.13,16*sc,'#ffffff');g.globalAlpha=1;}}
   // 5) 球不在畫面裡：邊緣出現白色水滴形的球圖示，尖端指向球
   if(WORLD.state==='play'||WORLD.state==='serve'){_v.set(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z).project(cam);const behind=_v.z>1;let nx=_v.x,ny=_v.y;if(behind){nx=-nx;ny=-ny;if(Math.abs(ny)<.5)ny=-1;}
     if(behind||Math.abs(nx)>1||Math.abs(ny)>1){const m=Math.max(Math.abs(nx)/.92,Math.abs(ny)/.86,1e-3),ex=(nx/m+1)/2*cw,ey=(1-ny/m)/2*ch,ang=Math.atan2(ey-ch/2,ex-cw/2);ballPin(g,ex,ey,ang,15*sc);}}

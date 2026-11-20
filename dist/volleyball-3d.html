@@ -801,10 +801,13 @@ function burst$fn(x, y, z, c, n = 10, s = 3) {
 function cloud$fn(x, y, z) {
   for (let i = 0; i < 16; i++) PRES.parts.push({ x, y, z, vx: (rnd() - 0.5) * 2.4, vy: rnd() * 1.6, vz: (rnd() - 0.5) * 2.4, t: 0.45 + rnd() * 0.3, c: "#ffffff", big: 1 });
 }
-function say(text, col = "#ffcf3a", big = false) {
-  PRES.msgs.push({ text, col, t: 1.6, big });
-  if (PRES.msgs.length > 3) PRES.msgs.shift();
+function say(text, col = "#ffcf3a", big = false, to) {
+  const m = { text, col, t: 1.6, big };
+  if (to !== void 0) m.to = to;
+  PRES.msgs.push(m);
+  if (PRES.msgs.length > 4) PRES.msgs.shift();
 }
+var sayTo = (p, text, col) => say(text, col, false, p ? p.id : void 0);
 function pop(p, text, col) {
   p.pop = { text, col, t: 1.1 };
 }
@@ -1945,7 +1948,7 @@ var SRV_ORDER = ["stand", "jump", "jfloat", "jf"];
 function srvStep(p, dir) {
   const i = Math.max(0, SRV_ORDER.indexOf(p.srvType || "stand"));
   p.srvType = SRV_ORDER[(i + dir + SRV_ORDER.length) % SRV_ORDER.length];
-  if (p === WORLD.human) say("發球：" + SERVEN[p.srvType], "#c9f0ff");
+  sayTo(p, "發球：" + SERVEN[p.srvType], "#c9f0ff");
   IO.SFX.call && IO.SFX.call();
 }
 function netY() {
@@ -5701,8 +5704,8 @@ function renderHelp() {
   const K = (a) => `<kbd>${k1(a)}</kbd>`, air = "<i>空中</i>", hold = "<i>按住</i>";
   const G2 = [
     { t: "移動與鏡頭", rows: [["滑鼠", "轉鏡頭（點一下畫面鎖定游標）"], [`${K("fwd")}${K("left")}${K("back")}${K("right")}`, "往鏡頭方向跑"], [K("jump"), "跳；往網前跑幾步再跳＝助跑，跳更高、打更重"], [K("cam"), "切換鏡頭：動作視角／固定視角／轉播"]] },
-    { t: "進攻", sub: "球托給你時", rows: [[`${K("jump")} → ${air}${K("atk")}`, "扣球：按下去就一定打得到，在跳躍最高點出手最強"], ["準星", "畫面中央的準星指到哪裡，球就往哪裡打"], ["攔網牆", "起跳後網上會出現對方攔網手的紅色矩形：打縫隙或頭上＝乾淨過網；虛線外側＝可能打手出界；打正中間要看力量"], ["力量", "助跑越長、跳越高、在最高點出手，球越重越難攔"], ["旋球", "空中按滑鼠左鍵＝左旋扣球、右鍵＝右旋扣球（球會往那邊彎），鍵盤扣球鍵＝不旋；出手前滑鼠甩動會再加旋轉，往下甩＝上旋"], [`${K("call")}`, "要球：舉球員會把下一球舉給你"], [`${K("stype")}／滾輪`, "要哪種球：自動／高球／平快／快攻（快攻要先衝到網前、早一點起跳；一傳不好會降級）"], [`${air}${K("tip")}`, "輕打：把球輕輕推到準星位置"], [K("call"), "叫球（按一下開、再按一下關）：開著時舉球手優先托給你；好幾個人都開著就由舉球手挑"]] },
-    { t: "舉球", sub: "你選舉球手時，隊友一傳後輪到你", rows: [["黃圈", "地上的黃圈是球落到頭上的位置，跑過去（一傳會傳高一點，球飛過來時畫面變慢，慢的程度在設定「舉球思考時間」調整）"], ["準星", "對準要托給的攻手（頭上出現黃色標記）"], [K("atk"), "舉球（差一點會自動跨一步）"], [`${K("jump")} → ${air}${K("rcv")}`, "跳舉：一傳靠網又高時跳起來，在空中按右鍵托球，節奏更快"], [`${K("jump")} → ${air}${K("atk")}`, "二次攻擊：跳起來按左鍵直接扣過網"], [`${K("jump")} → ${air}${K("tip")}`, "二次球：舉球員直接吊過網"], [`${K("s1")}${K("s2")}${K("s3")}`, "直接指定托給左攻／中間／右攻（不按就看準星）；對方發球或進攻時就能先選好下一球"], [`${K("stype")}／滾輪`, "切換攻擊方式：自動、高球（最穩）、平快（低平快，攔網來不及）、快攻（只有中間手，托在身邊、第一時間打；選左右攻會改成平快）；一傳太差時會改托修正高球"], [K("tip"), "二次吊球：直接把球推過網"], [`${hold}${K("rcv")}`, "墊球舉：比較保險，但沒那麼準"]] },
+    { t: "進攻", sub: "球托給你時", rows: [[`${K("jump")} → ${air}${K("atk")}`, "扣球：按下去就一定打得到，在跳躍最高點出手最強"], ["準星", "畫面中央的準星指到哪裡，球就往哪裡打"], ["攔網牆", "起跳後網上會出現對方攔網手的紅色矩形：打縫隙或頭上＝乾淨過網；虛線外側＝可能打手出界；打正中間要看力量"], ["力量", "助跑越長、跳越高、在最高點出手，球越重越難攔"], ["旋球", "空中按滑鼠左鍵＝左旋扣球、右鍵＝右旋扣球（球會往那邊彎），鍵盤扣球鍵＝不旋；出手前滑鼠甩動會再加旋轉，往下甩＝上旋"], [`${K("call")}`, "要球：舉球員會把下一球舉給你"], [`${K("stype")}／滾輪`, "要哪種球（只有你看得到）：中間手 自動／A快／B快／背快／高球；左右攻 自動／高球／平快／半快（快攻要先衝到黃圈、舉球前就起跳；一傳不好會降級）"], [`${air}${K("tip")}`, "輕打：把球輕輕推到準星位置"], [K("call"), "叫球（按一下開、再按一下關）：開著時舉球手優先托給你；好幾個人都開著就由舉球手挑"]] },
+    { t: "舉球", sub: "你選舉球手時，隊友一傳後輪到你", rows: [["黃圈", "地上的黃圈是球落到頭上的位置，跑過去（一傳會傳高一點，球飛過來時畫面變慢，慢的程度在設定「舉球思考時間」調整）"], ["準星", "對準要托給的攻手（頭上出現黃色標記）"], [K("atk"), "舉球（差一點會自動跨一步）"], [`${K("jump")} → ${air}${K("rcv")}`, "跳舉：一傳靠網又高時跳起來，在空中按右鍵托球，節奏更快"], [`${K("jump")} → ${air}${K("atk")}`, "二次攻擊：跳起來按左鍵直接扣過網"], [`${K("jump")} → ${air}${K("tip")}`, "二次球：舉球員直接吊過網"], [`${K("s1")}${K("s2")}${K("s3")}`, "直接指定托給左攻／中間／右攻（不按就看準星）；對方發球或進攻時就能先選好下一球"], [`${K("stype")}／滾輪`, "切換攻擊方式：自動、高球（最穩）、平快（邊線低平快）、半快（左攻網前偏中間、右攻你背後）、A快（你正前方）、B快（你前方約 2 公尺）、背快（你背後約 1 公尺）；快攻家族只有中間手，選給左右攻會改平快／半快；一傳太差時改托修正高球"], [K("tip"), "二次吊球：直接把球推過網"], [`${hold}${K("rcv")}`, "墊球舉：比較保險，但沒那麼準"]] },
     { t: "接球・防守", rows: [[`${hold}${K("rcv")}`, "接球姿勢：球掉進手臂就自動墊給舉球手"], [`<i>跑動中</i>${K("rcv")}`, "球太遠時飛撲"], [`<i>網前</i>${K("block")}`, "攔網：對方攻手起跳時按，原地起跳、手自動舉高、會往球的位置橫移"]] },
     { t: "發球", sub: "輪到你發球時", rows: [[K("stype") + "／滾輪", "切換發球類型：飄球、跳發、平飄、跳飄（畫面上會顯示目前選的）"], [K("atk"), "拋球（發目前選的類型），球到手上方再按一次"], [`${hold}${K("mod")}＋${K("atk")}`, "跳發：快又重"], [K("rcv"), "跳飄球：右鍵拋球，自動助跑起跳，在空中再按一次（左右鍵都可以）。球不旋轉、弧線平、會飄，最難接"], ["準星", "發球落點"]] },
     { t: "技能", sub: "右下角量表滿了才能用", rows: [[K("skill"), "發動技能：在「球員培養」技能樹裡挑一個主動技能帶上場（不綁位置，威力看那一欄對應的能力）"], ["集氣", "碰到球、得分、每打完一球都會集氣；一場至少能放一兩次"]] },
@@ -7144,13 +7147,25 @@ function init_net_session() {
   };
 }
 
+// src/data/sets.js
+var SET_N = { auto: "自動", high: "高球", fast: "平快", half: "半快", quick: "A快", bq: "B快", bkq: "背快", safe: "修正球" };
+var QUICKS = ["quick", "bq", "bkq"];
+var isQ = (t) => QUICKS.includes(t);
+var isFastT = (t) => t === "fast" || t === "half";
+var tempoT = (t) => isQ(t) || isFastT(t);
+var ROLE_TYPES = { mb: ["quick", "bq", "bkq", "high"], oh: ["high", "fast", "half"], op: ["high", "fast", "half"], set: ["high", "fast"] };
+var ROLE_MAP = { mb: { fast: "bq", half: "bq" }, oh: { quick: "fast", bq: "half", bkq: "half" }, op: { quick: "fast", bq: "half", bkq: "half" }, set: { quick: "fast", bq: "fast", bkq: "fast", half: "fast" } };
+var typeFor = (role, t) => !t || t === "auto" || t === "safe" || (ROLE_TYPES[role] || []).includes(t) ? t : ROLE_MAP[role] && ROLE_MAP[role][t] || "high";
+var SET_Z = 0.9;
+
 // src/sim/actions/request.js
-var REQ_T = ["auto", "high", "fast", "quick"];
-var REQ_N = { auto: "自動", high: "高球", fast: "平快", quick: "快攻" };
+var REQ_T = ["auto", "high", "fast", "half", "quick", "bq", "bkq"];
+var REQ_N = SET_N;
+var reqList = (p) => ["auto", ...ROLE_TYPES[p.role] || ["high", "fast"]];
 function reqStep(p, dir) {
-  const i = REQ_T.indexOf(p.reqType || "auto");
-  p.reqType = REQ_T[(i + dir + REQ_T.length) % REQ_T.length];
-  if (p === WORLD.human) say("要球：" + REQ_N[p.reqType] + (p.reqType === "quick" ? "（快攻要先衝到網前、早一點起跳）" : ""), "#c9f0ff");
+  const L = reqList(p), i = Math.max(0, L.indexOf(p.reqType || "auto"));
+  p.reqType = L[(i + dir + L.length) % L.length];
+  sayTo(p, "要球：" + REQ_N[p.reqType] + (isQ(p.reqType) ? "（快攻要先衝到網前、舉球前就起跳）" : ""), "#c9f0ff");
   IO.SFX.call && IO.SFX.call();
 }
 
@@ -7387,7 +7402,7 @@ function quickBoost(p, pq) {
   const B = WORLD.ball;
   if (!B || WORLD.state !== "play" || B.lastTeam !== p.team) return 0;
   pq = pq ?? B.passQ ?? 0;
-  const q = B.touches === 1 ? B.setPlan && B.setPlan.h === p && B.setPlan.type === "quick" || B.quickMB === p : B.touches === 2 && B.setInfo && B.setInfo.hitter === p && B.setInfo.type === "quick";
+  const q = B.touches === 1 ? B.setPlan && B.setPlan.h === p && isQ(B.setPlan.type) || B.quickMB === p : B.touches === 2 && B.setInfo && B.setInfo.hitter === p && isQ(B.setInfo.type);
   return q ? pq > 0.72 ? 1 : pq > 0.6 ? 0.5 : 0 : 0;
 }
 function doJump(p, keepV, app) {
@@ -7458,13 +7473,17 @@ var SET_SHAPE = { apex: [0, 0.12, 0.3, 0.45], err: [0.4, 0.75, 1.1, 1.4], bumpAp
 var BUMP_P = [0, 0.05, 0.45, 0.85];
 function setShape(type, pq, bump) {
   const k = passK(pq);
-  return { apex: bump ? SET_SHAPE.bumpApex : type === "quick" ? 0 : SET_SHAPE.apex[k], err: SET_SHAPE.err[k] * (bump ? SET_SHAPE.bumpErr : 1), d: bump ? SET_SHAPE.bumpD : 0 };
+  return { apex: bump ? SET_SHAPE.bumpApex : isQ(type) ? 0 : SET_SHAPE.apex[k], err: SET_SHAPE.err[k] * (bump ? SET_SHAPE.bumpErr : 1), d: bump ? SET_SHAPE.bumpD : 0 };
 }
-var apexOf = (type, hitY, back, me) => back ? 4.6 : Math.max(hitY + (type === "quick" ? me ? 0.22 : 0.45 : type === "fast" ? 0.4 : 0.45), { quick: me ? 0 : 3.25, fast: 0, safe: 4.8, high: 4.6 }[type]);
+var APX_ME = { quick: 0.32, bq: 0.5, bkq: 0.42, fast: 0.4, half: 0.7, safe: 0.45, high: 0.45 }, APX_AI = { quick: 0.5, bq: 0.6, bkq: 0.55, fast: 0.4, half: 0.7, safe: 0.45, high: 0.45 }, APX_MIN_AI = { quick: 3.3, bq: 3.4, bkq: 3.35, fast: 0, half: 0, safe: 4.8, high: 4.6 }, APX_MIN_ME = { quick: 0, bq: 0, bkq: 0, fast: 0, half: 0, safe: 4.8, high: 4.6 };
+var apexOf = (type, hitY, back, me) => back ? 4.6 : Math.max(hitY + (me ? APX_ME : APX_AI)[type], (me ? APX_MIN_ME : APX_MIN_AI)[type]);
 function laneFor(h, type) {
   if (backRow(h)) return BACK_LANE(h);
   const side = h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(h.human ? spot(h, "a").z : h.z, -2, 2);
   if (type === "quick") return h.role === "mb" || h.role === "set" ? { d: 0.7, z: clamp(h.human ? spot(h, "a").z : h.z, -1, 1.2) } : { d: 0.8, z: side * 0.5 };
+  if (type === "bq") return { d: 0.8, z: SET_Z - 2.2 };
+  if (type === "bkq") return { d: 0.7, z: SET_Z + 1.1 };
+  if (type === "half") return h.role === "op" ? { d: 0.9, z: SET_Z + 1.8 } : { d: 0.9, z: side * 0.65 };
   if (type === "safe") return { d: 1.6, z: clamp(side * 0.85, -3, 3) };
   return type === "fast" ? { d: 1, z: side * 0.92 } : { d: 1.05, z: side };
 }
@@ -7482,6 +7501,12 @@ function pickHitter(t, cands, pq) {
   }
   return cands[0];
 }
+function aiType(h, pq) {
+  if (backRow(h)) return "high";
+  const r = rnd();
+  if (h.role === "mb") return pq > 0.55 ? r < 0.55 ? "quick" : r < 0.82 ? "bq" : "bkq" : "high";
+  return pq > 0.62 ? r < 0.25 ? "fast" : r < 0.4 ? "half" : "high" : "high";
+}
 function planSet(t) {
   const pq = WORLD.ball.passQ ?? 0.7, cands = team(t).filter((x) => x.role !== "set" && x.stun <= 0 && !(backRow(x) && x.role === "mb"));
   if (!cands.length) return null;
@@ -7493,11 +7518,11 @@ function planSet(t) {
     if (hs.length && (rnd() < 0.35 || MATCH.drill === "spike" && MATCH.mode === "train")) h = hs.length === 1 ? hs[0] : pickHitter(t, hs, pq);
   }
   if (!h) h = pickHitter(t, cands, pq);
-  let type = backRow(h) ? "high" : h.role === "mb" && pq > 0.55 ? "quick" : h.role !== "mb" && pq > 0.62 && rnd() < 0.4 ? "fast" : "high";
+  let type = aiType(h, pq);
   const req = h.human && h.reqType && h.reqType !== "auto" && !backRow(h);
-  if (req) type = pq < 0.3 ? "safe" : h.reqType;
+  if (req) type = pq < 0.3 ? "safe" : typeFor(h.role, h.reqType);
   else if (pq < 0.4) type = "safe";
-  if (WORLD.ball.bumpSet && (type === "quick" || type === "fast")) type = "high";
+  if (WORLD.ball.bumpSet && tempoT(type)) type = "high";
   return { h, type };
 }
 function chooseSetter(t) {
@@ -7509,8 +7534,8 @@ function chooseSetter(t) {
   return ai.length ? ai.reduce((a, b) => dist(a) < dist(b) ? a : b) : tm2[0];
 }
 var setMemo = [[], []];
-var SET_TYPES = ["auto", "high", "fast", "quick"];
-var SET_TN = { auto: "自動", high: "高球", fast: "平快", quick: "快攻", safe: "修正球" };
+var SET_TYPES = ["auto", "high", "fast", "half", "quick", "bq", "bkq"];
+var SET_TN = SET_N;
 function setTypeStep(p, k) {
   const i = SET_TYPES.indexOf(p.setType || "auto");
   p.setType = SET_TYPES[(i + k + SET_TYPES.length) % SET_TYPES.length];
@@ -7520,8 +7545,8 @@ function setTypeFor(p, h) {
   let t = p.setType || "auto";
   const pq = WORLD.ball.passQ ?? 0.7;
   if (t === "auto") t = pq < 0.35 ? "safe" : h.role === "mb" && pq > 0.45 ? "quick" : "high";
-  else if (t === "quick" && h.role !== "mb") t = "fast";
-  if (t === "quick" && pq < 0.45 || t === "fast" && pq < 0.3) t = "safe";
+  else t = typeFor(h.role, t);
+  if (isQ(t) && pq < 0.45 || isFastT(t) && pq < 0.3) t = "safe";
   return t;
 }
 function setPhase(p) {
@@ -7562,29 +7587,35 @@ function doSet(p, q, z) {
         const tA = timeToApex(h2), tt = airQuickT(h2, tA), hy = heightAfter(h2, tt) + HANDUP, fx = Math.sin(h2.yaw), fz = Math.cos(h2.yaw);
         const e = (1 - q) * 0.5;
         sendTo(h2.x + h2.vx * tt + fx * 0.3 + (rnd() - 0.5) * e, hy, h2.z + h2.vz * tt + fz * 0.3 + (rnd() - 0.5) * e, tt);
-        finishSet(p, h2, "quick");
+        {
+          const tq = typeFor(h2.role, p.setType);
+          finishSet(p, h2, isQ(tq) ? tq : "quick");
+        }
         return;
       }
       let type2 = setTypeFor(p, h2);
       const wantT = p.setType || "auto";
       if (SKs) {
-        if (wantT !== "auto") type2 = wantT === "quick" && h2.role !== "mb" ? "fast" : wantT;
+        if (wantT !== "auto") type2 = typeFor(h2.role, wantT);
         else if (type2 === "safe") type2 = "high";
       }
-      if (bump && !SKs && (type2 === "quick" || type2 === "fast")) {
+      if (bump && !SKs && tempoT(type2)) {
         type2 = "high";
-        if (wantT !== "auto") say("低手舉球，改托高球", "#a9b0cc");
+        if (wantT !== "auto") sayTo(p, "低手舉球，改托高球", "#a9b0cc");
       }
-      if (!SKs && wantT !== "auto" && type2 === "safe" && wantT !== "safe") say("一傳不好，改托修正高球", "#a9b0cc");
+      if (!SKs && wantT !== "auto" && type2 === "safe" && wantT !== "safe") sayTo(p, "一傳不好，改托修正高球", "#a9b0cc");
       const side = h2.role === "oh" ? -3.4 : h2.role === "op" ? 3.4 : clamp(spot(h2, "a").z, -2, 2);
-      let lane2 = type2 === "quick" ? { d: 0.7, z: h2.role === "mb" ? clamp(spot(h2, "a").z, -1, 1.2) : clamp(p.z + Math.sign(side - p.z || 1) * 1.3, -M.wid + 0.6, M.wid - 0.6) } : type2 === "safe" ? { d: 1.6, z: clamp(h2.z, -3, 3) } : type2 === "fast" ? { d: 1, z: side * 0.92 } : { d: 1.05, z: side };
+      let lane2 = type2 === "quick" ? { d: 0.7, z: h2.role === "mb" ? clamp(spot(h2, "a").z, -1, 1.2) : clamp(p.z + Math.sign(side - p.z || 1) * 1.3, -M.wid + 0.6, M.wid - 0.6) } : type2 === "bq" ? { d: 0.8, z: clamp(p.z - 2.2, -M.wid + 0.6, M.wid - 0.6) } : type2 === "bkq" ? { d: 0.7, z: clamp(p.z + 1.1, -M.wid + 0.6, M.wid - 0.6) } : (
+        /* B快／背快：照玩家舉球員實際的位置往前 2.2、往後 1.1 公尺 */
+        type2 === "half" ? laneFor(h2, "half") : type2 === "safe" ? { d: 1.6, z: clamp(h2.z, -3, 3) } : type2 === "fast" ? { d: 1, z: side * 0.92 } : { d: 1.05, z: side }
+      );
       if (backRow(h2)) {
         type2 = "high";
         lane2 = BACK_LANE(h2);
       }
       const shp2 = setShape(type2, WORLD.ball.passQ ?? 0.7, bump);
       if (SKs) shp2.apex = shp2.d = 0;
-      const hitY2 = HANDUP + jumpProf(h2, 0.6).hApex - 0.1 + (type2 === "quick" ? QB_H * qbOf(WORLD.ball.passQ) : 0), ek = { high: 1, safe: 0.9, fast: 1.35, quick: 1.5 }[type2] * (type2 === "fast" || type2 === "quick" ? 1 - 0.12 * pr(p, "s_quick") : 1), err2 = ((1 - q) * 1.5 * setErrMul(p) + 0.15) * shp2.err * ek * (SKs ? 0 : 1) * (1 - 0.12 * pr(p, "s_toss"));
+      const hitY2 = HANDUP + jumpProf(h2, 0.6).hApex - 0.1 + (isQ(type2) ? QB_H * qbOf(WORLD.ball.passQ) : 0), ek = { high: 1, safe: 0.9, fast: 1.35, half: 1.2, quick: 1.5, bq: 1.5, bkq: 1.6 }[type2] * (tempoT(type2) ? 1 - 0.12 * pr(p, "s_quick") : 1), err2 = ((1 - q) * 1.5 * setErrMul(p) + 0.15) * shp2.err * ek * (SKs ? 0 : 1) * (1 - 0.12 * pr(p, "s_toss"));
       lobTo(sdt * Math.max(0.45, lane2.d + shp2.d + (rnd() - 0.5) * err2), hitY2, lane2.z + (rnd() - 0.5) * err2 * 1.6, apexOf(type2, hitY2, backRow(h2), h2.human) + shp2.apex);
       setMemo[t].push(h2.id);
       if (setMemo[t].length > 2) setMemo[t].shift();
@@ -7627,7 +7658,7 @@ function doSet(p, q, z) {
     sendTo(a.x + a.vx * tt + fx * 0.3, hy, a.z + a.vz * tt + fz * 0.3, tt);
     setMemo[t].push(a.id);
     if (setMemo[t].length > 2) setMemo[t].shift();
-    finishSet(p, a, "quick");
+    finishSet(p, a, planOK && P.h === a && isQ(P.type) ? P.type : "quick");
     return;
   }
   if (!h && planOK) {
@@ -7638,7 +7669,7 @@ function doSet(p, q, z) {
       const pl = planSet(t);
       h = pl && cands.includes(pl.h) ? pl.h : cands[0];
     }
-    type = backRow(h) ? "high" : h.role === "mb" && WORLD.ball.passQ > 0.55 && !bump ? "quick" : "high";
+    type = aiType(h, WORLD.ball.passQ ?? 0.7);
   }
   setMemo[t].push(h.id);
   if (setMemo[t].length > 2) setMemo[t].shift();
@@ -7646,26 +7677,26 @@ function doSet(p, q, z) {
   if (WORLD.ball.passQ < 0.4 && !SKs) type = "safe";
   const req = h.human && h.reqType && h.reqType !== "auto" && !backRow(h);
   if (req) {
-    const w = h.reqType, pq = WORLD.ball.passQ;
+    const w = typeFor(h.role, h.reqType), pq = WORLD.ball.passQ;
     type = pq >= 0.3 || SKs ? w : "safe";
-    if (bump && (type === "quick" || type === "fast")) type = "high";
-    if (type !== w) say(`一傳不夠好，${REQ_N[w]}改成${{ high: "高球", fast: "平快", quick: "快攻", safe: "修正球" }[type]}`, "#a9b0cc");
+    if (bump && tempoT(type)) type = "high";
+    if (type !== w) sayTo(h, `一傳不夠好，${REQ_N[w]}改成${SET_N[type]}`, "#a9b0cc");
   }
-  if (bump && (type === "quick" || type === "fast")) type = "high";
+  if (bump && tempoT(type)) type = "high";
   if (!bump && p.role === "set" && p.ch.id === "s2" && rnd() < 0.12 && WORLD.ball.passQ > 0.6 && !h.human) {
     doTip(p, 0.8);
     return;
   }
   const laneOf = (type2) => laneFor(h, type2);
   let lane = laneOf(type);
-  const hitY = HANDUP + jumpProf(h, 0.6).hApex - 0.1 + (type === "quick" ? QB_H * qbOf(WORLD.ball.passQ) : 0);
+  const hitY = HANDUP + jumpProf(h, 0.6).hApex - 0.1 + (isQ(type) ? QB_H * qbOf(WORLD.ball.passQ) : 0);
   const shp = setShape(type, WORLD.ball.passQ ?? 0.7, bump);
   if (SKs) shp.apex = shp.d = 0;
   let apex = apexOf(type, hitY, backRow(h), h.human) + shp.apex;
   if (h.human) {
     const J = jumpProf(h, 0.6), need = () => Math.max(0, Math.hypot(h.x - sdt * lane.d, h.z - lane.z) - 1.2) / spd(h) + J.tApex + 0.35, fly = (a) => Math.sqrt(2 * Math.max(0, a - WORLD.ball.y) / G) + Math.sqrt(2 * Math.max(0, a - hitY) / G);
     if (!req && fly(apex) < need()) {
-      if (type === "quick" || type === "fast") {
+      if (tempoT(type)) {
         type = "high";
         lane = laneOf(type);
         apex = apexOf(type, hitY, backRow(h), h.human) + shp.apex;
@@ -7678,6 +7709,8 @@ function doSet(p, q, z) {
   if (p.role !== "set") err = err * 1.5 + 0.25;
   if (SKs) err = 0;
   if (type === "fast") err *= 1.35;
+  else if (type === "half") err *= 1.2;
+  else if (type === "bq" || type === "bkq") err *= 1.15;
   lobTo(sdt * Math.max(0.45, lane.d + shp.d + (rnd() - 0.5) * err), hitY, lane.z + (rnd() - 0.5) * err * 1.6, apex);
   finishSet(p, h, type, bump);
 }
@@ -7690,12 +7723,12 @@ function finishSet(p, h, type, bump) {
     HOOKS.burst(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z, "#ffd23f", 22, 4);
     say("神準舉球！", "#ffd23f", true);
   }
-  const CALL = { high: "高球", quick: "快攻", safe: "修正球", fast: "平快" };
+  const CALL = SET_N;
   talk(p, (h.human ? "給你・" : "") + (bump ? "低手・" : "") + CALL[type] + "！");
   IO.SFX.set();
 }
-var CUE_TIP = { quick: "快攻：馬上衝到舉球員旁邊，舉球前就起跳", fast: "平快：現在就往黃圈助跑，球一出手就起跳", high: "高球：先退到黃圈後面三公尺，球到最高點再助跑", safe: "修正球：球比較遠、比較高，看清楚再跳", back: "後排攻擊：在三公尺線後面起跳" };
-var CUE_COL = { quick: "#ff6464", fast: "#ffb020", high: "#46c8ff", safe: "#b8bfd6", back: "#c08cff" };
+var CUE_TIP = { quick: "A快：馬上衝到舉球員正前方，舉球前就起跳", bq: "B快：衝到舉球員前方約 2 公尺的黃圈，舉球前就起跳", bkq: "背快：繞到舉球員背後的黃圈，舉球前就起跳", half: "半快：往黃圈助跑，比平快早一點起跳（舉球出手前後）", fast: "平快：現在就往黃圈助跑，球一出手就起跳", high: "高球：先退到黃圈後面三公尺，球到最高點再助跑", safe: "修正球：球比較遠、比較高，看清楚再跳", back: "後排攻擊：在三公尺線後面起跳" };
+var CUE_COL = { quick: "#ff6464", bq: "#ff4f9a", bkq: "#ff7a3c", half: "#ffd84a", fast: "#ffb020", high: "#46c8ff", safe: "#b8bfd6", back: "#c08cff" };
 function setCue(me) {
   const b = WORLD.ball, P = b && b.setPlan;
   if (!me || !me.human || WORLD.state !== "play" || !P || !P.h || b.touches !== 1 || b.lastTeam !== me.team || b.lastP === me && P.h !== me || b.setter && b.setter.human) return null;
@@ -7706,7 +7739,7 @@ function setCue(me) {
 function hitCue(me) {
   const b = WORLD.ball, I = b && b.setInfo;
   if (!me || !me.human || WORLD.state !== "play" || !I || I.hitter !== me || b.touches !== 2 || b.lastTeam !== me.team || b.lastP === me || me.hitDone && me.y > 0) return null;
-  const hy = HANDUP + jumpProf(me, 0.6).hApex - 0.1 + (I.type === "quick" ? QB_H * qbOf(b.passQ) : 0), L = predict(hy);
+  const hy = HANDUP + jumpProf(me, 0.6).hApex - 0.1 + (isQ(I.type) ? QB_H * qbOf(b.passQ) : 0), L = predict(hy);
   if (!L) return null;
   return { type: I.type, k: backRow(me) ? "back" : I.type, x: L.x, y: hy, z: L.z, t: L.t };
 }
@@ -9552,7 +9585,7 @@ function drawHUD$fn() {
           if (on2) rr(g, x + 2 * sc, y0, bw - 4 * sc, bh, 6, "rgba(255,214,90,.9)");
           T2(g, SET_TN[t], x + bw / 2, y0 + bh / 2 + 1, 13 * sc, on2 ? "#1a1206" : "#e6eef2");
         });
-        T2(g, `${k1("stype")}／滾輪 切換　→ 這球：${SET_TN[ty]}${WORLD.human.setType === "quick" && h.role !== "mb" && ty === "fast" ? "（左右攻打不到快攻）" : ""}`, cw / 2, y0 + bh + 16 * sc, 12 * sc, "#cfe2ea");
+        T2(g, `${k1("stype")}／滾輪 切換　→ 這球：${SET_TN[ty]}${(WORLD.human.setType || "auto") !== "auto" && ty !== "safe" && ty !== WORLD.human.setType ? "（這個位置打不到" + SET_TN[WORLD.human.setType] + "，改" + SET_TN[ty] + "）" : ""}`, cw / 2, y0 + bh + 16 * sc, 12 * sc, "#cfe2ea");
       }
     }
   } else if (WORLD.human && WORLD.human.role === "set" && (WORLD.state === "play" || WORLD.state === "serve")) {
@@ -9662,7 +9695,7 @@ function drawHUD$fn() {
     if (WORLD.state === "serve" && WORLD.server !== p && overlapOf(p.team)) T2(g, "站位重疊！發球那一刻會被判犯規（後排要比同一列的前排離網遠、左右順序不能交叉）", cw / 2, ch * 0.2, 14 * sc, "#ff8a7a");
   }
   {
-    const m = PRES.msgs[PRES.msgs.length - 1];
+    const me = WORLD.human && WORLD.human.id, vis = PRES.msgs.filter((m2) => m2.to === void 0 || m2.to === me), m = vis[vis.length - 1];
     if (m) {
       g.globalAlpha = clamp(m.t * 2, 0, 1);
       T2(g, m.text, cw / 2, ch * 0.13, 16 * sc, "#ffffff");
@@ -10362,8 +10395,8 @@ function doPass(p, q, wasAtk, z) {
   } else {
     const P = planSet(t);
     WORLD.ball.setPlan = P;
-    WORLD.ball.fastPlan = !!P && P.type === "fast";
-    WORLD.ball.quickMB = P && P.type === "quick" && !P.h.human && P.h !== p ? P.h : null;
+    WORLD.ball.fastPlan = !!P && isFastT(P.type);
+    WORLD.ball.quickMB = P && isQ(P.type) && !P.h.human && P.h !== p ? P.h : null;
   }
   if (wasAtk && q > 0.6) talk(p, "接到了！");
 }
@@ -10563,15 +10596,16 @@ function brain(t) {
         if (p === st) {
           if (Ls) go(p, Math.max(0.4, Math.abs(Ls.x) + 0.12), Ls.z);
         } else if (p === WORLD.ball.quickMB) {
-          go(p, 0.8, 0.25);
+          const P = WORLD.ball.setPlan, QL = P && P.h === p ? laneFor(p, P.type) : { d: 0.7, z: 0.25 }, qd = QL.d + 0.1;
+          go(p, qd, QL.z);
           const J = jumpProf(p, 0.4);
-          if (Ls && p.y === 0 && Ls.t < J.tApex - 0.04 && Math.hypot(p.x - sdt * 0.8, p.z - 0.25) < 1) {
+          if (Ls && p.y === 0 && Ls.t < J.tApex - 0.04 && Math.hypot(p.x - sdt * qd, p.z - QL.z) < 1) {
             p.vx = p.vz = 0;
             doJump(p, false, 0.4);
             planAtk(p);
           }
         } else {
-          const s = spot(p, "a"), fastW = (p.role === "oh" || p.role === "op") && (st === WORLD.human && WORLD.human.human && (WORLD.human.setType === "fast" || WORLD.human.setType === "quick") || WORLD.ball.fastPlan);
+          const s = spot(p, "a"), fastW = (p.role === "oh" || p.role === "op") && (st === WORLD.human && WORLD.human.human && (isFastT(WORLD.human.setType) || WORLD.human.setType === "quick") || WORLD.ball.fastPlan);
           go(p, fastW ? Math.min(s.d, 2.5) : s.d, s.z);
         }
       });
@@ -10604,7 +10638,7 @@ function brain(t) {
             h.run = Math.max(h.run, 0.7);
           }
           const dist = Math.hypot(h.x - sdt * sx, h.z - Lh.z);
-          if (dist < (WORLD.ball.setInfo && WORLD.ball.setInfo.type === "fast" ? 1.1 : 0.7) && lead <= 0.04 && lead > -0.2) {
+          if (dist < (WORLD.ball.setInfo && isFastT(WORLD.ball.setInfo.type) ? 1.1 : 0.7) && lead <= 0.04 && lead > -0.2) {
             doJump(h, true, 0.7);
             planAtk(h);
           }
@@ -10863,20 +10897,22 @@ function humanInput(dt) {
   if (INTENT.cur.T("call") && p.role !== "set") {
     p.callOn = !p.callOn;
     p.calledAt = WORLD.time;
-    if (p.callOn) talk(p, "給我！" + (p.reqType && p.reqType !== "auto" ? REQ_N[p.reqType] : ""));
-    else if (!p.rc) say("叫球關掉了：照舉球員判斷", "#a9b0cc");
+    if (p.callOn) {
+      talk(p, "給我！");
+      sayTo(p, "叫球中" + (p.reqType && p.reqType !== "auto" ? "：" + REQ_N[p.reqType] : ""), "#c9f0ff");
+    } else sayTo(p, "叫球關掉了：照舉球員判斷", "#a9b0cc");
     IO.SFX.call();
   }
   if (p.role !== "set" && INTENT.cur.T("stype") && !(WORLD.state === "serve" && WORLD.server === p)) reqStep(p, 1);
   if (INTENT.cur.T("skill")) {
-    if (!skActivate(p) && !p.skOn) say("技能量表還沒滿（" + Math.floor(p.sk || 0) + "%）", "#a9b0cc");
+    if (!skActivate(p) && !p.skOn) sayTo(p, "技能量表還沒滿（" + Math.floor(p.sk || 0) + "%）", "#a9b0cc");
   }
   if (WORLD.state === "serve" && WORLD.server === p) {
     if (!WORLD.ball.toss && INTENT.cur.T("stype")) srvStep(p, 1);
     if (!WORLD.ball.toss && (INTENT.cur.T("atk") || INTENT.cur.T("rcv")) && WORLD.time - (p.tossAt || -9) > 0.35) {
       startToss(p, INTENT.cur.T("rcv") && !INTENT.cur.T("atk") ? "jf" : INTENT.cur.A("mod") ? "jump" : p.srvType || "stand");
       const tk = WORLD.ball.tossKind;
-      if (tk !== "stand") say((tk === "jf" ? "跳飄球" : SERVEN[tk]) + "！", "#fff");
+      if (tk !== "stand") sayTo(p, (tk === "jf" ? "跳飄球" : SERVEN[tk]) + "！", "#fff");
     } else if (WORLD.ball.toss && (INTENT.cur.T("atk") || INTENT.cur.T("rcv")) && WORLD.time - p.tossAt > 0.15) {
       const tk = WORLD.ball.tossKind, kind = jumpSrv(tk) ? p.y > 0.2 ? tk : "stand" : tk, c = srvContact(p, "stand"), f = tnet(p.team), hx = p.x + f * 0.3, hy = p.y + HANDUP + 0.12, d = Math.hypot(WORLD.ball.y - hy, (WORLD.ball.x - hx) * 0.7, (WORLD.ball.z - c.z) * 0.5);
       if (d < 1.4) {

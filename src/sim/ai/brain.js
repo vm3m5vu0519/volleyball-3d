@@ -3,7 +3,8 @@ import { clamp, rnd } from '../../core/math.js';
 import { BUMPY, HANDUP, LINES, M, OVERY, PG } from '../../data/court.js';
 import { D } from '../../data/difficulty.js';
 import { aiBlockJumpMul, aiBlockReadErr, aiBlockTimingSpread, aiDiveRange, diveSpeedCap } from '../../model/mechanics.js';
-import { chooseSetter } from '../actions/set.js';
+import { chooseSetter, laneFor } from '../actions/set.js';
+import { isFastT } from '../../data/sets.js';
 import { aiPlan, planAim, softShot } from './planner.js';
 import { commitBlock, freeRead, shoulderZ, tendCross, tendOf } from './react.js';
 import { predict } from '../ball/physics.js';
@@ -87,9 +88,9 @@ export function brain(t){
           st.jset=!backRow(st)&&((near===0&&rnd()<.4)||rnd()<.1)?'dump':'set';}} // 後排舉球員不能吊二次球（後排攻擊犯規）
       if(st&&st.jset&&st.y===0&&!st.human){const hi=predict(OVERY+.55),J=jumpProf(st,0);if(hi&&hi.t<=J.tApex+.02&&Math.hypot(st.x-hi.x,st.z-hi.z)<.7){st.vx=st.vz=0;doJump(st,false,0);if(st.jset==='set')JSTAT.jset=(JSTAT.jset||0)+1;else JSTAT.dump=(JSTAT.dump||0)+1;}}
       ai.forEach(p=>{if(p===st){if(Ls)go(p,Math.max(.4,Math.abs(Ls.x)+.12),Ls.z);}
-        else if(p===WORLD.ball.quickMB){go(p,.8,.25);const J=jumpProf(p,.4);if(Ls&&p.y===0&&Ls.t<J.tApex-.04&&Math.hypot(p.x-sdt*.8,p.z-.25)<1){p.vx=p.vz=0;doJump(p,false,.4);planAtk(p);}}
+        else if(p===WORLD.ball.quickMB){const P=WORLD.ball.setPlan,QL=P&&P.h===p?laneFor(p,P.type):{d:.7,z:.25},qd=QL.d+.1; /* A快／B快／背快：跑到各自的攻擊點、舉球前起跳 */go(p,qd,QL.z);const J=jumpProf(p,.4);if(Ls&&p.y===0&&Ls.t<J.tApex-.04&&Math.hypot(p.x-sdt*qd,p.z-QL.z)<1){p.vx=p.vz=0;doJump(p,false,.4);planAtk(p);}}
         // 玩家舉球選了平快：左右攻提早往前站（平快飛行時間短，從後場助跑會來不及）
-        else{const s=spot(p,'a'),fastW=(p.role==='oh'||p.role==='op')&&(st===WORLD.human&&WORLD.human.human&&(WORLD.human.setType==='fast'||WORLD.human.setType==='quick')||WORLD.ball.fastPlan);go(p,fastW?Math.min(s.d,2.5):s.d,s.z);}});}
+        else{const s=spot(p,'a'),fastW=(p.role==='oh'||p.role==='op')&&(st===WORLD.human&&WORLD.human.human&&(isFastT(WORLD.human.setType)||WORLD.human.setType==='quick')||WORLD.ball.fastPlan);go(p,fastW?Math.min(s.d,2.5):s.d,s.z);}});}
     else if(tc===2){const h=WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter;
       ai.forEach(p=>{if(p!==h){const s=spot(p,'c');go(p,s.d,s.z);}});
       // 攻手助跑：先退到起跳點後面，時間到了往網前衝、在對的時機起跳
@@ -104,7 +105,7 @@ export function brain(t){
         if(Lh&&Math.sign(Lh.x)===sdt){const sx=Math.abs(Lh.x)+.3,lead=Lh.t-J.tApex;
           if(lead>.55)go(h,sx+1.8,Lh.z);else{go(h,sx,Lh.z);h.approach=true;h.run=Math.max(h.run,.7);}
           const dist=Math.hypot(h.x-sdt*sx,h.z-Lh.z);
-          if(dist<(WORLD.ball.setInfo&&WORLD.ball.setInfo.type==='fast'?1.1:.7)&&lead<=.04&&lead>-.2){doJump(h,true,.7);planAtk(h);}}}}
+          if(dist<(WORLD.ball.setInfo&&isFastT(WORLD.ball.setInfo.type)?1.1:.7)&&lead<=.04&&lead>-.2){doJump(h,true,.7);planAtk(h);}}}}
     else ai.forEach(p=>{const s=spot(p,'r');go(p,s.d,s.z);});
   }}
 // AI 攻手起跳時就決定要打哪裡（身體會轉向那邊，玩家可以預判）
