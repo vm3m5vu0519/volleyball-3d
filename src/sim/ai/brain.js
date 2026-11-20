@@ -3,7 +3,7 @@ import { clamp, rnd } from '../../core/math.js';
 import { BUMPY, HANDUP, LINES, M, OVERY, PG } from '../../data/court.js';
 import { D } from '../../data/difficulty.js';
 import { aiBlockJumpMul, aiBlockReadErr, aiBlockTimingSpread, aiDiveRange, diveSpeedCap } from '../../model/mechanics.js';
-import { chooseSetter, laneFor } from '../actions/set.js';
+import { chooseSetter, laneFor, magicSetter } from '../actions/set.js';
 import { isFastT } from '../../data/sets.js';
 import { aiPlan, planAim, softShot } from './planner.js';
 import { commitBlock, freeRead, shoulderZ, tendCross, tendOf } from './react.js';
@@ -15,6 +15,7 @@ import { jumpProf, spd } from '../player/motion.js';
 import { spot } from '../rules/rally.js';
 import { DEF6, backRow, is6 } from '../rules/rotation.js';
 import { WORLD, sd, team } from '../world.js';
+import { leftyFools } from '../traits.js';
 
 // 隊伍大腦：接發球誰接、舉球手跑位、攻手退到助跑點再衝、對方進攻時兩人攔網其他人分區防守
 export function brain(t){
@@ -38,10 +39,10 @@ export function brain(t){
       let cz=Math.abs(hz)>1.2?hz*.62:hz;if(b0read.s!==WORLD.ball.serial){b0read.s=WORLD.ball.serial;b0read.e={};}
       // 讀人（ai/react.js）：這位攻手老是打同一條球路 → 攔網往那條球路收；攻手起跳後看他身體朝哪邊再靠過去（攔網能力越好跟得越多）
       //   球快到了攻手還沒跳 → 不是重扣，攔網不跳、退一步，後面的人往前收；一傳時就有人提早起跳 → 有時跟著跳
-      const TD=oT===2?tendOf(hh):null,sh=oT===2&&hh&&hh.y>.25?shoulderZ(hh):null,free=oT===2&&freeRead(t,hh);
+      const TD=oT===2?tendOf(hh):null,fool=hh&&leftyFools(hh,t),sh0=oT===2&&hh&&hh.y>.25?shoulderZ(hh):null,sh=sh0!==null&&fool?2*hh.z-sh0:sh0,free=oT===2&&freeRead(t,hh); // 左撇子：身體朝向反過來，看肩膀會往反方向靠
       if(TD)cz+=(tendCross(hh,TD)-cz)*TD.c*.45;
       if(oT===1)commitBlock(t,front);
-      front.forEach((b,i)=>{if(b.human)return;const e=b0read.e[b.id]??(b0read.e[b.id]=(rnd()-.5)*aiBlockReadErr(b));
+      front.forEach((b,i)=>{if(b.human)return;const e=b0read.e[b.id]??(b0read.e[b.id]=(rnd()-.5)*aiBlockReadErr(b)*(fool?2.4:1));
         const bz=sh===null?cz:cz+(sh-cz)*clamp(.15+b.st.blk*.05,0,.65);
         go(b,free?1.9:.5,clamp(bz+e+(fOrd.indexOf(b)-(front.length-1)/2)*.84,-M.wid+.4,M.wid-.4));if(free)return;
         // 起跳時機：讓攔網手的最高點對上攻手的最高點（攔網跳得比較低，要晚一點跳），誤差看攔網能力
@@ -84,8 +85,9 @@ export function brain(t){
     if(tc===1){const st=chooseSetter(t);WORLD.ball.setter=st;const Ls=predict(WORLD.ball.bumpSet&&st&&!st.human?BUMPY+.1:OVERY); // 低手舉球：站到球掉到腰高的位置
       // 跳舉：一傳夠好、球夠高、靠網時，舉球手有時會跳起來舉（節奏更快），也偶爾直接吊二次球
       if(st&&!st.human&&st.jsetS!==WORLD.ball.serial){st.jsetS=WORLD.ball.serial;st.jset=null;const hi=predict(OVERY+.55);
-        if(hi&&Ls&&!WORLD.ball.bumpSet&&WORLD.ball.passQ>.55&&Math.abs(Ls.x)<2.2&&hi.t>.45&&rnd()<.45){const near=team(1-t).filter(b=>Math.abs(b.x)<1.6&&Math.abs(b.z-Ls.z)<1.3).length;
-          st.jset=!backRow(st)&&((near===0&&rnd()<.4)||rnd()<.1)?'dump':'set';}} // 後排舉球員不能吊二次球（後排攻擊犯規）
+        const mg=magicSetter(t); // 魔術舉球：常跳舉、常二次吊
+        if(hi&&Ls&&!WORLD.ball.bumpSet&&WORLD.ball.passQ>(mg?.48:.55)&&Math.abs(Ls.x)<2.2&&hi.t>.45&&rnd()<(mg?.65:.45)){const near=team(1-t).filter(b=>Math.abs(b.x)<1.6&&Math.abs(b.z-Ls.z)<1.3).length;
+          st.jset=!backRow(st)&&((near===0&&rnd()<(mg?.45:.4))||rnd()<(mg?.12:.1))?'dump':'set';}} // 後排舉球員不能吊二次球（後排攻擊犯規）
       if(st&&st.jset&&st.y===0&&!st.human){const hi=predict(OVERY+.55),J=jumpProf(st,0);if(hi&&hi.t<=J.tApex+.02&&Math.hypot(st.x-hi.x,st.z-hi.z)<.7){st.vx=st.vz=0;doJump(st,false,0);if(st.jset==='set')JSTAT.jset=(JSTAT.jset||0)+1;else JSTAT.dump=(JSTAT.dump||0)+1;}}
       ai.forEach(p=>{if(p===st){if(Ls)go(p,Math.max(.4,Math.abs(Ls.x)+.12),Ls.z);}
         else if(p===WORLD.ball.quickMB){const P=WORLD.ball.setPlan,QL=P&&P.h===p?laneFor(p,P.type):{d:.7,z:.25},qd=QL.d+.1; /* A快／B快／背快：跑到各自的攻擊點、舉球前起跳 */go(p,qd,QL.z);const J=jumpProf(p,.4);if(Ls&&p.y===0&&Ls.t<J.tApex-.04&&Math.hypot(p.x-sdt*qd,p.z-QL.z)<1){p.vx=p.vz=0;doJump(p,false,.4);planAtk(p);}}

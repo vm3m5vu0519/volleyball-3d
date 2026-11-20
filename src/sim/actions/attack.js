@@ -16,6 +16,7 @@ import { RSTAT } from '../duel/netTouch.js';
 import { doShake, pop, slowmo, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
 import { ms, pfx } from '../modes/stats.js';
+import { hasT } from '../traits.js';
 import { IO } from '../ports.js';
 import { skTake } from '../skills/runtime.js';
 import { DEF6, backRow, is6 } from '../rules/rotation.js';
@@ -37,7 +38,9 @@ export function doSpike(p,q,late=0){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow
   // 攔網人數：時機好的時候，沒人攔／只有一人攔可以全力打（空中等球後才打的不算）
   const nb=team(1-t).filter(b=>b.stun<=0&&b.y>.05&&Math.abs(b.x)<1.3&&Math.abs(b.z-WORLD.ball.z)<1.5).length,open=late<.3?(nb===0?1:nb===1?.5:0):0;
   const speed=(is6()?DEF6.spk:1)*(1-.25*late)*(1+.1*open)*spikeSpeedBase(p)*(.72+.42*q)*(.88+.22*(p.app||0))*(p.human?1:.9)*(SK==='power'?1+(.05+.02*skRk(p,'power'))*skM(p,'power'):1)*(1+.03*pr(p,'a_pow'));
-  noteAtk(p,d,zz);driveTo(so*d,zz,speed);p.hangT=.08;
+  // 左撇子：打右攻（對角）是順手邊，球速 +6%；其他位置 +3%
+  const lf=hasT(p,'lefty')?(p.role==='op'?1.06:1.03):1;
+  noteAtk(p,d,zz);driveTo(so*d,zz,speed*lf);p.hangT=.08;
   WORLD.ball.atk=true;WORLD.ball.attacker=p;WORLD.ball.reactT=WORLD.time+(is6()?DEF6.react+rnd()*.12:.07+rnd()*.08); /* 對方 AI 看到扣球出手後要一點反應時間才起步（以前球一出手就知道落點） */WORLD.ball.toolAim=!!(plan&&plan.k==='tool');WORLD.ball.power=attackPower(p,q,SK)-3*late+1.5*open;
   // 完美擊球：完整助跑＋時機 PERFECT＋接近最高點 → 碰到攔網時有機會把手撞開（見 duel/attackBlock.js）
   WORLD.ball.perfect=(p.app||0)>=.8&&q>=.85&&late<.15;WORLD.ball.skPower=SK==='power';WORLD.ball.trailC=SK==='power'?'#ff9a3c':SK==='precise'?'#5ad1ff':null;

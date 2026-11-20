@@ -8,6 +8,7 @@ import { blockRead } from '../actions/block.js';
 import { RSTAT2, openAt, openSpot } from './react.js';
 import { is6 } from '../rules/rotation.js';
 import { team } from '../world.js';
+import { hasT } from '../traits.js';
 
 // 球路：重扣（找空檔）、斜線短球、小斜線（貼邊線的銳角）、直線、長球、打兩人中間、打手出界、吊球（網前）、長吊（越過攔網落在中後場）
 export const PLAN_N={short:'斜線短球',power:'重扣',deep:'長球',tool:'打手',tip:'吊球',line:'直線',cut:'小斜線',seam:'打中間',roll:'長吊'};
@@ -27,7 +28,8 @@ export function aiPlan(p){const B=blockRead(p.team),t=p.team,cross=-Math.sign(p.
   if(!wing)w.line=0; // 中間打沒有直線可言
   const sm=seamOf(t);if(!sm||sm.w<2.4)w.seam=0;
   // 看對方站位：那個落點離最近的防守者越遠越想打、有人站在那裡就少打（看得準不準看攻手能力）
-  const iq=clamp(attackIQ(p),.3,1.1),st=styleOf(p);
+  const mul=hasT(p,'multi'),iq=clamp(attackIQ(p)+(mul?.4:0),.3,1.4),st=styleOf(p);
+  if(mul)for(const k of KINDS)if(w[k]||k==='tip'||k==='roll'||k==='tool'&&B.up)w[k]=(w[k]||0)*.55+.07; // 百變攻手：什麼球路都打
   for(const k of KINDS){if(!w[k])continue;const c=center(p,k,cross);if(c)w[k]*=1+(clamp(openAt(t,c.d,c.z)/2.6,.2,2.2)-1)*clamp(iq+.3,0,1);w[k]*=st[k];}
   if(sm&&w.seam)w.seam*=clamp(sm.w/4,.6,1.7);
   // 調整面板的進攻風格：積極＝多重扣、打手，消極＝多吊球、短球（預設倍率是 1，不改變原本的機率）
@@ -46,7 +48,7 @@ export function planAim(p,k,B){const t=p.team,cross=-Math.sign(p.z||1),side=Math
 // 空中臨時變招（擊球那一刻再看一次攔網，跟起跳時決定的不一樣就可能改）：
 //   本來要吊，結果對方沒人跳起來攔 → 改成扣；本來要扣，結果面前攔網到位 → 改成吊、長吊或打手
 // 會不會改看攻手能力；起跳時地上的預告線指的是原本的打算，所以這是玩家看不到的變化
-export function replan(p,plan){if(!plan||plan.re)return plan;plan.re=1;const B=blockRead(p.team),wall=B.up&&B.air&&!B.late,was=plan.B&&plan.B.up&&plan.B.air&&!plan.B.late,iq=clamp(attackIQ(p),.3,1.1);
+export function replan(p,plan){if(!plan||plan.re)return plan;plan.re=1;const B=blockRead(p.team),wall=B.up&&B.air&&!B.late,was=plan.B&&plan.B.up&&plan.B.air&&!plan.B.late,iq=clamp(attackIQ(p)+(hasT(p,'multi')?.5:0),.3,1.5); /* 百變攻手：空中更常改招 */
   let k=null;
   if(softShot(plan.k)&&!(B.up&&B.air)&&rnd()<.5*iq)k=rnd()<.6?'power':'short';
   else if(!softShot(plan.k)&&plan.k!=='tool'&&plan.k!=='deep'&&wall&&!was&&rnd()<.45*iq)k=rnd()<.4?'tip':rnd()<.5?'roll':'tool';

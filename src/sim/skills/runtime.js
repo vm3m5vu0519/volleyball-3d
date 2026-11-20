@@ -6,7 +6,9 @@ import { pop, say, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
 import { winPts } from '../modes/match.js';
 import { IO } from '../ports.js';
-import { WORLD } from '../world.js';
+import { WORLD, team } from '../world.js';
+import { pr } from '../../model/loadout.js';
+export const teamLead=t=>team(t).some(x=>pr(x,'c_lead')>0);
 
 // 每個球員一條技能量表（0–100）。碰球、得分、每一回合結束都會集氣；滿了按 Q（AI 自己挑時機）發動。
 // 數值目標：25 分制一場比賽大約可以放 2–3 次（15 分制至少 1–2 次），所以集氣量會照勝利分數換算。
@@ -15,7 +17,7 @@ import { WORLD } from '../world.js';
 export const SK_DUR={};
 export const skRate=()=>25/clamp(winPts(),11,25);
 export function skOf(p){return p&&p.eq?TS[p.eq]:null;}
-export function skGain(p,n){if(!p||p.skOn||!skOf(p))return;const was=p.sk||0;p.sk=Math.min(100,was+n*skRate());
+export function skGain(p,n){if(!p||p.skOn||!skOf(p))return;const was=p.sk||0;p.sk=Math.min(100,was+n*skRate()*(teamLead(p.team)?1.15:1));
   if(was<100&&p.sk>=100&&p===WORLD.human){say('技能量表滿了！按 '+IO.k1('skill')+' 發動「'+skOf(p).name+'」','#ffd23f');if(IO.SFX.call)IO.SFX.call();}}
 export function skActivate(p){if(!p||(p.sk||0)<100||p.skOn||WORLD.state==='over')return false;const S2=skOf(p);if(!S2)return false;
   p.sk=0;p.skOn=S2.id;p.skT=SK_DUR[S2.id]||0;pop(p,S2.name,S2.col);talk(p,'看我的！');

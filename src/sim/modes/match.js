@@ -1,31 +1,34 @@
-// 比賽模式：自由比賽、關卡、王牌、勝利條件、結束
+// 比賽模式：自由比賽、全國大賽、王牌、勝利條件、結束
 import { clamp, rnd } from '../../core/math.js';
-import { load, store } from '../../core/storage.js';
 import { COL } from '../../data/court.js';
 import { DIFF } from '../../data/difficulty.js';
-import { STAGES } from '../../data/stages.js';
+import { SCHOOLS } from '../../data/tournament.js';
+import { profCur } from '../../model/profile.js';
+import { tourRecord } from '../../model/tournament.js';
 import { prep } from '../../model/lineup.js';
 import { S } from '../../model/settings.js';
 import { say } from '../feedback.js';
 import { MATCH } from './config.js';
 import { settleProf } from './stats.js';
 import { trainEnd } from './training.js';
+import { lastSet } from './tour.js';
 import { IO } from '../ports.js';
 import { WORLD, team } from '../world.js';
-export let stageProg;
 
-export function endMatch(){WORLD.state='over';if(IO.NET.on){IO.netOver();return;}IO.releasePointer();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];if(win)stageWin();
+export function endMatch(){WORLD.state='over';if(IO.NET.on){IO.netOver();return;}IO.releasePointer();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];
+  if(MATCH.mode==='tour')tourRecord(profCur(),MATCH.school,win,(WORLD.setLog||[]).concat([WORLD.score.slice()]).map(s=>s.join('-')).join('、'));
   if(MATCH.mode==='train'){trainEnd();return;}
   const GR=settleProf(win);IO.showResults(win,GR);}
 
-export const winPts=()=>MATCH.mode==='stage'?STAGES[MATCH.stage].win:MATCH.mode==='career'?MATCH.career.win:MATCH.mode==='net'?MATCH.win:MATCH.mode==='train'?999:+S.win;
+// 大賽：照學校；三局兩勝的第三局 15 分
+export const winPts=()=>MATCH.mode==='tour'?(lastSet()?15:(SCHOOLS[MATCH.school]||{win:21}).win):MATCH.mode==='net'?MATCH.win:MATCH.mode==='train'?999:+S.win;
 export function matchSetup(){const opp=1-prep.side;MATCH.diff=['normal','normal'];MATCH.teamSize=+S.team===6?6:4;
-  const DB={easy:-1,normal:0,hard:1,hell:2};MATCH.bonus=[0,0];
-  if(MATCH.mode==='stage'||MATCH.mode==='career'){const st=MATCH.mode==='career'?MATCH.career:STAGES[MATCH.stage];MATCH.diff[opp]=st.diff;MATCH.bonus[opp]=DB[st.diff]+st.bonus;}
+  const DB={easy:-1,normal:0,hard:1,hell:2};MATCH.bonus=[0,0];MATCH.sets=1;
+  if(MATCH.mode==='tour'){const sc=SCHOOLS[MATCH.school];MATCH.bonus[opp]=sc?sc.bonus:0;MATCH.sets=sc&&sc.sets>1?sc.sets:1;}
   else{MATCH.diff[opp]=S.diff in DIFF?S.diff:'normal';MATCH.bonus[opp]=DB[MATCH.diff[opp]];}}
 // 每場每隊隨機一位王牌：屬性 +2（可以超過 10，最多 12）
-// 王牌人數：我方 1 人；對手照關卡（後面的關卡 2～4 人），自由比賽照對手強度（困難 2、地獄 3）
-export function aceCount(t){if(t===WORLD.ME&&MATCH.mode!=='net')return 1;if(MATCH.mode==='stage')return STAGES[MATCH.stage].aces||1;if(MATCH.mode==='career')return MATCH.career.aces||1;if(MATCH.mode==='free'){const d=MATCH.diff[t];return d==='hell'?3:d==='hard'?2:1;}return 1;}
+// 王牌人數：我方 1 人；大賽的對手用學校的特殊敵人（不另外抽）；自由比賽照對手強度（困難 2、地獄 3）
+export function aceCount(t){if(t===WORLD.ME&&MATCH.mode!=='net')return 1;if(MATCH.mode==='tour')return 0;if(MATCH.mode==='free'){const d=MATCH.diff[t];return d==='hell'?3:d==='hard'?2:1;}return 1;}
 export function pickAces(){for(const t of [0,1]){const n=aceCount(t);let pool=team(t).slice();
   for(let i=0;i<n&&pool.length;i++){const c=pool.filter(p=>p.role!=='set'||rnd()<.25||pool.every(q=>q.role==='set')),a=(c.length?c:pool)[Math.floor(rnd()*(c.length||pool.length))];pool=pool.filter(p=>p!==a);a.ace=true;
     const st={};for(const k in a.st)st[k]=Math.min(12,a.st[k]+2);a.st=st;a.jumpH=.62+Math.min(10,st.jmp)*.045+Math.max(0,st.jmp-10)*.03;}}
@@ -33,8 +36,4 @@ export function pickAces(){for(const t of [0,1]){const n=aceCount(t);let pool=te
 export function aceSay(){const A2=WORLD.players.filter(p=>p.ace);if(A2.length)say('本場王牌：'+A2.map(p=>`${COL[p.team].name} ${p.ch.name}`).join('、'),'#ffd23f');}
 // 對手能力加成（關卡）：每項 +n，最多 10
 export function applyBonus(){for(const p of WORLD.players){const b=MATCH.bonus[p.team]||0;if(!b)continue;const st={};for(const k in p.st)st[k]=clamp(p.st[k]+b,1,10);p.st=st;p.jumpH=.62+st.jmp*.045;}}
-export function stageWin(){if(MATCH.mode!=='stage')return;if(MATCH.stage+1>stageProg){stageProg=Math.min(STAGES.length,MATCH.stage+1);store('vb-stage',stageProg);}}
-
-export function init_sim_modes_match(){
-stageProg=+(load('vb-stage',0))||0;
-}
+export function init_sim_modes_match(){}

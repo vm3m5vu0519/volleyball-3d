@@ -1,6 +1,6 @@
 // 暫停、結算頁按鈕
 import { $ } from '../core/dom.js';
-import { STAGES } from '../data/stages.js';
+import { tourAfter } from './tour.js';
 import { held } from '../input/devices.js';
 import { NET, netLeave, netStart } from '../net/session.js';
 import { netSend } from '../net/transport.js';
@@ -34,6 +34,6 @@ $('bNetLeave').onclick=()=>{const b=$('bNetLeave');if(b.dataset.arm!=='1'){b.dat
 $('bRestart').onclick=()=>{PRES.paused=false;show(null);newGame();};
 $('bTitle').onclick=()=>{PRES.paused=false;toMenu('vMenu');};
 $('bAgain').onclick=()=>{if(NET.on){if(NET.host)netStart();return;}$('bAgain').textContent='再來一場';if(MATCH.mode==='train'){trainStart(MATCH.drill);return;}show(null);newGame();};
-$('bNext').onclick=()=>{MATCH.stage=Math.min(MATCH.stage+1,STAGES.length-1);show(null);newGame();};
-$('bMenu').onclick=()=>{if(NET.on){if(NET.host){netSend({t:'lock',v:false});netSend({t:'lobbyback'});}WORLD.state='menu';WORLD.human=null;NET.started=false;$('bMenu').textContent='回主選單';$('bAgain').hidden=false;show('vNet');renderNet();return;}if(MATCH.mode==='career'){$('bMenu').textContent='回主選單';$('bAgain').hidden=false;toMenu('vMenu');show('vCareer');return;}toMenu('vMenu');};
+$('bNext').onclick=()=>{const nx=MATCH.mode==='tour'?tourAfter(true).next:null;if(nx){MATCH.school=nx;show('vTour');}};
+$('bMenu').onclick=()=>{if(NET.on){if(NET.host){netSend({t:'lock',v:false});netSend({t:'lobbyback'});}WORLD.state='menu';WORLD.human=null;NET.started=false;$('bMenu').textContent='回主選單';$('bAgain').hidden=false;show('vNet');renderNet();return;}if(MATCH.mode==='tour'){$('bMenu').textContent='回主選單';$('bAgain').hidden=false;toMenu('vMenu');show('vTour');return;}toMenu('vMenu');};
 }

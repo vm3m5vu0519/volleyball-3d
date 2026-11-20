@@ -134,7 +134,8 @@ export function drawHUD$fn(){
   // 4) 比分：上方中間兩塊斜切的隊伍色牌子，只有數字
   {const w=76*sc,h=28*sc,y=6,cx=cw/2,sl=9*sc,panel=(x0,dir,col,txt)=>{g.beginPath();if(dir<0){g.moveTo(x0-w,y);g.lineTo(x0,y);g.lineTo(x0,y+h);g.lineTo(x0-w+sl,y+h);}else{g.moveTo(x0,y);g.lineTo(x0+w,y);g.lineTo(x0+w-sl,y+h);g.lineTo(x0,y+h);}g.closePath();
       const gr=g.createLinearGradient(x0+dir*w,y,x0,y);gr.addColorStop(0,col+'55');gr.addColorStop(1,col+'ee');g.fillStyle=gr;g.fill();T2(g,txt,x0+dir*w*.5,y+h/2+1,18*sc,'#fff');};
-    panel(cx-1,-1,COL[0].shirt,String(WORLD.score[0]));panel(cx+1,1,COL[1].shirt,String(WORLD.score[1]));g.fillStyle='rgba(255,255,255,.8)';g.fillRect(cx-1,y,2,h);}
+    panel(cx-1,-1,COL[0].shirt,String(WORLD.score[0]));panel(cx+1,1,COL[1].shirt,String(WORLD.score[1]));g.fillStyle='rgba(255,255,255,.8)';g.fillRect(cx-1,y,2,h);
+    if((MATCH.sets||1)>1){const s=WORLD.sets||[0,0];T2(g,`第 ${WORLD.setNo||1} 局・局數 ${s[0]}：${s[1]}`,cx,y+h+11*sc,11*sc,'#ffd23f');}}
   // 4b) 6 人制：你現在的位置號碼、前後排；發球前站位重疊時警告
   if(is6()&&WORLD.human&&WORLD.human.pos&&(WORLD.state==='play'||WORLD.state==='serve')){const p=WORLD.human,b=backRow(p);
     T2(g,`${POS_N[p.pos]}・${b?'後排：三公尺線後起跳才能扣，不能攔網':'前排'}`,cw/2,6+40*sc,11*sc,b?'#ffcf8a':'#cfe2ea');

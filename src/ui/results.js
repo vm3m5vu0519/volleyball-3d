@@ -3,10 +3,9 @@ import { $ } from '../core/dom.js';
 import { COL } from '../data/court.js';
 import { ROLE } from '../data/roles.js';
 import { PF_BASE, PF_STEP, PK, PK_N } from '../data/proficiency.js';
-import { STAGES } from '../data/stages.js';
 import { MATCH } from '../sim/modes/config.js';
 import { WORLD, team } from '../sim/world.js';
-import { careerAfter } from './career.js';
+import { TU, tourAfter } from './tour.js';
 import { show } from './screens.js';
 
 // 比賽結束時放開鎖定的滑鼠
@@ -37,7 +36,7 @@ export function profHTML(R){if(!R)return'';const L=PK.filter(k=>R.gain[k]&&(R.ga
   return `<span class="pfH">${R.name} 熟練度</span>`+(L.length?L.map(k=>{const g=R.gain[k],up=g.to-g.from;return`<span>${PK_N[k]} <b>+${g.xp}</b>${up?` <em>Lv ${g.to}（能力 ${(PF_BASE+g.to*PF_STEP).toFixed(1)}）</em>`:''}</span>`;}).join(''):'<span>這場沒有累積</span>');}
 // GR：settleProf 的結果
 export function showResults(win,GR){$('resG').innerHTML=profHTML(GR);
-  const car=MATCH.mode==='career'?careerAfter(win):null;$('bAgain').hidden=!!car;$('bMenu').textContent=car?'回生涯模式 ▶':'回主選單';
-  putStats(true);const nx=$('bNext');if(nx){nx.hidden=!(MATCH.mode==='stage'&&win&&MATCH.stage+1<STAGES.length);}
-  $('resT').textContent=win?'勝利！':'落敗…';$('resS').textContent=`${WORLD.score[0]} - ${WORLD.score[1]}`;
-  $('resN').textContent=car?car:MATCH.mode==='stage'?(win?(MATCH.stage+1>=STAGES.length?'全部關卡破關！你是冠軍！':`第 ${MATCH.stage+1} 關過關！下一關：${STAGES[MATCH.stage+1].name}`):`第 ${MATCH.stage+1} 關「${STAGES[MATCH.stage].name}」落敗，再挑戰一次！`):(win?'漂亮的比賽！':'再來一場！');show('vOver');}
+  const tu=MATCH.mode==='tour'?tourAfter(win):null;$('bAgain').hidden=false;$('bAgain').textContent=tu&&!win?'換技能前先再打一次':'再來一場';$('bMenu').textContent=tu?'回全國大賽 ▶':'回主選單';
+  putStats(true);const nx=$('bNext');if(nx){nx.hidden=!(tu&&tu.next);nx.textContent='下一場 ▶';if(tu&&tu.next)TU.sel=tu.next;}
+  $('resT').textContent=win?'勝利！':'落敗…';$('resS').textContent=(WORLD.setLog&&WORLD.setLog.length?WORLD.setLog.concat([WORLD.score]).map(x=>x[0]+'-'+x[1]).join('　'):`${WORLD.score[0]} - ${WORLD.score[1]}`);
+  $('resN').textContent=tu?tu.msg:(win?'漂亮的比賽！':'再來一場！');show('vOver');}

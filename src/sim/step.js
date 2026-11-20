@@ -14,6 +14,7 @@ import { doShake, say } from './feedback.js';
 import { HOOKS } from './hooks.js';
 import { INTENT, withIntent } from './intent.js';
 import { endMatch } from './modes/match.js';
+import { setOver, setStart } from './modes/tour.js';
 import { trainTick } from './modes/training.js';
 import { humanAir, humanInput } from './player/control.js';
 import { updatePlayer } from './player/motor.js';
@@ -22,6 +23,7 @@ import { PRES } from './pres.js';
 import { crossNet, gameOver, setupServe } from './rules/rally.js';
 import { skTick } from './skills/runtime.js';
 import { WORLD, sd, tnet } from './world.js';
+import { hasT } from './traits.js';
 
 export function update(dt){try{update0(dt);}finally{INTENT.remoteConsume();}}
 export function update0(dt){
@@ -38,13 +40,13 @@ export function update0(dt){
   WORLD.stT+=dt;
   if(WORLD.state==='serve'){const s=WORLD.server;
     if(!WORLD.ball.toss)placeHeld();
-    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=rnd()<aiJumpServeChance(s)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand';startToss(s,s.tk);}
+    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=rnd()<aiJumpServeChance(s)*(hasT(s,'server')?2.2:1)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand';startToss(s,s.tk);}
     if(WORLD.ball.toss){WORLD.ball.vy-=G*dt;WORLD.ball.y+=WORLD.ball.vy*dt;WORLD.ball.x+=WORLD.ball.vx*dt;WORLD.ball.z+=WORLD.ball.vz*dt;
       if(!s.human){if(jumpSrv(s.tk)&&s.y===0){if(WORLD.time-s.tossAt>.12&&WORLD.ball.vy>2.4){s.vx=tnet(s.team)*(s.tk==='jf'?1.5:2.6);s.vz=0;s.lungeT=.05;}if(WORLD.ball.vy<2.6&&WORLD.ball.vy>0&&s.loadT<=0){s.loadT=.1;s.loadApp=.6;}}
         if(WORLD.ball.vy<0&&WORLD.ball.y<=s.y+HANDUP+.2&&(!jumpSrv(s.tk)||s.y>.3))doServe(s,s.tk,clamp(.5+rnd()*.45+D(s).q,0,1));}
       if(WORLD.state==='serve'&&WORLD.ball.y<.7){WORLD.ball.toss=false;WORLD.ball.held=s;placeHeld();say('重新拋球','#a9b0cc');}}
     INTENT.local.consume();return;}
-  if(WORLD.state==='point'){deadBall(dt);if(WORLD.stT>3.0){if(gameOver())endMatch();else setupServe(WORLD.serveTeam);}INTENT.local.consume();return;}
+  if(WORLD.state==='point'){deadBall(dt);if(WORLD.stT>3.0){if(gameOver()&&setOver())endMatch();else{if(WORLD.setNo>1&&WORLD.score[0]+WORLD.score[1]===0)setStart();setupServe(WORLD.serveTeam);}}INTENT.local.consume();return;}
   if(WORLD.ball.cool>0)WORLD.ball.cool-=dt;
   const px=WORLD.ball.x,py=WORLD.ball.y,pz=WORLD.ball.z;WORLD.ball.px=px;WORLD.ball.py=py;WORLD.ball.pz=pz;
   if(WORLD.ball.float>0&&WORLD.ball.y>1){WORLD.ball.vz+=Math.sin(WORLD.time*7+WORLD.ball.fseed)*WORLD.ball.float*1.8*dt;WORLD.ball.vy+=Math.cos(WORLD.time*5+WORLD.ball.fseed)*WORLD.ball.float*.8*dt;}

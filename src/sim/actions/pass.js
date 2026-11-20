@@ -16,7 +16,7 @@ import { trainEv } from '../modes/training.js';
 import { IO } from '../ports.js';
 import { PRES } from '../pres.js';
 import { fault } from '../rules/rally.js';
-import { skTouch } from '../skills/runtime.js';
+import { skTouch, teamLead } from '../skills/runtime.js';
 import { DEF6, backRow, frontZoneTakeoff, is6 } from '../rules/rotation.js';
 import { WORLD, sd, team, tnet } from '../world.js';
 
@@ -30,7 +30,7 @@ export function zoneOf(p){
     if(d<r){const apex=clamp(1-Math.abs(p.vy)/2.4,0,1);return{k:'air',q:clamp(1-d/r,0,1)*.55+apex*.45};}return null;}
   if(p.human&&setPhase(p)){if(by>1.25&&by<2.95&&hd<1.2){const d=Math.hypot(hd,(by-OVERY)*.8);return{k:'over',q:clamp(1-d/1.25,0,1)};}}
   else if(by>1.55&&by<2.7&&hd<.8&&!(WORLD.ball.bumpSet&&WORLD.ball.setter===p&&WORLD.ball.touches===1&&WORLD.ball.lastTeam===p.team)){ /* 低手舉球：讓球掉到腰的高度再墊 */const d=Math.hypot(hd,(by-OVERY)*.8);return{k:'over',q:clamp(1-d/.85,0,1)};}
-  const rr=passReach(p);
+  const rr=passReach(p)*(WORLD.ball.tip&&pr(p,'c_tip')?1.35:1); // 吊球剋星
   // 快球一幀會飛 0.5 公尺以上：用這一幀球路上離手臂最近的點判定，球不會「穿過」人
   let bx=WORLD.ball.x,byy=WORLD.ball.y,bz=WORLD.ball.z;
   if(WORLD.ball.px!==undefined){const ax=p.x+fx*.35,ay=p.y+BUMPY,az=p.z+fz*.35,sx=WORLD.ball.x-WORLD.ball.px,sy=WORLD.ball.y-WORLD.ball.py,sz=WORLD.ball.z-WORLD.ball.pz,L2=sx*sx+sy*sy+sz*sz;
@@ -51,7 +51,7 @@ export function missChance(p){
 export function touch(p,z,intent){
   const t=p.team;let q=z.q;const fresh=WORLD.ball.lastTeam!==t;
   if(!fresh&&WORLD.ball.lastP===p&&!WORLD.ball.blockTouch){blame(p);fault(1-t,'連擊犯規');return;}
-  const srvK=fresh&&WORLD.ball.serve?WORLD.ball.srvKind:null,wasAtk=fresh&&(WORLD.ball.atk||WORLD.ball.serve),heavy=fresh&&WORLD.ball.heavy,v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz);
+  const srvK=fresh&&WORLD.ball.serve?WORLD.ball.srvKind:null,srvP=srvK?WORLD.ball.lastP:null,wasAtk=fresh&&(WORLD.ball.atk||WORLD.ball.serve),heavy=fresh&&WORLD.ball.heavy,v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz);
   // 攻擊發球犯規（正式規則）：人在前區（離網 3 公尺內），整顆球高於網頂時直接扣或吊對方的發球；後區跳起來扣、球低於網頂打過去都合法
   if(fresh&&WORLD.ball.serve&&z.k==='air'&&(intent==='atk'||intent==='tip')&&Math.abs(p.x)<3&&WORLD.ball.y-BR>NETH){blame(p);fault(1-t,'攻擊發球犯規');return;}
   // 後排攻擊犯規（6 人制）：後排球員在前區（三公尺線前）起跳，把整顆高於網頂的球扣或吊過去；三公尺線後起跳就合法
@@ -67,9 +67,9 @@ export function touch(p,z,intent){
   p.touchFx=.8;p.touchN=String(WORLD.ball.touches);
   if(wasAtk)q*=clamp(1.15-(v-13)/26+digAbsorb(p),.3,1);
   // AI 品質：來球難度（z.q、球速）＋能力＋比較大的隨機起伏（讓一傳有好有壞，後面的節奏才會不同）
-  if(!p.human)q=clamp(q*.5+.19+aiTouchSkill(p,z.k)+(rnd()-.5)*.6+D(p).q,0,1);
+  if(!p.human)q=clamp(q*.5+.19+aiTouchSkill(p,z.k)+(rnd()-.5)*.6+D(p).q+(teamLead(p.team)?.03:0),0,1);
   // 接跳發、跳飄：沒站到好位置（球沒到身體正前方）、還在移動、沒擺接球姿勢，接球品質下降得比接一般發球多
-  if(srvK&&z.k!=='air'){const hard=(srvK==='jump'?.2:srvK==='jf'?.24:.08)*(p.human?1:.6),mv=Math.hypot(p.vx,p.vz); /* AI 站位是自動的，影響打六折 */
+  if(srvK&&z.k!=='air'){const hard=(srvK==='jump'?.2:srvK==='jf'?.24:.08)*(p.human?1:.6)*(pr(srvP,'c_seam')?1.35:1),mv=Math.hypot(p.vx,p.vz); /* AI 站位是自動的，影響打六折 */
     q*=1-hard*(1-clamp(z.q,0,1));if(mv>2.5)q*=1-hard*.35;if(p.human&&!p.ready&&hard>.15)q*=.95;}
   if(flt>1.05)q*=clamp(1.08-(flt-1)*.75*(1-.3*pr(p,'d_float'))+floatResist(p),.5,1);
   if(fresh&&z.k!=='air'){q=Math.min(1,q+.025*pr(p,'d_pass')+(p.skOn==='eye'?(.06+.04*skRk(p,'eye'))*skM(p,'eye'):0));if(z.k==='dig'&&p.skOn==='guard')q=Math.max(q,.5);}
@@ -79,7 +79,8 @@ export function touch(p,z,intent){
   if(HOOKS.qlog)HOOKS.qlog(p,z,q,{v,srvK,flt,wasAtk,fresh}); // 測試用：最後的接球品質（tests/node/fuzz/receive.mjs）
   if(z.k==='air'&&WORLD.ball.setInfo&&WORLD.ball.setInfo.boost&&WORLD.ball.setInfo.hitter===p)q=Math.min(1,q+WORLD.ball.setInfo.boost); // 神準舉球：攻手品質加一點
   p.swing=.35;
-  if(heavy&&q<.55){p.stun=.8;p.vx=-tnet(t)*2.6;p.vz=0;p.vy=2.6;p.pose='stun';
+  if(wasAtk&&!srvK&&pr(p,'c_absorb'))q=Math.max(q,.4); // 卸力：接扣球品質最低 40%、不會被打飛
+  if(heavy&&q<.55&&!pr(p,'c_absorb')){p.stun=.8;p.vx=-tnet(t)*2.6;p.vz=0;p.vy=2.6;p.pose='stun';
     WORLD.ball.vy=4.5+rnd()*1.5;WORLD.ball.vx=-tnet(t)*(.8+rnd()*1.5);WORLD.ball.vz=(rnd()-.5)*2.5;WORLD.ball.drive=false;WORLD.PC={};
     pop(p,'被打飛！','#ff8a2a');HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ff8a2a',16,4);doShake(.3);IO.SFX.block();return;}
   let act;

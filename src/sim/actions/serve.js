@@ -13,6 +13,7 @@ import { IO } from '../ports.js';
 import { skTake } from '../skills/runtime.js';
 import { is6, overlapTeam } from '../rules/rotation.js';
 import { WORLD, sd, team, tnet } from '../world.js';
+import { hasT } from '../traits.js';
 
 // 發球前球拿在拋球手的掌心（位置從角色骨架讀，上一格算好的）
 export function placeHeld(){const s=WORLD.ball.held,h=s.holdP;if(h&&Math.hypot(h.x-s.x,h.z-s.z)<1.2){WORLD.ball.x=h.x;WORLD.ball.y=h.y+BR*.85;WORLD.ball.z=h.z;}else{WORLD.ball.x=s.x+tnet(s.team)*.32;WORLD.ball.y=1.05;WORLD.ball.z=s.z+.22;}WORLD.ball.vx=WORLD.ball.vy=WORLD.ball.vz=0;}
@@ -34,20 +35,21 @@ export function doServe(p,kind,q){
   let d=4.5+rnd()*3.8,z=(rnd()-.5)*2*(M.wid-.6);
   if(p.human){const a=humanAim(t);d=a.d;z=a.z;}
   else{// AI 發球落點策略：深角、短球、兩人中間的縫、指定接球比較差的人、隨便發
-    const rc=team(1-t).filter(x=>x.role!=='set'),r=rnd();
+    const mon=hasT(p,'server')&&rnd()<.7,rc=team(1-t).filter(x=>x.role!=='set'),r=mon?.7:rnd(); // 發球怪物：七成專挑一傳最差的人
     //   會看接球的人站哪：深角挑比較空的那一角、短球只在對方都站得深時才發、其餘找離接球的人最遠的空檔
     if(r<.26){WORLD.ball.serveTag='深角';d=7.4+rnd()*1.1;z=(rnd()<.5?-1:1)*(M.wid-.5-rnd()*.7);if(rnd()<.7&&openAt(t,d,-z)>openAt(t,d,z)+.4)z=-z;}
     else if(r<.4&&kind!=='jump'&&rc.every(x=>Math.abs(x.x)>4.4)){WORLD.ball.serveTag='短球';d=2.3+rnd()*1.3;z=(rnd()-.5)*5.5;}
     else if(r<.66&&rc.length>1){WORLD.ball.serveTag='兩人中間';const a=rc[Math.floor(rnd()*rc.length)],b=rc.filter(x=>x!==a).reduce((m,x)=>Math.hypot(x.x-a.x,x.z-a.z)<Math.hypot(m.x-a.x,m.z-a.z)?x:m);d=clamp((Math.abs(a.x)+Math.abs(b.x))/2,2.5,8.4);z=clamp((a.z+b.z)/2,-M.wid+.5,M.wid-.5);}
-    else if(r<.82&&rc.length){WORLD.ball.serveTag='追人';const w=rc.reduce((m,x)=>x.st.rcv+rnd()*3<m.st.rcv+rnd()*3?x:m);d=clamp(Math.abs(w.x)+(rnd()-.5),2.5,8.5);z=clamp(w.z+(rnd()-.5)*.8,-M.wid+.4,M.wid-.4);}
+    else if(r<.82&&rc.length){WORLD.ball.serveTag='追人';const nz=mon?.4:3,w=rc.reduce((m,x)=>x.st.rcv+rnd()*nz<m.st.rcv+rnd()*nz?x:m);d=clamp(Math.abs(w.x)+(rnd()-.5),2.5,8.5);z=clamp(w.z+(rnd()-.5)*.8,-M.wid+.4,M.wid-.4);}
     else if(r<.93){WORLD.ball.serveTag='空檔';const a=openSpot(t,4.6,7.7,5,M.wid-1);d=a.d;z=a.z;}
     else WORLD.ball.serveTag='一般';
     if(kind==='jump')d=Math.max(d,5.6); // 跳發球速快，太短的落點會直接打網
   }
   // 時機越差，落點散得越開：PERFECT 幾乎打在準星上，BAD 可能偏 1.5 公尺以上
+  if(hasT(p,'server'))q=Math.max(q,.85); // 發球怪物：發球時機幾乎都很好
   const SKa=skTake(p,['ace']),am=SKa?skM(p,'ace'):0;if(SKa){q=Math.max(q,.92);pop(p,'重砲發球！',TS.ace.col);}
   const sc=Math.pow(1-q,1.5)*(kind==='jump'?3:2.4)*(1-.12*pr(p,'s_serve'));d+=(rnd()-.5)*sc;z+=(rnd()-.5)*sc*.8;
-  const sv=(1+.02*pr(p,'s_serve'))*(1+.1*am);
+  const sv=(1+.02*pr(p,'s_serve'))*(1+.1*am)*(hasT(p,'server')?1.07:1);
   if(kind==='jump'){let spd=jumpServeSpeedBase(p)*(.85+.25*q)*sv;driveTo(so*d,z,spd);if(!p.human)for(let i=0;i<6&&netY()<NETH+.3;i++){spd*=.95;d=Math.min(d+.25,8.6);driveTo(so*d,z,spd);} /* AI 跳發：過網太低就稍微放慢、打深一點 */WORLD.ball.power=servePower(p);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',12,3);doShake(.2);IO.SFX.spike();if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q,'air',0,false);}
   else{if(typeof IO.fxSpawn==='function'){IO.fxSpawn({tex:'ring',col:'#ffffff',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,s0:.15,s1:1.2,life:.28,a:.8});IO.fxSpawn({tex:'glow',col:'#ffffff',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,s0:.7,s1:.2,life:.12,depth:false});}
     d=Math.max(d,2.5);driveTo(so*d,z,floatServeSpeedBase(p)*sv);WORLD.ball.drive=false;

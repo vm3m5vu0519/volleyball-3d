@@ -13,6 +13,7 @@ import { HOOKS } from '../hooks.js';
 import { MATCH } from '../modes/config.js';
 import { aceSay, applyBonus, matchSetup, pickAces, winPts } from '../modes/match.js';
 import { applyProfile, treeApply } from '../modes/roster.js';
+import { applySchool } from '../modes/tour.js';
 import { perf, perfReset, statPoint } from '../modes/stats.js';
 import { trainEv, trainSetup } from '../modes/training.js';
 import { mkP } from '../player/factory.js';
@@ -39,7 +40,7 @@ export function newGame(){
   const N=MATCH.mode!=='train'&&MATCH.teamSize===6?6:4,rs=teamRoles(N);
   for(const t of [0,1]){const cs=t===WORLD.ME?pickChars(rs,prep.chars):pickChars(rs,null,prep.chars);let me=false;
     rs.forEach((r,i)=>{const hu=t===WORLD.ME&&!me&&r===prep.role;if(hu)me=true;const p=mkP(t,r,cs[i],hu);if(N===6)p.slot=i;if(hu)WORLD.human=p;WORLD.players.push(p);});}
-  WORLD.players.forEach((p,i)=>p.num=NUMS[N][i%N]+(p.team?(N===6?12:8):0));WORLD.rot=[rnd()*6|0,rnd()*6|0];applyBonus();applyProfile();pickAces();treeApply();WORLD.profDone=false;
+  WORLD.players.forEach((p,i)=>p.num=NUMS[N][i%N]+(p.team?(N===6?12:8):0));WORLD.rot=[rnd()*6|0,rnd()*6|0];applyBonus();applySchool();applyProfile();pickAces();treeApply();WORLD.profDone=false;WORLD.sets=[0,0];WORLD.setNo=1;WORLD.setLog=[];
   WORLD.score=[0,0];WORLD.served=[false,false];WORLD.serverIdx=[0,0];PRES.msgs=[];PRES.parts=[];
   WORLD.serveTeam=rnd()<.5?0:1;WORLD.served[WORLD.serveTeam]=true;IO.rebuildRigs();
   IO.CAMC.camYaw=IO.CAMC.camYawT=WORLD.ME?-Math.PI/2:Math.PI/2;IO.CAMC.camPitch=IO.CAMC.camPitchT=.3;setupServe(WORLD.serveTeam);say(`${COL[WORLD.serveTeam].name}先發球`,COL[WORLD.serveTeam].ui,true);aceSay();IO.SFX.whistle();}

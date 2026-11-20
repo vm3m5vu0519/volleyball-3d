@@ -44,7 +44,8 @@ export function renderProfile(){const box=$('trBody');if(!box)return;const pf=pr
   const tabs=Array.from({length:LO_SETS},(_,i)=>`<button class="pill" data-pset="${i}" aria-pressed="${i===pf.set}">組合 ${i+1}</button>`).join('');
   $('trTree').innerHTML=`<div class="big2">${tabs}<small style="color:var(--dim);align-self:center">選中的組合就是下一場帶上場的</small></div>
     <div class="pfRowH">主動技能<small>挑 1 個，量表滿了按 Q</small></div><div class="tRow pfRow">${TSK.filter(s=>s.act).map(s=>skBtn(s,lo.act===s.id,false)).join('')}</div>
-    <div class="pfRowH">被動技能<small>最多 ${SLOT_PAS} 個（${lo.pas.length}／${SLOT_PAS}），一直有效</small></div><div class="tRow pfRow">${TSK.filter(s=>!s.act).map(s=>skBtn(s,lo.pas.includes(s.id),full)).join('')}</div>`;
+    <div class="pfRowH">被動技能<small>最多 ${SLOT_PAS} 個（${lo.pas.length}／${SLOT_PAS}），一直有效</small></div><div class="tRow pfRow">${TSK.filter(s=>!s.act&&s.br!=='cnt').map(s=>skBtn(s,lo.pas.includes(s.id),full)).join('')}</div>
+    <div class="pfRowH">對策技能<small>也是被動、佔同樣的 ${SLOT_PAS} 格；針對全國大賽的特殊敵人（對手情報會建議帶哪個）</small></div><div class="tRow pfRow">${TSK.filter(s=>s.br==='cnt').map(s=>skBtn(s,lo.pas.includes(s.id),full)).join('')}</div>`;
   renderInfo();
   // 能力與熟練度
   const st=profStats(pf);

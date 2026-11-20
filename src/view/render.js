@@ -19,6 +19,8 @@ import { RS, cam, renderer } from './renderer.js';
 import { ribbon, updRibbon } from './ribbon.js';
 import { dummy, ray, tmpC } from './scratch.js';
 import { tellD, tellM } from './tell.js';
+import { pr } from '../model/loadout.js';
+import { hasT } from '../data/traits.js';
 import { updTraj } from './trajectory.js';
 
 export function render(dt){
@@ -47,9 +49,11 @@ export function render(dt){
   updTraj();
   // 預判提示：對方攻手在空中、已經決定落點時才出現；越接近擊球越清楚，但一直都很淡
   {let hh=null;if(S.tell!=0&&WORLD.state==='play')hh=team(1-WORLD.ME).find(q=>q.y>.15&&q.plan&&q.plan.aim);tellM.visible=tellD.visible=!!hh;
-    if(hh){const tx=sd(WORLD.ME)*hh.plan.aim.d,tz=hh.plan.aim.z,sx=lerp(hh.ox,hh.x,PRES.ALPHA),sz=lerp(hh.oz,hh.z,PRES.ALPHA),dx=tx-sx,dz=tz-sz,L=Math.hypot(dx,dz)||1,k=clamp((hh.airT||0)/.35,0,1);
+    if(hh){const tx=sd(WORLD.ME)*hh.plan.aim.d,tz=hh.plan.aim.z,sx=lerp(hh.ox,hh.x,PRES.ALPHA),sz=lerp(hh.oz,hh.z,PRES.ALPHA),dx=tx-sx,dz=tz-sz,L=Math.hypot(dx,dz)||1;
+      // 看穿（對策技能）：一起跳就完整出現、比較亮；百變攻手、左撇子（沒有「左手習慣」）比較晚才看得出來
+      const me=WORLD.human,rd=pr(me,'c_read')>0,late=!rd&&(hasT(hh,'multi')||hasT(hh,'lefty')&&!(pr(me,'c_lefty')>0)),k=rd?1:clamp((hh.airT||0)/(late?.75:.35),0,1)*(late?.7:1);
       tellM.position.set((sx+tx)/2,.025,(sz+tz)/2);tellM.rotation.set(-Math.PI/2,0,0);tellM.rotation.y=Math.atan2(dx,dz)+Math.PI;tellM.scale.set(hh.plan.k==='tip'?.7:1.1,L,1);
-      tellM.material.opacity=.1+.25*k;tellD.position.set(tx,.026,tz);tellD.scale.setScalar(hh.plan.k==='tip'?.9:1.3);tellD.material.opacity=.06+.14*k;}}
+      tellM.material.opacity=(.1+.25*k)*(rd?1.4:1);tellD.position.set(tx,.026,tz);tellD.scale.setScalar(hh.plan.k==='tip'?.9:1.3);tellD.material.opacity=.06+.14*k;}}
   let showL=false;const hc=hitCue(WORLD.human);
   const spH=WORLD.human&&setPhase(WORLD.human);   // 舉球時一定標出球到頭上的位置
   if(vis&&WORLD.state==='play'&&(S.hint||spH)&&!hc){ /* 球托給你之後只標擊球點，不另外標落地點（兩個圈會搞混） */const L=spH?predict(OVERY):predict(0);if(L){const mine=Math.sign(L.x)===sd(WORLD.ME),out=!spH&&(Math.abs(L.x)>M.half+BR||Math.abs(L.z)>M.wid+BR),you=spH||WORLD.ball.call[WORLD.ME]===WORLD.human&&mine;

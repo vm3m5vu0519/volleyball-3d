@@ -87,6 +87,19 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* info panel */
 .trInfo{margin-top:14px;border-left:3px solid var(--xblue);padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px;min-height:96px;background:rgba(0,16,28,.6);border-radius:0 6px 6px 0;box-shadow:0 0 20px rgba(0,200,255,.06)}
 .tiH b{font-size:17px;margin-right:8px;color:var(--xblue)}.tiH span{color:var(--dim);font-size:12px;letter-spacing:.04em}.tiN{color:#3ef3c8}.tiM{color:#a0c8ff;font-size:13px}.tiL{color:#ff8a7a;font-size:13px}
+/* 全國大賽 */
+.tuGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}@media (max-width:900px){.tuGrid{grid-template-columns:1fr}}
+.tuMap{display:flex;flex-direction:column;gap:12px}.tuTier h4{margin:0 0 6px;font-weight:normal;color:var(--gold);font-size:15px}
+.tuTier{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.tuTier h4{grid-column:1/-1}
+.tuTier .stg{border-left-color:var(--sc)}.tuTier .stg.lock .so{color:var(--dim)}
+.tuHd h3{margin:0;font-size:24px;color:var(--sc)}.tuHd span{font-size:13px;color:var(--dim)}.tuNote{margin:6px 0 10px}
+.tuStars{display:flex;flex-direction:column;gap:10px}.tuStar{border-left:4px solid var(--sc);background:#1a1a2a;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+.tuSH{display:flex;gap:10px;align-items:baseline}.tuSH b{font-size:18px}.tuSH span{font-size:12px;color:var(--dim)}.tuST{font-size:13px;color:#e8d9ff}
+.tuTr{display:flex;flex-direction:column;gap:6px}.tuTrait{display:grid;grid-template-columns:26px minmax(0,1fr);gap:2px 8px;font-size:13px}
+.tuTrait .tuIc{grid-row:span 3;width:26px;height:26px;display:grid;place-items:center;color:#000;font-weight:800;font-size:13px}
+.tuTrait small{color:#ddd3f0;font-size:13px;line-height:1.45}.tuCn em{font-style:normal;color:var(--gold)}.tuCn em.got{color:#3ee0a0}
+.tuLo{margin-top:12px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tuGo{margin-top:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 /* 我的角色 */
 .pfEdit{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.pfF{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--dim)}
 .pfF input,.pfF select{font:inherit;background:var(--panel2);color:var(--ink);border:1px solid rgba(255,255,255,.18);padding:4px 8px;min-width:0;max-width:220px}
@@ -306,7 +319,7 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
     <div class="logo"><span class="kick">VOLLEY ARENA</span><h1>熱血排球</h1><span class="tag">3D・4 對 4 排球</span></div>
     <nav class="menuNav">
       <button class="mb big" id="mStart">開始比賽</button>
-      <button class="mb" id="mCareer">生涯模式</button>
+      <button class="mb" id="mTour">全國大賽</button>
       <button class="mb" id="mNet">多人連線</button>
       <button class="mb" id="mTrain">訓練</button>
       <button class="mb" id="mTree">我的角色・技能</button>
@@ -336,9 +349,8 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
     <div class="row2"><span>隊伍</span><div class="big2" id="pSide"><button class="pill red" data-v="0">紅隊</button><button class="pill blue" data-v="1">藍隊</button></div></div>
     <div class="row2"><span>人數</span><div class="big2" id="pTeam"><button class="pill" data-v="4">4 人制</button><button class="pill" data-v="6">6 人制（輪轉）</button></div></div>
     <div id="pModeSec">
-      <div class="row2"><span>模式</span><div class="big2" id="pMode"><button class="pill" data-v="free">自由比賽</button><button class="pill" data-v="stage">關卡挑戰</button></div></div>
+      <div class="row2"><span>模式</span><div class="big2" id="pMode"><button class="pill" data-v="free">自由比賽</button></div></div>
       <div class="row2" id="pFree"><span>對手強度</span><div class="big2" id="pDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button></div></div>
-      <div id="pStage" hidden style="margin-top:8px"><div class="stgList" id="pStages"></div></div>
     </div>
   </div>
   <div class="go"><button class="mb big" id="pGo">開始比賽 ▶</button></div>
@@ -379,9 +391,9 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
   <p class="sub" id="nStat" style="min-height:1.5em"></p>
 </div></div>
 
-<div class="page" id="vCareer" hidden><div class="wrap">
-  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>生涯模式<small>CAREER</small></h2></div>
-  <div id="cBody" style="display:flex;flex-direction:column;gap:16px"></div>
+<div class="page" id="vTour" hidden><div class="wrap">
+  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>全國大賽<small>NATIONALS</small></h2><span class="sub" id="tuWho"></span></div>
+  <div class="tuGrid"><div class="tuMap" id="tuMap"></div><div class="sec tuIntel" id="tuIntel"></div></div>
 </div></div>
 
 <div class="page" id="vHelp" hidden><div class="wrap">
@@ -917,7 +929,8 @@ var TB = [
   { id: "atk", name: "扣球", stat: "pow", col: "#ff9a3c" },
   { id: "def", name: "防守", stat: "rcv", col: "#3ee0a0" },
   { id: "blk", name: "攔網", stat: "blk", col: "#7af0c0" },
-  { id: "set", name: "舉球・發球", stat: "set", col: "#ffd23f" }
+  { id: "set", name: "舉球・發球", stat: "set", col: "#ffd23f" },
+  { id: "cnt", name: "對策", stat: "rcv", col: "#c89bff" }
 ];
 var TSK = [
   { id: "power", br: "atk", tier: 1, max: 3, act: 1, name: "強力扣球", col: "#ff9a3c", dur: 0, when: "下一次扣球", d: (r, m) => `下一次扣球品質至少 GOOD、球速 +${pc((0.05 + 0.02 * r) * m)}、攻擊力 +${(2 + r * 0.6 * m).toFixed(1)}` },
@@ -939,7 +952,16 @@ var TSK = [
   { id: "s_toss", br: "set", tier: 1, max: 3, name: "手感", d: (r) => `舉球偏差 −${12 * r}%` },
   { id: "s_serve", br: "set", tier: 2, max: 2, name: "發球手", d: (r) => `發球落點偏差 −${12 * r}%、球速 +${2 * r}%` },
   { id: "s_quick", br: "set", tier: 2, max: 2, name: "快攻節奏", d: (r) => `平快、快攻的舉球偏差 −${12 * r}%` },
-  { id: "ace", br: "set", tier: 3, max: 1, act: 1, name: "重砲發球", col: "#ff6b6b", dur: 0, when: "下一次發球", d: (r, m) => `下一次發球品質 PERFECT、球速 +${pc(0.1 * m)}，飄球飄得更兇` }
+  { id: "ace", br: "set", tier: 3, max: 1, act: 1, name: "重砲發球", col: "#ff6b6b", dur: 0, when: "下一次發球", d: (r, m) => `下一次發球品質 PERFECT、球速 +${pc(0.1 * m)}，飄球飄得更兇` },
+  // 對策技能（被動）：只拉平特殊敵人的優勢
+  { id: "c_read", br: "cnt", tier: 1, max: 1, name: "看穿", d: () => "對方攻手起跳就看得出要打哪裡：預判光帶一起跳就完整出現、比較亮（百變攻手、左撇子也一樣）" },
+  { id: "c_setread", br: "cnt", tier: 1, max: 1, name: "讀舉球", d: () => "對方舉球一出手，畫面上就告訴你托給誰、什麼球路；魔術舉球騙不了你隊上的攔網" },
+  { id: "c_absorb", br: "cnt", tier: 1, max: 1, name: "卸力", d: () => "接重球不會被打飛，接扣球的品質最低 40%" },
+  { id: "c_high", br: "cnt", tier: 1, max: 1, name: "高牆", d: () => "攔網手往上多伸 15 公分（對付彈力、高點攻手）" },
+  { id: "c_seam", br: "cnt", tier: 1, max: 1, name: "刁鑽發球", d: () => "發球讓對方一傳更難接（扣得比一般發球多 35%），接球鐵壁也一樣" },
+  { id: "c_tip", br: "cnt", tier: 1, max: 1, name: "吊球剋星", d: () => "對方吊球、輕打時，你接球的範圍大 35%" },
+  { id: "c_lefty", br: "cnt", tier: 1, max: 1, name: "左手習慣", d: () => "面對左撇子不會看錯邊：你隊上的攔網判斷、你看到的預判光帶跟面對一般攻手一樣" },
+  { id: "c_lead", br: "cnt", tier: 1, max: 1, name: "指揮", d: () => "全隊技能量表累積快 15%，AI 隊友碰球品質 +3%（多人合作時每個人都算）" }
 ];
 var ROLE_ACT = { oh: "power", op: "power", mb: "wall", set: "toss" };
 var ROLE_BR = { oh: ["atk", "def", "blk", "set"], op: ["atk", "blk", "def", "set"], mb: ["blk", "atk", "def", "set"], set: ["set", "def", "blk", "atk"] };
@@ -1212,6 +1234,25 @@ var DIFF = { easy: { miss: 1.7, blk: 0.4, spd: 0.88, q: -0.15, read: 0.5, err: 1
 var DIFF_N = { easy: "簡單", normal: "普通", hard: "困難", hell: "地獄" };
 var D = (p) => DIFF.normal;
 
+// src/data/traits.js
+var TRAIT_CAP = 12;
+var TRAITS = {
+  lefty: { name: "左撇子", icon: "左", col: "#ff7ad9", st: { pow: 1 }, desc: "用左手扣球：身體朝向跟一般人相反，攔網看肩膀會猜錯邊；扣球側旋方向相反，預判光帶也比較晚才看得出來", counter: ["c_lefty", "c_read"] },
+  power: { name: "怪力", icon: "力", col: "#ff6b3d", st: { pow: 3 }, desc: "力量 +3：球速快、打手出界多，接到也常被打飛", counter: ["c_absorb", "wall"] },
+  spring: { name: "彈力", icon: "跳", col: "#7ad7ff", st: { jmp: 3 }, desc: "彈跳 +3：打點很高，常從攔網上面打；快攻也更快", counter: ["c_high", "guard"] },
+  libero: { name: "接球鐵壁", icon: "守", col: "#3ee0a0", st: { rcv: 3, spd: 1 }, desc: "接球 +3：飛撲範圍大，防起來的球品質高，一傳幾乎都是 A", counter: ["c_seam", "a_tool"] },
+  magic: { name: "魔術舉球", icon: "舉", col: "#ffd23f", st: { set: 3 }, desc: "舉球 +3：一傳普通也敢打快攻、B快、背快；專挑沒人攔的攻手，常跳舉、二次吊", counter: ["c_setread", "c_read"] },
+  multi: { name: "百變攻手", icon: "變", col: "#c89bff", st: { pow: 1 }, desc: "吊球、輕打、打手出界、改線路都會，專打防守空檔；空中才決定打哪裡，預判光帶很晚才出現", counter: ["c_read", "c_tip"] },
+  server: { name: "發球怪物", icon: "發", col: "#ff9a3c", st: { pow: 2 }, desc: "跳發、跳飄都很兇，專發給一傳最差的人", counter: ["d_pass", "d_float"] },
+  tower: { name: "巨塔", icon: "牆", col: "#9ab0ff", st: { blk: 3, jmp: 1 }, desc: "攔網 +3：攔網手寬又高，扣球很難過去", counter: ["a_tool", "c_read"] }
+};
+var hasT = (p, id) => !!(p && p.traits && p.traits.includes(id));
+
+// src/sim/traits.js
+var hasT2 = hasT;
+var teamPr = (t, id) => team(t).some((p) => pr(p, id) > 0);
+var leftyFools = (h, defT) => hasT2(h, "lefty") && !teamPr(defT, "c_lefty");
+
 // src/sim/actions/spin.js
 function spinFrom(p, t) {
   if (p.human) {
@@ -1220,6 +1261,7 @@ function spinFrom(p, t) {
     p.spinReq = 0;
     return { s, t: tp };
   }
+  if (hasT2(p, "lefty")) return { s: -(0.25 + rnd() * 0.35), t: 0.25 + rnd() * 0.35 };
   return { s: (rnd() - 0.5) * 0.5, t: 0.25 + rnd() * 0.35 };
 }
 function applySpin(b, dt) {
@@ -1668,15 +1710,180 @@ function settleProf(win) {
 // src/sim/ports.js
 var IO = {};
 
-// src/data/stages.js
-var STAGES = [
-  { name: "社團練習賽", opp: "校內社團", diff: "easy", bonus: 0, win: 15, aces: 1, note: "暖身。對手常失誤，熟悉操作和技能。" },
-  { name: "地區預賽", opp: "鄰校聯隊", diff: "normal", bonus: 0, win: 15, aces: 1, note: "一般強度，攔網和防守開始會到位。" },
-  { name: "縣市賽", opp: "市立強校", diff: "normal", bonus: 1, win: 21, aces: 2, note: "對手能力全部 +1，扣球更重。" },
-  { name: "全國八強", opp: "傳統名校", diff: "hard", bonus: 0, win: 21, aces: 2, note: "困難 AI：判斷快、失誤少。" },
-  { name: "全國四強", opp: "體育班", diff: "hard", bonus: 1, win: 25, aces: 3, note: "困難 AI＋能力 +1。" },
-  { name: "全國決賽", opp: "衛冕冠軍", diff: "hell", bonus: 2, win: 25, aces: 4, note: "地獄 AI＋能力 +2。打贏就破關！" }
+// src/data/tournament.js
+var TIERS = [
+  { id: "local", name: "地區預賽", schools: ["hedi", "nanmen", "qingshan"] },
+  { id: "city", name: "縣市決賽", schools: ["gangdu", "beichen", "bailu"] },
+  { id: "nation", name: "全國大賽", schools: ["tiebi", "leiting", "cangqiong", "wangzhe"], rounds: ["16 強", "8 強", "4 強", "決賽"] }
 ];
+var SCHOOLS = {
+  hedi: {
+    name: "河堤高中",
+    theme: "新手教學",
+    col: "#6ac46a",
+    bonus: -1,
+    lv: 1,
+    win: 15,
+    sets: 1,
+    note: "第一場。只有一位力氣很大的左攻，先熟悉怎麼接重球。",
+    stars: [{ role: "oh", name: "石原 大吾", look: "oh1", traits: ["power"], title: "河堤的大砲", quote: "接得住就接接看啊！" }]
+  },
+  nanmen: {
+    name: "南門商工",
+    theme: "左撇子",
+    col: "#ff7ad9",
+    bonus: -1.1,
+    lv: 2,
+    win: 15,
+    sets: 1,
+    note: "右攻是左撇子，攔網看他的肩膀會猜錯邊。",
+    stars: [{ role: "op", name: "左近 透", look: "op2", traits: ["lefty"], title: "左手的死神", quote: "你攔的方向，一直都是錯的。" }]
+  },
+  qingshan: {
+    name: "青山高中",
+    theme: "防守",
+    col: "#3ee0a0",
+    bonus: -1.4,
+    lv: 3,
+    win: 15,
+    sets: 1,
+    note: "怎麼打都被救起來，發球又專挑一傳差的人。",
+    stars: [
+      { role: "op", name: "守谷 結", look: "op3", traits: ["libero"], title: "不落地的守護神", quote: "這球，不會讓它落地。" },
+      { role: "oh", name: "早瀨 凜", look: "oh3", traits: ["server"], title: "發球機器", quote: "一傳最差的是誰呢？" }
+    ]
+  },
+  gangdu: {
+    name: "港都海事",
+    theme: "高度",
+    col: "#5ad1ff",
+    bonus: -0.7,
+    lv: 4,
+    win: 21,
+    sets: 1,
+    note: "中間跳得超高，攔網又是一座牆。",
+    stars: [
+      { role: "mb", name: "鳶沢 翔", look: "mb2", traits: ["spring"], title: "海港之鷹", quote: "網子？那是我腳下的東西。" },
+      { role: "op", name: "巌 剛志", look: "op2", traits: ["tower"], title: "防波堤", quote: "一球都過不去。" }
+    ]
+  },
+  beichen: {
+    name: "北辰學園",
+    theme: "速攻",
+    col: "#ffd23f",
+    bonus: 0.7,
+    lv: 5,
+    win: 21,
+    sets: 1,
+    note: "舉球員什麼球路都會，配上會飛的中間手。",
+    stars: [
+      { role: "set", name: "北斗 七海", look: "s3", traits: ["magic"], title: "星之指揮家", quote: "下一球給誰，你猜得到嗎？" },
+      { role: "mb", name: "疾風 隼", look: "mb2", traits: ["spring"], title: "閃電快攻", quote: "你還沒跳，我已經打完了。" }
+    ]
+  },
+  bailu: {
+    name: "白鷺高中",
+    theme: "技巧",
+    col: "#c89bff",
+    bonus: 0.9,
+    lv: 6,
+    win: 21,
+    sets: 1,
+    note: "兩位攻手都會吊、會打手、會改線路，專打你的空檔。",
+    stars: [
+      { role: "oh", name: "白鳥 雅", look: "oh2", traits: ["multi"], title: "千變的白鷺", quote: "你站哪裡，我就不打哪裡。" },
+      { role: "op", name: "鷺宮 千里", look: "op1", traits: ["multi", "lefty"], title: "鏡之舞者", quote: "看清楚了嗎？看反了喔。" }
+    ]
+  },
+  tiebi: {
+    name: "鐵壁工專",
+    theme: "攔網",
+    col: "#9ab0ff",
+    bonus: -0.2,
+    lv: 7,
+    win: 25,
+    sets: 1,
+    note: "網前兩座塔，後面還有接球鐵壁。要打手出界、要打快。",
+    stars: [
+      { role: "mb", name: "鋼田 城", look: "mb1", traits: ["tower"], title: "鋼鐵城牆", quote: "這裡是死路。" },
+      { role: "op", name: "鐵谷 剛", look: "op2", traits: ["tower", "power"], title: "重機", quote: "攔下來，再打回去。" },
+      { role: "oh", name: "護國 守", look: "oh3", traits: ["libero"], title: "後衛之盾", quote: "攔不到的，我來。" }
+    ]
+  },
+  leiting: {
+    name: "雷霆學院",
+    theme: "火力",
+    col: "#ff6b3d",
+    bonus: -0.3,
+    lv: 8,
+    win: 25,
+    sets: 1,
+    note: "全隊火力，左手的怪力右攻最危險，發球也很兇。",
+    stars: [
+      { role: "op", name: "雷電 豪", look: "op2", traits: ["power", "lefty"], title: "左手的雷神", quote: "這一球，會很痛。" },
+      { role: "oh", name: "轟 烈", look: "oh1", traits: ["power"], title: "轟炸機", quote: "全部打碎！" },
+      { role: "set", name: "霹靂 光", look: "s2", traits: ["server"], title: "雷擊發球", quote: "第一球就讓你接不起來。" }
+    ]
+  },
+  cangqiong: {
+    name: "蒼穹大附",
+    theme: "全能",
+    col: "#7ad7ff",
+    bonus: 2.6,
+    lv: 9,
+    win: 25,
+    sets: 1,
+    note: "魔術舉球配上百變攻手和會飛的中間，什麼都會。",
+    stars: [
+      { role: "set", name: "天野 蒼", look: "s1", traits: ["magic"], title: "蒼穹的大腦", quote: "這場比賽，我已經看完了。" },
+      { role: "oh", name: "空閑 遥", look: "oh2", traits: ["multi"], title: "雲上的魔術師", quote: "接下來要打哪裡呢？" },
+      { role: "mb", name: "翼 飛鳥", look: "mb3", traits: ["spring"], title: "蒼穹之翼", quote: "再高一點也沒問題。" }
+    ]
+  },
+  wangzhe: {
+    name: "王者學園",
+    theme: "魔王",
+    col: "#ffb000",
+    bonus: 1.3,
+    lv: 10,
+    win: 25,
+    sets: 3,
+    note: "衛冕冠軍。每個位置都是王牌，三局兩勝。",
+    stars: [
+      { role: "oh", name: "皇 獅王", look: "oh1", traits: ["power", "spring"], title: "百獸之王", quote: "冠軍只有一個。" },
+      { role: "op", name: "左京 院", look: "op1", traits: ["lefty", "multi"], title: "左手的魔王", quote: "你們的努力，到此為止。" },
+      { role: "mb", name: "城之內 塔", look: "mb1", traits: ["tower", "spring"], title: "王座的城牆", quote: "從這裡過去？不可能。" },
+      { role: "set", name: "帝 司", look: "s3", traits: ["magic", "server"], title: "王的指揮", quote: "我的球，就是勝利。" }
+    ]
+  }
+};
+var SCHOOL_ORDER = TIERS.flatMap((t) => t.schools);
+var tierOf = (id) => TIERS.find((t) => t.schools.includes(id));
+
+// src/model/tournament.js
+var tourOf = (pf) => {
+  if (!pf) return { clear: {}, tries: {} };
+  if (!pf.tour) pf.tour = { clear: {}, tries: {} };
+  pf.tour.clear = pf.tour.clear || {};
+  pf.tour.tries = pf.tour.tries || {};
+  return pf.tour;
+};
+var tourCleared = (pf, id) => !!tourOf(pf).clear[id];
+function tourOpen(pf, id) {
+  const i = SCHOOL_ORDER.indexOf(id);
+  if (i < 0) return false;
+  for (let k = 0; k < i; k++) if (!tourCleared(pf, SCHOOL_ORDER[k])) return false;
+  return true;
+}
+var tourNext = (pf) => SCHOOL_ORDER.find((id) => !tourCleared(pf, id)) || null;
+var tourDone = (pf) => SCHOOL_ORDER.every((id) => tourCleared(pf, id));
+function tourRecord(pf, id, win, score) {
+  if (!pf) return;
+  const T = tourOf(pf);
+  T.tries[id] = (T.tries[id] | 0) + 1;
+  if (win && !T.clear[id]) T.clear[id] = { score, tries: T.tries[id] };
+  profSave();
+}
 
 // src/data/drills.js
 var DRILLS = {
@@ -1776,8 +1983,52 @@ function trainEnd() {
   IO.show("vOver");
 }
 
+// src/sim/modes/tour.js
+var school = () => MATCH.mode === "tour" ? SCHOOLS[MATCH.school] || null : null;
+function addTraits(p, ids) {
+  p.traits = (ids || []).filter((id) => TRAITS[id]);
+  const st = Object.assign({}, p.st);
+  for (const id of p.traits) for (const k in TRAITS[id].st) st[k] = Math.min(TRAIT_CAP, (st[k] || 5) + TRAITS[id].st[k]);
+  p.st = st;
+  p.jumpH = jumpHeight(st);
+}
+function applySchool() {
+  const S2 = school();
+  if (!S2) return;
+  const opp = team(1 - WORLD.ME), used = /* @__PURE__ */ new Set();
+  for (const s of S2.stars || []) {
+    const p = opp.find((x) => x.role === s.role && !used.has(x));
+    if (!p) continue;
+    used.add(p);
+    p.ch = Object.assign({}, findChar(s.look), { name: s.name });
+    p.name = s.name;
+    p.ace = true;
+    p.star = { title: s.title || "", quote: s.quote || "", school: S2.name };
+    const sk = CHAR_SKIN[s.look];
+    if (sk) p.skinId = sk;
+    addTraits(p, s.traits);
+  }
+}
+function setOver() {
+  const n = MATCH.sets || 1;
+  if (n <= 1) return true;
+  const w = WORLD.score[0] > WORLD.score[1] ? 0 : 1;
+  WORLD.sets = WORLD.sets || [0, 0];
+  WORLD.sets[w]++;
+  if (WORLD.sets[w] >= Math.ceil(n / 2)) return true;
+  WORLD.setNo = (WORLD.setNo || 1) + 1;
+  WORLD.setLog = (WORLD.setLog || []).concat([WORLD.score.slice()]);
+  WORLD.score = [0, 0];
+  WORLD.serveTeam = 1 - w;
+  return false;
+}
+var lastSet = () => (MATCH.sets || 1) > 1 && (WORLD.setNo || 1) >= MATCH.sets;
+function setStart() {
+  const s = WORLD.sets || [0, 0], L = WORLD.setLog || [], ls = L[L.length - 1] || [0, 0];
+  say(`第 ${WORLD.setNo - 1} 局 ${ls[0]}：${ls[1]}　局數 ${s[0]}：${s[1]}・第 ${WORLD.setNo} 局${lastSet() ? "（決勝局 15 分）" : ""}開始`, "#ffd23f", true);
+}
+
 // src/sim/modes/match.js
-var stageProg;
 function endMatch() {
   WORLD.state = "over";
   if (IO.NET.on) {
@@ -1786,7 +2037,7 @@ function endMatch() {
   }
   IO.releasePointer();
   const win = WORLD.score[WORLD.ME] > WORLD.score[1 - WORLD.ME];
-  if (win) stageWin();
+  if (MATCH.mode === "tour") tourRecord(profCur(), MATCH.school, win, (WORLD.setLog || []).concat([WORLD.score.slice()]).map((s) => s.join("-")).join("、"));
   if (MATCH.mode === "train") {
     trainEnd();
     return;
@@ -1794,17 +2045,18 @@ function endMatch() {
   const GR = settleProf(win);
   IO.showResults(win, GR);
 }
-var winPts = () => MATCH.mode === "stage" ? STAGES[MATCH.stage].win : MATCH.mode === "career" ? MATCH.career.win : MATCH.mode === "net" ? MATCH.win : MATCH.mode === "train" ? 999 : +S.win;
+var winPts = () => MATCH.mode === "tour" ? lastSet() ? 15 : (SCHOOLS[MATCH.school] || { win: 21 }).win : MATCH.mode === "net" ? MATCH.win : MATCH.mode === "train" ? 999 : +S.win;
 function matchSetup() {
   const opp = 1 - prep.side;
   MATCH.diff = ["normal", "normal"];
   MATCH.teamSize = +S.team === 6 ? 6 : 4;
   const DB = { easy: -1, normal: 0, hard: 1, hell: 2 };
   MATCH.bonus = [0, 0];
-  if (MATCH.mode === "stage" || MATCH.mode === "career") {
-    const st = MATCH.mode === "career" ? MATCH.career : STAGES[MATCH.stage];
-    MATCH.diff[opp] = st.diff;
-    MATCH.bonus[opp] = DB[st.diff] + st.bonus;
+  MATCH.sets = 1;
+  if (MATCH.mode === "tour") {
+    const sc = SCHOOLS[MATCH.school];
+    MATCH.bonus[opp] = sc ? sc.bonus : 0;
+    MATCH.sets = sc && sc.sets > 1 ? sc.sets : 1;
   } else {
     MATCH.diff[opp] = S.diff in DIFF ? S.diff : "normal";
     MATCH.bonus[opp] = DB[MATCH.diff[opp]];
@@ -1812,8 +2064,7 @@ function matchSetup() {
 }
 function aceCount(t) {
   if (t === WORLD.ME && MATCH.mode !== "net") return 1;
-  if (MATCH.mode === "stage") return STAGES[MATCH.stage].aces || 1;
-  if (MATCH.mode === "career") return MATCH.career.aces || 1;
+  if (MATCH.mode === "tour") return 0;
   if (MATCH.mode === "free") {
     const d = MATCH.diff[t];
     return d === "hell" ? 3 : d === "hard" ? 2 : 1;
@@ -1849,18 +2100,11 @@ function applyBonus() {
     p.jumpH = 0.62 + st.jmp * 0.045;
   }
 }
-function stageWin() {
-  if (MATCH.mode !== "stage") return;
-  if (MATCH.stage + 1 > stageProg) {
-    stageProg = Math.min(STAGES.length, MATCH.stage + 1);
-    store("vb-stage", stageProg);
-  }
-}
 function init_sim_modes_match() {
-  stageProg = +load("vb-stage", 0) || 0;
 }
 
 // src/sim/skills/runtime.js
+var teamLead = (t) => team(t).some((x) => pr(x, "c_lead") > 0);
 var SK_DUR = {};
 var skRate = () => 25 / clamp(winPts(), 11, 25);
 function skOf(p) {
@@ -1869,7 +2113,7 @@ function skOf(p) {
 function skGain(p, n) {
   if (!p || p.skOn || !skOf(p)) return;
   const was = p.sk || 0;
-  p.sk = Math.min(100, was + n * skRate());
+  p.sk = Math.min(100, was + n * skRate() * (teamLead(p.team) ? 1.15 : 1));
   if (was < 100 && p.sk >= 100 && p === WORLD.human) {
     say("技能量表滿了！按 " + IO.k1("skill") + " 發動「" + skOf(p).name + "」", "#ffd23f");
     if (IO.SFX.call) IO.SFX.call();
@@ -1993,7 +2237,7 @@ function doServe(p, kind, q) {
     d = a.d;
     z = a.z;
   } else {
-    const rc = team(1 - t).filter((x) => x.role !== "set"), r = rnd();
+    const mon = hasT2(p, "server") && rnd() < 0.7, rc = team(1 - t).filter((x) => x.role !== "set"), r = mon ? 0.7 : rnd();
     if (r < 0.26) {
       WORLD.ball.serveTag = "深角";
       d = 7.4 + rnd() * 1.1;
@@ -2010,7 +2254,7 @@ function doServe(p, kind, q) {
       z = clamp((a.z + b.z) / 2, -M.wid + 0.5, M.wid - 0.5);
     } else if (r < 0.82 && rc.length) {
       WORLD.ball.serveTag = "追人";
-      const w = rc.reduce((m, x) => x.st.rcv + rnd() * 3 < m.st.rcv + rnd() * 3 ? x : m);
+      const nz2 = mon ? 0.4 : 3, w = rc.reduce((m, x) => x.st.rcv + rnd() * nz2 < m.st.rcv + rnd() * nz2 ? x : m);
       d = clamp(Math.abs(w.x) + (rnd() - 0.5), 2.5, 8.5);
       z = clamp(w.z + (rnd() - 0.5) * 0.8, -M.wid + 0.4, M.wid - 0.4);
     } else if (r < 0.93) {
@@ -2021,6 +2265,7 @@ function doServe(p, kind, q) {
     } else WORLD.ball.serveTag = "一般";
     if (kind === "jump") d = Math.max(d, 5.6);
   }
+  if (hasT2(p, "server")) q = Math.max(q, 0.85);
   const SKa = skTake(p, ["ace"]), am = SKa ? skM(p, "ace") : 0;
   if (SKa) {
     q = Math.max(q, 0.92);
@@ -2029,7 +2274,7 @@ function doServe(p, kind, q) {
   const sc = Math.pow(1 - q, 1.5) * (kind === "jump" ? 3 : 2.4) * (1 - 0.12 * pr(p, "s_serve"));
   d += (rnd() - 0.5) * sc;
   z += (rnd() - 0.5) * sc * 0.8;
-  const sv = (1 + 0.02 * pr(p, "s_serve")) * (1 + 0.1 * am);
+  const sv = (1 + 0.02 * pr(p, "s_serve")) * (1 + 0.1 * am) * (hasT2(p, "server") ? 1.07 : 1);
   if (kind === "jump") {
     let spd2 = jumpServeSpeedBase(p) * (0.85 + 0.25 * q) * sv;
     driveTo(so * d, z, spd2);
@@ -2137,7 +2382,7 @@ function blockRects(defT) {
   for (const b of team(defT)) {
     if (b.y < 0.12 || Math.abs(b.x) > 1.15 || b.stun > 0) continue;
     const wall = b.skOn === "wall", apex = 1 - Math.min(1, Math.abs(b.vy) / 3);
-    const hw = (blockHalfWidth(b) * (1 + 0.04 * pr(b, "b_reach")) + (wall ? (0.08 + 0.03 * skRk(b, "wall")) * skM(b, "wall") : 0)) * (0.7 + 0.3 * apex), top = b.y + HANDUP + 0.3 + apex * 0.06 + (wall ? 0.05 : 0);
+    const hw = (blockHalfWidth(b) * (1 + 0.04 * pr(b, "b_reach")) + (wall ? (0.08 + 0.03 * skRk(b, "wall")) * skM(b, "wall") : 0)) * (0.7 + 0.3 * apex), top = b.y + HANDUP + 0.3 + apex * 0.06 + (wall ? 0.05 : 0) + (pr(b, "c_high") ? 0.15 : 0);
     R.push({ b, cz: b.z, hw, top, hb: top - BLK.handH, aw: hw * BLK.armK, apex, wall, pen: clamp(1 - Math.abs(b.x) / 1.15, 0, 1) });
   }
   return R;
@@ -2379,8 +2624,7 @@ function applyProfile() {
   if (h && pf) applyPf(h, profNet(pf));
 }
 function oppLevel() {
-  if (MATCH.mode === "career") return MATCH.career.lv || 1;
-  if (MATCH.mode === "stage") return [1, 3, 6, 9, 12, 15][MATCH.stage] || 1;
+  if (MATCH.mode === "tour") return (SCHOOLS[MATCH.school] || { lv: 3 }).lv;
   if (MATCH.mode === "net") return 4;
   const d = MATCH.diff[1 - WORLD.ME];
   return { easy: 1, normal: 3, hard: 6, hell: 9 }[d] || 3;
@@ -2509,10 +2753,14 @@ function newGame() {
   WORLD.players.forEach((p, i) => p.num = NUMS[N][i % N] + (p.team ? N === 6 ? 12 : 8 : 0));
   WORLD.rot = [rnd() * 6 | 0, rnd() * 6 | 0];
   applyBonus();
+  applySchool();
   applyProfile();
   pickAces();
   treeApply();
   WORLD.profDone = false;
+  WORLD.sets = [0, 0];
+  WORLD.setNo = 1;
+  WORLD.setLog = [];
   WORLD.score = [0, 0];
   WORLD.served = [false, false];
   WORLD.serverIdx = [0, 0];
@@ -2773,190 +3021,9 @@ function demo() {
   IO.rebuildRigs();
 }
 
-// src/data/career.js
-var CAREER_NEED = 3;
-var LEAGUES = [
-  { name: "地區聯賽", win: 15, teams: [
-    { n: "河堤高中", diff: "easy", bonus: 0, aces: 1, lv: 1 },
-    { n: "南門商工", diff: "easy", bonus: 1, aces: 1, lv: 2 },
-    { n: "青山高中", diff: "normal", bonus: 0, aces: 1, lv: 3 },
-    { n: "港都海事", diff: "normal", bonus: 0, aces: 2, lv: 4 },
-    { n: "北辰學園", diff: "normal", bonus: 1, aces: 2, lv: 5 }
-  ] },
-  { name: "全國聯賽", win: 21, teams: [
-    { n: "東陽體中", diff: "normal", bonus: 1, aces: 2, lv: 6 },
-    { n: "白鷺高中", diff: "hard", bonus: 0, aces: 2, lv: 7 },
-    { n: "鐵壁工專", diff: "hard", bonus: 0, aces: 3, lv: 8 },
-    { n: "雷霆學院", diff: "hard", bonus: 1, aces: 3, lv: 9 },
-    { n: "蒼穹大附", diff: "hard", bonus: 1, aces: 3, lv: 10 }
-  ] },
-  { name: "職業聯賽", win: 25, teams: [
-    { n: "赤焰隊", diff: "hard", bonus: 1, aces: 3, lv: 11 },
-    { n: "海王星隊", diff: "hell", bonus: 0, aces: 3, lv: 12 },
-    { n: "黑曜隊", diff: "hell", bonus: 1, aces: 3, lv: 13 },
-    { n: "天狼隊", diff: "hell", bonus: 1, aces: 4, lv: 14 },
-    { n: "王者隊", diff: "hell", bonus: 2, aces: 4, lv: 15 }
-  ] }
-];
-
-// src/model/career.js
-var CAREER = { slots: [null, null, null], cur: -1 };
-function careerLoad() {
-  const d = load("v3d-career", null);
-  if (d && Array.isArray(d.slots)) for (let i = 0; i < 3; i++) CAREER.slots[i] = d.slots[i] || null;
-  CAREER.cur = d && d.cur >= 0 && CAREER.slots[d.cur] ? d.cur : -1;
-}
-function careerSave() {
-  store("v3d-career", { slots: CAREER.slots, cur: CAREER.cur });
-}
-var season = () => ({ games: [], others: [0, 0, 0, 0, 0] });
-function careerNew(i, name) {
-  CAREER.slots[i] = { name: String(name || "").trim().slice(0, 12) || "無名球員", made: Date.now(), league: 0, season: 1, w: 0, l: 0, titles: 0, tot: {}, hist: [], ...season() };
-  CAREER.cur = i;
-  careerSave();
-  return CAREER.slots[i];
-}
-function careerDel(i) {
-  CAREER.slots[i] = null;
-  if (CAREER.cur === i) CAREER.cur = -1;
-  careerSave();
-}
-var careerCur = () => CAREER.cur >= 0 ? CAREER.slots[CAREER.cur] : null;
-var careerLeague = (c) => LEAGUES[Math.min(c.league, LEAGUES.length - 1)];
-function careerNext(c) {
-  const L = careerLeague(c), i = c.games.length;
-  return i < L.teams.length ? Object.assign({ i, win: L.win }, L.teams[i]) : null;
-}
-function careerTable(c) {
-  const L = careerLeague(c), n = c.games.length, me = { n: c.name, me: true, w: c.games.filter((g) => g.win).length, l: c.games.filter((g) => !g.win).length };
-  const rows = L.teams.map((t, i) => {
-    const w = (c.others[i] || 0) + (i < n && !c.games[i].win ? 1 : 0);
-    return { n: t.n, w, l: Math.max(0, n - w) };
-  });
-  return [me, ...rows].sort((a, b) => b.w - a.w || (b.me ? 1 : 0) - (a.me ? 1 : 0));
-}
-function careerRecord(c, win, score, ms2) {
-  const L = careerLeague(c), i = c.games.length;
-  if (i >= L.teams.length) return {};
-  c.games.push({ win: !!win, score });
-  if (win) c.w++;
-  else c.l++;
-  for (const k of ["kill", "blk", "ace", "dig", "ast"]) c.tot[k] = (c.tot[k] || 0) + (ms2 && ms2[k] || 0);
-  c.tot.games = (c.tot.games || 0) + 1;
-  L.teams.forEach((t, j) => {
-    if (j !== i && Math.random() < 0.3 + j * 0.1) c.others[j] = (c.others[j] || 0) + 1;
-  });
-  const out2 = { wins: c.games.filter((g) => g.win).length };
-  if (c.games.length >= L.teams.length) {
-    out2.end = true;
-    const ok = out2.wins >= CAREER_NEED, top = c.league >= LEAGUES.length - 1;
-    out2.champ = ok && top;
-    out2.up = ok && !top;
-    c.hist.push({ season: c.season, league: c.league, w: out2.wins, l: L.teams.length - out2.wins, champ: out2.champ });
-    if (out2.champ) c.titles++;
-    if (out2.up) c.league++;
-    c.season++;
-    Object.assign(c, season());
-  }
-  careerSave();
-  return out2;
-}
-
-// src/ui/career.js
-var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-function slotsView(box2) {
-  box2.innerHTML = '<p class="sub">存檔在這個瀏覽器裡，每個人用自己的欄位。清除瀏覽器資料會一起清掉。</p><div class="cSlots"></div>';
-  const L = box2.querySelector(".cSlots");
-  CAREER.slots.forEach((c, i) => {
-    const d = document.createElement("div");
-    d.className = "cSlot" + (c ? " has" : "");
-    if (c) {
-      const Lg = careerLeague(c);
-      d.innerHTML = `<span class="cNo">SAVE ${i + 1}</span><b>${esc(c.name)}</b><span class="sub">${Lg.name}・第 ${c.season} 季・${c.w} 勝 ${c.l} 敗${c.titles ? `・冠軍 ${c.titles} 次` : ""}</span><div class="big2" style="margin-top:auto"><button class="mb" data-a="go">繼續</button><button class="tb" data-a="del">刪除</button></div>`;
-      d.querySelector("[data-a=go]").onclick = () => {
-        CAREER.cur = i;
-        careerSave();
-        renderCareer();
-      };
-      const del = d.querySelector("[data-a=del]");
-      del.onclick = () => {
-        if (del.dataset.arm !== "1") {
-          del.dataset.arm = "1";
-          del.textContent = "再按一次確認刪除";
-          setTimeout(() => {
-            del.dataset.arm = "";
-            del.textContent = "刪除";
-          }, 3e3);
-          return;
-        }
-        careerDel(i);
-        renderCareer();
-      };
-    } else {
-      d.innerHTML = `<span class="cNo">SAVE ${i + 1}</span><b style="color:var(--dim)">空的</b><input maxlength="12" placeholder="輸入你的名字"><div class="big2" style="margin-top:auto"><button class="mb" data-a="new">開始生涯</button></div>`;
-      const inp = d.querySelector("input"), mk = () => {
-        careerNew(i, inp.value);
-        renderCareer();
-      };
-      d.querySelector("[data-a=new]").onclick = mk;
-      inp.onkeydown = (e) => {
-        e.stopPropagation();
-        if (e.key === "Enter") mk();
-      };
-    }
-    L.appendChild(d);
-  });
-}
-function hubView(box2, c) {
-  const Lg = careerLeague(c), nx = careerNext(c), T = careerTable(c), t = c.tot || {};
-  const sched = Lg.teams.map((tm2, i) => {
-    const g = c.games[i];
-    return `<tr class="${nx && nx.i === i ? "me" : ""}"><td>第 ${i + 1} 場</td><td>${tm2.n}</td><td>${DIFF_N[tm2.diff]}${tm2.bonus ? "・能力 +" + tm2.bonus : ""}</td><td class="${g ? g.win ? "w" : "l" : ""}">${g ? (g.win ? "勝 " : "敗 ") + g.score : nx && nx.i === i ? "下一場" : "—"}</td></tr>`;
-  }).join("");
-  box2.innerHTML = `<div class="cVs"><span class="sub" style="color:var(--gold);font-weight:900;letter-spacing:.2em">${Lg.name}・第 ${c.season} 季・第 ${nx.i + 1} / ${Lg.teams.length} 場</span>
-      <div class="v">${esc(c.name)}<em>VS</em>${nx.n}</div>
-      <div class="m">對手強度 <b>${DIFF_N[nx.diff]}</b>${nx.bonus ? `・能力 <b>+${nx.bonus}</b>` : ""}・王牌 <b>${"★".repeat(nx.aces)}</b>・先得 <b>${nx.win}</b> 分・這一季贏 <b>${CAREER_NEED}</b> 場以上${c.league >= LEAGUES.length - 1 ? "奪冠" : "升上「" + LEAGUES[c.league + 1].name + "」"}</div>
-      <div class="big2" style="margin-top:6px"><button class="mb big" id="cGo">選擇隊伍，出賽 ▶</button><button class="tb" id="cSw" style="align-self:center">換存檔</button></div></div>
-    <div class="cHub"><div class="sec"><h3>賽程</h3><table class="cTab"><thead><tr><th>場次</th><th>對手</th><th>強度</th><th>結果</th></tr></thead><tbody>${sched}</tbody></table></div>
-      <div class="sec"><h3>積分榜</h3><table class="cTab"><thead><tr><th>#</th><th>球隊</th><th>勝</th><th>敗</th></tr></thead><tbody>${T.map((r, i) => `<tr class="${r.me ? "me" : ""}"><td>${i + 1}</td><td>${esc(r.n)}</td><td>${r.w}</td><td>${r.l}</td></tr>`).join("")}</tbody></table></div></div>
-    <div class="sec"><h3>生涯累計<small>${c.w} 勝 ${c.l} 敗${c.titles ? `・冠軍 ${c.titles} 次` : ""}</small></h3><div class="cTot">${[["games", "出賽"], ["kill", "扣球得分"], ["blk", "攔網得分"], ["ace", "發球得分"], ["dig", "防守"], ["ast", "助攻"]].map(([k, n]) => `<div><b>${t[k] || 0}</b><span>${n}</span></div>`).join("")}</div>
-      ${c.hist.length ? `<p class="sub" style="margin-top:8px">歷史：${c.hist.map((h) => `第 ${h.season} 季 ${LEAGUES[h.league].name} ${h.w} 勝 ${h.l} 敗${h.champ ? "（冠軍）" : ""}`).join("；")}</p>` : ""}
-      <p class="sub" style="font-size:12px">球員的等級、能力點和技能樹是整個瀏覽器共用的（跟自由比賽同一份），生涯存檔記的是戰績和數據。</p></div>`;
-  $("cGo").onclick = () => {
-    MATCH.mode = "career";
-    MATCH.career = nx;
-    show("vPrep");
-  };
-  $("cSw").onclick = () => {
-    CAREER.cur = -1;
-    careerSave();
-    renderCareer();
-  };
-}
-function renderCareer() {
-  const box2 = $("cBody");
-  if (!box2) return;
-  const c = careerCur();
-  if (c && careerNext(c)) hubView(box2, c);
-  else slotsView(box2);
-}
-function careerAfter(win) {
-  const c = careerCur();
-  if (!c) return "";
-  const Lg = careerLeague(c), me = WORLD.human || WORLD.players.find((p) => p.team === WORLD.ME), ME = WORLD.ME;
-  const r = careerRecord(c, win, `${WORLD.score[ME]}-${WORLD.score[1 - ME]}`, me && me.ms);
-  if (r.champ) return `${Lg.name}冠軍！這一季 ${r.wins} 勝，新的一季開始`;
-  if (r.up) return `這一季 ${r.wins} 勝，升上「${careerLeague(c).name}」！`;
-  if (r.end) return `這一季 ${r.wins} 勝，沒有達到 ${CAREER_NEED} 勝，留在「${Lg.name}」再打一季`;
-  return win ? "贏了！回生涯模式看下一場對手" : "輸了，下一場再拚";
-}
-function init_ui_career() {
-  careerLoad();
-}
-
 // src/ui/profile.js
 var TV = { sel: null, hov: null, from: "vMenu" };
-var esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function openProfile() {
   TV.from = PAGES.find((x) => x !== "vTree" && !$(x).hidden) || "vMenu";
   TV.sel = null;
@@ -2993,7 +3060,7 @@ function renderProfile() {
   const box2 = $("trBody");
   if (!box2) return;
   const pf = profCur();
-  $("trWho").innerHTML = PROF.slots.map((p, i) => `<button class="pill" data-pslot="${i}" aria-pressed="${i === PROF.cur && !!p}">${p ? esc2(p.name) : "＋ 新角色"}<small> ${p ? `第 ${i + 1} 格` : ""}</small></button>`).join("");
+  $("trWho").innerHTML = PROF.slots.map((p, i) => `<button class="pill" data-pslot="${i}" aria-pressed="${i === PROF.cur && !!p}">${p ? esc(p.name) : "＋ 新角色"}<small> ${p ? `第 ${i + 1} 格` : ""}</small></button>`).join("");
   const ed = $("pfEdit");
   if (!pf) {
     ed.innerHTML = '<p class="sub">這一格還沒有角色，點上面的「＋ 新角色」建立。</p>';
@@ -3003,8 +3070,8 @@ function renderProfile() {
     return;
   }
   const looks = ROLES.map((r) => `<optgroup label="${ROLE[r].name}">${CHARS[r].map((c) => `<option value="${c.id}" ${c.id === pf.look ? "selected" : ""}>${c.name}（${c.type}）</option>`).join("")}</optgroup>`).join("");
-  const sk = Object.keys(SKINS).filter((id) => SKINS[id].gltf || SKINS[id].remote).map((id) => `<option value="${id}" ${id === pf.skin ? "selected" : ""}>${esc2(SKINS[id].name)}</option>`).join("");
-  ed.innerHTML = `<label class="pfF">名字 <input id="pfName" maxlength="12" value="${esc2(pf.name)}"></label>
+  const sk = Object.keys(SKINS).filter((id) => SKINS[id].gltf || SKINS[id].remote).map((id) => `<option value="${id}" ${id === pf.skin ? "selected" : ""}>${esc(SKINS[id].name)}</option>`).join("");
+  ed.innerHTML = `<label class="pfF">名字 <input id="pfName" maxlength="12" value="${esc(pf.name)}"></label>
     <label class="pfF">外型 <select id="pfLook">${looks}</select></label>
     <label class="pfF">角色模型 <select id="pfSkin"><option value="">跟著外型</option>${sk}</select></label>
     <button class="tb" id="pfDel">刪除這個角色</button>
@@ -3013,7 +3080,8 @@ function renderProfile() {
   const tabs = Array.from({ length: LO_SETS }, (_, i) => `<button class="pill" data-pset="${i}" aria-pressed="${i === pf.set}">組合 ${i + 1}</button>`).join("");
   $("trTree").innerHTML = `<div class="big2">${tabs}<small style="color:var(--dim);align-self:center">選中的組合就是下一場帶上場的</small></div>
     <div class="pfRowH">主動技能<small>挑 1 個，量表滿了按 Q</small></div><div class="tRow pfRow">${TSK.filter((s) => s.act).map((s) => skBtn(s, lo.act === s.id, false)).join("")}</div>
-    <div class="pfRowH">被動技能<small>最多 ${SLOT_PAS} 個（${lo.pas.length}／${SLOT_PAS}），一直有效</small></div><div class="tRow pfRow">${TSK.filter((s) => !s.act).map((s) => skBtn(s, lo.pas.includes(s.id), full)).join("")}</div>`;
+    <div class="pfRowH">被動技能<small>最多 ${SLOT_PAS} 個（${lo.pas.length}／${SLOT_PAS}），一直有效</small></div><div class="tRow pfRow">${TSK.filter((s) => !s.act && s.br !== "cnt").map((s) => skBtn(s, lo.pas.includes(s.id), full)).join("")}</div>
+    <div class="pfRowH">對策技能<small>也是被動、佔同樣的 ${SLOT_PAS} 格；針對全國大賽的特殊敵人（對手情報會建議帶哪個）</small></div><div class="tRow pfRow">${TSK.filter((s) => s.br === "cnt").map((s) => skBtn(s, lo.pas.includes(s.id), full)).join("")}</div>`;
   renderInfo();
   const st = profStats(pf);
   $("trRadar").innerHTML = radarSvg(st) + `<div class="pfLv">${PK.map((k) => {
@@ -3144,6 +3212,83 @@ function init_ui_profile() {
     if (!TV.sel && hv !== TV.hov) {
       TV.hov = hv;
       renderInfo();
+    }
+  });
+}
+
+// src/ui/tour.js
+var esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+var TU = { sel: null };
+function openTour() {
+  const pf = profCur();
+  TU.sel = TU.sel && tourOpen(pf, TU.sel) ? TU.sel : tourNext(pf) || SCHOOL_ORDER[SCHOOL_ORDER.length - 1];
+  show("vTour");
+}
+var fmt = (s) => s.sets > 1 ? `${s.win} 分・三局兩勝（決勝局 15 分）` : `${s.win} 分一局`;
+var roundOf = (id) => {
+  const t = tierOf(id), i = t.schools.indexOf(id);
+  return t.rounds ? t.rounds[i] : `第 ${i + 1} 場`;
+};
+function renderTour() {
+  const pf = profCur(), box2 = $("tuMap");
+  if (!box2) return;
+  $("tuWho").innerHTML = pf ? `<b></b>・已經打過 ${SCHOOL_ORDER.filter((id) => tourCleared(pf, id)).length} / ${SCHOOL_ORDER.length} 所${tourDone(pf) ? "・<em>全國冠軍！</em>" : ""}` : "先到「我的角色」建立角色";
+  if (pf) $("tuWho").querySelector("b").textContent = pf.name;
+  box2.innerHTML = TIERS.map((t) => `<div class="tuTier"><h4>${t.name}</h4>${t.schools.map((id) => {
+    const s = SCHOOLS[id], open = tourOpen(pf, id), done = tourCleared(pf, id);
+    return `<button class="stg${TU.sel === id ? " on" : ""}${open ? "" : " lock"}${done ? " done" : ""}" data-tu="${id}" ${open ? "" : "disabled"} style="--sc:${s.col}"><b>${roundOf(id)}</b><span class="sn">${esc2(s.name)}</span><span class="so">${esc2(s.theme)}・${fmt(s)}</span><span class="sd">${done ? "✓ 打過了（可以再打）" : open ? "▶ 可以挑戰" : "🔒 先打贏前一場"}</span></button>`;
+  }).join("")}</div>`).join("");
+  renderIntel();
+}
+function renderIntel() {
+  const pf = profCur(), id = TU.sel, s = SCHOOLS[id], el2 = $("tuIntel");
+  if (!el2) return;
+  if (!s) {
+    el2.innerHTML = "";
+    return;
+  }
+  const T = tourOf(pf), tries = T.tries[id] | 0, clr = T.clear[id], lo = pf ? normLo(pf.sets[pf.set], "oh") : null, have = new Set(lo ? [lo.act, ...lo.pas] : []);
+  const star = (x) => `<div class="tuStar" style="--sc:${s.col}"><div class="tuSH"><b></b><span>${ROLE[x.role].name}</span></div><div class="tuST"></div>
+      <div class="tuTr">${x.traits.map((t) => {
+    const T22 = TRAITS[t];
+    return `<div class="tuTrait"><span class="tuIc" style="background:${T22.col}">${T22.icon}</span><b>${T22.name}</b><small>${T22.desc}</small>
+        <small class="tuCn">對策：${T22.counter.map((c) => TS[c] ? `<em class="${have.has(c) ? "got" : ""}">${TS[c].name}${have.has(c) ? " ✓" : ""}</em>` : "").join("、")}</small></div>`;
+  }).join("")}</div></div>`;
+  el2.innerHTML = `<div class="tuHd" style="--sc:${s.col}"><h3></h3><span>${tierOf(id).name}・${roundOf(id)}・主題：${esc2(s.theme)}・${fmt(s)}・強度 ${((n) => "★".repeat(n) + "☆".repeat(5 - n))(1 + Math.floor(SCHOOL_ORDER.indexOf(id) / 2))}</span></div>
+    <p class="sub tuNote"></p><div class="tuStars">${s.stars.map(star).join("")}</div>
+    <div class="tuLo">這場帶的技能：${lo ? `<b>${TS[lo.act].name}</b>（Q）＋${lo.pas.map((x) => TS[x].name).join("、") || "沒有被動"}` : "—"}　<button class="tb" id="tuSkill">換技能組合 ▶</button></div>
+    <div class="tuGo"><span class="sub">${clr ? `已經打贏（${clr.score}）` : tries ? `挑戰過 ${tries} 次` : "第一次挑戰"}</span><button class="mb big" id="tuGo" ${pf && tourOpen(pf, id) ? "" : "disabled"}>出賽：對 ${esc2(s.name)} ▶</button></div>`;
+  el2.querySelector("h3").textContent = s.name;
+  el2.querySelector(".tuNote").textContent = s.note || "";
+  el2.querySelectorAll(".tuStar").forEach((d, i) => {
+    const x = s.stars[i];
+    d.querySelector(".tuSH b").textContent = x.name;
+    d.querySelector(".tuST").textContent = `「${x.title}」${x.quote ? "— " + x.quote : ""}`;
+  });
+}
+function tourAfter(win) {
+  const id = MATCH.school, s = SCHOOLS[id], pf = profCur(), nx = tourNext(pf);
+  if (!win) return { msg: `輸給 ${s.name}……換一套技能再挑戰一次！`, next: null };
+  if (tourDone(pf) && !nx && id === SCHOOL_ORDER[SCHOOL_ORDER.length - 1]) return { msg: `打贏 ${s.name}！全國冠軍！`, next: null };
+  return { msg: `打贏 ${s.name}！${nx ? `下一場：${SCHOOLS[nx].name}` : ""}`, next: nx };
+}
+function init_ui_tour() {
+  document.addEventListener("click", (e) => {
+    if ($("vTour").hidden) return;
+    const b = e.target.closest("[data-tu]");
+    if (b) {
+      TU.sel = b.dataset.tu;
+      renderTour();
+      return;
+    }
+    if (e.target.id === "tuSkill") {
+      openProfile();
+      return;
+    }
+    if (e.target.id === "tuGo") {
+      MATCH.mode = "tour";
+      MATCH.school = TU.sel;
+      show("vPrep");
     }
   });
 }
@@ -5710,32 +5855,18 @@ function init_view_character_rig() {
 function renderMode() {
   const box2 = $("pMode");
   if (!box2) return;
-  if (MATCH.mode !== "stage" && MATCH.mode !== "career") MATCH.mode = "free";
-  const car = MATCH.mode === "career";
-  $("pModeSec").hidden = car;
+  if (MATCH.mode !== "tour") MATCH.mode = "free";
+  const tu = MATCH.mode === "tour", sc = tu && SCHOOLS[MATCH.school];
+  $("pModeSec").hidden = tu;
   {
     const tg = $("pCareerTag");
-    tg.hidden = !car;
-    if (car) tg.textContent = `生涯賽・對手：${MATCH.career.n}（${DIFF_N[MATCH.career.diff]}・${MATCH.career.win} 分）`;
+    tg.hidden = !tu;
+    if (sc) tg.textContent = `全國大賽・對手：${sc.name}（${sc.theme}・${sc.sets > 1 ? "三局兩勝" : sc.win + " 分"}）`;
   }
   box2.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === MATCH.mode));
   $("pFree").hidden = MATCH.mode !== "free";
-  $("pStage").hidden = MATCH.mode !== "stage";
   $("pDiff").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === S.diff));
-  const L = $("pStages");
-  L.innerHTML = "";
-  STAGES.forEach((st, i) => {
-    const lock = i > stageProg, b = document.createElement("button");
-    b.className = "stg" + (i === MATCH.stage ? " on" : "") + (lock ? " lock" : "") + (i < stageProg ? " done" : "");
-    b.disabled = lock;
-    b.innerHTML = `<b>第 ${i + 1} 關</b><span class="sn">${st.name}</span><span class="so">${st.opp}・${DIFF_N[st.diff]}${st.bonus ? "・能力 +" + st.bonus : ""}・王牌 ${"★".repeat(st.aces || 1)}・對手技能 Lv ${[1, 3, 6, 9, 12, 15][i]}・${st.win} 分</span><span class="sd">${lock ? "🔒 先打贏上一關" : i < stageProg ? "✓ 已過關・" : ""}${lock ? "" : st.note}</span>`;
-    b.onclick = () => {
-      MATCH.stage = i;
-      renderMode();
-    };
-    L.appendChild(b);
-  });
-  $("pGo").textContent = car ? `出賽：對 ${MATCH.career.n} ▶` : MATCH.mode === "stage" ? `挑戰第 ${MATCH.stage + 1} 關 ▶` : "開始比賽 ▶";
+  $("pGo").textContent = sc ? `出賽：對 ${sc.name} ▶` : "開始比賽 ▶";
 }
 function renderPrep() {
   const side = $("pSide");
@@ -5874,6 +6005,7 @@ function renderHelp() {
   const notes = [
     ["畫面提示", ["球後面的白線是飛行軌跡，前面的點是接下來會飛的路線：黃色會落在我方，藍色落在對方", "球跑出畫面時，畫面邊緣會有黃色箭頭指向球", "地上的光圈是落點；黃色起跳圈出現時，跑過去在「跳！」時起跳"]],
     ["成長（熟練度）", ["主選單「我的角色」：最多 3 個角色，起始能力全部 5，最高 10", "做什麼動作就漲什麼：扣球漲力量、接球漲接球、攔網漲攔網…不用自己加點；一場每條最多漲 3 級", "自由比賽、訓練、多人連線都會累積，同一個角色每個模式都能用", "每場兩隊各有一位隨機「王牌」（頭上有 ★），屬性 +2"]],
+    ["全國大賽", ["主選單「全國大賽」：地區預賽 3 所、縣市決賽 3 所、全國大賽 4 所，照順序打，打贏才開下一所；決賽三局兩勝", "每所學校有特殊敵人（左撇子、怪力、彈力、接球鐵壁、魔術舉球、百變攻手、發球怪物、巨塔），出賽前看對手情報，挑對策技能帶上場", "輸了可以換技能重打，進度不會掉；進度記在你的角色上"]],
     ["多人連線", ["主選單「多人連線」：房主建立房間，朋友輸入代碼加入，各自選位置，沒人坐的位置由 AI 打", "需要先執行 server.js（離線包裡有「多人連線伺服器.bat」），再用 cloudflared 分享網址"]],
     ["規則", ["4 對 4，先取設定分數且領先 2 分獲勝", "得分的一方發球；換發時換下一位發球（四個人輪流，舉球員也要發）", "每隊最多碰三次，同一人不能連碰，攔網不算次數"]]
   ];
@@ -5885,7 +6017,6 @@ function init_ui_prep() {
       const b = e.target.closest("button");
       if (!b) return;
       MATCH.mode = b.dataset.v;
-      if (MATCH.mode === "stage") MATCH.stage = Math.min(stageProg, STAGES.length - 1);
       renderMode();
     };
     $("pDiff").onclick = (e) => {
@@ -5913,7 +6044,7 @@ function init_ui_prep_2() {
 }
 
 // src/ui/screens.js
-var PAGES = ["vMenu", "vPrep", "vHelp", "vPause", "vOver", "vSet", "vMocap", "vSkin", "vNet", "vTrain", "vTree", "vCareer"];
+var PAGES = ["vMenu", "vPrep", "vHelp", "vPause", "vOver", "vSet", "vMocap", "vSkin", "vNet", "vTrain", "vTree", "vTour"];
 function show(id) {
   PAGES.filter((x) => x !== "vSet").forEach((x) => $(x).hidden = x !== id);
   if (id) {
@@ -5922,7 +6053,7 @@ function show(id) {
   } else g3.focus();
   if (id === "vPrep") renderPrep();
   if (id === "vHelp") renderHelp();
-  if (id === "vCareer") renderCareer();
+  if (id === "vTour") renderTour();
 }
 function toMenu(v) {
   if (v === "vMenu") {
@@ -6355,17 +6486,20 @@ function profHTML(R) {
 }
 function showResults(win, GR) {
   $("resG").innerHTML = profHTML(GR);
-  const car = MATCH.mode === "career" ? careerAfter(win) : null;
-  $("bAgain").hidden = !!car;
-  $("bMenu").textContent = car ? "回生涯模式 ▶" : "回主選單";
+  const tu = MATCH.mode === "tour" ? tourAfter(win) : null;
+  $("bAgain").hidden = false;
+  $("bAgain").textContent = tu && !win ? "換技能前先再打一次" : "再來一場";
+  $("bMenu").textContent = tu ? "回全國大賽 ▶" : "回主選單";
   putStats(true);
   const nx = $("bNext");
   if (nx) {
-    nx.hidden = !(MATCH.mode === "stage" && win && MATCH.stage + 1 < STAGES.length);
+    nx.hidden = !(tu && tu.next);
+    nx.textContent = "下一場 ▶";
+    if (tu && tu.next) TU.sel = tu.next;
   }
   $("resT").textContent = win ? "勝利！" : "落敗…";
-  $("resS").textContent = `${WORLD.score[0]} - ${WORLD.score[1]}`;
-  $("resN").textContent = car ? car : MATCH.mode === "stage" ? win ? MATCH.stage + 1 >= STAGES.length ? "全部關卡破關！你是冠軍！" : `第 ${MATCH.stage + 1} 關過關！下一關：${STAGES[MATCH.stage + 1].name}` : `第 ${MATCH.stage + 1} 關「${STAGES[MATCH.stage].name}」落敗，再挑戰一次！` : win ? "漂亮的比賽！" : "再來一場！";
+  $("resS").textContent = WORLD.setLog && WORLD.setLog.length ? WORLD.setLog.concat([WORLD.score]).map((x) => x[0] + "-" + x[1]).join("　") : `${WORLD.score[0]} - ${WORLD.score[1]}`;
+  $("resN").textContent = tu ? tu.msg : win ? "漂亮的比賽！" : "再來一場！";
   show("vOver");
 }
 
@@ -6800,9 +6934,11 @@ function init_ui_pause() {
     newGame();
   };
   $("bNext").onclick = () => {
-    MATCH.stage = Math.min(MATCH.stage + 1, STAGES.length - 1);
-    show(null);
-    newGame();
+    const nx = MATCH.mode === "tour" ? tourAfter(true).next : null;
+    if (nx) {
+      MATCH.school = nx;
+      show("vTour");
+    }
   };
   $("bMenu").onclick = () => {
     if (NET.on) {
@@ -6819,11 +6955,11 @@ function init_ui_pause() {
       renderNet();
       return;
     }
-    if (MATCH.mode === "career") {
+    if (MATCH.mode === "tour") {
       $("bMenu").textContent = "回主選單";
       $("bAgain").hidden = false;
       toMenu("vMenu");
-      show("vCareer");
+      show("vTour");
       return;
     }
     toMenu("vMenu");
@@ -7248,7 +7384,10 @@ function aiPlan(p) {
   if (!wing) w.line = 0;
   const sm = seamOf(t);
   if (!sm || sm.w < 2.4) w.seam = 0;
-  const iq = clamp(attackIQ(p), 0.3, 1.1), st = styleOf(p);
+  const mul = hasT2(p, "multi"), iq = clamp(attackIQ(p) + (mul ? 0.4 : 0), 0.3, 1.4), st = styleOf(p);
+  if (mul) {
+    for (const k of KINDS) if (w[k] || k === "tip" || k === "roll" || k === "tool" && B.up) w[k] = (w[k] || 0) * 0.55 + 0.07;
+  }
   for (const k of KINDS) {
     if (!w[k]) continue;
     const c = center(p, k, cross);
@@ -7288,7 +7427,7 @@ function planAim(p, k, B) {
 function replan(p, plan) {
   if (!plan || plan.re) return plan;
   plan.re = 1;
-  const B = blockRead(p.team), wall = B.up && B.air && !B.late, was = plan.B && plan.B.up && plan.B.air && !plan.B.late, iq = clamp(attackIQ(p), 0.3, 1.1);
+  const B = blockRead(p.team), wall = B.up && B.air && !B.late, was = plan.B && plan.B.up && plan.B.air && !plan.B.late, iq = clamp(attackIQ(p) + (hasT2(p, "multi") ? 0.5 : 0), 0.3, 1.5);
   let k = null;
   if (softShot(plan.k) && !(B.up && B.air) && rnd() < 0.5 * iq) k = rnd() < 0.6 ? "power" : "short";
   else if (!softShot(plan.k) && plan.k !== "tool" && plan.k !== "deep" && wall && !was && rnd() < 0.45 * iq) k = rnd() < 0.4 ? "tip" : rnd() < 0.5 ? "roll" : "tool";
@@ -7370,8 +7509,9 @@ function doSpike(p, q, late = 0) {
   }
   const nb = team(1 - t).filter((b) => b.stun <= 0 && b.y > 0.05 && Math.abs(b.x) < 1.3 && Math.abs(b.z - WORLD.ball.z) < 1.5).length, open = late < 0.3 ? nb === 0 ? 1 : nb === 1 ? 0.5 : 0 : 0;
   const speed = (is6() ? DEF6.spk : 1) * (1 - 0.25 * late) * (1 + 0.1 * open) * spikeSpeedBase(p) * (0.72 + 0.42 * q) * (0.88 + 0.22 * (p.app || 0)) * (p.human ? 1 : 0.9) * (SK === "power" ? 1 + (0.05 + 0.02 * skRk(p, "power")) * skM(p, "power") : 1) * (1 + 0.03 * pr(p, "a_pow"));
+  const lf = hasT2(p, "lefty") ? p.role === "op" ? 1.06 : 1.03 : 1;
   noteAtk(p, d, zz);
-  driveTo(so * d, zz, speed);
+  driveTo(so * d, zz, speed * lf);
   p.hangT = 0.08;
   WORLD.ball.atk = true;
   WORLD.ball.attacker = p;
@@ -7528,9 +7668,10 @@ function laneFor(h, type) {
   return type === "fast" ? { d: 1, z: side * 0.92 } : { d: 1.05, z: side };
 }
 var calling = (p) => !!(p && p.human && p.callOn);
+var magicSetter = (t) => team(t).some((x) => x.role === "set" && hasT2(x, "magic"));
 function pickHitter(t, cands, pq) {
-  const opp = team(1 - t), front = (z) => opp.filter((o) => Math.abs(o.x) < 2.2 && Math.abs(o.z - z) < 1.6).length;
-  const w = cands.map((c) => ({ c, w: (backRow(c) ? pq > 0.5 ? 0.3 : 0.1 : c.role === "oh" ? 1.3 : c.role === "op" ? 1.2 : pq > 0.6 ? 1.1 : 0.3) / (1 + front(spot(c, "a").z) * 0.35) }));
+  const opp = team(1 - t), front = (z) => opp.filter((o) => Math.abs(o.x) < 2.2 && Math.abs(o.z - z) < 1.6).length, mg = magicSetter(t), fk = mg ? 0.9 : 0.35;
+  const w = cands.map((c) => ({ c, w: (backRow(c) ? pq > 0.5 ? 0.3 : 0.1 : c.role === "oh" ? 1.3 : c.role === "op" ? 1.2 : pq > 0.6 ? 1.1 : 0.3) / (1 + front(spot(c, "a").z) * fk) }));
   w.forEach((x) => {
     if (setMemo[t].includes(x.c.id)) x.w *= 0.35;
   });
@@ -7548,7 +7689,7 @@ function aiType(h, pq) {
   return pq > 0.62 ? r < 0.25 ? "fast" : r < 0.4 ? "half" : "high" : "high";
 }
 function planSet(t) {
-  const pq = WORLD.ball.passQ ?? 0.7, cands = team(t).filter((x) => x.role !== "set" && x.stun <= 0 && !(backRow(x) && x.role === "mb"));
+  const pq0 = WORLD.ball.passQ ?? 0.7, pq = magicSetter(t) ? Math.min(1, pq0 + 0.12) : pq0, cands = team(t).filter((x) => x.role !== "set" && x.stun <= 0 && !(backRow(x) && x.role === "mb"));
   if (!cands.length) return null;
   let h = null;
   const callers = cands.filter(calling);
@@ -7757,6 +7898,9 @@ function doSet(p, q, z) {
 }
 function finishSet(p, h, type, bump) {
   WORLD.ball.setInfo = { hitter: h, type, bump: !!bump };
+  if (h) {
+    for (const o of team(1 - p.team)) if (o.human && pr(o, "c_setread")) sayTo(o, `對方舉給 ${h.ch.name}・${SET_N[type] || type}`, "#c89bff");
+  }
   if (p._skToss) {
     WORLD.ball.setInfo.boost = p._skToss;
     p._skToss = 0;
@@ -9729,6 +9873,10 @@ function drawHUD$fn() {
     panel(cx + 1, 1, COL[1].shirt, String(WORLD.score[1]));
     g.fillStyle = "rgba(255,255,255,.8)";
     g.fillRect(cx - 1, y, 2, h);
+    if ((MATCH.sets || 1) > 1) {
+      const s = WORLD.sets || [0, 0];
+      T2(g, `第 ${WORLD.setNo || 1} 局・局數 ${s[0]}：${s[1]}`, cx, y + h + 11 * sc, 11 * sc, "#ffd23f");
+    }
   }
   if (is6() && WORLD.human && WORLD.human.pos && (WORLD.state === "play" || WORLD.state === "serve")) {
     const p = WORLD.human, b = backRow(p);
@@ -10250,7 +10398,7 @@ function zoneOf(p) {
     const d = Math.hypot(hd, (by - OVERY) * 0.8);
     return { k: "over", q: clamp(1 - d / 0.85, 0, 1) };
   }
-  const rr2 = passReach(p);
+  const rr2 = passReach(p) * (WORLD.ball.tip && pr(p, "c_tip") ? 1.35 : 1);
   let bx = WORLD.ball.x, byy = WORLD.ball.y, bz = WORLD.ball.z;
   if (WORLD.ball.px !== void 0) {
     const ax = p.x + fx * 0.35, ay = p.y + BUMPY, az = p.z + fz * 0.35, sx = WORLD.ball.x - WORLD.ball.px, sy = WORLD.ball.y - WORLD.ball.py, sz = WORLD.ball.z - WORLD.ball.pz, L22 = sx * sx + sy * sy + sz * sz;
@@ -10287,7 +10435,7 @@ function touch(p, z, intent) {
     fault(1 - t, "連擊犯規");
     return;
   }
-  const srvK = fresh && WORLD.ball.serve ? WORLD.ball.srvKind : null, wasAtk = fresh && (WORLD.ball.atk || WORLD.ball.serve), heavy = fresh && WORLD.ball.heavy, v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz);
+  const srvK = fresh && WORLD.ball.serve ? WORLD.ball.srvKind : null, srvP = srvK ? WORLD.ball.lastP : null, wasAtk = fresh && (WORLD.ball.atk || WORLD.ball.serve), heavy = fresh && WORLD.ball.heavy, v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz);
   if (fresh && WORLD.ball.serve && z.k === "air" && (intent === "atk" || intent === "tip") && Math.abs(p.x) < 3 && WORLD.ball.y - BR > NETH) {
     blame(p);
     fault(1 - t, "攻擊發球犯規");
@@ -10351,9 +10499,9 @@ function touch(p, z, intent) {
   p.touchFx = 0.8;
   p.touchN = String(WORLD.ball.touches);
   if (wasAtk) q *= clamp(1.15 - (v - 13) / 26 + digAbsorb(p), 0.3, 1);
-  if (!p.human) q = clamp(q * 0.5 + 0.19 + aiTouchSkill(p, z.k) + (rnd() - 0.5) * 0.6 + D(p).q, 0, 1);
+  if (!p.human) q = clamp(q * 0.5 + 0.19 + aiTouchSkill(p, z.k) + (rnd() - 0.5) * 0.6 + D(p).q + (teamLead(p.team) ? 0.03 : 0), 0, 1);
   if (srvK && z.k !== "air") {
-    const hard = (srvK === "jump" ? 0.2 : srvK === "jf" ? 0.24 : 0.08) * (p.human ? 1 : 0.6), mv = Math.hypot(p.vx, p.vz);
+    const hard = (srvK === "jump" ? 0.2 : srvK === "jf" ? 0.24 : 0.08) * (p.human ? 1 : 0.6) * (pr(srvP, "c_seam") ? 1.35 : 1), mv = Math.hypot(p.vx, p.vz);
     q *= 1 - hard * (1 - clamp(z.q, 0, 1));
     if (mv > 2.5) q *= 1 - hard * 0.35;
     if (p.human && !p.ready && hard > 0.15) q *= 0.95;
@@ -10371,7 +10519,8 @@ function touch(p, z, intent) {
   if (HOOKS.qlog) HOOKS.qlog(p, z, q, { v, srvK, flt, wasAtk, fresh });
   if (z.k === "air" && WORLD.ball.setInfo && WORLD.ball.setInfo.boost && WORLD.ball.setInfo.hitter === p) q = Math.min(1, q + WORLD.ball.setInfo.boost);
   p.swing = 0.35;
-  if (heavy && q < 0.55) {
+  if (wasAtk && !srvK && pr(p, "c_absorb")) q = Math.max(q, 0.4);
+  if (heavy && q < 0.55 && !pr(p, "c_absorb")) {
     p.stun = 0.8;
     p.vx = -tnet(t) * 2.6;
     p.vz = 0;
@@ -10534,12 +10683,12 @@ function brain(t) {
         b0read.s = WORLD.ball.serial;
         b0read.e = {};
       }
-      const TD = oT === 2 ? tendOf(hh) : null, sh = oT === 2 && hh && hh.y > 0.25 ? shoulderZ(hh) : null, free = oT === 2 && freeRead(t, hh);
+      const TD = oT === 2 ? tendOf(hh) : null, fool = hh && leftyFools(hh, t), sh0 = oT === 2 && hh && hh.y > 0.25 ? shoulderZ(hh) : null, sh = sh0 !== null && fool ? 2 * hh.z - sh0 : sh0, free = oT === 2 && freeRead(t, hh);
       if (TD) cz += (tendCross(hh, TD) - cz) * TD.c * 0.45;
       if (oT === 1) commitBlock(t, front);
       front.forEach((b, i) => {
         if (b.human) return;
-        const e = b0read.e[b.id] ?? (b0read.e[b.id] = (rnd() - 0.5) * aiBlockReadErr(b));
+        const e = b0read.e[b.id] ?? (b0read.e[b.id] = (rnd() - 0.5) * aiBlockReadErr(b) * (fool ? 2.4 : 1));
         const bz = sh === null ? cz : cz + (sh - cz) * clamp(0.15 + b.st.blk * 0.05, 0, 0.65);
         go(b, free ? 1.9 : 0.5, clamp(bz + e + (fOrd.indexOf(b) - (front.length - 1) / 2) * 0.84, -M.wid + 0.4, M.wid - 0.4));
         if (free) return;
@@ -10636,9 +10785,10 @@ function brain(t) {
         st.jsetS = WORLD.ball.serial;
         st.jset = null;
         const hi = predict(OVERY + 0.55);
-        if (hi && Ls && !WORLD.ball.bumpSet && WORLD.ball.passQ > 0.55 && Math.abs(Ls.x) < 2.2 && hi.t > 0.45 && rnd() < 0.45) {
+        const mg = magicSetter(t);
+        if (hi && Ls && !WORLD.ball.bumpSet && WORLD.ball.passQ > (mg ? 0.48 : 0.55) && Math.abs(Ls.x) < 2.2 && hi.t > 0.45 && rnd() < (mg ? 0.65 : 0.45)) {
           const near = team(1 - t).filter((b) => Math.abs(b.x) < 1.6 && Math.abs(b.z - Ls.z) < 1.3).length;
-          st.jset = !backRow(st) && (near === 0 && rnd() < 0.4 || rnd() < 0.1) ? "dump" : "set";
+          st.jset = !backRow(st) && (near === 0 && rnd() < (mg ? 0.45 : 0.4) || rnd() < (mg ? 0.12 : 0.1)) ? "dump" : "set";
         }
       }
       if (st && st.jset && st.y === 0 && !st.human) {
@@ -11292,7 +11442,7 @@ function update0(dt) {
     const s = WORLD.server;
     if (!WORLD.ball.toss) placeHeld();
     if (!s.human && !WORLD.ball.toss && WORLD.stT > 2.6) {
-      s.tk = rnd() < aiJumpServeChance(s) ? "jump" : rnd() < 0.35 ? "jf" : rnd() < 0.35 ? "jfloat" : "stand";
+      s.tk = rnd() < aiJumpServeChance(s) * (hasT2(s, "server") ? 2.2 : 1) ? "jump" : rnd() < 0.35 ? "jf" : rnd() < 0.35 ? "jfloat" : "stand";
       startToss(s, s.tk);
     }
     if (WORLD.ball.toss) {
@@ -11327,8 +11477,11 @@ function update0(dt) {
   if (WORLD.state === "point") {
     deadBall(dt);
     if (WORLD.stT > 3) {
-      if (gameOver()) endMatch();
-      else setupServe(WORLD.serveTeam);
+      if (gameOver() && setOver()) endMatch();
+      else {
+        if (WORLD.setNo > 1 && WORLD.score[0] + WORLD.score[1] === 0) setStart();
+        setupServe(WORLD.serveTeam);
+      }
     }
     INTENT.local.consume();
     return;
@@ -12204,12 +12357,13 @@ function render(dt) {
     if (S.tell != 0 && WORLD.state === "play") hh = team(1 - WORLD.ME).find((q) => q.y > 0.15 && q.plan && q.plan.aim);
     tellM.visible = tellD.visible = !!hh;
     if (hh) {
-      const tx = sd(WORLD.ME) * hh.plan.aim.d, tz = hh.plan.aim.z, sx = lerp(hh.ox, hh.x, PRES.ALPHA), sz = lerp(hh.oz, hh.z, PRES.ALPHA), dx = tx - sx, dz = tz - sz, L = Math.hypot(dx, dz) || 1, k = clamp((hh.airT || 0) / 0.35, 0, 1);
+      const tx = sd(WORLD.ME) * hh.plan.aim.d, tz = hh.plan.aim.z, sx = lerp(hh.ox, hh.x, PRES.ALPHA), sz = lerp(hh.oz, hh.z, PRES.ALPHA), dx = tx - sx, dz = tz - sz, L = Math.hypot(dx, dz) || 1;
+      const me = WORLD.human, rd = pr(me, "c_read") > 0, late = !rd && (hasT(hh, "multi") || hasT(hh, "lefty") && !(pr(me, "c_lefty") > 0)), k = rd ? 1 : clamp((hh.airT || 0) / (late ? 0.75 : 0.35), 0, 1) * (late ? 0.7 : 1);
       tellM.position.set((sx + tx) / 2, 0.025, (sz + tz) / 2);
       tellM.rotation.set(-Math.PI / 2, 0, 0);
       tellM.rotation.y = Math.atan2(dx, dz) + Math.PI;
       tellM.scale.set(hh.plan.k === "tip" ? 0.7 : 1.1, L, 1);
-      tellM.material.opacity = 0.1 + 0.25 * k;
+      tellM.material.opacity = (0.1 + 0.25 * k) * (rd ? 1.4 : 1);
       tellD.position.set(tx, 0.026, tz);
       tellD.scale.setScalar(hh.plan.k === "tip" ? 0.9 : 1.3);
       tellD.material.opacity = 0.06 + 0.14 * k;
@@ -12433,10 +12587,10 @@ function init_ui_menu() {
 }
 function init_ui_menu_2() {
   $("mStart").onclick = () => {
-    if (MATCH.mode === "career") MATCH.mode = "free";
+    MATCH.mode = "free";
     show("vPrep");
   };
-  $("mCareer").onclick = () => show("vCareer");
+  $("mTour").onclick = () => openTour();
   $("mHelp").onclick = () => show("vHelp");
   $("mSettings").onclick = openSettings;
   $("mMocap").onclick = () => openMocap();
@@ -12451,8 +12605,8 @@ var el = (tag, css, txt) => {
   return e;
 };
 var myTeam = () => WORLD.human ? WORLD.human.team : 0;
-function slider(par, label, lo, hi, step, val, on2, ends, fmt) {
-  const row = el("div", "margin:6px 0"), top = el("div", "display:flex;justify-content:space-between;font-size:12px"), v = el("span", "color:#ffd75a", fmt(val));
+function slider(par, label, lo, hi, step, val, on2, ends, fmt2) {
+  const row = el("div", "margin:6px 0"), top = el("div", "display:flex;justify-content:space-between;font-size:12px"), v = el("span", "color:#ffd75a", fmt2(val));
   top.append(el("span", "", label), v);
   const r = el("input", "width:100%;margin:2px 0");
   r.type = "range";
@@ -12462,7 +12616,7 @@ function slider(par, label, lo, hi, step, val, on2, ends, fmt) {
   r.value = val;
   r.oninput = () => {
     const x = +r.value;
-    v.textContent = fmt(x);
+    v.textContent = fmt2(x);
     on2(x);
   };
   row.append(top, r);
@@ -12702,7 +12856,7 @@ init_ui_menu_2();
 init_ui_settings();
 init_ui_pause();
 init_ui_tunePanel();
-init_ui_career();
+init_ui_tour();
 init_ui_prep_2();
 init_app_boot();
 

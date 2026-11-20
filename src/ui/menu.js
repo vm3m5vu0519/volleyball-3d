@@ -6,6 +6,7 @@ import { show } from './screens.js';
 import { openSettings } from './settings.js';
 import { renderTrain } from './training.js';
 import { openProfile } from './profile.js';
+import { openTour } from './tour.js';
 
 export function init_ui_menu(){
 $('mTrain').onclick=()=>{renderTrain();show('vTrain');};
@@ -13,5 +14,5 @@ $('mTree').onclick=()=>openProfile();
 }
 
 export function init_ui_menu_2(){
-$('mStart').onclick=()=>{if(MATCH.mode==='career')MATCH.mode='free';show('vPrep');};$('mCareer').onclick=()=>show('vCareer');$('mHelp').onclick=()=>show('vHelp');$('mSettings').onclick=openSettings;$('mMocap').onclick=()=>openMocap();
+$('mStart').onclick=()=>{MATCH.mode='free';show('vPrep');};$('mTour').onclick=()=>openTour();$('mHelp').onclick=()=>show('vHelp');$('mSettings').onclick=openSettings;$('mMocap').onclick=()=>openMocap();
 }

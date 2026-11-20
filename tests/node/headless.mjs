@@ -45,7 +45,7 @@ export async function createSim(opt = {}) {
     W: WORLD, HOOKS, PRES, S, MATCH, imp,
     // 開一場新比賽：全部 AI；diff 套在對手（藍隊）
     newMatch(o = {}) {
-      MATCH.mode = 'free'; S.diff = o.diff || opt.diff || 'normal'; S.win = o.win || 25;
+      MATCH.mode = o.mode || 'free'; if (o.school) MATCH.school = o.school; S.diff = o.diff || opt.diff || 'normal'; S.win = o.win || 25;
       S.team = o.teamSize || opt.teamSize || 4;
       lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = !(o.profile ?? opt.profile);  // 預設不套角色檔案（玩家那位用模板能力，數據跟以前一樣）
       newGame(); for (const p of WORLD.players) p.human = false;  // 跟 trace.mjs 的 ai 情境一樣：WORLD.human 還指著那位球員，只是改成 AI 控制

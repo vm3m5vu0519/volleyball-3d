@@ -28,7 +28,7 @@ export function attackPower(p,q,SK){
 export function blockRects(defT){const R=[];
   for(const b of team(defT)){if(b.y<.12||Math.abs(b.x)>1.15||b.stun>0)continue;
     const wall=b.skOn==='wall',apex=1-Math.min(1,Math.abs(b.vy)/3);
-    const hw=(blockHalfWidth(b)*(1+.04*pr(b,'b_reach'))+(wall?(.08+.03*skRk(b,'wall'))*skM(b,'wall'):0))*(.7+.3*apex),top=b.y+HANDUP+.3+apex*.06+(wall?.05:0);
+    const hw=(blockHalfWidth(b)*(1+.04*pr(b,'b_reach'))+(wall?(.08+.03*skRk(b,'wall'))*skM(b,'wall'):0))*(.7+.3*apex),top=b.y+HANDUP+.3+apex*.06+(wall?.05:0)+(pr(b,'c_high')?.15:0);
     R.push({b,cz:b.z,hw,top,hb:top-BLK.handH,aw:hw*BLK.armK,apex,wall,pen:clamp(1-Math.abs(b.x)/1.15,0,1)});}
   return R;}
 // 判定球穿過網面的點落在哪一區

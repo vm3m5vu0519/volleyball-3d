@@ -10,7 +10,8 @@ export const TB=[
   {id:'atk',name:'扣球',stat:'pow',col:'#ff9a3c'},
   {id:'def',name:'防守',stat:'rcv',col:'#3ee0a0'},
   {id:'blk',name:'攔網',stat:'blk',col:'#7af0c0'},
-  {id:'set',name:'舉球・發球',stat:'set',col:'#ffd23f'}];
+  {id:'set',name:'舉球・發球',stat:'set',col:'#ffd23f'},
+  {id:'cnt',name:'對策',stat:'rcv',col:'#c89bff'}];   // 對策技能：針對特殊敵人（docs/tournament-design.md §2），AI 不會自動配
 // act：主動技能（dur＝持續秒數，0＝留到下一次用掉）；when＝HUD 上顯示什麼時候用掉
 export const TSK=[
   {id:'power',br:'atk',tier:1,max:3,act:1,name:'強力扣球',col:'#ff9a3c',dur:0,when:'下一次扣球',d:(r,m)=>`下一次扣球品質至少 GOOD、球速 +${pc((.05+.02*r)*m)}、攻擊力 +${(2+r*.6*m).toFixed(1)}`},
@@ -32,7 +33,16 @@ export const TSK=[
   {id:'s_toss',br:'set',tier:1,max:3,name:'手感',d:r=>`舉球偏差 −${12*r}%`},
   {id:'s_serve',br:'set',tier:2,max:2,name:'發球手',d:r=>`發球落點偏差 −${12*r}%、球速 +${2*r}%`},
   {id:'s_quick',br:'set',tier:2,max:2,name:'快攻節奏',d:r=>`平快、快攻的舉球偏差 −${12*r}%`},
-  {id:'ace',br:'set',tier:3,max:1,act:1,name:'重砲發球',col:'#ff6b6b',dur:0,when:'下一次發球',d:(r,m)=>`下一次發球品質 PERFECT、球速 +${pc(.1*m)}，飄球飄得更兇`}];
+  {id:'ace',br:'set',tier:3,max:1,act:1,name:'重砲發球',col:'#ff6b6b',dur:0,when:'下一次發球',d:(r,m)=>`下一次發球品質 PERFECT、球速 +${pc(.1*m)}，飄球飄得更兇`},
+  // 對策技能（被動）：只拉平特殊敵人的優勢
+  {id:'c_read',br:'cnt',tier:1,max:1,name:'看穿',d:()=>'對方攻手起跳就看得出要打哪裡：預判光帶一起跳就完整出現、比較亮（百變攻手、左撇子也一樣）'},
+  {id:'c_setread',br:'cnt',tier:1,max:1,name:'讀舉球',d:()=>'對方舉球一出手，畫面上就告訴你托給誰、什麼球路；魔術舉球騙不了你隊上的攔網'},
+  {id:'c_absorb',br:'cnt',tier:1,max:1,name:'卸力',d:()=>'接重球不會被打飛，接扣球的品質最低 40%'},
+  {id:'c_high',br:'cnt',tier:1,max:1,name:'高牆',d:()=>'攔網手往上多伸 15 公分（對付彈力、高點攻手）'},
+  {id:'c_seam',br:'cnt',tier:1,max:1,name:'刁鑽發球',d:()=>'發球讓對方一傳更難接（扣得比一般發球多 35%），接球鐵壁也一樣'},
+  {id:'c_tip',br:'cnt',tier:1,max:1,name:'吊球剋星',d:()=>'對方吊球、輕打時，你接球的範圍大 35%'},
+  {id:'c_lefty',br:'cnt',tier:1,max:1,name:'左手習慣',d:()=>'面對左撇子不會看錯邊：你隊上的攔網判斷、你看到的預判光帶跟面對一般攻手一樣'},
+  {id:'c_lead',br:'cnt',tier:1,max:1,name:'指揮',d:()=>'全隊技能量表累積快 15%，AI 隊友碰球品質 +3%（多人合作時每個人都算）'}];
 export const ROLE_ACT={oh:'power',op:'power',mb:'wall',set:'toss'};
 // 自動配點：照位置的主分支 → 防守 → 其他；先主動、再被動、再下一層
 export const ROLE_BR={oh:['atk','def','blk','set'],op:['atk','blk','def','set'],mb:['blk','atk','def','set'],set:['set','def','blk','atk']};

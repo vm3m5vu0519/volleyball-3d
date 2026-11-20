@@ -3,14 +3,13 @@ import { $ } from '../core/dom.js';
 import { CHARS } from '../data/characters.js';
 import { DIFF_N } from '../data/difficulty.js';
 import { PLAYABLE, ROLE, ROLES } from '../data/roles.js';
-import { STAGES } from '../data/stages.js';
+import { SCHOOLS } from '../data/tournament.js';
 import { g3 } from '../input/devices.js';
 import { k1 } from '../input/keys.js';
 import { profCur } from '../model/profile.js';
 import { prep, savePrep } from '../model/lineup.js';
 import { S, saveS } from '../model/settings.js';
 import { MATCH } from '../sim/modes/config.js';
-import { stageProg } from '../sim/modes/match.js';
 import { newGame } from '../sim/rules/rally.js';
 import { openProfile } from './profile.js';
 import { PV, pickChar, pvShow } from './preview.js';
@@ -20,17 +19,13 @@ import { rebuildRigs } from '../view/character/rig.js';
 import { SKINS, loadRemote } from '../view/character/skins.js';
 import { press, statBars, syncSeg } from './settings.js';
 
-// 賽前準備頁：模式、對手強度、關卡列表
-export function renderMode(){const box=$('pMode');if(!box)return;if(MATCH.mode!=='stage'&&MATCH.mode!=='career')MATCH.mode='free';const car=MATCH.mode==='career';$('pModeSec').hidden=car;
-  {const tg=$('pCareerTag');tg.hidden=!car;if(car)tg.textContent=`生涯賽・對手：${MATCH.career.n}（${DIFF_N[MATCH.career.diff]}・${MATCH.career.win} 分）`;}
+// 賽前準備頁：模式（自由比賽／從全國大賽畫面進來）、對手強度
+export function renderMode(){const box=$('pMode');if(!box)return;if(MATCH.mode!=='tour')MATCH.mode='free';const tu=MATCH.mode==='tour',sc=tu&&SCHOOLS[MATCH.school];$('pModeSec').hidden=tu;
+  {const tg=$('pCareerTag');tg.hidden=!tu;if(sc)tg.textContent=`全國大賽・對手：${sc.name}（${sc.theme}・${sc.sets>1?'三局兩勝':sc.win+' 分'}）`;}
   box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===MATCH.mode));
-  $('pFree').hidden=MATCH.mode!=='free';$('pStage').hidden=MATCH.mode!=='stage';
+  $('pFree').hidden=MATCH.mode!=='free';
   $('pDiff').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.diff));
-  const L=$('pStages');L.innerHTML='';
-  STAGES.forEach((st,i)=>{const lock=i>stageProg,b=document.createElement('button');b.className='stg'+(i===MATCH.stage?' on':'')+(lock?' lock':'')+(i<stageProg?' done':'');b.disabled=lock;
-    b.innerHTML=`<b>第 ${i+1} 關</b><span class="sn">${st.name}</span><span class="so">${st.opp}・${DIFF_N[st.diff]}${st.bonus?'・能力 +'+st.bonus:''}・王牌 ${'★'.repeat(st.aces||1)}・對手技能 Lv ${[1,3,6,9,12,15][i]}・${st.win} 分</span><span class="sd">${lock?'🔒 先打贏上一關':i<stageProg?'✓ 已過關・':''}${lock?'':st.note}</span>`;
-    b.onclick=()=>{MATCH.stage=i;renderMode();};L.appendChild(b);});
-  $('pGo').textContent=car?`出賽：對 ${MATCH.career.n} ▶`:MATCH.mode==='stage'?`挑戰第 ${MATCH.stage+1} 關 ▶`:'開始比賽 ▶';}
+  $('pGo').textContent=sc?`出賽：對 ${sc.name} ▶`:'開始比賽 ▶';}
 export function renderPrep(){
   const side=$('pSide');side.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{prep.side=+b.dataset.v;savePrep();renderPrep();});press(side,String(prep.side));
   const rb=$('pRole'),face=id=>{const th=PV.thumbs[id],c=ROLES.map(r=>CHARS[r].find(c=>c.id===id)).find(Boolean);return `<img class="th" data-th="${id}" alt="" ${th?`src="${th}"`:'hidden'}><span class="sw" style="background:${c.hair}" ${th?'hidden':''}></span>`;};
@@ -76,13 +71,14 @@ export function renderHelp(){
    {t:'其他',rows:[[K('pause'),'暫停（Esc 也會放開滑鼠；多人連線時不會暫停）']]}];
   const notes=[['畫面提示',['球後面的白線是飛行軌跡，前面的點是接下來會飛的路線：黃色會落在我方，藍色落在對方','球跑出畫面時，畫面邊緣會有黃色箭頭指向球','地上的光圈是落點；黃色起跳圈出現時，跑過去在「跳！」時起跳']],
     ['成長（熟練度）',['主選單「我的角色」：最多 3 個角色，起始能力全部 5，最高 10','做什麼動作就漲什麼：扣球漲力量、接球漲接球、攔網漲攔網…不用自己加點；一場每條最多漲 3 級','自由比賽、訓練、多人連線都會累積，同一個角色每個模式都能用','每場兩隊各有一位隨機「王牌」（頭上有 ★），屬性 +2']],
+    ['全國大賽',['主選單「全國大賽」：地區預賽 3 所、縣市決賽 3 所、全國大賽 4 所，照順序打，打贏才開下一所；決賽三局兩勝','每所學校有特殊敵人（左撇子、怪力、彈力、接球鐵壁、魔術舉球、百變攻手、發球怪物、巨塔），出賽前看對手情報，挑對策技能帶上場','輸了可以換技能重打，進度不會掉；進度記在你的角色上']],
     ['多人連線',['主選單「多人連線」：房主建立房間，朋友輸入代碼加入，各自選位置，沒人坐的位置由 AI 打','需要先執行 server.js（離線包裡有「多人連線伺服器.bat」），再用 cloudflared 分享網址']],
     ['規則',['4 對 4，先取設定分數且領先 2 分獲勝','得分的一方發球；換發時換下一位發球（四個人輪流，舉球員也要發）','每隊最多碰三次，同一人不能連碰，攔網不算次數']]];
   $('helpList').innerHTML=G.map(g=>`<div class="cg"><h4>${g.t}${g.sub?`<small>${g.sub}</small>`:''}</h4>${g.rows.map(([k,t])=>`<div class="cr"><span class="ck">${k}</span><span>${t}</span></div>`).join('')}</div>`).join('')
     +notes.map(([t,l])=>`<div class="cg"><h4>${t}</h4><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');}
 
 export function init_ui_prep(){
-if($('pMode')){$('pMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;MATCH.mode=b.dataset.v;if(MATCH.mode==='stage')MATCH.stage=Math.min(stageProg,STAGES.length-1);renderMode();};
+if($('pMode')){$('pMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;MATCH.mode=b.dataset.v;renderMode();};
   $('pDiff').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.diff=b.dataset.v;saveS();if(typeof syncSeg==='function')syncSeg();renderMode();};}
 
 }

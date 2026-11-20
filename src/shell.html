@@ -87,6 +87,19 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* info panel */
 .trInfo{margin-top:14px;border-left:3px solid var(--xblue);padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px;min-height:96px;background:rgba(0,16,28,.6);border-radius:0 6px 6px 0;box-shadow:0 0 20px rgba(0,200,255,.06)}
 .tiH b{font-size:17px;margin-right:8px;color:var(--xblue)}.tiH span{color:var(--dim);font-size:12px;letter-spacing:.04em}.tiN{color:#3ef3c8}.tiM{color:#a0c8ff;font-size:13px}.tiL{color:#ff8a7a;font-size:13px}
+/* 全國大賽 */
+.tuGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}@media (max-width:900px){.tuGrid{grid-template-columns:1fr}}
+.tuMap{display:flex;flex-direction:column;gap:12px}.tuTier h4{margin:0 0 6px;font-weight:normal;color:var(--gold);font-size:15px}
+.tuTier{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.tuTier h4{grid-column:1/-1}
+.tuTier .stg{border-left-color:var(--sc)}.tuTier .stg.lock .so{color:var(--dim)}
+.tuHd h3{margin:0;font-size:24px;color:var(--sc)}.tuHd span{font-size:13px;color:var(--dim)}.tuNote{margin:6px 0 10px}
+.tuStars{display:flex;flex-direction:column;gap:10px}.tuStar{border-left:4px solid var(--sc);background:#1a1a2a;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+.tuSH{display:flex;gap:10px;align-items:baseline}.tuSH b{font-size:18px}.tuSH span{font-size:12px;color:var(--dim)}.tuST{font-size:13px;color:#e8d9ff}
+.tuTr{display:flex;flex-direction:column;gap:6px}.tuTrait{display:grid;grid-template-columns:26px minmax(0,1fr);gap:2px 8px;font-size:13px}
+.tuTrait .tuIc{grid-row:span 3;width:26px;height:26px;display:grid;place-items:center;color:#000;font-weight:800;font-size:13px}
+.tuTrait small{color:#ddd3f0;font-size:13px;line-height:1.45}.tuCn em{font-style:normal;color:var(--gold)}.tuCn em.got{color:#3ee0a0}
+.tuLo{margin-top:12px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tuGo{margin-top:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 /* 我的角色 */
 .pfEdit{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.pfF{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--dim)}
 .pfF input,.pfF select{font:inherit;background:var(--panel2);color:var(--ink);border:1px solid rgba(255,255,255,.18);padding:4px 8px;min-width:0;max-width:220px}
@@ -306,7 +319,7 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
     <div class="logo"><span class="kick">VOLLEY ARENA</span><h1>熱血排球</h1><span class="tag">3D・4 對 4 排球</span></div>
     <nav class="menuNav">
       <button class="mb big" id="mStart">開始比賽</button>
-      <button class="mb" id="mCareer">生涯模式</button>
+      <button class="mb" id="mTour">全國大賽</button>
       <button class="mb" id="mNet">多人連線</button>
       <button class="mb" id="mTrain">訓練</button>
       <button class="mb" id="mTree">我的角色・技能</button>
@@ -336,9 +349,8 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
     <div class="row2"><span>隊伍</span><div class="big2" id="pSide"><button class="pill red" data-v="0">紅隊</button><button class="pill blue" data-v="1">藍隊</button></div></div>
     <div class="row2"><span>人數</span><div class="big2" id="pTeam"><button class="pill" data-v="4">4 人制</button><button class="pill" data-v="6">6 人制（輪轉）</button></div></div>
     <div id="pModeSec">
-      <div class="row2"><span>模式</span><div class="big2" id="pMode"><button class="pill" data-v="free">自由比賽</button><button class="pill" data-v="stage">關卡挑戰</button></div></div>
+      <div class="row2"><span>模式</span><div class="big2" id="pMode"><button class="pill" data-v="free">自由比賽</button></div></div>
       <div class="row2" id="pFree"><span>對手強度</span><div class="big2" id="pDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button></div></div>
-      <div id="pStage" hidden style="margin-top:8px"><div class="stgList" id="pStages"></div></div>
     </div>
   </div>
   <div class="go"><button class="mb big" id="pGo">開始比賽 ▶</button></div>
@@ -379,9 +391,9 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
   <p class="sub" id="nStat" style="min-height:1.5em"></p>
 </div></div>
 
-<div class="page" id="vCareer" hidden><div class="wrap">
-  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>生涯模式<small>CAREER</small></h2></div>
-  <div id="cBody" style="display:flex;flex-direction:column;gap:16px"></div>
+<div class="page" id="vTour" hidden><div class="wrap">
+  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>全國大賽<small>NATIONALS</small></h2><span class="sub" id="tuWho"></span></div>
+  <div class="tuGrid"><div class="tuMap" id="tuMap"></div><div class="sec tuIntel" id="tuIntel"></div></div>
 </div></div>
 
 <div class="page" id="vHelp" hidden><div class="wrap">
