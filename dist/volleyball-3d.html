@@ -6466,8 +6466,164 @@ function netDefaultURL() {
   }
   return "";
 }
-function netSend(o) {
+var wsSend = (o) => {
   if (NET.ws && NET.ws.readyState === 1) NET.ws.send(JSON.stringify(o));
+};
+var ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+var dcOk = (r) => !!r && !!r.dc && r.dc.readyState === "open";
+var rtcCount = () => {
+  let n = 0;
+  if (NET.rtc) {
+    for (const r of NET.rtc.values()) if (dcOk(r)) n++;
+  }
+  return n;
+};
+function rtcDrop(id) {
+  const R = NET.rtc, L = id === void 0 ? [...R.keys()] : [id];
+  for (const k of L) {
+    const r = R.get(k);
+    if (!r) continue;
+    R.delete(k);
+    try {
+      if (r.dc) {
+        r.dc.onclose = null;
+        r.dc.close();
+      }
+      r.pc.close();
+    } catch (e) {
+    }
+  }
+}
+var rtcLost = (r) => {
+  if (NET.host && r.use && NET.started) NET.last = {};
+  r.use = false;
+  if (!NET.started) renderNet();
+};
+function rtcOffer(id) {
+  if (typeof RTCPeerConnection === "undefined" || S.netDirect === false) return;
+  rtcDrop(id);
+  let pc3;
+  try {
+    pc3 = new RTCPeerConnection(ICE);
+  } catch (e) {
+    return;
+  }
+  const dc = pc3.createDataChannel("g"), r = { pc: pc3, dc, use: false };
+  NET.rtc.set(id, r);
+  pc3.onicecandidate = (e) => {
+    if (e.candidate) wsSend({ t: "rtc", to: id, ice: e.candidate });
+  };
+  dc.onopen = () => {
+    if (!NET.started) renderNet();
+  };
+  dc.onclose = () => rtcLost(r);
+  dc.onmessage = (e) => {
+    let m;
+    try {
+      m = JSON.parse(e.data);
+    } catch (x) {
+      return;
+    }
+    if (m.t !== "in") return;
+    m.from = id;
+    netMsg(m);
+  };
+  pc3.createOffer().then((o) => pc3.setLocalDescription(o)).then(() => wsSend({ t: "rtc", to: id, sdp: pc3.localDescription })).catch(() => {
+  });
+}
+function rtcMsg(m) {
+  if (NET.host) {
+    const r = NET.rtc.get(m.from);
+    if (!r) return;
+    if (m.sdp) r.pc.setRemoteDescription(m.sdp).catch(() => {
+    });
+    else if (m.ice) r.pc.addIceCandidate(m.ice).catch(() => {
+    });
+    return;
+  }
+  if (m.sdp) {
+    if (typeof RTCPeerConnection === "undefined" || S.netDirect === false) return;
+    rtcDrop(0);
+    let pc3;
+    try {
+      pc3 = new RTCPeerConnection(ICE);
+    } catch (e) {
+      return;
+    }
+    const r = { pc: pc3, dc: null, use: true };
+    NET.rtc.set(0, r);
+    pc3.onicecandidate = (e) => {
+      if (e.candidate) wsSend({ t: "rtc", ice: e.candidate });
+    };
+    pc3.ondatachannel = (e) => {
+      const dc = r.dc = e.channel;
+      dc.onmessage = (ev) => {
+        let x;
+        try {
+          x = JSON.parse(ev.data);
+        } catch (z) {
+          return;
+        }
+        netMsg(x);
+      };
+      dc.onopen = () => {
+        if (!NET.started) netStatus("已和房主直接連線（不經過伺服器中轉）");
+      };
+      dc.onclose = () => rtcLost(r);
+    };
+    pc3.setRemoteDescription(m.sdp).then(() => pc3.createAnswer()).then((a) => pc3.setLocalDescription(a)).then(() => wsSend({ t: "rtc", sdp: pc3.localDescription })).catch(() => {
+    });
+  } else if (m.ice) {
+    const r = NET.rtc.get(0);
+    if (r) r.pc.addIceCandidate(m.ice).catch(() => {
+    });
+  }
+}
+function netSend(o) {
+  if (NET.client) {
+    const r = NET.rtc.get(0);
+    if (o.t === "in" && dcOk(r)) {
+      r.dc.send(JSON.stringify(o));
+      return;
+    }
+    wsSend(o);
+    return;
+  }
+  if (!NET.host || o.t === "lock" || o.to !== void 0 || !NET.rtc.size) {
+    wsSend(o);
+    return;
+  }
+  let s = null, any = false;
+  for (const r of NET.rtc.values()) {
+    if (dcOk(r) && !r.use && !NET.started) r.use = true;
+    if (r.use && dcOk(r)) any = true;
+  }
+  if (!any) {
+    wsSend(o);
+    return;
+  }
+  for (const k in NET.peers) {
+    const id = +k;
+    if (id === NET.id) continue;
+    const r = NET.rtc.get(id);
+    if (r && r.use && dcOk(r)) {
+      if (r.dc.bufferedAmount > 2e6) {
+        try {
+          r.dc.close();
+        } catch (e) {
+        }
+        rtcLost(r);
+      } else {
+        try {
+          r.dc.send(s || (s = JSON.stringify(o)));
+          continue;
+        } catch (e) {
+          rtcLost(r);
+        }
+      }
+    }
+    wsSend({ ...o, to: id });
+  }
 }
 function netConnect(create) {
   const url = ($("nUrl").value || "").trim();
@@ -6645,6 +6801,7 @@ var netN = () => NET.team === 6 ? 6 : 4;
 var slotRoles = () => teamRoles(netN());
 var slotIdx = (t, r) => t * netN() + slotRoles().indexOf(r);
 function netReset() {
+  rtcDrop();
   if (NET.ws) {
     try {
       NET.ws.onclose = null;
@@ -6728,6 +6885,10 @@ function netMsg(m) {
     renderNet();
     return;
   }
+  if (m.t === "rtc") {
+    rtcMsg(m);
+    return;
+  }
   if (m.t === "err") {
     netStatus(m.msg, true);
     if (!NET.on) netReset();
@@ -6744,10 +6905,11 @@ function netMsg(m) {
     if (m.t === "peer+") {
       NET.peers[m.id] = m.name;
       netLobby();
-      say && 0;
+      rtcOffer(m.id);
       return;
     }
     if (m.t === "peer-") {
+      rtcDrop(m.id);
       delete NET.peers[m.id];
       NET.slots.forEach((x) => {
         if (x.owner === m.id) {
@@ -6781,6 +6943,7 @@ function netMsg(m) {
       const p = WORLD.players.find((x) => x.owner === m.from && x.rc);
       if (!p) return;
       const rc = p.rc;
+      if (m.n < rc.n) return;
       rc.held = new Set(m.h || []);
       (m.tr || []).forEach((a) => rc.trig.add(a));
       if (m.n !== void 0) {
@@ -6967,6 +7130,7 @@ function init_net_session() {
     win: 15,
     diff: "normal",
     team: 4,
+    rtc: /* @__PURE__ */ new Map(),
     q: [],
     acc: 0,
     sendT: 0,

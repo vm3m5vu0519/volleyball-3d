@@ -1,13 +1,50 @@
-// WebSocket 連線
+// 連線：WebSocket（經伺服器中轉）＋ WebRTC 直連（房主和每位成員之間，連得上就用）
 import { $ } from '../core/dom.js';
 import { store } from '../core/storage.js';
+import { S } from '../model/settings.js';
 import { NET, netMsg, netReset } from './session.js';
 import { say } from '../sim/feedback.js';
 import { netStatus, renderNet } from '../ui/lobby.js';
 import { toMenu } from '../ui/screens.js';
 
 export function netDefaultURL(){if(location.protocol==='http:'||location.protocol==='https:'){if(!/claude\.ai|claudeusercontent|anthropic/.test(location.host))return(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';}return'';}
-export function netSend(o){if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(o));}
+const wsSend=o=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(o));};
+// ── 直連（WebRTC 資料通道）──
+// 伺服器（和 cloudflared 通道）只是中轉站：成員 → 通道 → 伺服器 → 通道 → 房主，來回多繞一大圈。
+// 房主和每位成員另外建一條 WebRTC 資料通道（瀏覽器之間直接傳），連上之後比賽資料走這條：房主的快照和所有廣播、成員的輸入。
+//   建立連線要交換的資料（SDP、ICE）走原本的 WebSocket（伺服器本來就支援房主指定收件人 to，所以伺服器不用改）。
+//   連不上（有些網路、防火牆不允許）就維持走伺服器，功能一樣。資料通道設成可靠、照順序：快照只送差異，不能掉。
+//   房主只在「不在比賽中」時把某位成員切到直連（比賽中換線，兩條線的訊息到達順序會亂）；直連中途斷掉就換回伺服器並重送一次完整快照。
+//   直連時雙方看得到對方的 IP 位址（跟一般點對點連線遊戲一樣）；找路用 Google 的公用 STUN 伺服器。S.netDirect=false 可以關掉。
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+const dcOk=r=>!!r&&!!r.dc&&r.dc.readyState==='open';
+export const rtcCount=()=>{let n=0;if(NET.rtc)for(const r of NET.rtc.values())if(dcOk(r))n++;return n;};
+export function rtcDrop(id){const R=NET.rtc,L=id===undefined?[...R.keys()]:[id];for(const k of L){const r=R.get(k);if(!r)continue;R.delete(k);try{if(r.dc){r.dc.onclose=null;r.dc.close();}r.pc.close();}catch(e){}}}
+const rtcLost=r=>{if(NET.host&&r.use&&NET.started)NET.last={};r.use=false;if(!NET.started)renderNet();};
+// 房主：有人加入就對他發起直連
+export function rtcOffer(id){if(typeof RTCPeerConnection==='undefined'||S.netDirect===false)return;rtcDrop(id);
+  let pc;try{pc=new RTCPeerConnection(ICE);}catch(e){return;}const dc=pc.createDataChannel('g'),r={pc,dc,use:false};NET.rtc.set(id,r);
+  pc.onicecandidate=e=>{if(e.candidate)wsSend({t:'rtc',to:id,ice:e.candidate});};
+  dc.onopen=()=>{if(!NET.started)renderNet();};dc.onclose=()=>rtcLost(r);
+  dc.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}if(m.t!=='in')return;m.from=id;netMsg(m);}; // 直連只收輸入，其他照舊走伺服器
+  pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>wsSend({t:'rtc',to:id,sdp:pc.localDescription})).catch(()=>{});}
+export function rtcMsg(m){
+  if(NET.host){const r=NET.rtc.get(m.from);if(!r)return;if(m.sdp)r.pc.setRemoteDescription(m.sdp).catch(()=>{});else if(m.ice)r.pc.addIceCandidate(m.ice).catch(()=>{});return;}
+  if(m.sdp){if(typeof RTCPeerConnection==='undefined'||S.netDirect===false)return;rtcDrop(0);let pc;try{pc=new RTCPeerConnection(ICE);}catch(e){return;}const r={pc,dc:null,use:true};NET.rtc.set(0,r);
+    pc.onicecandidate=e=>{if(e.candidate)wsSend({t:'rtc',ice:e.candidate});};
+    pc.ondatachannel=e=>{const dc=r.dc=e.channel;dc.onmessage=ev=>{let x;try{x=JSON.parse(ev.data);}catch(z){return;}netMsg(x);};
+      dc.onopen=()=>{if(!NET.started)netStatus('已和房主直接連線（不經過伺服器中轉）');};dc.onclose=()=>rtcLost(r);};
+    pc.setRemoteDescription(m.sdp).then(()=>pc.createAnswer()).then(a=>pc.setLocalDescription(a)).then(()=>wsSend({t:'rtc',sdp:pc.localDescription})).catch(()=>{});}
+  else if(m.ice){const r=NET.rtc.get(0);if(r)r.pc.addIceCandidate(m.ice).catch(()=>{});}}
+export function netSend(o){
+  if(NET.client){const r=NET.rtc.get(0);if(o.t==='in'&&dcOk(r)){r.dc.send(JSON.stringify(o));return;}wsSend(o);return;}
+  if(!NET.host||o.t==='lock'||o.to!==undefined||!NET.rtc.size){wsSend(o);return;}
+  // 房主廣播：直連的人走直連，其他人經伺服器個別送
+  let s=null,any=false;for(const r of NET.rtc.values()){if(dcOk(r)&&!r.use&&!NET.started)r.use=true;if(r.use&&dcOk(r))any=true;}
+  if(!any){wsSend(o);return;}
+  for(const k in NET.peers){const id=+k;if(id===NET.id)continue;const r=NET.rtc.get(id);
+    if(r&&r.use&&dcOk(r)){if(r.dc.bufferedAmount>2e6){try{r.dc.close();}catch(e){}rtcLost(r);}else{try{r.dc.send(s||(s=JSON.stringify(o)));continue;}catch(e){rtcLost(r);}}}
+    wsSend({...o,to:id});}}
 export function netConnect(create){
   const url=($('nUrl').value||'').trim();if(!url){netStatus('請先填伺服器網址（用 server.js 開的網頁會自動填好）',true);return;}
   const name=($('nName').value||'').trim()||'玩家';NET.name=name;store('vb-netname',name);

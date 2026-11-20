@@ -6,7 +6,7 @@ import { COL } from '../data/court.js';
 import { CAMC } from '../input/camera.js';
 import { g3 } from '../input/devices.js';
 import { charOf, prep } from '../model/lineup.js';
-import { netSend } from './transport.js';
+import { netSend, rtcDrop, rtcMsg, rtcOffer } from './transport.js';
 import { say } from '../sim/feedback.js';
 import { MATCH } from '../sim/modes/config.js';
 import { pickAces } from '../sim/modes/match.js';
@@ -26,7 +26,7 @@ export let NET;
 export const netN=()=>NET.team===6?6:4;
 export const slotRoles=()=>teamRoles(netN());
 export const slotIdx=(t,r)=>t*netN()+slotRoles().indexOf(r);
-export function netReset(){if(NET.ws){try{NET.ws.onclose=null;NET.ws.close();}catch(e){}}Object.assign(NET,{on:false,host:false,client:false,ws:null,id:0,code:'',slots:[],peers:{},q:[],started:false,trig:new Set(),ev:[],last:{},frozen:false,menu:false});PRES.paused=false;netPauseUI();
+export function netReset(){rtcDrop();if(NET.ws){try{NET.ws.onclose=null;NET.ws.close();}catch(e){}}Object.assign(NET,{on:false,host:false,client:false,ws:null,id:0,code:'',slots:[],peers:{},q:[],started:false,trig:new Set(),ev:[],last:{},frozen:false,menu:false});PRES.paused=false;netPauseUI();
   MATCH.mode='free';}
 export function netLeave(){const wasMatch=inMatch();netReset();if(wasMatch){WORLD.state='menu';WORLD.human=null;}netStatus('已離開房間');renderNet();show('vNet');}
 // 房主：座位表（紅藍各 4 或 6 個位置），owner＝玩家 id，沒人坐就是 AI
@@ -47,17 +47,18 @@ export function netLobby(){if(!NET.host)return;netSend({t:'lobby',slots:NET.slot
 export function netMsg(m){
   if(m.t==='room'){NET.on=true;NET.id=m.id;NET.code=m.code;NET.host=m.host;NET.client=!m.host;
     if(NET.host){NET.peers={[m.id]:NET.name};netInitSlots();netLobby();netStatus('房間建立好了，把網址和代碼給朋友');}else netStatus('已加入房間，選一個位置');renderNet();return;}
+  if(m.t==='rtc'){rtcMsg(m);return;}
   if(m.t==='err'){netStatus(m.msg,true);if(!NET.on)netReset();return;}
   if(m.t==='closed'){netReset();toMenu('vNet');netStatus('房主離開了，房間已關閉',true);renderNet();return;}
   if(NET.host){
-    if(m.t==='peer+'){NET.peers[m.id]=m.name;netLobby();say&&0;return;}
-    if(m.t==='peer-'){delete NET.peers[m.id];NET.slots.forEach(x=>{if(x.owner===m.id){x.owner=null;x.name='';}});
+    if(m.t==='peer+'){NET.peers[m.id]=m.name;netLobby();rtcOffer(m.id);return;}
+    if(m.t==='peer-'){rtcDrop(m.id);delete NET.peers[m.id];NET.slots.forEach(x=>{if(x.owner===m.id){x.owner=null;x.name='';}});
       for(const p of WORLD.players)if(p.owner===m.id){p.owner=null;p.human=false;p.rc=null;p.pname='';if(WORLD.state!=='menu')say(`${m.name||'有玩家'}離線，由 AI 接手`,'#a9b0cc');}
       netLobby();return;}
     if(m.t==='seat'){netSeat(m.from,NET.peers[m.from]||'玩家',m.i,m.ch,m.skin);return;}
     if(m.t==='skin'){netSkin(m.from,m.i,m.skin);return;}
     if(m.t==='npause'){netPauseSet(!!m.v,NET.peers[m.from]||'玩家');return;}
-    if(m.t==='in'){const p=WORLD.players.find(x=>x.owner===m.from&&x.rc);if(!p)return;const rc=p.rc;rc.held=new Set(m.h||[]);(m.tr||[]).forEach(a=>rc.trig.add(a));
+    if(m.t==='in'){const p=WORLD.players.find(x=>x.owner===m.from&&x.rc);if(!p)return;const rc=p.rc;if(m.n<rc.n)return; /* 換線時晚到的舊輸入 */rc.held=new Set(m.h||[]);(m.tr||[]).forEach(a=>rc.trig.add(a));
       if(m.n!==undefined){rc.n=m.n;rc.at=performance.now();}rc.cy=+m.cy||0;rc.cp=+m.cp||0;rc.cf=m.cf||[1,0];rc.cg=m.cg||[0,0,false];rc.sp=m.sp||[0,0];return;}
     if(m.t==='pong'){return;}
     return;}
@@ -101,5 +102,5 @@ export function init_net_session(){
 // 大家的畫面用收到的狀態內插顯示。這樣不會有兩邊判定不一致的問題，連線慢的人只是畫面晚一點。
 // 傳輸：WebSocket（同一個 server.js 提供網頁和 /ws），可以直接透過 cloudflared（trycloudflare）分享。
 NET={on:false,host:false,client:false,ws:null,id:0,code:'',name:'',slots:[],peers:{},win:15,diff:'normal',team:4,
-  q:[],acc:0,sendT:0,inT:0,trig:new Set(),ev:[],last:{},started:false,overShown:false,ping:0};
+  rtc:new Map(),q:[],acc:0,sendT:0,inT:0,trig:new Set(),ev:[],last:{},started:false,overShown:false,ping:0};
 }
