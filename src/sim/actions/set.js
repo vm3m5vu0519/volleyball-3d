@@ -81,12 +81,15 @@ export function setTarget(p){const cands=team(p.team).filter(x=>x!==p&&x.stun<=0
   const d=IO.cam.getWorldDirection(new IO.TH.Vector3());d.y=0;if(d.lengthSq()<1e-6)return cands[0];d.normalize();
   let best=null,bs=-9;for(const c of cands){const a=spot(c,'a'),tx=c.y>.25?c.x:sd(c.team)*a.d,tz=c.y>.25?c.z:a.z,dx=tx-p.x,dz=tz-p.z,l=Math.hypot(dx,dz)||1,s=(dx*d.x+dz*d.z)/l;if(s>bs){bs=s;best=c;}}
   return best;}
+// 托給已經起跳的快攻手：球多久到手上。AI 照舊（最高點後 0.12 秒、至少 0.42 秒；AI 空中擊球不算晚打）
+//   玩家：最高點剛好到（至少 0.3 秒）。玩家過了最高點往下掉才打會算晚打、球速品質被扣，照 AI 的時間送，提早跳的真快攻幾乎打不出來
+export const airQuickT=(h,tA)=>h.human?clamp(tA+.02,.3,.75):clamp(tA+.12,.42,.75);
 export function doSet(p,q,z){
   const bump=!!z&&(z.k==='bump'||z.k==='dig'); // 低手舉球（手臂墊）
   const SKs=skTake(p,['toss']);if(SKs)p._skToss=(.06+.04*skRk(p,'toss'))*skM(p,'toss');
   const t=p.team,sdt=sd(t),cands=team(t).filter(x=>x!==p&&x.stun<=0&&(x.role!=='set'||p.human));
   if(p.human&&cands.length){const h=setTarget(p);if(h){
-    if(!bump&&h.y>.25&&h.vy>-1&&Math.abs(h.x)<2.6){const tA=timeToApex(h),tt=clamp(tA+.12,.42,.75),hy=heightAfter(h,tt)+HANDUP,fx=Math.sin(h.yaw),fz=Math.cos(h.yaw);
+    if(!bump&&h.y>.25&&h.vy>-1&&Math.abs(h.x)<2.6){const tA=timeToApex(h),tt=airQuickT(h,tA),hy=heightAfter(h,tt)+HANDUP,fx=Math.sin(h.yaw),fz=Math.cos(h.yaw);
       const e=(1-q)*.5;sendTo(h.x+h.vx*tt+fx*.3+(rnd()-.5)*e,hy,h.z+h.vz*tt+fz*.3+(rnd()-.5)*e,tt);finishSet(p,h,'quick');return;}
     let type=setTypeFor(p,h);const wantT=p.setType||'auto';if(SKs){if(wantT!=='auto')type=wantT==='quick'&&h.role!=='mb'?'fast':wantT;else if(type==='safe')type='high';}
     if(bump&&!SKs&&(type==='quick'||type==='fast')){type='high';if(wantT!=='auto')say('低手舉球，改托高球','#a9b0cc');}
@@ -116,7 +119,7 @@ export function doSet(p,q,z){
       if(alt.length&&rnd()<.2+p.st.set*.04){h=alt[Math.floor(rnd()*alt.length)];RSTAT2.setRead++;}}}
   // 已經起跳的攻手（快攻）：直接送到他手上
   const air=cands.filter(x=>x.y>.25&&x.vy>-1&&Math.abs(x.x)<2.6);
-  if(!bump&&!h&&air.length&&(!planOK||air.includes(P.h))){const a=planOK?P.h:air.find(x=>x.human)||air[0],tA=timeToApex(a),tt=clamp(tA+.12,.42,.75),hy=heightAfter(a,tt)+HANDUP,fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);
+  if(!bump&&!h&&air.length&&(!planOK||air.includes(P.h))){const a=planOK?P.h:air.find(x=>x.human)||air[0],tA=timeToApex(a),tt=airQuickT(a,tA),hy=heightAfter(a,tt)+HANDUP,fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);
     sendTo(a.x+a.vx*tt+fx*.3,hy,a.z+a.vz*tt+fz*.3,tt);setMemo[t].push(a.id);if(setMemo[t].length>2)setMemo[t].shift();finishSet(p,a,'quick');return;}
   if(!h&&planOK){h=P.h;type=P.type;}
   else{if(!h){const pl=planSet(t);h=pl&&cands.includes(pl.h)?pl.h:cands[0];}

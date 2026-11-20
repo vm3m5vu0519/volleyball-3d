@@ -7478,6 +7478,7 @@ function setTarget(p) {
   }
   return best;
 }
+var airQuickT = (h, tA) => h.human ? clamp(tA + 0.02, 0.3, 0.75) : clamp(tA + 0.12, 0.42, 0.75);
 function doSet(p, q, z) {
   const bump = !!z && (z.k === "bump" || z.k === "dig");
   const SKs = skTake(p, ["toss"]);
@@ -7487,7 +7488,7 @@ function doSet(p, q, z) {
     const h2 = setTarget(p);
     if (h2) {
       if (!bump && h2.y > 0.25 && h2.vy > -1 && Math.abs(h2.x) < 2.6) {
-        const tA = timeToApex(h2), tt = clamp(tA + 0.12, 0.42, 0.75), hy = heightAfter(h2, tt) + HANDUP, fx = Math.sin(h2.yaw), fz = Math.cos(h2.yaw);
+        const tA = timeToApex(h2), tt = airQuickT(h2, tA), hy = heightAfter(h2, tt) + HANDUP, fx = Math.sin(h2.yaw), fz = Math.cos(h2.yaw);
         const e = (1 - q) * 0.5;
         sendTo(h2.x + h2.vx * tt + fx * 0.3 + (rnd() - 0.5) * e, hy, h2.z + h2.vz * tt + fz * 0.3 + (rnd() - 0.5) * e, tt);
         finishSet(p, h2, "quick");
@@ -7551,7 +7552,7 @@ function doSet(p, q, z) {
   }
   const air = cands.filter((x) => x.y > 0.25 && x.vy > -1 && Math.abs(x.x) < 2.6);
   if (!bump && !h && air.length && (!planOK || air.includes(P.h))) {
-    const a = planOK ? P.h : air.find((x) => x.human) || air[0], tA = timeToApex(a), tt = clamp(tA + 0.12, 0.42, 0.75), hy = heightAfter(a, tt) + HANDUP, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+    const a = planOK ? P.h : air.find((x) => x.human) || air[0], tA = timeToApex(a), tt = airQuickT(a, tA), hy = heightAfter(a, tt) + HANDUP, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
     sendTo(a.x + a.vx * tt + fx * 0.3, hy, a.z + a.vz * tt + fz * 0.3, tt);
     setMemo[t].push(a.id);
     if (setMemo[t].length > 2) setMemo[t].shift();
@@ -10370,7 +10371,7 @@ function doJump(p, keepV, app) {
 }
 function jumpAssist(p) {
   const tA = timeToApex(p) || 0.3;
-  if (WORLD.state === "play" && WORLD.ball.lastTeam === p.team && WORLD.ball.touches >= 1 && Math.sign(WORLD.ball.x) === sd(p.team)) {
+  if (WORLD.state === "play" && WORLD.ball.lastTeam === p.team && WORLD.ball.touches >= 1 && Math.sign(WORLD.ball.x) === sd(p.team) && !(WORLD.ball.touches === 1 && WORLD.ball.setter !== p)) {
     const Lh = predict(heightAfter(p, tA) + HANDUP - 0.05);
     if (!Lh) return;
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), tx = Lh.x - fx * 0.3, tz = Lh.z - fz * 0.3, tt = Math.max(0.2, Math.min(tA + 0.08, Lh.t));

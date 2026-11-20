@@ -15,7 +15,8 @@ export function doJump(p,keepV,app){if(p.y>0||p.dive>0||p.rec>0||p.stun>0)return
   p.app=blkJ?0:app??p.run;p.run=0;p.jx=p.x; /* 起跳位置（後排攻擊看是不是在三公尺線前起跳） */p.vy=jumpProf(p,p.app,p.jk).v;if(!keepV){p.vx=0;p.vz=0;}else{p.vx*=.5;p.vz*=.5;}p.hitDone=false;p.swingReq=null;p.prevD=9;p.hoverT=0;jumpAssist(p);}
 // 起跳自動修正：攻手對準擊球點、攔網對準球過網的位置；起跳後玩家還能用方向鍵微調
 export function jumpAssist(p){const tA=timeToApex(p)||.3;
-  if(WORLD.state==='play'&&WORLD.ball.lastTeam===p.team&&WORLD.ball.touches>=1&&Math.sign(WORLD.ball.x)===sd(p.team)){
+  // 一傳還在飛（還沒舉）時起跳的攻手（快攻提早跳、假跳）不往一傳的球修正，不然會在空中被拉到舉球員那邊、離網 3 公尺才打；跳舉的舉球員照舊
+  if(WORLD.state==='play'&&WORLD.ball.lastTeam===p.team&&WORLD.ball.touches>=1&&Math.sign(WORLD.ball.x)===sd(p.team)&&!(WORLD.ball.touches===1&&WORLD.ball.setter!==p)){
     const Lh=predict(heightAfter(p,tA)+HANDUP-.05);if(!Lh)return;const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),tx=Lh.x-fx*.3,tz=Lh.z-fz*.3,tt=Math.max(.2,Math.min(tA+.08,Lh.t));
     let vx=(tx-p.x)/tt,vz=(tz-p.z)/tt;const l=Math.hypot(vx,vz),mx=p.human?5.5:5;if(l>mx){vx*=mx/l;vz*=mx/l;}p.vx=vx;p.vz=vz;p.assist=true;}
   else if(WORLD.state==='play'&&WORLD.ball.lastTeam!==p.team&&Math.abs(p.x)<1.6){const L=predict(NETH+.3),tz=L?L.z:WORLD.ball.z;p.vz=clamp((tz-p.z)/tA,p.human?-1.3:-2.5,p.human?1.3:2.5);p.vx=0;p.assist=true;}}
