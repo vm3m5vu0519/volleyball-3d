@@ -3,8 +3,8 @@ import { NET } from './session.js';
 import { WORLD } from '../sim/world.js';
 export let NET_SKIP;
 
-export const NET_DT=1/30;
-export const NET_BUF=90; // 成員端的播放緩衝（毫秒）：畫面比最新收到的狀態晚這麼多，網路忽快忽慢時才有東西可以播
+export const NET_DT=1/60; // 房主每秒送 60 次（以前 30 次）：成員端看到自己操作結果的等待時間少一半
+export const NET_BUF=90; // 起始值，之後照實際的網路抖動自動調整（NET.buf，見 session.js netSeen）。 成員端的播放緩衝（毫秒）：畫面比最新收到的狀態晚這麼多，網路忽快忽慢時才有東西可以播
 export function ser(v,d){if(v===null||v===undefined)return v===null?null:undefined;const ty=typeof v;
   if(ty==='number')return Number.isInteger(v)?v:Math.round(v*1000)/1000;if(ty==='string'||ty==='boolean')return v;if(ty!=='object')return undefined;
   if(v.id!==undefined&&v.role&&v.team!==undefined&&v.st)return{__p:v.id};
@@ -21,7 +21,9 @@ export function netSnap(){const P=[];
     P.push(d);});
   const B={};if(WORLD.ball)for(const k in WORLD.ball){if(k==='trail'||k==='ox'||k==='oy'||k==='oz')continue;const s=ser(WORLD.ball[k],1);if(s!==undefined)B[k]=s;}
   const G={};for(const k of NET_G){let v;try{v=(0,eval)(k);}catch(e){continue;}G[k]=ser(v,1);}
-  const ev=NET.ev;NET.ev=[];return{t:'s',ht:Math.round((performance.now()-(NET.lagMs||0))*10)/10,P,B,G,ev};}
+  // ak：每位遠端玩家「房主已經收到他的第幾筆輸入、收到後過了幾毫秒」，成員端用來預測自己的移動（client.js predictMe）
+  const now=performance.now()-(NET.lagMs||0),ak={};for(const p of WORLD.players)if(p.rc&&p.rc.n!==undefined)ak[p.owner]=[p.rc.n,Math.round(now-p.rc.at)];
+  const ev=NET.ev;NET.ev=[];return{t:'s',ht:Math.round(now*10)/10,P,B,G,ev,ak};}
 
 export function init_net_snapshot(){NET_SKIP=new Set(['ch','st','ox','oy','oz','oyaw','holdP','hitS','rc','owner','pname','rolls','diveAim']);
 }

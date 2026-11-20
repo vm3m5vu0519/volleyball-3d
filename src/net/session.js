@@ -1,6 +1,6 @@
 // 多人連線：房間、座位、開賽、訊息分派（房主權威）
 import { SFX } from '../audio/synth.js';
-import { rnd } from '../core/math.js';
+import { clamp, rnd } from '../core/math.js';
 import { CHARS } from '../data/characters.js';
 import { COL } from '../data/court.js';
 import { CAMC } from '../input/camera.js';
@@ -58,21 +58,33 @@ export function netMsg(m){
     if(m.t==='skin'){netSkin(m.from,m.i,m.skin);return;}
     if(m.t==='npause'){netPauseSet(!!m.v,NET.peers[m.from]||'玩家');return;}
     if(m.t==='in'){const p=WORLD.players.find(x=>x.owner===m.from&&x.rc);if(!p)return;const rc=p.rc;rc.held=new Set(m.h||[]);(m.tr||[]).forEach(a=>rc.trig.add(a));
-      rc.cy=+m.cy||0;rc.cp=+m.cp||0;rc.cf=m.cf||[1,0];rc.cg=m.cg||[0,0,false];rc.sp=m.sp||[0,0];return;}
+      if(m.n!==undefined){rc.n=m.n;rc.at=performance.now();}rc.cy=+m.cy||0;rc.cp=+m.cp||0;rc.cf=m.cf||[1,0];rc.cg=m.cg||[0,0,false];rc.sp=m.sp||[0,0];return;}
     if(m.t==='pong'){return;}
     return;}
   // 其他玩家
   if(m.t==='npause'){NET.frozen=!!m.v;netPauseUI(m.by);return;}
   if(m.t==='lobby'){NET.slots=m.slots;NET.win=m.win;NET.diff=m.diff;NET.team=m.team||4;NET.peers=m.peers||{};renderNet();return;}
   if(m.t==='start'){NET.frozen=false;NET.menu=false;netPauseUI();NET.slots=m.slots;NET.win=m.win;NET.diff=m.diff;NET.team=m.team||4;netStartLocal(m.serve,m.rot);return;}
-  if(m.t==='s'){NET.q.push(m);return;} /* 不丟快照：內容是差異，丟了會漏掉變化；積太多時成員端一次套用完（client.js） */
+  if(m.t==='s'){NET.q.push(m);netSeen(m);return;} /* 不丟快照：內容是差異，丟了會漏掉變化；積太多時成員端一次套用完（client.js） */
   if(m.t==='lobbyback'){if(inMatch()||WORLD.state==='over'){WORLD.state='menu';WORLD.human=null;NET.started=false;toMenu('vNet');}renderNet();return;}}
+// 成員端：快照一收到就先記下「自己那位球員」最新的狀態（不等播放緩衝），給本機預測移動用（client.js predictMe）。
+//   同時量：房主的模擬速度（比賽時間／實際時間，含節奏設定和慢動作）、網路抖動 → 播放緩衝 NET.buf 自動縮放（網路穩就短、延遲就小）
+const AUK=['x','z','vx','vz','y','stun','dive','rec','lungeT','loadT','landT','approach'];
+function netSeen(m){if(m.ht===undefined)return;const A=NET.au||(NET.au={}),i=WORLD.players.indexOf(WORLD.human),d=i>=0&&m.P&&m.P[i],G=m.G||{};
+  if(d)for(const k of AUK)if(k in d)A[k]=d[k];
+  if('state' in G)A.state=G.state;A.srv=G.server&&G.server.__p;A.toss=!!(m.B&&m.B.toss);
+  const now=performance.now();
+  if(A.ht!==undefined&&m.ht>A.ht){const gap=m.ht-A.ht;if('time' in G){const r=(G.time-A.time)/gap*1000;if(r>=0&&r<3)A.rate=A.rate===undefined?r:A.rate+(r-A.rate)*.25;}
+    const e=Math.abs(now-m.ht-A.off);A.off+=(now-m.ht-A.off)*.05;A.dev+=(e-A.dev)*(e>A.dev?.25:.01);A.gap+=(gap-A.gap)*(gap>A.gap?.25:.01);
+    NET.buf=clamp(A.gap*1.2+A.dev*2.2+8,40,160);}
+  else if(A.ht===undefined){A.off=now-m.ht;A.dev=12;A.gap=25;}
+  A.ht=m.ht;if('time' in G)A.time=G.time;const k=m.ak&&m.ak[NET.id];if(k){A.ack=k[0];A.age=k[1];}}
 // 開賽：房主和每個人都用同一張座位表建立球員（id 順序一致），之後只有房主在跑比賽
 export function netStart(){if(!NET.host)return;NET.frozen=false;PRES.paused=false;const empty=Object.keys(NET.peers).filter(id=>!NET.slots.some(s=>s.owner===+id));
   if(empty.length){netStatus('還有人沒選位置：'+empty.map(id=>NET.peers[id]).join('、'),true);return;}
   const serve=rnd()<.5?0:1,rot=[rnd()*6|0,rnd()*6|0];netSend({t:'lock',v:true});netSend({t:'start',slots:NET.slots,win:NET.win,diff:NET.diff,team:NET.team,serve,rot});netStartLocal(serve,rot);}
 export function netStartLocal(serveT,rot){
-  NET.started=true;NET.overShown=false;NET.q=[];NET.acc=0;NET.rt=NET.aht=NET.pht=undefined;NET.last={};NET.ev=[];
+  NET.started=true;NET.overShown=false;NET.q=[];NET.acc=0;NET.rt=NET.aht=NET.pht=undefined;NET.au=null;NET.raw=null;NET.pd=null;NET.pw=0;NET.hist=[];NET.seq=0;NET.hk='';NET.buf=undefined;NET.last={};NET.ev=[];
   MATCH.mode='net';MATCH.win=NET.win;MATCH.teamSize=netN();show(null);const N=netN();
   WORLD.players=[];WORLD.PID=0;WORLD.human=null;const my=NET.slots.findIndex(s=>s.owner===NET.id);WORLD.ME=my>=0?Math.floor(my/N):0;
   MATCH.diff=[NET.diff,NET.diff];MATCH.bonus=[0,0];
@@ -85,7 +97,7 @@ export function netStartLocal(serveT,rot){
 
 export function init_net_session(){
 // 架構：房主權威（host-authoritative）。房主的瀏覽器跑整場比賽（物理、AI、判定都在這裡），
-// 其他玩家只把「按了哪些鍵、鏡頭朝哪、準星指哪」送給房主，房主每秒 30 次把比賽狀態廣播回去，
+// 其他玩家只把「按了哪些鍵、鏡頭朝哪、準星指哪」送給房主，房主每秒 60 次把比賽狀態廣播回去，
 // 大家的畫面用收到的狀態內插顯示。這樣不會有兩邊判定不一致的問題，連線慢的人只是畫面晚一點。
 // 傳輸：WebSocket（同一個 server.js 提供網頁和 /ws），可以直接透過 cloudflared（trycloudflare）分享。
 NET={on:false,host:false,client:false,ws:null,id:0,code:'',name:'',slots:[],peers:{},win:15,diff:'normal',team:4,

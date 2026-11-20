@@ -25,4 +25,4 @@ export function netWrapFx(){
   if(typeof HOOKS.blockFx==='function')wrap('blockFx',()=>HOOKS.blockFx,v=>HOOKS.blockFx=v);
   if(typeof HOOKS.landFx==='function')wrap('landFx',()=>HOOKS.landFx,v=>HOOKS.landFx=v);
   for(const k of Object.keys(SFX))if(typeof SFX[k]==='function')wrap('SFX.'+k,()=>SFX[k],v=>SFX[k]=v);}
-export function netHostFrame(d){if(!NET.host||!NET.started)return;NET.sendT+=d;if(NET.sendT>=NET_DT){NET.sendT=Math.min(NET.sendT-NET_DT,NET_DT);netSend(netSnap());}}
+export function netHostFrame(d){if(!NET.host||!NET.started)return;NET.sendT+=d;if(NET.sendT>=NET_DT-.003){NET.sendT=Math.min(NET.sendT-NET_DT,NET_DT);netSend(netSnap());}}

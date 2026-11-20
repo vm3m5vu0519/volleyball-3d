@@ -825,7 +825,7 @@ function freeze(t) {
 
 // src/net/snapshot.js
 var NET_SKIP;
-var NET_DT = 1 / 30;
+var NET_DT = 1 / 60;
 var NET_BUF = 90;
 function ser(v, d) {
   if (v === null || v === void 0) return v === null ? null : void 0;
@@ -889,9 +889,11 @@ function netSnap() {
     }
     G2[k] = ser(v, 1);
   }
+  const now = performance.now() - (NET.lagMs || 0), ak = {};
+  for (const p of WORLD.players) if (p.rc && p.rc.n !== void 0) ak[p.owner] = [p.rc.n, Math.round(now - p.rc.at)];
   const ev = NET.ev;
   NET.ev = [];
-  return { t: "s", ht: Math.round((performance.now() - (NET.lagMs || 0)) * 10) / 10, P, B, G: G2, ev };
+  return { t: "s", ht: Math.round(now * 10) / 10, P, B, G: G2, ev, ak };
 }
 function init_net_snapshot() {
   NET_SKIP = /* @__PURE__ */ new Set(["ch", "st", "ox", "oy", "oz", "oyaw", "holdP", "hitS", "rc", "owner", "pname", "rolls", "diveAim"]);
@@ -2673,7 +2675,7 @@ function netWrapFx() {
 function netHostFrame(d) {
   if (!NET.host || !NET.started) return;
   NET.sendT += d;
-  if (NET.sendT >= NET_DT) {
+  if (NET.sendT >= NET_DT - 3e-3) {
     NET.sendT = Math.min(NET.sendT - NET_DT, NET_DT);
     netSend(netSnap());
   }
@@ -6781,6 +6783,10 @@ function netMsg(m) {
       const rc = p.rc;
       rc.held = new Set(m.h || []);
       (m.tr || []).forEach((a) => rc.trig.add(a));
+      if (m.n !== void 0) {
+        rc.n = m.n;
+        rc.at = performance.now();
+      }
       rc.cy = +m.cy || 0;
       rc.cp = +m.cp || 0;
       rc.cf = m.cf || [1, 0];
@@ -6820,6 +6826,7 @@ function netMsg(m) {
   }
   if (m.t === "s") {
     NET.q.push(m);
+    netSeen(m);
     return;
   }
   if (m.t === "lobbyback") {
@@ -6831,6 +6838,41 @@ function netMsg(m) {
     }
     renderNet();
     return;
+  }
+}
+var AUK = ["x", "z", "vx", "vz", "y", "stun", "dive", "rec", "lungeT", "loadT", "landT", "approach"];
+function netSeen(m) {
+  if (m.ht === void 0) return;
+  const A = NET.au || (NET.au = {}), i = WORLD.players.indexOf(WORLD.human), d = i >= 0 && m.P && m.P[i], G2 = m.G || {};
+  if (d) {
+    for (const k2 of AUK) if (k2 in d) A[k2] = d[k2];
+  }
+  if ("state" in G2) A.state = G2.state;
+  A.srv = G2.server && G2.server.__p;
+  A.toss = !!(m.B && m.B.toss);
+  const now = performance.now();
+  if (A.ht !== void 0 && m.ht > A.ht) {
+    const gap = m.ht - A.ht;
+    if ("time" in G2) {
+      const r = (G2.time - A.time) / gap * 1e3;
+      if (r >= 0 && r < 3) A.rate = A.rate === void 0 ? r : A.rate + (r - A.rate) * 0.25;
+    }
+    const e = Math.abs(now - m.ht - A.off);
+    A.off += (now - m.ht - A.off) * 0.05;
+    A.dev += (e - A.dev) * (e > A.dev ? 0.25 : 0.01);
+    A.gap += (gap - A.gap) * (gap > A.gap ? 0.25 : 0.01);
+    NET.buf = clamp(A.gap * 1.2 + A.dev * 2.2 + 8, 40, 160);
+  } else if (A.ht === void 0) {
+    A.off = now - m.ht;
+    A.dev = 12;
+    A.gap = 25;
+  }
+  A.ht = m.ht;
+  if ("time" in G2) A.time = G2.time;
+  const k = m.ak && m.ak[NET.id];
+  if (k) {
+    A.ack = k[0];
+    A.age = k[1];
   }
 }
 function netStart() {
@@ -6853,6 +6895,14 @@ function netStartLocal(serveT, rot) {
   NET.q = [];
   NET.acc = 0;
   NET.rt = NET.aht = NET.pht = void 0;
+  NET.au = null;
+  NET.raw = null;
+  NET.pd = null;
+  NET.pw = 0;
+  NET.hist = [];
+  NET.seq = 0;
+  NET.hk = "";
+  NET.buf = void 0;
   NET.last = {};
   NET.ev = [];
   MATCH.mode = "net";
@@ -9710,6 +9760,70 @@ function netApply(m) {
   if ("ballPop" in G2) PRES.ballPop = G2.ballPop;
   netPlayEv(m.ev);
 }
+var RAWK = ["x", "z", "ox", "oz", "vx", "vz", "yaw", "oyaw"];
+function stepMe(s, r, dt, me, A) {
+  const sp = spd(me) * (r.rd ? 0.62 : 1) * (A.loadT > 0 ? 0.3 : 1) * (A.landT > 0 ? 0.45 : 1), k = Math.min(1, dt * 24);
+  s.vx += (r.mx * sp - s.vx) * k;
+  s.vz += (r.mz * sp - s.vz) * k;
+  s.x += s.vx * dt;
+  s.z += s.vz * dt;
+  const lim = M.half + 7, sg = sd(me.team), zl = M.wid + 6.5;
+  s.x = sg < 0 ? clamp(s.x, -lim, -0.3) : clamp(s.x, 0.3, lim);
+  s.z = clamp(s.z, -zl, zl);
+  if (A.state === "serve" && A.srv === WORLD.players.indexOf(me) && !A.toss) s.x = sg < 0 ? Math.min(s.x, -(M.half + 0.4)) : Math.max(s.x, M.half + 0.4);
+}
+function predictMe(d) {
+  const me = WORLD.human, A = NET.au, R = NET.raw;
+  if (!me || !R) return;
+  const free = !!A && A.x !== void 0 && A.ack !== void 0 && A.y === 0 && !(A.stun > 0) && !(A.dive > 0) && !(A.rec > 0) && !(A.lungeT > 0) && (A.state === "play" || A.state === "serve") && !NET.frozen && S.netPredict !== false;
+  NET.pw = clamp((NET.pw || 0) + (free ? 1 : -1) * d * 8, 0, 1);
+  const H = NET.hist, cur = H[H.length - 1];
+  if (free && cur) {
+    const rate2 = A.rate === void 0 ? 0.85 : A.rate;
+    while (H.length && H[0].n < A.ack) H.shift();
+    const s = { x: A.x, z: A.z, vx: A.vx || 0, vz: A.vz || 0 };
+    let skip = Math.max(0, A.age || 0) / 1e3;
+    for (const r of H) {
+      let t = r.d;
+      if (r.n === A.ack) {
+        if (skip >= t) {
+          skip -= t;
+          continue;
+        }
+        t -= skip;
+        skip = 0;
+      }
+      stepMe(s, r, t * rate2, me, A);
+    }
+    const P2 = NET.pd;
+    if (!P2) NET.pd = s;
+    else {
+      stepMe(P2, cur, d * rate2, me, A);
+      const ex = s.x - P2.x, ez = s.z - P2.z;
+      if (Math.hypot(ex, ez) > 1.5) NET.pd = s;
+      else {
+        const k = Math.min(1, d * 10);
+        P2.x += ex * k;
+        P2.z += ez * k;
+        P2.vx += (s.vx - P2.vx) * k;
+        P2.vz += (s.vz - P2.vz) * k;
+      }
+    }
+  }
+  const P = NET.pd, w = NET.pw * NET.pw * (3 - 2 * NET.pw), a = PRES.ALPHA, by = angLerp(R.oyaw ?? R.yaw, R.yaw, a);
+  if (!P || w <= 0) {
+    NET.py = by;
+    if (!free) NET.pd = null;
+    return;
+  }
+  me.x = me.ox = lerp(lerp(R.ox, R.x, a), P.x, w);
+  me.z = me.oz = lerp(lerp(R.oz, R.z, a), P.z, w);
+  me.vx = lerp(R.vx, P.vx, w);
+  me.vz = lerp(R.vz, P.vz, w);
+  const run = free && cur && !cur.rd && Math.hypot(P.vx, P.vz) > 0.5;
+  NET.py = angLerp(NET.py ?? by, run ? Math.atan2(P.vx, P.vz) : by, Math.min(1, d * 16));
+  me.yaw = me.oyaw = NET.py;
+}
 function netClientFrame(d) {
   const H = [], skip = /* @__PURE__ */ new Set(["cam", "pause"]);
   for (const a of ACTS) {
@@ -9726,12 +9840,22 @@ function netClientFrame(d) {
   }
   clearHits();
   NET.inT += d;
-  if (NET.inT >= 1 / 30 || NET.trig.size) {
+  const hk = H.join();
+  if (NET.inT >= 1 / 30 || NET.trig.size || hk !== NET.hk) {
     NET.inT = 0;
-    netSend({ t: "in", h: H, tr: [...NET.trig], cy: +CAMC.camYaw.toFixed(3), cp: +CAMC.camPitch.toFixed(3), cf: [+CAMC.camFwd.x.toFixed(3), +CAMC.camFwd.z.toFixed(3)], cg: [+cursorG.x.toFixed(2), +cursorG.z.toFixed(2), cursorG.ok], sp: mouseRecent() });
+    NET.hk = hk;
+    NET.seq = (NET.seq | 0) + 1;
+    const cf = [+CAMC.camFwd.x.toFixed(3), +CAMC.camFwd.z.toFixed(3)], mv = moveOf({ A: (a) => H.includes(a), fwd: { x: cf[0], z: cf[1] } });
+    NET.cur = { mx: mv.x, mz: mv.z, rd: H.includes("rcv") && WORLD.state === "play" };
+    netSend({ t: "in", n: NET.seq, h: H, tr: [...NET.trig], cy: +CAMC.camYaw.toFixed(3), cp: +CAMC.camPitch.toFixed(3), cf, cg: [+cursorG.x.toFixed(2), +cursorG.z.toFixed(2), cursorG.ok], sp: mouseRecent() });
     NET.trig.clear();
   }
-  const q = NET.q;
+  if (NET.cur) {
+    (NET.hist || (NET.hist = [])).push({ n: NET.seq, d, ...NET.cur });
+    if (NET.hist.length > 240) NET.hist.shift();
+  }
+  const q = NET.q, me = WORLD.human;
+  if (me && NET.raw && NET.raw.p === me) for (const k of RAWK) me[k] = NET.raw[k];
   if (q.length && q[0].ht === void 0) {
     NET.acc += d;
     while (q.length && NET.acc >= NET_DT) {
@@ -9741,7 +9865,7 @@ function netClientFrame(d) {
     if (!q.length) NET.acc = Math.min(NET.acc, NET_DT);
     PRES.ALPHA = clamp(NET.acc / NET_DT, 0, 1);
   } else if (q.length || NET.aht !== void 0) {
-    const newest = q.length ? q[q.length - 1].ht : NET.aht, want = newest - NET_BUF;
+    const newest = q.length ? q[q.length - 1].ht : NET.aht, want = newest - (NET.buf || NET_BUF);
     if (NET.rt === void 0 || !(Math.abs(want - NET.rt) <= 450)) NET.rt = want;
     else NET.rt += d * 1e3 * (1 + clamp((want - NET.rt) / 250, -0.15, 0.15));
     let n = 0;
@@ -9752,6 +9876,11 @@ function netClientFrame(d) {
       netApply(m);
     }
     PRES.ALPHA = NET.pht !== void 0 && NET.aht > NET.pht ? clamp((NET.rt - NET.pht) / (NET.aht - NET.pht), 0, 1) : 1;
+  }
+  if (me) {
+    const R = NET.raw = { p: me };
+    for (const k of RAWK) R[k] = me[k];
+    predictMe(d);
   }
   for (const q2 of PRES.parts) {
     q2.x += q2.vx * d;
