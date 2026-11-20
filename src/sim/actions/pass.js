@@ -35,7 +35,10 @@ export function zoneOf(p){
   if(WORLD.ball.px!==undefined){const ax=p.x+fx*.35,ay=p.y+BUMPY,az=p.z+fz*.35,sx=WORLD.ball.x-WORLD.ball.px,sy=WORLD.ball.y-WORLD.ball.py,sz=WORLD.ball.z-WORLD.ball.pz,L2=sx*sx+sy*sy+sz*sz;
     if(L2>.04){const k=clamp(((ax-WORLD.ball.px)*sx+(ay-WORLD.ball.py)*sy+(az-WORLD.ball.pz)*sz)/L2,0,1);bx=WORLD.ball.px+sx*k;byy=WORLD.ball.py+sy*k;bz=WORLD.ball.pz+sz*k;}}
   const by2=byy-p.y,hd2=Math.hypot(bx-p.x,bz-p.z);
-  if(by2>.2&&by2<1.35&&hd2<rr){const d=Math.hypot(bx-(p.x+fx*.35),bz-(p.z+fz*.35),(by2-BUMPY)*.8);return{k:'bump',q:clamp(1-d/(rr+.05),0,1)};}
+  if(by2>.2&&by2<1.35&&hd2<rr){const ax=p.x+fx*.35,az=p.z+fz*.35,d=Math.hypot(bx-ax,bz-az,(by2-BUMPY)*.8),dt=1/60,
+      nx=WORLD.ball.x+WORLD.ball.vx*dt,ny=WORLD.ball.y+WORLD.ball.vy*dt-4.9*dt*dt-p.y,nz=WORLD.ball.z+WORLD.ball.vz*dt,dn=Math.hypot(nx-ax,nz-az,(ny-BUMPY)*.8);
+    // closer：球下一幀會更靠近手臂平台（還在掉進來）。玩家等到最靠近的那一刻才碰（不然球一進判定區邊緣就接，站得再準品質也只有 0.5 左右）
+    return{k:'bump',q:clamp(1-d/(rr+.05),0,1),closer:dn<d-.002&&ny>.2};}
   return null;}
 export function missChance(p){
   if(p.human||WORLD.ball.lastTeam===p.team||WORLD.ball.lastTeam===null)return 0;
@@ -72,6 +75,7 @@ export function touch(p,z,intent){
   // 玩家站對位置（判定品質 z.q 夠好）接一傳：最差也是 C，不會因為球速、跳發等扣分一路掉到接壞過網
   if(p.human&&fresh&&z.k==='bump'&&!z.shank)q=Math.max(q,clamp(.25+(z.q-.45)*.6,.1,.4));
   if(z.shank){q=.03+rnd()*.15;pop(p,'接壞了','#a9b0cc');}
+  if(HOOKS.qlog)HOOKS.qlog(p,z,q,{v,srvK,flt,wasAtk,fresh}); // 測試用：最後的接球品質（tests/node/fuzz/receive.mjs）
   if(z.k==='air'&&WORLD.ball.setInfo&&WORLD.ball.setInfo.boost&&WORLD.ball.setInfo.hitter===p)q=Math.min(1,q+WORLD.ball.setInfo.boost); // 神準舉球：攻手品質加一點
   p.swing=.35;
   if(heavy&&q<.55){p.stun=.8;p.vx=-tnet(t)*2.6;p.vz=0;p.vy=2.6;p.pose='stun';

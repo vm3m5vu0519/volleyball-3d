@@ -63,6 +63,7 @@ export function update0(dt){
     if(p.human&&p.y>.15)continue;
     const z=zoneOf(p);if(!z)continue;
     if(p.human){
+      if(z.closer&&z.k==='bump')continue; // 球還在掉向手臂：下一幀再接（接在最靠近的位置）
       if(p.arm&&!(p.arm==='rcv'&&z.k==='bump'&&p.ready)){const it=p.arm;p.arm=null;touch(p,z,it==='rcv'?'rcv':it);break;}
       // 擺好接球姿勢：球掉進手臂平台就自動墊起，擺得越早越準
       if(p.ready&&z.k!=='air'&&WORLD.ball.vy<.5){p.arm=null;touch(p,{k:z.k,q:clamp(z.q*.65+.35*Math.min(1,p.readyT/.3),0,1)},'rcv');break;}
