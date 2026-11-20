@@ -7381,6 +7381,76 @@ function doOver(p, q) {
   IO.SFX.hit();
 }
 
+// src/sim/player/jump.js
+var QB_H = 0.15;
+function quickBoost(p, pq) {
+  const B = WORLD.ball;
+  if (!B || WORLD.state !== "play" || B.lastTeam !== p.team) return 0;
+  pq = pq ?? B.passQ ?? 0;
+  const q = B.touches === 1 ? B.setPlan && B.setPlan.h === p && B.setPlan.type === "quick" || B.quickMB === p : B.touches === 2 && B.setInfo && B.setInfo.hitter === p && B.setInfo.type === "quick";
+  return q ? pq > 0.72 ? 1 : pq > 0.6 ? 0.5 : 0 : 0;
+}
+function doJump(p, keepV, app) {
+  if (p.y > 0 || p.dive > 0 || p.rec > 0 || p.stun > 0) return;
+  p.jumpN = (p.jumpN || 0) + 1;
+  const blkJ = WORLD.state === "play" && Math.abs(p.x) < 1.6 && WORLD.ball && (p.blkKey || WORLD.ball.lastTeam !== p.team && Math.sign(WORLD.ball.x) !== sd(p.team));
+  p.jk = blkJ ? "blk" : "";
+  p.blkKey = false;
+  if (blkJ && WORLD.ball.lastTeam !== null && WORLD.ball.lastTeam !== p.team) ms(p, "bj");
+  if (blkJ && IO.MOCAP.block) {
+    const c = IO.MOCAP.block;
+    IO.playAct(p, "block", Math.max(0, IO.clipKey(c) - 0.3), { hold: IO.clipKey(c), until: () => p.y <= 0 && p.vy <= 0 });
+  } else if (!(p.act && p.act.slot === "jump")) IO.actKey(p, "jump", 0.02);
+  p.app = blkJ ? 0 : app ?? p.run;
+  p.run = 0;
+  p.jx = p.x;
+  p.vy = jumpProf(p, p.app, p.jk).v;
+  if (!blkJ) {
+    const qb = quickBoost(p);
+    if (qb) {
+      p.vy = Math.sqrt(p.vy * p.vy + 2 * PG * QB_H * qb);
+      p.qBoost = qb;
+    } else p.qBoost = 0;
+  }
+  if (!keepV) {
+    p.vx = 0;
+    p.vz = 0;
+  } else {
+    p.vx *= 0.5;
+    p.vz *= 0.5;
+  }
+  p.hitDone = false;
+  p.swingReq = null;
+  p.prevD = 9;
+  p.hoverT = 0;
+  jumpAssist(p);
+}
+function jumpAssist(p) {
+  const tA = timeToApex(p) || 0.3;
+  if (WORLD.state === "play" && WORLD.ball.lastTeam === p.team && WORLD.ball.touches >= 1 && Math.sign(WORLD.ball.x) === sd(p.team) && !(WORLD.ball.touches === 1 && WORLD.ball.setter !== p)) {
+    const Lh = predict(heightAfter(p, tA) + HANDUP - 0.05);
+    if (!Lh) return;
+    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), tx = Lh.x - fx * 0.3, tz = Lh.z - fz * 0.3, tt = Math.max(0.2, Math.min(tA + 0.08, Lh.t));
+    let vx = (tx - p.x) / tt, vz = (tz - p.z) / tt;
+    const l = Math.hypot(vx, vz), mx = p.human ? 5.5 : 5;
+    if (l > mx) {
+      vx *= mx / l;
+      vz *= mx / l;
+    }
+    p.vx = vx;
+    p.vz = vz;
+    p.assist = true;
+  } else if (WORLD.state === "play" && WORLD.ball.lastTeam !== p.team && Math.abs(p.x) < 1.6) {
+    const L = predict(NETH + 0.3), tz = L ? L.z : WORLD.ball.z;
+    p.vz = clamp((tz - p.z) / tA, p.human ? -1.3 : -2.5, p.human ? 1.3 : 2.5);
+    p.vx = 0;
+    p.assist = true;
+  }
+}
+var b0read = { s: -1, e: {} };
+var JSTAT = {};
+var MAGNET = 2.4;
+
 // src/sim/actions/set.js
 var BACK_LANE = (h) => ({ d: 4.4, z: h.role === "op" ? 2.6 : clamp(h.z, -2, 1) });
 var passK = (pq) => pq > 0.72 ? 0 : pq > 0.48 ? 1 : pq > 0.24 ? 2 : 3;
@@ -7478,6 +7548,7 @@ function setTarget(p) {
   }
   return best;
 }
+var qbOf = (pq) => (pq ?? 0) > 0.72 ? 1 : (pq ?? 0) > 0.6 ? 0.5 : 0;
 var airQuickT = (h, tA) => h.human ? clamp(tA + 0.02, 0.3, 0.75) : clamp(tA + 0.12, 0.42, 0.75);
 function doSet(p, q, z) {
   const bump = !!z && (z.k === "bump" || z.k === "dig");
@@ -7513,7 +7584,7 @@ function doSet(p, q, z) {
       }
       const shp2 = setShape(type2, WORLD.ball.passQ ?? 0.7, bump);
       if (SKs) shp2.apex = shp2.d = 0;
-      const hitY2 = HANDUP + jumpProf(h2, 0.6).hApex - 0.1, ek = { high: 1, safe: 0.9, fast: 1.35, quick: 1.5 }[type2] * (type2 === "fast" || type2 === "quick" ? 1 - 0.12 * pr(p, "s_quick") : 1), err2 = ((1 - q) * 1.5 * setErrMul(p) + 0.15) * shp2.err * ek * (SKs ? 0 : 1) * (1 - 0.12 * pr(p, "s_toss"));
+      const hitY2 = HANDUP + jumpProf(h2, 0.6).hApex - 0.1 + (type2 === "quick" ? QB_H * qbOf(WORLD.ball.passQ) : 0), ek = { high: 1, safe: 0.9, fast: 1.35, quick: 1.5 }[type2] * (type2 === "fast" || type2 === "quick" ? 1 - 0.12 * pr(p, "s_quick") : 1), err2 = ((1 - q) * 1.5 * setErrMul(p) + 0.15) * shp2.err * ek * (SKs ? 0 : 1) * (1 - 0.12 * pr(p, "s_toss"));
       lobTo(sdt * Math.max(0.45, lane2.d + shp2.d + (rnd() - 0.5) * err2), hitY2, lane2.z + (rnd() - 0.5) * err2 * 1.6, apexOf(type2, hitY2, backRow(h2), h2.human) + shp2.apex);
       setMemo[t].push(h2.id);
       if (setMemo[t].length > 2) setMemo[t].shift();
@@ -7587,7 +7658,7 @@ function doSet(p, q, z) {
   }
   const laneOf = (type2) => laneFor(h, type2);
   let lane = laneOf(type);
-  const hitY = HANDUP + jumpProf(h, 0.6).hApex - 0.1;
+  const hitY = HANDUP + jumpProf(h, 0.6).hApex - 0.1 + (type === "quick" ? QB_H * qbOf(WORLD.ball.passQ) : 0);
   const shp = setShape(type, WORLD.ball.passQ ?? 0.7, bump);
   if (SKs) shp.apex = shp.d = 0;
   let apex = apexOf(type, hitY, backRow(h), h.human) + shp.apex;
@@ -7635,7 +7706,7 @@ function setCue(me) {
 function hitCue(me) {
   const b = WORLD.ball, I = b && b.setInfo;
   if (!me || !me.human || WORLD.state !== "play" || !I || I.hitter !== me || b.touches !== 2 || b.lastTeam !== me.team || b.lastP === me || me.hitDone && me.y > 0) return null;
-  const hy = HANDUP + jumpProf(me, 0.6).hApex - 0.1, L = predict(hy);
+  const hy = HANDUP + jumpProf(me, 0.6).hApex - 0.1 + (I.type === "quick" ? QB_H * qbOf(b.passQ) : 0), L = predict(hy);
   if (!L) return null;
   return { type: I.type, k: backRow(me) ? "back" : I.type, x: L.x, y: hy, z: L.z, t: L.t };
 }
@@ -10339,61 +10410,6 @@ function humanDive(p, L) {
   p.arm = "rcv";
   p.armT = p.dive + 0.05;
 }
-
-// src/sim/player/jump.js
-function doJump(p, keepV, app) {
-  if (p.y > 0 || p.dive > 0 || p.rec > 0 || p.stun > 0) return;
-  p.jumpN = (p.jumpN || 0) + 1;
-  const blkJ = WORLD.state === "play" && Math.abs(p.x) < 1.6 && WORLD.ball && (p.blkKey || WORLD.ball.lastTeam !== p.team && Math.sign(WORLD.ball.x) !== sd(p.team));
-  p.jk = blkJ ? "blk" : "";
-  p.blkKey = false;
-  if (blkJ && WORLD.ball.lastTeam !== null && WORLD.ball.lastTeam !== p.team) ms(p, "bj");
-  if (blkJ && IO.MOCAP.block) {
-    const c = IO.MOCAP.block;
-    IO.playAct(p, "block", Math.max(0, IO.clipKey(c) - 0.3), { hold: IO.clipKey(c), until: () => p.y <= 0 && p.vy <= 0 });
-  } else if (!(p.act && p.act.slot === "jump")) IO.actKey(p, "jump", 0.02);
-  p.app = blkJ ? 0 : app ?? p.run;
-  p.run = 0;
-  p.jx = p.x;
-  p.vy = jumpProf(p, p.app, p.jk).v;
-  if (!keepV) {
-    p.vx = 0;
-    p.vz = 0;
-  } else {
-    p.vx *= 0.5;
-    p.vz *= 0.5;
-  }
-  p.hitDone = false;
-  p.swingReq = null;
-  p.prevD = 9;
-  p.hoverT = 0;
-  jumpAssist(p);
-}
-function jumpAssist(p) {
-  const tA = timeToApex(p) || 0.3;
-  if (WORLD.state === "play" && WORLD.ball.lastTeam === p.team && WORLD.ball.touches >= 1 && Math.sign(WORLD.ball.x) === sd(p.team) && !(WORLD.ball.touches === 1 && WORLD.ball.setter !== p)) {
-    const Lh = predict(heightAfter(p, tA) + HANDUP - 0.05);
-    if (!Lh) return;
-    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), tx = Lh.x - fx * 0.3, tz = Lh.z - fz * 0.3, tt = Math.max(0.2, Math.min(tA + 0.08, Lh.t));
-    let vx = (tx - p.x) / tt, vz = (tz - p.z) / tt;
-    const l = Math.hypot(vx, vz), mx = p.human ? 5.5 : 5;
-    if (l > mx) {
-      vx *= mx / l;
-      vz *= mx / l;
-    }
-    p.vx = vx;
-    p.vz = vz;
-    p.assist = true;
-  } else if (WORLD.state === "play" && WORLD.ball.lastTeam !== p.team && Math.abs(p.x) < 1.6) {
-    const L = predict(NETH + 0.3), tz = L ? L.z : WORLD.ball.z;
-    p.vz = clamp((tz - p.z) / tA, p.human ? -1.3 : -2.5, p.human ? 1.3 : 2.5);
-    p.vx = 0;
-    p.assist = true;
-  }
-}
-var b0read = { s: -1, e: {} };
-var JSTAT = {};
-var MAGNET = 2.4;
 
 // src/sim/ai/brain.js
 function brain(t) {

@@ -1,18 +1,24 @@
 // 起跳、跳躍輔助
 import { clamp } from '../../core/math.js';
-import { HANDUP, NETH } from '../../data/court.js';
+import { HANDUP, NETH, PG } from '../../data/court.js';
 import { predict } from '../ball/physics.js';
 import { heightAfter, jumpProf, timeToApex } from './motion.js';
 import { ms } from '../modes/stats.js';
 import { IO } from '../ports.js';
 import { WORLD, sd } from '../world.js';
 
+// 一傳好的快攻：中間手（或打快攻的人）跳得比較高，打點高一點比較不容易被攔、可以打的角度多（玩家和 AI 同一條規則）
+//   一傳 A（>0.72）多 QB_H 公尺，0.6～0.72 一半，其他沒有；看這球的暗號（一傳在飛）或已經舉出的球路
+export const QB_H=.15;
+export function quickBoost(p,pq){const B=WORLD.ball;if(!B||WORLD.state!=='play'||B.lastTeam!==p.team)return 0;pq=pq??B.passQ??0;
+  const q=B.touches===1?(B.setPlan&&B.setPlan.h===p&&B.setPlan.type==='quick'||B.quickMB===p):B.touches===2&&B.setInfo&&B.setInfo.hitter===p&&B.setInfo.type==='quick';
+  return q?(pq>.72?1:pq>.6?.5:0):0;}
 export function doJump(p,keepV,app){if(p.y>0||p.dive>0||p.rec>0||p.stun>0)return;p.jumpN=(p.jumpN||0)+1;
   // 攔網跳：網前、球不是自己隊的（或按的是攔網鍵）→ 不滯空、落得快
   const blkJ=WORLD.state==='play'&&Math.abs(p.x)<1.6&&WORLD.ball&&(p.blkKey||WORLD.ball.lastTeam!==p.team&&Math.sign(WORLD.ball.x)!==sd(p.team));p.jk=blkJ?'blk':'';p.blkKey=false;if(blkJ&&WORLD.ball.lastTeam!==null&&WORLD.ball.lastTeam!==p.team)ms(p,'bj');
   if(blkJ&&IO.MOCAP.block){const c=IO.MOCAP.block;IO.playAct(p,'block',Math.max(0,IO.clipKey(c)-.3),{hold:IO.clipKey(c),until:()=>p.y<=0&&p.vy<=0});}
   else if(!(p.act&&p.act.slot==='jump'))IO.actKey(p,'jump',.02);
-  p.app=blkJ?0:app??p.run;p.run=0;p.jx=p.x; /* 起跳位置（後排攻擊看是不是在三公尺線前起跳） */p.vy=jumpProf(p,p.app,p.jk).v;if(!keepV){p.vx=0;p.vz=0;}else{p.vx*=.5;p.vz*=.5;}p.hitDone=false;p.swingReq=null;p.prevD=9;p.hoverT=0;jumpAssist(p);}
+  p.app=blkJ?0:app??p.run;p.run=0;p.jx=p.x; /* 起跳位置（後排攻擊看是不是在三公尺線前起跳） */p.vy=jumpProf(p,p.app,p.jk).v;if(!blkJ){const qb=quickBoost(p);if(qb){p.vy=Math.sqrt(p.vy*p.vy+2*PG*QB_H*qb);p.qBoost=qb;}else p.qBoost=0;}if(!keepV){p.vx=0;p.vz=0;}else{p.vx*=.5;p.vz*=.5;}p.hitDone=false;p.swingReq=null;p.prevD=9;p.hoverT=0;jumpAssist(p);}
 // 起跳自動修正：攻手對準擊球點、攔網對準球過網的位置；起跳後玩家還能用方向鍵微調
 export function jumpAssist(p){const tA=timeToApex(p)||.3;
   // 一傳還在飛（還沒舉）時起跳的攻手（快攻提早跳、假跳）不往一傳的球修正，不然會在空中被拉到舉球員那邊、離網 3 公尺才打；跳舉的舉球員照舊
