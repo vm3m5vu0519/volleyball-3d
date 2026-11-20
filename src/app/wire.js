@@ -10,7 +10,7 @@ import { HOOKS } from '../sim/hooks.js';
 import { INTENT } from '../sim/intent.js';
 import { IO } from '../sim/ports.js';
 import { netOver } from '../ui/lobby.js';
-import { releasePointer, showResults } from '../ui/results.js';
+import { profHTML, releasePointer, showResults } from '../ui/results.js';
 import { show } from '../ui/screens.js';
 import { syncSeg } from '../ui/settings.js';
 import { CAMN } from '../view/camera.js';
@@ -33,7 +33,7 @@ Object.assign(HOOKS,{drawHUD:drawHUD$fn,fx2Frame:fx2Frame$fn,hitFx:hitFx$fn,bloc
 // input/keys.js：k1
 // net/session.js：NET
 // ui/lobby.js：netOver
-// ui/results.js：releasePointer、showResults
+// ui/results.js：profHTML、releasePointer、showResults
 // ui/screens.js：show
 // ui/settings.js：syncSeg
 // view/camera.js：CAMN
@@ -44,7 +44,7 @@ Object.assign(HOOKS,{drawHUD:drawHUD$fn,fx2Frame:fx2Frame$fn,hitFx:hitFx$fn,bloc
 // view/fx/skillFx.js：skillFx
 // view/netMesh.js：netHit
 // view/renderer.js：TH、cam
-for(const [k,get] of Object.entries({CAMC:()=>CAMC,CAMN:()=>CAMN,MOCAP:()=>MOCAP,NET:()=>NET,SFX:()=>SFX,TH:()=>TH,actKey:()=>actKey,cam:()=>cam,clipKey:()=>clipKey,fxSpawn:()=>fxSpawn,g3:()=>g3,k1:()=>k1,landMark:()=>landMark,netHit:()=>netHit,netOver:()=>netOver,nz:()=>nz,play:()=>play,playAct:()=>playAct,rebuildRigs:()=>rebuildRigs,releasePointer:()=>releasePointer,show:()=>show,showResults:()=>showResults,skillFx:()=>skillFx,syncSeg:()=>syncSeg,tn:()=>tn}))Object.defineProperty(IO,k,{get,enumerable:true});
+for(const [k,get] of Object.entries({CAMC:()=>CAMC,CAMN:()=>CAMN,MOCAP:()=>MOCAP,NET:()=>NET,SFX:()=>SFX,TH:()=>TH,actKey:()=>actKey,cam:()=>cam,clipKey:()=>clipKey,fxSpawn:()=>fxSpawn,g3:()=>g3,k1:()=>k1,landMark:()=>landMark,netHit:()=>netHit,netOver:()=>netOver,nz:()=>nz,play:()=>play,playAct:()=>playAct,profHTML:()=>profHTML,rebuildRigs:()=>rebuildRigs,releasePointer:()=>releasePointer,show:()=>show,showResults:()=>showResults,skillFx:()=>skillFx,syncSeg:()=>syncSeg,tn:()=>tn}))Object.defineProperty(IO,k,{get,enumerable:true});
 
 // 玩家輸入：本機意圖，房主端的遠端意圖（sim/intent.js）
 INTENT.local=localIntent;INTENT.cur=localIntent;INTENT.eachRemote=eachRemote;INTENT.remoteOf=remoteIntent;INTENT.remoteConsume=remoteConsume;

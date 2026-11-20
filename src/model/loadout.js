@@ -1,31 +1,19 @@
-// 技能樹配點、裝備主動技能、自動配點、技能威力倍率
-import { CHARS } from '../data/characters.js';
-import { ROLES } from '../data/roles.js';
-import { ROLE_ACT, ROLE_BR, TB, TIER_REQ, TSK } from '../data/skilltree.js';
-import { gOf, gSave } from './growth.js';
+// 技能：查表、AI 自動配點、場上的技能等級與威力倍率
+//   玩家的技能組合（主動 1＋被動 3，全部開放）在 model/profile.js；這裡只剩 AI 用的自動配點和 sim 查詢用的函式
+import { ROLE_BR, TB, TIER_REQ, TSK } from '../data/skilltree.js';
 
 export const TS={};
-export function charRole(id){for(const r of ROLES)if(CHARS[r].some(c=>c.id===id))return r;return 'oh';}
-// 舊存檔：技能點＝等級−1；送一點在原本位置的技能上並裝備，讓剛開始就有技能可以用
-export function treeOf(id){const g=gOf(id);if(!g.tree){g.tree={};g.sp=Math.max(0,(g.lv||1)-1);const a=ROLE_ACT[charRole(id)];g.tree[a]=1;g.eq=a;}if(g.sp==null)g.sp=0;return g;}
 export const brPts=(tree,br,below)=>TSK.filter(s=>s.br===br&&(!below||s.tier<below)).reduce((n,s)=>n+(tree[s.id]||0),0);
-export function gateReason(tree,s){if(s.tier>1){const need=TIER_REQ[s.tier],have=brPts(tree,s.br,s.tier);if(have<need)return`先在「${TB.find(b=>b.id===s.br).name}」前面投 ${need} 點（目前 ${have}）`;}return '';}
-export function canInvest(g,s){return g.sp>0&&(g.tree[s.id]||0)<s.max&&!gateReason(g.tree,s);}
-export function invest(id,sid){const g=treeOf(id),s=TS[sid];if(!canInvest(g,s))return false;g.tree[sid]=(g.tree[sid]||0)+1;g.sp--;if(s.act&&!g.eq)g.eq=sid;gSave();return true;}
-// 退一點：不能讓後面已經點的技能失去門檻
-export function canRefund(g,s){const r=g.tree[s.id]||0;if(r<=0)return false;const t=Object.assign({},g.tree);t[s.id]=r-1;
-  return !TSK.some(o=>o.br===s.br&&o.tier>s.tier&&(t[o.id]||0)>0&&gateReason(t,o));}
-export function refund(id,sid){const g=treeOf(id),s=TS[sid];if(!canRefund(g,s))return false;g.tree[sid]--;g.sp++;if(!g.tree[sid])delete g.tree[sid];
-  if(g.eq===sid&&!g.tree[sid])g.eq=TSK.find(o=>o.act&&g.tree[o.id])?.id||null;gSave();return true;}
-export function treeReset(id){const g=treeOf(id);for(const k in g.tree)g.sp+=g.tree[k];g.tree={};g.eq=null;gSave();}
-export function equip(id,sid){const g=treeOf(id);if(!TS[sid]||!TS[sid].act||!g.tree[sid])return false;g.eq=sid;gSave();return true;}
+function gateOk(tree,s){return s.tier<=1||brPts(tree,s.br,s.tier)>=TIER_REQ[s.tier];}
+// AI 自動配點：照位置的主分支 → 防守 → 其他；先主動、再被動、再下一層（AI 的強度用點數表示，跟以前一樣）
 export function autoPlan(role){const o=[];for(const br of ROLE_BR[role]){const L=TSK.filter(s=>s.br===br).sort((a,b)=>a.tier-b.tier||(b.act|0)-(a.act|0));for(const s of L)for(let i=0;i<s.max;i++)o.push(s.id);}return o;}
-export function autoSpend(tree,role,n){const plan=autoPlan(role);let left=n;for(let pass=0;pass<3&&left>0;pass++)for(const sid of plan){if(left<=0)break;const s=TS[sid],g={sp:left,tree};if(canInvest(g,s)){tree[sid]=(tree[sid]||0)+1;left--;}}return left;}
-export function autoInvest(id){const g=treeOf(id);g.sp=autoSpend(g.tree,charRole(id),g.sp);if(!g.eq||!g.tree[g.eq])g.eq=bestAct(g.tree);gSave();}
+export function autoSpend(tree,role,n){const plan=autoPlan(role);let left=n;for(let pass=0;pass<3&&left>0;pass++)for(const sid of plan){if(left<=0)break;const s=TS[sid];if((tree[sid]||0)<s.max&&gateOk(tree,s)){tree[sid]=(tree[sid]||0)+1;left--;}}return left;}
 export function bestAct(tree){const L=TSK.filter(s=>s.act&&tree[s.id]).sort((a,b)=>b.tier-a.tier||(tree[b.id]-tree[a.id]));return L.length?L[0].id:null;}
 export const pr=(p,id)=>p&&p.tree?(p.tree[id]||0):0;
 export const pStat=(p,k)=>p&&p.st?p.st[k]:5;
-export function skM(p,sid){const s=TS[sid],b=s&&TB.find(x=>x.id===s.br);return .7+pStat(p,b?b.stat:'pow')*.06;}
+// 技能威力倍率：0.7＋對應能力×0.06（能力 5＝×1.0、10＝×1.3）
+export const skMul=(st,sid)=>{const s=TS[sid],b=s&&TB.find(x=>x.id===s.br);return .7+((st&&st[b?b.stat:'pow'])||5)*.06;};
+export function skM(p,sid){return skMul(p&&p.st,sid);}
 export const skRk=(p,sid)=>Math.max(1,pr(p,sid));
 
 export function init_model_loadout(){TSK.forEach(s=>TS[s.id]=s);

@@ -29,7 +29,7 @@ export async function createSim(opt = {}) {
   Object.assign(INTENT, { local: fakeIntent, cur: fakeIntent, eachRemote() {}, remoteOf: () => null, remoteConsume() {} });
   const settings = await imp('model/settings.js'); settings.init_model_settings();
   const lineup = await imp('model/lineup.js'); lineup.init_model_lineup(); lineup.init_model_lineup_2(); lineup.init_model_lineup_3();
-  (await imp('model/growth.js')).init_model_growth();
+  (await imp('model/profile.js')).init_model_profile();
   (await imp('model/loadout.js')).init_model_loadout();
   (await imp('sim/ball/collide.js')).init_sim_ball_collide();
   (await imp('sim/modes/match.js')).init_sim_modes_match();
@@ -47,7 +47,7 @@ export async function createSim(opt = {}) {
     newMatch(o = {}) {
       MATCH.mode = 'free'; S.diff = o.diff || opt.diff || 'normal'; S.win = o.win || 25;
       S.team = o.teamSize || opt.teamSize || 4;
-      lineup.prep.side = 0; lineup.prep.role = 'oh';
+      lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = !(o.profile ?? opt.profile);  // 預設不套角色檔案（玩家那位用模板能力，數據跟以前一樣）
       newGame(); for (const p of WORLD.players) p.human = false;  // 跟 trace.mjs 的 ai 情境一樣：WORLD.human 還指著那位球員，只是改成 AI 控制
     },
     step() { update(1 / 60); if (WORLD.state === 'over') return false; return true; },

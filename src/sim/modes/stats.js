@@ -1,5 +1,5 @@
 // 比賽表現統計、賽後經驗值結算
-import { gAddXp, gOf, gSave } from '../../model/growth.js';
+import { pfGains, profCur, profGain } from '../../model/profile.js';
 import { MATCH } from './config.js';
 import { WORLD, team } from '../world.js';
 
@@ -11,6 +11,11 @@ export function perfReset(){PERF={};BLAME=null;}
 //   atk 攻擊次數／kill 攻擊得分／atkE 攻擊失誤／blkd 被攔死｜bj 攔網起跳／blk 攔網得分｜srv 發球／ace 發球得分／srvE 發球失誤
 //   ast 助攻（托出去的球直接得分）／dig 防守起球／err 其他失誤（接壞、連擊、觸網…）／oth 其他得分（推過去的球直接落地）
 export function ms(p,k,n=1){if(!p||MATCH.mode==='train')return;const o=p.ms||(p.ms={});o[k]=(o[k]||0)+n;}
+// 熟練度：比賽中做了什麼動作就累積分數（p.pfx，跟著快照同步，連線時每個人自己結算自己的）；賽後 model/profile.js 的 pfGains 換算
+//   所有模式都記（訓練也算）；只記到小數一位，避免快照一直送
+export function pfx(p,k,n){if(!p||!n)return;const o=p.pfx||(p.pfx={});o[k]=Math.round(((o[k]||0)+n)*10)/10;}
+// 跑動：累積距離，每 10 公尺算一次
+export function pfRun(p,d){p.pfRunD=(p.pfRunD||0)+d;if(p.pfRunD>=10){p.pfRunD-=10;pfx(p,'spd',1);}}
 // 犯規的人（連擊、觸網、後排攻擊…）：判失分前先記下是誰
 let BLAME=null;export const blame=p=>{BLAME=p;};
 // 一分結束時判定這分算誰的：照最後碰球的人和那一下是什麼（WORLD.ball.hitK：atk 扣／吊、srv 發球、blk 攔網、oth 其他）
@@ -22,8 +27,7 @@ export function statPoint(w){const ep=BLAME;BLAME=null;if(WORLD.state!=='play')r
   const ph=B.prevHit;if(B.touches===1&&ph&&ph.p&&ph.p.team===w&&k!=='atk'&&k!=='srv'){ms(ph.p,ph.k);if(ph.a)ms(ph.a,'blkd');if(ph.k==='kill'&&ph.s)ms(ph.s,'ast');if(ph.k!=='ace')ms(lp,'dig',-1);return;}
   if(k==='blk'){if(B.blkAtk&&B.blkAtk.team===w){ms(B.blkAtk,'kill');if(B.blkSet)ms(B.blkSet,'ast');}return;} // 打手出界、打穿攔網：算攻手得分
   ms(lp,k==='atk'?'atkE':k==='srv'?'srvE':'err');}
-// 比賽結束：結算經驗值，回傳每個人的明細（顯示在結束畫面）
-export function settleGrowth(win){if(MATCH.mode==='net'||MATCH.mode==='train')return[];const out=[];
-  for(const p of team(WORLD.ME)){const o=PERF[p.id]||{},xp=Math.round(30+(win?40:15)+(o.kill||0)*8+(o.block||0)*10+(o.ace||0)*8+(o.goodPass||0)*3+(o.dig||0)*4+(o.set||0)*1.5+(MATCH.mode==='stage'?MATCH.stage*6:0));
-    const up=gAddXp(p.ch.id,xp);out.push({p,xp,up,lv:gOf(p.ch.id).lv});}
-  gSave();return out;}
+// 比賽（或訓練）結束：自己操控的球員結算熟練度，存進目前的角色檔案；回傳 {name, gain:{k:{xp,from,to}}}（顯示在結束畫面）
+//   連線時每個人在自己的瀏覽器結算自己的球員（p.pfx、p.ms 都跟著快照同步過來）
+export function settleProf(win){const h=WORLD.human,pf=profCur();if(!h||!pf||WORLD.profDone)return null;WORLD.profDone=true;
+  return{name:pf.name,gain:profGain(pf,pfGains(h.pfx,h.ms,win))};}

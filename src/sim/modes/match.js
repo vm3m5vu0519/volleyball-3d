@@ -8,7 +8,7 @@ import { prep } from '../../model/lineup.js';
 import { S } from '../../model/settings.js';
 import { say } from '../feedback.js';
 import { MATCH } from './config.js';
-import { settleGrowth } from './stats.js';
+import { settleProf } from './stats.js';
 import { trainEnd } from './training.js';
 import { IO } from '../ports.js';
 import { WORLD, team } from '../world.js';
@@ -16,7 +16,7 @@ export let stageProg;
 
 export function endMatch(){WORLD.state='over';if(IO.NET.on){IO.netOver();return;}IO.releasePointer();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];if(win)stageWin();
   if(MATCH.mode==='train'){trainEnd();return;}
-  const GR=settleGrowth(win);IO.showResults(win,GR);}
+  const GR=settleProf(win);IO.showResults(win,GR);}
 
 export const winPts=()=>MATCH.mode==='stage'?STAGES[MATCH.stage].win:MATCH.mode==='career'?MATCH.career.win:MATCH.mode==='net'?MATCH.win:MATCH.mode==='train'?999:+S.win;
 export function matchSetup(){const opp=1-prep.side;MATCH.diff=['normal','normal'];MATCH.teamSize=+S.team===6?6:4;

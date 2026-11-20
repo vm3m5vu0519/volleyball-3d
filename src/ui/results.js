@@ -2,6 +2,7 @@
 import { $ } from '../core/dom.js';
 import { COL } from '../data/court.js';
 import { ROLE } from '../data/roles.js';
+import { PF_BASE, PF_STEP, PK, PK_N } from '../data/proficiency.js';
 import { STAGES } from '../data/stages.js';
 import { MATCH } from '../sim/modes/config.js';
 import { WORLD, team } from '../sim/world.js';
@@ -31,8 +32,11 @@ export function statsHTML(){if(!WORLD.players.length)return'';
     +'<p class="stN">得分率＝得分 ÷ 出手次數：扣球（含吊球）÷ 攻擊次數、攔網得分 ÷ 攔網起跳次數、發球得分 ÷ 發球次數。對方第一下沒接起來也算得分。</p>';}
 // 把數據表放進結算畫面（沒有數據就收起來，例如訓練模式）
 export function putStats(on){const el=$('resStat');if(!el)return;const h=on?statsHTML():'';el.innerHTML=h;el.hidden=!h;el.closest('.res')?.classList.toggle('wide',!!h);}
-// GR：settleGrowth 的結果（每位球員得到的經驗值、是否升級）
-export function showResults(win,GR){$('resG').innerHTML=GR.map(o=>`<span>${o.p.ch.name} <b>+${o.xp} XP</b>${o.up?` <em>升級！Lv ${o.lv}</em>`:''}</span>`).join('');
+// 熟練度結算（settleProf 的結果）：每條拿到多少經驗、有沒有升級
+export function profHTML(R){if(!R)return'';const L=PK.filter(k=>R.gain[k]&&(R.gain[k].xp>0||R.gain[k].to>R.gain[k].from));
+  return `<span class="pfH">${R.name} 熟練度</span>`+(L.length?L.map(k=>{const g=R.gain[k],up=g.to-g.from;return`<span>${PK_N[k]} <b>+${g.xp}</b>${up?` <em>Lv ${g.to}（能力 ${(PF_BASE+g.to*PF_STEP).toFixed(1)}）</em>`:''}</span>`;}).join(''):'<span>這場沒有累積</span>');}
+// GR：settleProf 的結果
+export function showResults(win,GR){$('resG').innerHTML=profHTML(GR);
   const car=MATCH.mode==='career'?careerAfter(win):null;$('bAgain').hidden=!!car;$('bMenu').textContent=car?'回生涯模式 ▶':'回主選單';
   putStats(true);const nx=$('bNext');if(nx){nx.hidden=!(MATCH.mode==='stage'&&win&&MATCH.stage+1<STAGES.length);}
   $('resT').textContent=win?'勝利！':'落敗…';$('resS').textContent=`${WORLD.score[0]} - ${WORLD.score[1]}`;

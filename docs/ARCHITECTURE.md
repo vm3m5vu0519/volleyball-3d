@@ -74,8 +74,8 @@ src/
     character.js     CharacterProfile：組合 屬性＋成長＋技能樹＋外觀
     attributes.js    基礎值＋成長點＋技能被動 → 有效屬性 effectiveStats()
     mechanics.js     有效屬性 → 動作參數（跳高、速度、扣球力量、攔網強度…）
-    loadout.js       技能樹投點、退點、門檻、裝備主動技能
-    growth.js        等級、經驗、屬性點／技能點
+    loadout.js       技能查表、AI 自動配點、威力倍率（玩家的技能組合在 profile.js）
+    profile.js       角色檔案：外型、熟練度、技能組合（2026-11-20 取代 growth.js，見 docs/tournament-design.md）
     appearance.js    外觀描述：皮膚（VRM id）、髮色、配件、號碼
     repository.js    讀寫存檔（vb-growth、v3d-acc、角色指定皮膚、fb-prep），舊存檔轉換
   sim/               ── 核心玩法，不碰畫面 ──
@@ -147,8 +147,7 @@ src/
   ui/                ── DOM 畫面 ──
     screens.js       頁面切換 show/toMenu（原 g5 PAGES）
     menu.js、prep.js、settings.js、help.js
-    tree.js          技能樹與雷達圖（原 g17 render*）
-    growth.js        培養／訓練畫面（原 g16 growthHTML/renderTrain）
+    profile.js       「我的角色」畫面：角色檔案、熟練度、技能組合（取代 tree.js、growth.js）
     skinEditor.js    角色套皮編輯器（原 g8 SKX/sk*）
     mocapTool.js     動作擷取工具（原 g7）
     lobby.js         多人大廳（原 g14 renderNet/netLobby）

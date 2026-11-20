@@ -87,6 +87,15 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* info panel */
 .trInfo{margin-top:14px;border-left:3px solid var(--xblue);padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px;min-height:96px;background:rgba(0,16,28,.6);border-radius:0 6px 6px 0;box-shadow:0 0 20px rgba(0,200,255,.06)}
 .tiH b{font-size:17px;margin-right:8px;color:var(--xblue)}.tiH span{color:var(--dim);font-size:12px;letter-spacing:.04em}.tiN{color:#3ef3c8}.tiM{color:#a0c8ff;font-size:13px}.tiL{color:#ff8a7a;font-size:13px}
+/* 我的角色 */
+.pfEdit{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.pfF{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--dim)}
+.pfF input,.pfF select{font:inherit;background:var(--panel2);color:var(--ink);border:1px solid rgba(255,255,255,.18);padding:4px 8px;min-width:0;max-width:220px}
+.pfRowH{margin:12px 0 6px;font-size:15px;color:var(--gold)}.pfRowH small{margin-left:8px;font-size:12px;color:var(--dim)}
+.pfRow{display:flex;flex-wrap:wrap;gap:8px}
+.pfLv{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.pfK{display:grid;grid-template-columns:minmax(0,1.3fr) 48px minmax(0,1fr) 62px;gap:8px;align-items:center;font-size:13px}
+.pfK small{color:var(--dim);font-size:11px}.pfK i{display:block;height:8px;background:rgba(255,255,255,.08)}.pfK i em{display:block;height:100%;background:#00c8ff}
+.pfH{color:var(--gold)}
 /* radar chart */
 .radar{width:100%;max-width:300px;display:block;margin:0 auto}.rdG{fill:none;stroke:rgba(0,200,255,.14)}.rdBase{fill:rgba(0,200,255,.06);stroke:rgba(0,200,255,.25)}
 .rdCur{fill:rgba(0,200,255,.28);stroke:#00c8ff;stroke-width:2;filter:drop-shadow(0 0 6px rgba(0,200,255,.5))}
@@ -300,7 +309,7 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
       <button class="mb" id="mCareer">生涯模式</button>
       <button class="mb" id="mNet">多人連線</button>
       <button class="mb" id="mTrain">訓練</button>
-      <button class="mb" id="mTree">球員培養（技能樹）</button>
+      <button class="mb" id="mTree">我的角色・技能</button>
       <button class="mb" id="mSettings">遊戲設定・按鍵</button>
       <button class="mb" id="mHelp">操作說明</button>
       <button class="mb" id="mSkin">角色外觀（套皮）</button>
@@ -381,12 +390,12 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
 </div></div>
 
 <div class="page" id="vTree" hidden><div class="wrap">
-  <div class="head"><button class="tb" id="trBack">← 賽前準備</button><h2>球員培養<small>SKILL TREE</small></h2></div>
+  <div class="head"><button class="tb" id="trBack">← 賽前準備</button><h2>我的角色<small>PROFILE・SKILLS</small></h2></div>
   <div class="big2" id="trWho"></div>
-  <div class="sec trTop"><div id="trPts" class="trPts"></div><div class="big2"><button class="tb" id="trAuto">自動配點</button><button class="tb" id="trReset">重置技能點</button></div></div>
+  <div class="sec pfEdit" id="pfEdit"></div>
   <div class="trGrid" id="trBody">
-    <div class="sec" style="min-width:0"><h3>技能樹<small>技能不綁位置；同一欄前面投夠點才開下一層</small></h3><div class="tTree" id="trTree"></div><div class="trInfo" id="trInfo"></div></div>
-    <div class="sec" style="min-width:0"><h3>能力<small>屬性點加在這裡</small></h3><div id="trRadar"></div></div>
+    <div class="sec" style="min-width:0"><h3>技能組合<small>全部技能都能選；主動 1＋被動 3，看對手換</small></h3><div id="trTree"></div><div class="trInfo" id="trInfo"></div></div>
+    <div class="sec" style="min-width:0"><h3>能力・熟練度<small>做什麼就漲什麼</small></h3><div id="trRadar"></div></div>
   </div>
 </div></div>
 <div class="page" id="vSkin" hidden><div class="wrap">

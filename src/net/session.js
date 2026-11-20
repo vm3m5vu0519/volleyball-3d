@@ -10,7 +10,8 @@ import { netSend, rtcDrop, rtcMsg, rtcOffer } from './transport.js';
 import { say } from '../sim/feedback.js';
 import { MATCH } from '../sim/modes/config.js';
 import { pickAces } from '../sim/modes/match.js';
-import { treeApply } from '../sim/modes/roster.js';
+import { applyPf, treeApply } from '../sim/modes/roster.js';
+import { netPfOk } from '../model/profile.js';
 import { mkP } from '../sim/player/factory.js';
 import { PRES } from '../sim/pres.js';
 import { NUMS, setupServe, teamRoles } from '../sim/rules/rally.js';
@@ -41,8 +42,8 @@ export function netInitSlots(){const old=NET.slots||[],oldN=old.length/2;NET.slo
 export const netSkinOk=v=>typeof v==='string'&&/^b-[\w-]{1,60}$/.test(v);
 // 換外觀：坐在那個位置的人可以換自己的；沒人坐的位置（AI）由房主換
 export function netSkin(id,i,skin){const s=NET.slots[i];if(!s||(s.owner?s.owner!==id:id!==NET.id)||!NET.host)return;s.skin=netSkinOk(skin)?skin:'';netLobby();}
-export function netSeat(id,name,i,ch,skin){if(i<0||i>=NET.slots.length)return;const s=NET.slots[i];if(s.owner&&s.owner!==id)return;
-  NET.slots.forEach(x=>{if(x.owner===id){x.owner=null;x.name='';}});s.owner=id;s.name=name;if(netSkinOk(skin))s.skin=skin;if(ch&&CHARS[slotRoles()[i%netN()]].some(c=>c.id===ch))s.ch=ch;netLobby();}
+export function netSeat(id,name,i,ch,skin,pf){if(i<0||i>=NET.slots.length)return;const s=NET.slots[i];if(s.owner&&s.owner!==id)return;
+  NET.slots.forEach(x=>{if(x.owner===id){x.owner=null;x.name='';x.pf=null;}});s.owner=id;s.name=name;s.pf=netPfOk(pf);if(netSkinOk(skin))s.skin=skin;if(ch&&CHARS[slotRoles()[i%netN()]].some(c=>c.id===ch))s.ch=ch;netLobby();}
 export function netLobby(){if(!NET.host)return;netSend({t:'lobby',slots:NET.slots,win:NET.win,diff:NET.diff,team:NET.team,peers:NET.peers});renderNet();}
 export function netMsg(m){
   if(m.t==='room'){NET.on=true;NET.id=m.id;NET.code=m.code;NET.host=m.host;NET.client=!m.host;
@@ -55,7 +56,7 @@ export function netMsg(m){
     if(m.t==='peer-'){rtcDrop(m.id);delete NET.peers[m.id];NET.slots.forEach(x=>{if(x.owner===m.id){x.owner=null;x.name='';}});
       for(const p of WORLD.players)if(p.owner===m.id){p.owner=null;p.human=false;p.rc=null;p.pname='';if(WORLD.state!=='menu')say(`${m.name||'有玩家'}離線，由 AI 接手`,'#a9b0cc');}
       netLobby();return;}
-    if(m.t==='seat'){netSeat(m.from,NET.peers[m.from]||'玩家',m.i,m.ch,m.skin);return;}
+    if(m.t==='seat'){netSeat(m.from,NET.peers[m.from]||'玩家',m.i,m.ch,m.skin,m.pf);return;}
     if(m.t==='skin'){netSkin(m.from,m.i,m.skin);return;}
     if(m.t==='npause'){netPauseSet(!!m.v,NET.peers[m.from]||'玩家');return;}
     if(m.t==='in'){const p=WORLD.players.find(x=>x.owner===m.from&&x.rc);if(!p)return;const rc=p.rc;if(m.n<rc.n)return; /* 換線時晚到的舊輸入 */rc.held=new Set(m.h||[]);(m.tr||[]).forEach(a=>rc.trig.add(a));
@@ -89,9 +90,9 @@ export function netStartLocal(serveT,rot){
   MATCH.mode='net';MATCH.win=NET.win;MATCH.teamSize=netN();show(null);const N=netN();
   WORLD.players=[];WORLD.PID=0;WORLD.human=null;const my=NET.slots.findIndex(s=>s.owner===NET.id);WORLD.ME=my>=0?Math.floor(my/N):0;
   MATCH.diff=[NET.diff,NET.diff];MATCH.bonus=[0,0];
-  for(const t of [0,1])slotRoles().forEach((r,k)=>{const s=NET.slots[t*N+k],p=mkP(t,r,charOf(r,s.ch),!!s.owner);if(N===6)p.slot=k;p.owner=s.owner;p.pname=s.owner?s.name:'';
+  for(const t of [0,1])slotRoles().forEach((r,k)=>{const s=NET.slots[t*N+k],p=mkP(t,r,charOf(r,s.ch),!!s.owner);if(N===6)p.slot=k;p.owner=s.owner;if(s.owner&&s.pf)applyPf(p,s.pf); /* 每個人自己的角色：能力、名字、技能組合 */p.pname=s.owner?s.name:'';
     if(s.owner===NET.id)WORLD.human=p;else if(NET.host&&s.owner)p.rc={held:new Set(),trig:new Set(),cy:t?-Math.PI/2:Math.PI/2,cp:.3,cf:[sd(1-t)*1,0],cg:[sd(1-t)*5,0,false]};WORLD.players.push(p);});
-  WORLD.players.forEach((p,i)=>p.num=NUMS[N][i%N]+(p.team?(N===6?12:8):0));WORLD.rot=rot||[0,0];if(NET.host){pickAces();treeApply();}
+  WORLD.players.forEach((p,i)=>p.num=NUMS[N][i%N]+(p.team?(N===6?12:8):0));WORLD.rot=rot||[0,0];if(NET.host){pickAces();treeApply();}WORLD.profDone=false;
   WORLD.score=[0,0];WORLD.served=[false,false];WORLD.serverIdx=[0,0];PRES.msgs=[];PRES.parts=[];WORLD.serveTeam=serveT;WORLD.served[WORLD.serveTeam]=true;rebuildRigs();
   CAMC.camYaw=CAMC.camYawT=WORLD.ME?-Math.PI/2:Math.PI/2;CAMC.camPitch=CAMC.camPitchT=.3;setupServe(WORLD.serveTeam);say(`${COL[WORLD.serveTeam].name}先發球`,COL[WORLD.serveTeam].ui,true);SFX.whistle();
   g3.focus();try{const r=g3.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}}

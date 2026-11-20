@@ -2,7 +2,7 @@
 import { $ } from '../../core/dom.js';
 import { rnd } from '../../core/math.js';
 import { DRILLS, TRAIN_T } from '../../data/drills.js';
-import { STAT_N, gAddXp, gOf, gSave, gStatXp } from '../../model/growth.js';
+import { pfx, settleProf } from './stats.js';
 import { prep } from '../../model/lineup.js';
 import { lobTo, newBall } from '../ball/physics.js';
 import { MATCH } from './config.js';
@@ -26,7 +26,7 @@ export function trainEv(k,p,v){if(MATCH.mode!=='train'||!WORLD.human)return;cons
   else if(d==='block'&&k==='block'&&p===WORLD.human)MATCH.trainN+=v==='stuff'?2:1;
   if(d==='recv'&&k==='serve')MATCH.trainTry++;}
 export function trainTick(dt){if(MATCH.mode!=='train'||WORLD.state==='over'||WORLD.state==='menu')return;MATCH.trainT-=dt;if(MATCH.trainT<=0){MATCH.trainT=0;WORLD.state='over';endMatch();}}
-export function trainEnd(){const D2=DRILLS[MATCH.drill],cid=WORLD.human.ch.id,xp=MATCH.trainN*14+5;let up=gStatXp(cid,D2.stat,xp);if(D2.stat2)up+=gStatXp(cid,D2.stat2,Math.round(xp*.4));gAddXp(cid,Math.round(xp*.5));gSave();
-  $('resT').textContent=D2.name+' 結束';$('resS').textContent=`${MATCH.trainN} 次${D2.unit}`;
-  $('resN').textContent=`${WORLD.human.ch.name}：${STAT_N[D2.stat]}經驗 +${xp}${D2.stat2?`、${STAT_N[D2.stat2]} +${Math.round(xp*.4)}`:''}${up?`　能力提升 ${up} 點！`:''}`;
-  {const rs=$('resStat');if(rs){rs.innerHTML='';rs.hidden=true;rs.closest('.res')?.classList.remove('wide');}}$('resG').innerHTML=`<span>${STAT_N[D2.stat]}：${(gOf(cid).sx[D2.stat]||0)}/100</span>`;$('bNext').hidden=true;$('bAgain').textContent='再練一次';IO.show('vOver');}
+// 訓練結束：練習中做的動作本來就會累積熟練度，成功次數再加在這個項目的熟練度上
+export function trainEnd(){const D2=DRILLS[MATCH.drill];pfx(WORLD.human,D2.stat,MATCH.trainN*3);const R=settleProf(false);
+  $('resT').textContent=D2.name+' 結束';$('resS').textContent=`${MATCH.trainN} 次${D2.unit}`;$('resN').textContent=R?`${R.name} 的熟練度`:'';
+  {const rs=$('resStat');if(rs){rs.innerHTML='';rs.hidden=true;rs.closest('.res')?.classList.remove('wide');}}IO.profHTML&&($('resG').innerHTML=IO.profHTML(R));$('bNext').hidden=true;$('bAgain').textContent='再練一次';IO.show('vOver');}

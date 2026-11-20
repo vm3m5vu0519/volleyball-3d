@@ -5,6 +5,7 @@ import { INTENT, moveOf } from '../intent.js';
 import { doJump } from './jump.js';
 import { pGravK, spd } from './motion.js';
 import { IO } from '../ports.js';
+import { pfRun } from '../modes/stats.js';
 import { WORLD, sd, tnet } from '../world.js';
 
 
@@ -27,7 +28,7 @@ export function updatePlayer(p,dt){
     else{const k=Math.min(1,dt*(p.human?24:16));p.vx+=(dvx-p.vx)*k;p.vz+=(dvz-p.vz)*k;}}
   if(p.stun>0||p.dive>0){p.vx*=1-dt*1.2;p.vz*=1-dt*1.2;}
   if(p.y>0&&p.dive<=0&&p.stun<=0&&(p.vy<0||p.hitDone)){const k=Math.max(0,1-dt*4);p.vx*=k;p.vz*=k;} // 落下、擊球後：水平速度很快減掉，不會一路往前滑
-  p.x+=p.vx*dt;p.z+=p.vz*dt;
+  p.x+=p.vx*dt;p.z+=p.vz*dt;if(p.y<=0&&WORLD.state==='play')pfRun(p,Math.hypot(p.vx,p.vz)*dt);
   if(p.hangT>0)p.hangT-=dt;
   if(p.y>0||p.vy>0){p.vy-=PG*pGravK(p.vy,p.hangT,p.jk)*dt;p.y+=p.vy*dt;
     if(p.y<=0){p.y=0;p.vy=0;p.app=0;p.plan=null;p.jset=null;p.assist=false;p.landT=p.jk==='blk'?.1:.2;p.jk='';p.charging=false;p.swingReq=null;if(!p.act||['jump','spike','block','serve'].includes(p.act.slot))IO.actKey(p,'land',.02);}}

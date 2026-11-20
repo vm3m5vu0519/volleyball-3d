@@ -87,6 +87,15 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* info panel */
 .trInfo{margin-top:14px;border-left:3px solid var(--xblue);padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px;min-height:96px;background:rgba(0,16,28,.6);border-radius:0 6px 6px 0;box-shadow:0 0 20px rgba(0,200,255,.06)}
 .tiH b{font-size:17px;margin-right:8px;color:var(--xblue)}.tiH span{color:var(--dim);font-size:12px;letter-spacing:.04em}.tiN{color:#3ef3c8}.tiM{color:#a0c8ff;font-size:13px}.tiL{color:#ff8a7a;font-size:13px}
+/* 我的角色 */
+.pfEdit{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.pfF{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--dim)}
+.pfF input,.pfF select{font:inherit;background:var(--panel2);color:var(--ink);border:1px solid rgba(255,255,255,.18);padding:4px 8px;min-width:0;max-width:220px}
+.pfRowH{margin:12px 0 6px;font-size:15px;color:var(--gold)}.pfRowH small{margin-left:8px;font-size:12px;color:var(--dim)}
+.pfRow{display:flex;flex-wrap:wrap;gap:8px}
+.pfLv{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.pfK{display:grid;grid-template-columns:minmax(0,1.3fr) 48px minmax(0,1fr) 62px;gap:8px;align-items:center;font-size:13px}
+.pfK small{color:var(--dim);font-size:11px}.pfK i{display:block;height:8px;background:rgba(255,255,255,.08)}.pfK i em{display:block;height:100%;background:#00c8ff}
+.pfH{color:var(--gold)}
 /* radar chart */
 .radar{width:100%;max-width:300px;display:block;margin:0 auto}.rdG{fill:none;stroke:rgba(0,200,255,.14)}.rdBase{fill:rgba(0,200,255,.06);stroke:rgba(0,200,255,.25)}
 .rdCur{fill:rgba(0,200,255,.28);stroke:#00c8ff;stroke-width:2;filter:drop-shadow(0 0 6px rgba(0,200,255,.5))}
@@ -300,7 +309,7 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
       <button class="mb" id="mCareer">生涯模式</button>
       <button class="mb" id="mNet">多人連線</button>
       <button class="mb" id="mTrain">訓練</button>
-      <button class="mb" id="mTree">球員培養（技能樹）</button>
+      <button class="mb" id="mTree">我的角色・技能</button>
       <button class="mb" id="mSettings">遊戲設定・按鍵</button>
       <button class="mb" id="mHelp">操作說明</button>
       <button class="mb" id="mSkin">角色外觀（套皮）</button>
@@ -381,12 +390,12 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
 </div></div>
 
 <div class="page" id="vTree" hidden><div class="wrap">
-  <div class="head"><button class="tb" id="trBack">← 賽前準備</button><h2>球員培養<small>SKILL TREE</small></h2></div>
+  <div class="head"><button class="tb" id="trBack">← 賽前準備</button><h2>我的角色<small>PROFILE・SKILLS</small></h2></div>
   <div class="big2" id="trWho"></div>
-  <div class="sec trTop"><div id="trPts" class="trPts"></div><div class="big2"><button class="tb" id="trAuto">自動配點</button><button class="tb" id="trReset">重置技能點</button></div></div>
+  <div class="sec pfEdit" id="pfEdit"></div>
   <div class="trGrid" id="trBody">
-    <div class="sec" style="min-width:0"><h3>技能樹<small>技能不綁位置；同一欄前面投夠點才開下一層</small></h3><div class="tTree" id="trTree"></div><div class="trInfo" id="trInfo"></div></div>
-    <div class="sec" style="min-width:0"><h3>能力<small>屬性點加在這裡</small></h3><div id="trRadar"></div></div>
+    <div class="sec" style="min-width:0"><h3>技能組合<small>全部技能都能選；主動 1＋被動 3，看對手換</small></h3><div id="trTree"></div><div class="trInfo" id="trInfo"></div></div>
+    <div class="sec" style="min-width:0"><h3>能力・熟練度<small>做什麼就漲什麼</small></h3><div id="trRadar"></div></div>
   </div>
 </div></div>
 <div class="page" id="vSkin" hidden><div class="wrap">
@@ -936,134 +945,11 @@ var ROLE_ACT = { oh: "power", op: "power", mb: "wall", set: "toss" };
 var ROLE_BR = { oh: ["atk", "def", "blk", "set"], op: ["atk", "blk", "def", "set"], mb: ["blk", "atk", "def", "set"], set: ["set", "def", "blk", "atk"] };
 var pc = (v) => Math.round(v * 100) + "%";
 
-// src/model/growth.js
-var GROW;
-var GROW_MAX_LV = 20;
-var GROW_CAP = 12;
-var STAT_KEYS = ["pow", "jmp", "spd", "rcv", "blk", "set"];
-var STAT_N = { pow: "力量", jmp: "跳躍", spd: "速度", rcv: "接球", blk: "攔網", set: "舉球" };
-function gOf(id) {
-  return GROW[id] || (GROW[id] = { lv: 1, xp: 0, pts: 0, add: {}, sx: {} });
-}
-var xpNeed = (lv) => 80 + lv * 40;
-function gSave() {
-  store("vb-growth", GROW);
-}
-function gAddXp(id, n) {
-  const g = gOf(id);
-  let up = 0;
-  g.xp += n;
-  treeOf(id);
-  while (g.lv < GROW_MAX_LV && g.xp >= xpNeed(g.lv)) {
-    g.xp -= xpNeed(g.lv);
-    g.lv++;
-    g.pts++;
-    g.sp = (g.sp || 0) + 1;
-    up++;
-  }
-  if (g.lv >= GROW_MAX_LV) g.xp = 0;
-  return up;
-}
-function gStatXp(id, k, n) {
-  const g = gOf(id);
-  g.sx[k] = (g.sx[k] || 0) + n;
-  let up = 0;
-  while (g.sx[k] >= 100) {
-    g.sx[k] -= 100;
-    if (gBase(id, k) + (g.add[k] || 0) < GROW_CAP) {
-      g.add[k] = (g.add[k] || 0) + 1;
-      up++;
-    }
-  }
-  return up;
-}
-function gBase(id, k) {
-  for (const r of ROLES) {
-    const c = CHARS[r].find((c2) => c2.id === id);
-    if (c) return c.st[k] || 0;
-  }
-  return 0;
-}
-function gSpend(id, k) {
-  const g = gOf(id);
-  if (g.pts <= 0 || gBase(id, k) + (g.add[k] || 0) >= GROW_CAP) return false;
-  g.pts--;
-  g.add[k] = (g.add[k] || 0) + 1;
-  gSave();
-  return true;
-}
-function init_model_growth() {
-  GROW = load("vb-growth", {}) || {};
-}
-
 // src/model/loadout.js
 var TS = {};
-function charRole(id) {
-  for (const r of ROLES) if (CHARS[r].some((c) => c.id === id)) return r;
-  return "oh";
-}
-function treeOf(id) {
-  const g = gOf(id);
-  if (!g.tree) {
-    g.tree = {};
-    g.sp = Math.max(0, (g.lv || 1) - 1);
-    const a = ROLE_ACT[charRole(id)];
-    g.tree[a] = 1;
-    g.eq = a;
-  }
-  if (g.sp == null) g.sp = 0;
-  return g;
-}
 var brPts = (tree, br, below) => TSK.filter((s) => s.br === br && (!below || s.tier < below)).reduce((n, s) => n + (tree[s.id] || 0), 0);
-function gateReason(tree, s) {
-  if (s.tier > 1) {
-    const need = TIER_REQ[s.tier], have = brPts(tree, s.br, s.tier);
-    if (have < need) return `先在「${TB.find((b) => b.id === s.br).name}」前面投 ${need} 點（目前 ${have}）`;
-  }
-  return "";
-}
-function canInvest(g, s) {
-  return g.sp > 0 && (g.tree[s.id] || 0) < s.max && !gateReason(g.tree, s);
-}
-function invest(id, sid) {
-  const g = treeOf(id), s = TS[sid];
-  if (!canInvest(g, s)) return false;
-  g.tree[sid] = (g.tree[sid] || 0) + 1;
-  g.sp--;
-  if (s.act && !g.eq) g.eq = sid;
-  gSave();
-  return true;
-}
-function canRefund(g, s) {
-  const r = g.tree[s.id] || 0;
-  if (r <= 0) return false;
-  const t = Object.assign({}, g.tree);
-  t[s.id] = r - 1;
-  return !TSK.some((o) => o.br === s.br && o.tier > s.tier && (t[o.id] || 0) > 0 && gateReason(t, o));
-}
-function refund(id, sid) {
-  const g = treeOf(id), s = TS[sid];
-  if (!canRefund(g, s)) return false;
-  g.tree[sid]--;
-  g.sp++;
-  if (!g.tree[sid]) delete g.tree[sid];
-  if (g.eq === sid && !g.tree[sid]) g.eq = TSK.find((o) => o.act && g.tree[o.id])?.id || null;
-  gSave();
-  return true;
-}
-function treeReset(id) {
-  const g = treeOf(id);
-  for (const k in g.tree) g.sp += g.tree[k];
-  g.tree = {};
-  g.eq = null;
-  gSave();
-}
-function equip(id, sid) {
-  const g = treeOf(id);
-  if (!TS[sid] || !TS[sid].act || !g.tree[sid]) return false;
-  g.eq = sid;
-  gSave();
-  return true;
+function gateOk(tree, s) {
+  return s.tier <= 1 || brPts(tree, s.br, s.tier) >= TIER_REQ[s.tier];
 }
 function autoPlan(role) {
   const o = [];
@@ -1078,19 +964,13 @@ function autoSpend(tree, role, n) {
   let left = n;
   for (let pass = 0; pass < 3 && left > 0; pass++) for (const sid of plan) {
     if (left <= 0) break;
-    const s = TS[sid], g = { sp: left, tree };
-    if (canInvest(g, s)) {
+    const s = TS[sid];
+    if ((tree[sid] || 0) < s.max && gateOk(tree, s)) {
       tree[sid] = (tree[sid] || 0) + 1;
       left--;
     }
   }
   return left;
-}
-function autoInvest(id) {
-  const g = treeOf(id);
-  g.sp = autoSpend(g.tree, charRole(id), g.sp);
-  if (!g.eq || !g.tree[g.eq]) g.eq = bestAct(g.tree);
-  gSave();
 }
 function bestAct(tree) {
   const L = TSK.filter((s) => s.act && tree[s.id]).sort((a, b) => b.tier - a.tier || tree[b.id] - tree[a.id]);
@@ -1098,9 +978,12 @@ function bestAct(tree) {
 }
 var pr = (p, id) => p && p.tree ? p.tree[id] || 0 : 0;
 var pStat = (p, k) => p && p.st ? p.st[k] : 5;
-function skM(p, sid) {
+var skMul = (st, sid) => {
   const s = TS[sid], b = s && TB.find((x) => x.id === s.br);
-  return 0.7 + pStat(p, b ? b.stat : "pow") * 0.06;
+  return 0.7 + (st && st[b ? b.stat : "pow"] || 5) * 0.06;
+};
+function skM(p, sid) {
+  return skMul(p && p.st, sid);
 }
 var skRk = (p, sid) => Math.max(1, pr(p, sid));
 function init_model_loadout() {
@@ -1572,6 +1455,134 @@ function openSpot(t, d0, d1, n = 4, zw = M.wid - 0.8) {
   return best;
 }
 
+// src/data/proficiency.js
+var PK = ["pow", "jmp", "spd", "rcv", "set", "blk"];
+var PK_N = { pow: "扣球", jmp: "彈跳", spd: "移動", rcv: "接球", set: "舉球", blk: "攔網" };
+var PK_HOW = { pow: "扣球、吊球、發球（得分加倍）", jmp: "起跳扣球、攔網、跳發", spd: "跑動、飛撲", rcv: "一傳、防守（品質越好越多）", set: "舉球（好球、助攻加倍）", blk: "攔網起跳、攔網得分" };
+var PF_BASE = 5, PF_MAXL = 50, PF_STEP = 0.1, PF_CAP = 3;
+var pfNeed = (L) => 40 + L * 6;
+var PF_MS = { pow: { kill: 6, ace: 4 }, set: { ast: 4 }, blk: { blk: 12, bj: 3 }, jmp: { bj: 1 } };
+var PF_WIN = 1.15;
+var PF_SCALE = 1;
+
+// src/model/profile.js
+var SLOT_PAS = 3, LO_SETS = 3;
+var PROF = { slots: [null, null, null], cur: 0 };
+var findChar = (id) => {
+  for (const r of ROLES) {
+    const c = CHARS[r].find((c2) => c2.id === id);
+    if (c) return c;
+  }
+  return CHARS.oh[0];
+};
+var ACTS2 = () => TSK.filter((s) => s.act).map((s) => s.id), PASS = () => TSK.filter((s) => !s.act).map((s) => s.id);
+var DEF_PAS = { oh: ["a_pow", "d_pass", "a_aim"], op: ["a_pow", "b_reach", "a_aim"], mb: ["b_reach", "b_str", "a_pow"], set: ["s_toss", "s_quick", "d_pass"] };
+var defLoadout = (role) => ({ act: ROLE_ACT[role] || "power", pas: (DEF_PAS[role] || DEF_PAS.oh).slice() });
+function normLo(lo, role) {
+  const A = ACTS2(), P = PASS(), d = defLoadout(role || "oh");
+  lo = lo && typeof lo === "object" ? lo : {};
+  const act2 = A.includes(lo.act) ? lo.act : d.act, pas = [...new Set(Array.isArray(lo.pas) ? lo.pas : [])].filter((x) => P.includes(x)).slice(0, SLOT_PAS);
+  return { act: act2, pas };
+}
+function profNew(i, name, look, role) {
+  const lv = {}, xp = {};
+  PK.forEach((k) => {
+    lv[k] = 0;
+    xp[k] = 0;
+  });
+  const r = role || "oh";
+  PROF.slots[i] = { name: String(name || "").trim().slice(0, 12) || "無名球員", look: look || CHARS[r][0].id, skin: "", lv, xp, sets: Array.from({ length: LO_SETS }, () => defLoadout(r)), set: 0, games: 0 };
+  PROF.cur = i;
+  profSave();
+  return PROF.slots[i];
+}
+function profDel(i) {
+  PROF.slots[i] = null;
+  if (PROF.cur === i) PROF.cur = PROF.slots.findIndex(Boolean);
+  if (PROF.cur < 0) PROF.cur = 0;
+  profSave();
+}
+var profCur = () => PROF.slots[PROF.cur] || null;
+function profSave() {
+  store("vb-profiles", { slots: PROF.slots, cur: PROF.cur });
+}
+var pfLv = (pf, k) => Math.max(0, Math.min(PF_MAXL, (pf && pf.lv && pf.lv[k]) | 0));
+function profStats(pf) {
+  const st = {};
+  PK.forEach((k) => {
+    st[k] = Math.round((PF_BASE + pfLv(pf, k) * PF_STEP) * 10) / 10;
+  });
+  return st;
+}
+var profLo = (pf) => normLo(pf && pf.sets && pf.sets[pf.set | 0], "oh");
+function loTree(lo) {
+  const t = {};
+  const L = normLo(lo);
+  const m = (id) => (TSK.find((s) => s.id === id) || { max: 1 }).max;
+  t[L.act] = m(L.act);
+  L.pas.forEach((id) => t[id] = m(id));
+  return { tree: t, eq: L.act };
+}
+function pfGains(pfx2, msd, win) {
+  const g = {};
+  PK.forEach((k) => {
+    let x = pfx2 && pfx2[k] || 0;
+    const M2 = PF_MS[k];
+    if (M2 && msd) for (const s in M2) x += (msd[s] || 0) * M2[s];
+    g[k] = Math.round(x * (win ? PF_WIN : 1) * PF_SCALE);
+  });
+  return g;
+}
+function profGain(pf, gains) {
+  const out2 = {};
+  if (!pf) return out2;
+  PK.forEach((k) => {
+    const from = pfLv(pf, k);
+    let L = from, x = (pf.xp[k] || 0) + (gains[k] || 0);
+    while (L < PF_MAXL && x >= pfNeed(L) && L - from < PF_CAP) {
+      x -= pfNeed(L);
+      L++;
+    }
+    if (L >= PF_MAXL) x = 0;
+    if (L - from >= PF_CAP) x = Math.min(x, pfNeed(L) - 1);
+    pf.lv[k] = L;
+    pf.xp[k] = x;
+    out2[k] = { xp: gains[k] || 0, from, to: L };
+  });
+  pf.games = (pf.games | 0) + 1;
+  profSave();
+  return out2;
+}
+var profNet = (pf) => pf ? { name: pf.name, look: pf.look, skin: pf.skin || "", st: profStats(pf), lo: profLo(pf) } : null;
+function netPfOk(x) {
+  if (!x || typeof x !== "object") return null;
+  const st = {};
+  for (const k of PK) {
+    const v = +(x.st && x.st[k]);
+    st[k] = Number.isFinite(v) ? Math.max(PF_BASE, Math.min(PF_BASE + PF_MAXL * PF_STEP, v)) : PF_BASE;
+  }
+  return { name: String(x.name || "").slice(0, 12), look: String(x.look || "").slice(0, 8), skin: String(x.skin || "").slice(0, 64), st, lo: normLo(x.lo) };
+}
+function init_model_profile() {
+  const d = load("vb-profiles", null);
+  if (d && Array.isArray(d.slots)) for (let i = 0; i < 3; i++) PROF.slots[i] = d.slots[i] || null;
+  PROF.cur = d && d.cur >= 0 && d.cur < 3 ? d.cur : 0;
+  for (const pf of PROF.slots) if (pf) {
+    pf.lv = pf.lv || {};
+    pf.xp = pf.xp || {};
+    PK.forEach((k) => {
+      pf.lv[k] = pfLv(pf, k);
+      pf.xp[k] = +pf.xp[k] || 0;
+    });
+    if (!Array.isArray(pf.sets)) pf.sets = [];
+    while (pf.sets.length < LO_SETS) pf.sets.push(defLoadout("oh"));
+    pf.sets = pf.sets.slice(0, LO_SETS).map((s) => normLo(s));
+    pf.set = Math.max(0, Math.min(LO_SETS - 1, pf.set | 0));
+  }
+  if (!PROF.slots[PROF.cur]) PROF.cur = Math.max(0, PROF.slots.findIndex(Boolean));
+  if (!PROF.slots.some(Boolean)) profNew(0, "我的角色", CHARS.oh[0].id, "oh");
+}
+
 // src/sim/modes/config.js
 var MATCH = { mode: "free", stage: 0, diff: ["normal", "normal"], bonus: [0, 0], teamSize: 4 };
 
@@ -1590,6 +1601,18 @@ function ms(p, k, n = 1) {
   if (!p || MATCH.mode === "train") return;
   const o = p.ms || (p.ms = {});
   o[k] = (o[k] || 0) + n;
+}
+function pfx(p, k, n) {
+  if (!p || !n) return;
+  const o = p.pfx || (p.pfx = {});
+  o[k] = Math.round(((o[k] || 0) + n) * 10) / 10;
+}
+function pfRun(p, d) {
+  p.pfRunD = (p.pfRunD || 0) + d;
+  if (p.pfRunD >= 10) {
+    p.pfRunD -= 10;
+    pfx(p, "spd", 1);
+  }
 }
 var BLAME = null;
 var blame = (p) => {
@@ -1635,16 +1658,11 @@ function statPoint(w) {
   }
   ms(lp, k === "atk" ? "atkE" : k === "srv" ? "srvE" : "err");
 }
-function settleGrowth(win) {
-  if (MATCH.mode === "net" || MATCH.mode === "train") return [];
-  const out2 = [];
-  for (const p of team(WORLD.ME)) {
-    const o = PERF[p.id] || {}, xp = Math.round(30 + (win ? 40 : 15) + (o.kill || 0) * 8 + (o.block || 0) * 10 + (o.ace || 0) * 8 + (o.goodPass || 0) * 3 + (o.dig || 0) * 4 + (o.set || 0) * 1.5 + (MATCH.mode === "stage" ? MATCH.stage * 6 : 0));
-    const up = gAddXp(p.ch.id, xp);
-    out2.push({ p, xp, up, lv: gOf(p.ch.id).lv });
-  }
-  gSave();
-  return out2;
+function settleProf(win) {
+  const h = WORLD.human, pf = profCur();
+  if (!h || !pf || WORLD.profDone) return null;
+  WORLD.profDone = true;
+  return { name: pf.name, gain: profGain(pf, pfGains(h.pfx, h.ms, win)) };
 }
 
 // src/sim/ports.js
@@ -1738,14 +1756,12 @@ function trainTick(dt) {
   }
 }
 function trainEnd() {
-  const D2 = DRILLS[MATCH.drill], cid = WORLD.human.ch.id, xp = MATCH.trainN * 14 + 5;
-  let up = gStatXp(cid, D2.stat, xp);
-  if (D2.stat2) up += gStatXp(cid, D2.stat2, Math.round(xp * 0.4));
-  gAddXp(cid, Math.round(xp * 0.5));
-  gSave();
+  const D2 = DRILLS[MATCH.drill];
+  pfx(WORLD.human, D2.stat, MATCH.trainN * 3);
+  const R = settleProf(false);
   $("resT").textContent = D2.name + " 結束";
   $("resS").textContent = `${MATCH.trainN} 次${D2.unit}`;
-  $("resN").textContent = `${WORLD.human.ch.name}：${STAT_N[D2.stat]}經驗 +${xp}${D2.stat2 ? `、${STAT_N[D2.stat2]} +${Math.round(xp * 0.4)}` : ""}${up ? `　能力提升 ${up} 點！` : ""}`;
+  $("resN").textContent = R ? `${R.name} 的熟練度` : "";
   {
     const rs = $("resStat");
     if (rs) {
@@ -1754,7 +1770,7 @@ function trainEnd() {
       rs.closest(".res")?.classList.remove("wide");
     }
   }
-  $("resG").innerHTML = `<span>${STAT_N[D2.stat]}：${gOf(cid).sx[D2.stat] || 0}/100</span>`;
+  IO.profHTML && ($("resG").innerHTML = IO.profHTML(R));
   $("bNext").hidden = true;
   $("bAgain").textContent = "再練一次";
   IO.show("vOver");
@@ -1775,7 +1791,7 @@ function endMatch() {
     trainEnd();
     return;
   }
-  const GR = settleGrowth(win);
+  const GR = settleProf(win);
   IO.showResults(win, GR);
 }
 var winPts = () => MATCH.mode === "stage" ? STAGES[MATCH.stage].win : MATCH.mode === "career" ? MATCH.career.win : MATCH.mode === "net" ? MATCH.win : MATCH.mode === "train" ? 999 : +S.win;
@@ -2060,6 +2076,8 @@ function doServe(p, kind, q) {
   WORLD.ball.prevHit = null;
   WORLD.ball.prevP = null;
   ms(p, "srv");
+  pfx(p, "pow", 1);
+  if (kind === "jump" || kind === "jf") pfx(p, "jmp", 1.5);
   p.swing = jumpSrv(kind) ? 0.35 : 0.5;
   p.pose = jumpSrv(kind) ? "spike" : "serve";
   IO.actKey(p, "serve", 0.1);
@@ -2345,17 +2363,20 @@ function netTouchCheck() {
 }
 
 // src/sim/modes/roster.js
-function applyGrowth() {
-  if (MATCH.mode === "net") return;
-  for (const p of WORLD.players) {
-    if (p.team !== WORLD.ME || !p.ch) continue;
-    const g = GROW[p.ch.id];
-    if (!g) continue;
-    const st = Object.assign({}, p.st);
-    for (const k in g.add) if (k in st) st[k] = Math.min(GROW_CAP, st[k] + g.add[k]);
-    p.st = st;
-    p.jumpH = 0.62 + Math.min(10, st.jmp) * 0.045 + Math.max(0, st.jmp - 10) * 0.03;
-  }
+function applyPf(p, x) {
+  if (!p || !x) return;
+  p.ch = Object.assign({}, findChar(x.look), { name: x.name || p.ch.name, mine: true });
+  p.name = p.ch.name;
+  p.st = Object.assign({}, x.st);
+  p.jumpH = jumpHeight(p.st);
+  p.pfLo = x.lo;
+  const sk = x.skin || CHAR_SKIN[x.look];
+  if (sk && MATCH.mode !== "net") p.skinId = sk;
+}
+function applyProfile() {
+  if (MATCH.mode === "net" || MATCH.noProf) return;
+  const h = WORLD.human, pf = profCur();
+  if (h && pf) applyPf(h, profNet(pf));
 }
 function oppLevel() {
   if (MATCH.mode === "career") return MATCH.career.lv || 1;
@@ -2366,17 +2387,18 @@ function oppLevel() {
 }
 function treeApply() {
   for (const p of WORLD.players) {
-    if (p.team === WORLD.ME && MATCH.mode !== "net" && p.ch && p.ch.id) {
-      const g = treeOf(p.ch.id);
-      p.tree = Object.assign({}, g.tree);
-      p.eq = g.eq && g.tree[g.eq] ? g.eq : bestAct(g.tree);
-    } else {
-      const t = {}, a = ROLE_ACT[p.role];
-      t[a] = 1;
-      autoSpend(t, p.role, oppLevel() - 1 + (p.ace ? 2 : 0));
-      p.tree = t;
-      p.eq = bestAct(t);
+    if (p.pfLo) {
+      const L = loTree(p.pfLo);
+      p.tree = L.tree;
+      p.eq = L.eq;
+      continue;
     }
+    const t = {}, a = ROLE_ACT[p.role];
+    t[a] = 1;
+    const lv = p.team === WORLD.ME && MATCH.mode !== "net" ? 3 : oppLevel();
+    autoSpend(t, p.role, lv - 1 + (p.ace ? 2 : 0));
+    p.tree = t;
+    p.eq = bestAct(t);
   }
 }
 
@@ -2449,12 +2471,12 @@ function mkP(t, role, ch, isH) {
 var spot = (p, k) => is6() ? spot6(p, k) : SPOT[p.role][k];
 var teamRoles = (n) => n === 6 ? LINEUP6 : ROLES;
 var NUMS = { 4: [4, 1, 7, 3], 6: [1, 4, 7, 9, 10, 12] };
-function pickChars(rs, mine, avoid) {
+function pickChars(rs, mine2, avoid) {
   const got = {};
   return rs.map((r) => {
     const prev = got[r] || [];
     let c;
-    if (!prev.length && mine) c = charOf(r, mine[r]);
+    if (!prev.length && mine2) c = charOf(r, mine2[r]);
     else {
       let pool = CHARS[r].filter((x) => !prev.includes(x.id) && !(avoid && avoid[r] === x.id));
       if (!pool.length) pool = CHARS[r].filter((x) => !prev.includes(x.id));
@@ -2487,9 +2509,10 @@ function newGame() {
   WORLD.players.forEach((p, i) => p.num = NUMS[N][i % N] + (p.team ? N === 6 ? 12 : 8 : 0));
   WORLD.rot = [rnd() * 6 | 0, rnd() * 6 | 0];
   applyBonus();
-  applyGrowth();
+  applyProfile();
   pickAces();
   treeApply();
+  WORLD.profDone = false;
   WORLD.score = [0, 0];
   WORLD.served = [false, false];
   WORLD.serverIdx = [0, 0];
@@ -2931,27 +2954,197 @@ function init_ui_career() {
   careerLoad();
 }
 
-// src/ui/screens.js
-var PAGES = ["vMenu", "vPrep", "vHelp", "vPause", "vOver", "vSet", "vMocap", "vSkin", "vNet", "vTrain", "vTree", "vCareer"];
-function show(id) {
-  PAGES.filter((x) => x !== "vSet").forEach((x) => $(x).hidden = x !== id);
-  if (id) {
-    const b = $(id).querySelector("button");
-    if (b) b.focus();
-  } else g3.focus();
-  if (id === "vPrep") renderPrep();
-  if (id === "vHelp") renderHelp();
-  if (id === "vCareer") renderCareer();
+// src/ui/profile.js
+var TV = { sel: null, hov: null, from: "vMenu" };
+var esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function openProfile() {
+  TV.from = PAGES.find((x) => x !== "vTree" && !$(x).hidden) || "vMenu";
+  TV.sel = null;
+  show("vTree");
+  $("trBack").textContent = TV.from === "vMenu" ? "← 主選單" : "← 賽前準備";
+  renderProfile();
 }
-function toMenu(v) {
-  if (v === "vMenu") {
-    demo();
+function radarSvg(st) {
+  const K = ["pow", "jmp", "spd", "blk", "set", "rcv"], R = 86, c = 110, MX = PF_BASE + PF_MAXL * PF_STEP;
+  const pt = (i, v) => {
+    const a = -Math.PI / 2 + i * Math.PI / 3, r = R * (0.1 + 0.9 * Math.min(1, v / MX));
+    return [c + Math.cos(a) * r, c + Math.sin(a) * r];
+  };
+  const poly2 = (S2) => K.map((k, i) => pt(i, S2[k]).map((v) => v.toFixed(1)).join(",")).join(" ");
+  const ring3 = (s) => K.map((k, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 3;
+    return (c + Math.cos(a) * R * s).toFixed(1) + "," + (c + Math.sin(a) * R * s).toFixed(1);
+  }).join(" ");
+  const base = {};
+  K.forEach((k) => base[k] = PF_BASE);
+  const lab = K.map((k, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 3, x = c + Math.cos(a) * (R + 16), y = c + Math.sin(a) * (R + 16) + 4, an = Math.abs(x - c) < 4 ? "middle" : x > c ? "start" : "end";
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${an}" class="rdL">${STAT[k]} <tspan class="rdV">${st[k].toFixed(1)}</tspan></text>`;
+  }).join("");
+  return `<svg viewBox="-34 -6 288 232" class="radar" role="img" aria-label="能力雷達圖">${[0.25, 0.5, 0.75, 1].map((s) => `<polygon points="${ring3(s)}" class="rdG"/>`).join("")}
+    <polygon points="${poly2(st)}" class="rdCur"/><polygon points="${poly2(base)}" class="rdBase"/>${lab}</svg>`;
+}
+function skBtn(s, on2, full) {
+  const b = TB.find((x) => x.id === s.br);
+  return `<button class="tNode${s.act ? " act" : ""}${on2 ? " max eq" : ""}${!on2 && full ? " lock" : ""}${TV.sel === s.id ? " sel" : ""}" data-sk="${s.id}" style="--bc:${s.col || b.col}" aria-pressed="${on2}" aria-label="${s.name}">
+    <span class="tIc">${s.act ? "◆" : "●"}</span><span class="tNm">${s.name}</span>${on2 && s.act ? '<em class="tEq">Q</em>' : ""}</button>`;
+}
+function renderProfile() {
+  const box2 = $("trBody");
+  if (!box2) return;
+  const pf = profCur();
+  $("trWho").innerHTML = PROF.slots.map((p, i) => `<button class="pill" data-pslot="${i}" aria-pressed="${i === PROF.cur && !!p}">${p ? esc2(p.name) : "＋ 新角色"}<small> ${p ? `第 ${i + 1} 格` : ""}</small></button>`).join("");
+  const ed = $("pfEdit");
+  if (!pf) {
+    ed.innerHTML = '<p class="sub">這一格還沒有角色，點上面的「＋ 新角色」建立。</p>';
+    $("trTree").innerHTML = "";
+    $("trInfo").innerHTML = "";
+    $("trRadar").innerHTML = "";
+    return;
   }
-  show(v);
+  const looks = ROLES.map((r) => `<optgroup label="${ROLE[r].name}">${CHARS[r].map((c) => `<option value="${c.id}" ${c.id === pf.look ? "selected" : ""}>${c.name}（${c.type}）</option>`).join("")}</optgroup>`).join("");
+  const sk = Object.keys(SKINS).filter((id) => SKINS[id].gltf || SKINS[id].remote).map((id) => `<option value="${id}" ${id === pf.skin ? "selected" : ""}>${esc2(SKINS[id].name)}</option>`).join("");
+  ed.innerHTML = `<label class="pfF">名字 <input id="pfName" maxlength="12" value="${esc2(pf.name)}"></label>
+    <label class="pfF">外型 <select id="pfLook">${looks}</select></label>
+    <label class="pfF">角色模型 <select id="pfSkin"><option value="">跟著外型</option>${sk}</select></label>
+    <button class="tb" id="pfDel">刪除這個角色</button>
+    <p class="sub" style="margin:4px 0 0;font-size:12px">外型只影響長相，能力每個角色起始都一樣（全部 5），靠熟練度成長。打過 ${pf.games | 0} 場。</p>`;
+  const lo = normLo(pf.sets[pf.set], "oh"), full = lo.pas.length >= SLOT_PAS;
+  const tabs = Array.from({ length: LO_SETS }, (_, i) => `<button class="pill" data-pset="${i}" aria-pressed="${i === pf.set}">組合 ${i + 1}</button>`).join("");
+  $("trTree").innerHTML = `<div class="big2">${tabs}<small style="color:var(--dim);align-self:center">選中的組合就是下一場帶上場的</small></div>
+    <div class="pfRowH">主動技能<small>挑 1 個，量表滿了按 Q</small></div><div class="tRow pfRow">${TSK.filter((s) => s.act).map((s) => skBtn(s, lo.act === s.id, false)).join("")}</div>
+    <div class="pfRowH">被動技能<small>最多 ${SLOT_PAS} 個（${lo.pas.length}／${SLOT_PAS}），一直有效</small></div><div class="tRow pfRow">${TSK.filter((s) => !s.act).map((s) => skBtn(s, lo.pas.includes(s.id), full)).join("")}</div>`;
+  renderInfo();
+  const st = profStats(pf);
+  $("trRadar").innerHTML = radarSvg(st) + `<div class="pfLv">${PK.map((k) => {
+    const L = pfLv(pf, k), need = pfNeed(L), x = pf.xp[k] || 0, mx = L >= PF_MAXL;
+    return `<div class="pfK" title="${PK_HOW[k]}"><span>${PK_N[k]} <small>→ ${STAT[k]} ${st[k].toFixed(1)}</small></span><b>Lv ${L}</b><i><em style="width:${mx ? 100 : Math.round(x * 100 / need)}%"></em></i><small>${mx ? "MAX" : x + " / " + need}</small></div>`;
+  }).join("")}</div>
+    <p class="sub" style="font-size:12px;margin:6px 0 0">做什麼動作就漲什麼：${PK.map((k) => `${PK_N[k]}＝${PK_HOW[k]}`).join("；")}。一場每條最多漲 3 級；自由比賽、訓練、多人連線都算。</p>`;
 }
-function init_ui_screens() {
-  document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => {
-    toMenu(b.dataset.go);
+function renderInfo() {
+  const pf = profCur();
+  if (!pf) return;
+  const st = profStats(pf), lo = normLo(pf.sets[pf.set], "oh");
+  document.querySelectorAll("#trTree .tNode").forEach((n) => n.classList.toggle("sel", n.dataset.sk === TV.sel));
+  const sid = TV.sel || TV.hov, s = sid && TS[sid];
+  if (s) {
+    const b = TB.find((x) => x.id === s.br), m = skMul(st, s.id), on2 = s.act ? lo.act === s.id : lo.pas.includes(s.id);
+    $("trInfo").innerHTML = `<div class="tiH"><b style="color:${s.col || b.col}">${s.name}</b><span>${s.act ? "主動技能（量表滿了按 Q）" : "被動技能（一直有效）"}・${b.name}${on2 ? "・已帶上場" : ""}</span></div>
+      <div class="tiE">${s.d(s.max, m)}</div>${s.act ? `<div class="tiM">威力看${STAT[b.stat]}：目前 ${st[b.stat].toFixed(1)} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>` : ""}
+      <div class="big2"><button class="tb" data-tact="tog">${s.act ? on2 ? "已帶上場" : "帶上場（Q）" : on2 ? "拿下來" : lo.pas.length >= SLOT_PAS ? `被動已滿（${SLOT_PAS} 個）` : "帶上場"}</button></div>`;
+  } else $("trInfo").innerHTML = `<div class="tiE">點一個技能看說明，再點一次帶上場／拿下來。◆＝主動技能（帶 1 個），●＝被動技能（帶 ${SLOT_PAS} 個）。技能全部開放，看對手換組合。</div>`;
+}
+function toggle(sid) {
+  const pf = profCur(), s = TS[sid];
+  if (!pf || !s) return false;
+  const lo = normLo(pf.sets[pf.set], "oh");
+  if (s.act) {
+    if (lo.act === sid) return false;
+    lo.act = sid;
+  } else if (lo.pas.includes(sid)) lo.pas = lo.pas.filter((x) => x !== sid);
+  else {
+    if (lo.pas.length >= SLOT_PAS) return false;
+    lo.pas.push(sid);
+  }
+  pf.sets[pf.set] = lo;
+  profSave();
+  return true;
+}
+function init_ui_profile() {
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-openprof]")) openProfile();
+  });
+  document.addEventListener("click", (e) => {
+    if ($("vTree").hidden) return;
+    const w = e.target.closest("[data-pslot]");
+    if (w) {
+      const i = +w.dataset.pslot;
+      if (!PROF.slots[i]) profNew(i, "角色 " + (i + 1), prep.chars[prep.role], prep.role);
+      else {
+        PROF.cur = i;
+        profSave();
+      }
+      TV.sel = null;
+      renderProfile();
+      return;
+    }
+    const st = e.target.closest("[data-pset]");
+    if (st) {
+      const pf = profCur();
+      if (pf) {
+        pf.set = +st.dataset.pset;
+        profSave();
+        renderProfile();
+      }
+      return;
+    }
+    const n = e.target.closest("[data-sk]");
+    if (n) {
+      if (TV.sel === n.dataset.sk) {
+        if (toggle(TV.sel)) SFX.call && SFX.call();
+        renderProfile();
+      } else {
+        TV.sel = n.dataset.sk;
+        renderInfo();
+      }
+      return;
+    }
+    const a = e.target.closest("[data-tact]");
+    if (a && TV.sel) {
+      if (toggle(TV.sel)) SFX.call && SFX.call();
+      renderProfile();
+      return;
+    }
+    if (e.target.id === "pfDel") {
+      const b = e.target;
+      if (b.dataset.arm !== "1") {
+        b.dataset.arm = "1";
+        b.textContent = "再按一次確認刪除（熟練度會不見）";
+        setTimeout(() => {
+          b.dataset.arm = "";
+          b.textContent = "刪除這個角色";
+        }, 3e3);
+        return;
+      }
+      profDel(PROF.cur);
+      renderProfile();
+      return;
+    }
+    if (e.target.id === "trBack") {
+      show(TV.from || "vPrep");
+    }
+  });
+  document.addEventListener("change", (e) => {
+    if ($("vTree").hidden) return;
+    const pf = profCur();
+    if (!pf) return;
+    if (e.target.id === "pfName") {
+      pf.name = e.target.value.trim().slice(0, 12) || pf.name;
+      profSave();
+      renderProfile();
+    } else if (e.target.id === "pfLook") {
+      pf.look = findChar(e.target.value).id;
+      profSave();
+    } else if (e.target.id === "pfSkin") {
+      const v = e.target.value;
+      pf.skin = v;
+      profSave();
+      if (v && SKINS[v] && !SKINS[v].gltf) {
+        e.target.disabled = true;
+        loadRemote(v).then(() => {
+          e.target.disabled = false;
+        });
+      }
+    }
+  });
+  document.addEventListener("mouseover", (e) => {
+    if ($("vTree").hidden) return;
+    const n = e.target.closest("[data-sk]"), hv = n ? n.dataset.sk : null;
+    if (!TV.sel && hv !== TV.hov) {
+      TV.hov = hv;
+      renderInfo();
+    }
   });
 }
 
@@ -5273,7 +5466,7 @@ function attachGLB(R, p, hair) {
   R.simple.forEach((o) => o.visible = false);
   return true;
 }
-var PK = ["hips", "neck", "spine", "Ls", "Rs", "Le", "Re", "Lw", "Rw", "Lt", "Rt", "Lh", "Rh", "Lk", "Rk", "La", "Ra", "Lo", "Ro", "hipX", "chestX", "hLA", "hRA", "hLL", "hRL"];
+var PK2 = ["hips", "neck", "spine", "Ls", "Rs", "Le", "Re", "Lw", "Rw", "Lt", "Rt", "Lh", "Rh", "Lk", "Rk", "La", "Ra", "Lo", "Ro", "hipX", "chestX", "hLA", "hRA", "hLL", "hRL"];
 function handPlatform(R, k) {
   const G2 = R.glb, B = G2 && G2.B;
   if (!B || !G2.hand || k <= 1e-3) return;
@@ -5342,7 +5535,7 @@ function retarget(R) {
   R.g.updateMatrixWorld(true);
   if (!G2.P) {
     G2.P = {};
-    PK.forEach((k) => G2.P[k] = new TH.Vector3());
+    PK2.forEach((k) => G2.P[k] = new TH.Vector3());
   }
   const P = G2.P, [aL, aR] = R.arms, [gL, gR] = R.legs, lw = (o, x, y, z, t) => t.set(x, y, z).applyMatrix4(o.matrixWorld);
   R.hips.getWorldPosition(P.hips);
@@ -5513,59 +5706,6 @@ function init_view_character_rig() {
   BLOBG = new TH.CircleGeometry(0.42, 20);
 }
 
-// src/ui/settings.js
-function syncSeg() {
-  document.querySelectorAll(".seg[data-k]").forEach((seg) => {
-    const k = seg.dataset.k;
-    seg.querySelectorAll(".opt").forEach((b) => b.setAttribute("aria-pressed", String(String(S[k]) === b.dataset.v)));
-  });
-}
-var setFromPause = false;
-function openSettings() {
-  setFromPause = inMatch();
-  if (setFromPause) {
-    PRES.paused = true;
-    $("vPause").hidden = true;
-  }
-  INP.capture = null;
-  renderKB();
-  $("vSet").hidden = false;
-  $("vSet").querySelector(".opt").focus();
-}
-function closeSettings() {
-  INP.capture = null;
-  $("vSet").hidden = true;
-  if (setFromPause) show("vPause");
-}
-function statBars(base, add) {
-  return Object.keys(STAT).map((k) => {
-    const b = base[k], x = add && add[k] || 0;
-    return `<span>${STAT[k]}</span><i><em style="width:${Math.min(100, (b + x) * 100 / 12)}%"></em><b style="width:${b * 100 / 12}%"></b></i><span>${b + x}</span>`;
-  }).join("");
-}
-function press(box2, v) {
-  box2.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
-}
-function init_ui_settings() {
-  document.querySelectorAll(".seg[data-k]").forEach((seg) => {
-    const k = seg.dataset.k;
-    seg.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => {
-      S[k] = k === "diff" ? b.dataset.v : +b.dataset.v;
-      saveS();
-      syncSeg();
-      if (k === "gfx") {
-        applyGfx();
-        rebuildRigs();
-      }
-      if (k === "roster") applyRoster();
-      if (k === "sound" && AMB) AMB.gain.value = 0.028 * (+S.sound || 0);
-    }));
-  });
-  syncSeg();
-  $("bBack").onclick = closeSettings;
-  $("bPSet").onclick = openSettings;
-}
-
 // src/ui/prep.js
 function renderMode() {
   const box2 = $("pMode");
@@ -5609,10 +5749,15 @@ function renderPrep() {
     const th = PV.thumbs[id], c = ROLES.map((r) => CHARS[r].find((c2) => c2.id === id)).find(Boolean);
     return `<img class="th" data-th="${id}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw" style="background:${c.hair}" ${th ? "hidden" : ""}></span>`;
   };
+  const pf = profCur();
   rb.innerHTML = ROLES.map((r) => {
-    const c = CHARS[r].find((c2) => c2.id === prep.chars[r]) || CHARS[r][0], can = PLAYABLE.includes(r);
-    return `<button class="slot" data-v="${r}" ${can ? "" : "disabled"}>${face(c.id)}${r === prep.role ? '<span class="you">YOU</span>' : ""}<span class="sr">${ROLE[r].name}</span><span class="sn">${c.name}</span></button>`;
+    const me = r === prep.role && pf, c = me ? { id: pf.look, name: pf.name } : CHARS[r].find((c2) => c2.id === prep.chars[r]) || CHARS[r][0], can = PLAYABLE.includes(r);
+    return `<button class="slot" data-v="${r}" ${can ? "" : "disabled"}>${face(c.id)}${r === prep.role ? '<span class="you">YOU</span>' : ""}<span class="sr">${ROLE[r].name}</span><span class="sn"></span></button>`;
   }).join("");
+  rb.querySelectorAll(".slot").forEach((b) => {
+    const r = b.dataset.v, me = r === prep.role && pf;
+    b.querySelector(".sn").textContent = me ? pf.name : (CHARS[r].find((c) => c.id === prep.chars[r]) || CHARS[r][0]).name;
+  });
   rb.querySelectorAll(".slot").forEach((b) => b.onclick = () => {
     prep.role = b.dataset.v;
     savePrep();
@@ -5681,12 +5826,27 @@ function renderPrep() {
     line.className = "line";
     line.innerHTML = `<div class="lbl">${ROLE[r].name}${r === prep.role ? "<small>你</small>" : '<small style="color:var(--dim)">隊友</small>'}</div><div class="cards"></div>`;
     const cards = line.querySelector(".cards");
+    if (r === prep.role && pf) {
+      const b = document.createElement("button");
+      b.className = "cc";
+      b.dataset.v = "__me";
+      b.innerHTML = `<div class="top"><img class="th" data-th="${pf.look}" alt="" ${PV.thumbs[pf.look] ? `src="${PV.thumbs[pf.look]}"` : "hidden"}><span class="sw" ${PV.thumbs[pf.look] ? "hidden" : ""}></span><div><div class="nm"></div><div class="ty">我的角色</div><small style="color:var(--dim)">換角色、技能組合 ▶</small></div></div>`;
+      b.querySelector(".nm").textContent = pf.name;
+      b.onclick = () => {
+        if (PV.cid === "__me" && PV.role === r) openProfile();
+        else pvShow(r, "__me");
+      };
+      cards.appendChild(b);
+      press(cards, "__me");
+      box2.appendChild(line);
+      return;
+    }
     CHARS[r].forEach((c) => {
       const b = document.createElement("button");
       b.className = "cc";
       b.dataset.v = c.id;
       const th = PV.thumbs[c.id];
-      b.innerHTML = `<div class="top"><img class="th" data-th="${c.id}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw" style="background:${c.hair}" ${th ? "hidden" : ""}></span><div><div class="nm">${c.name}</div><div class="ty">${c.type}</div><small style="color:var(--dim)">Lv ${(GROW[c.id] || { lv: 1 }).lv}${(GROW[c.id] || {}).pts ? `・+${GROW[c.id].pts} 點` : ""}</small></div></div>`;
+      b.innerHTML = `<div class="top"><img class="th" data-th="${c.id}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw" style="background:${c.hair}" ${th ? "hidden" : ""}></span><div><div class="nm">${c.name}</div><div class="ty">${c.type}</div><small style="color:var(--dim)">隊友（AI）</small></div></div>`;
       b.onclick = () => {
         pickChar(r, c.id);
         renderPrep();
@@ -5697,7 +5857,7 @@ function renderPrep() {
     press(cards, prep.chars[r]);
     box2.appendChild(line);
   });
-  if (!PV.role || !$("pChars").contains(document.activeElement)) pvShow(prep.role, prep.chars[prep.role]);
+  if (!PV.role || !$("pChars").contains(document.activeElement)) pvShow(prep.role, pf ? "__me" : prep.chars[prep.role]);
   renderMode();
 }
 function renderHelp() {
@@ -5708,12 +5868,12 @@ function renderHelp() {
     { t: "舉球", sub: "你選舉球手時，隊友一傳後輪到你", rows: [["黃圈", "地上的黃圈是球落到頭上的位置，跑過去（一傳會傳高一點，球飛過來時畫面變慢，慢的程度在設定「舉球思考時間」調整）"], ["準星", "對準要托給的攻手（頭上出現黃色標記）"], [K("atk"), "舉球（差一點會自動跨一步）"], [`${K("jump")} → ${air}${K("rcv")}`, "跳舉：一傳靠網又高時跳起來，在空中按右鍵托球，節奏更快"], [`${K("jump")} → ${air}${K("atk")}`, "二次攻擊：跳起來按左鍵直接扣過網"], [`${K("jump")} → ${air}${K("tip")}`, "二次球：舉球員直接吊過網"], [`${K("s1")}${K("s2")}${K("s3")}`, "直接指定托給左攻／中間／右攻（不按就看準星）；對方發球或進攻時就能先選好下一球"], [`${K("stype")}／滾輪`, "切換攻擊方式：自動、高球（最穩）、平快（邊線低平快）、半快（左攻網前偏中間、右攻你背後）、A快（你正前方）、B快（你前方約 2 公尺）、背快（你背後約 1 公尺）；快攻家族只有中間手，選給左右攻會改平快／半快；一傳太差時改托修正高球"], [K("tip"), "二次吊球：直接把球推過網"], [`${hold}${K("rcv")}`, "墊球舉：比較保險，但沒那麼準"]] },
     { t: "接球・防守", rows: [[`${hold}${K("rcv")}`, "接球姿勢：球掉進手臂就自動墊給舉球手"], [`<i>跑動中</i>${K("rcv")}`, "球太遠時飛撲"], [`<i>網前</i>${K("block")}`, "攔網：對方攻手起跳時按，原地起跳、手自動舉高、會往球的位置橫移"]] },
     { t: "發球", sub: "輪到你發球時", rows: [[K("stype") + "／滾輪", "切換發球類型：飄球、跳發、平飄、跳飄（畫面上會顯示目前選的）"], [K("atk"), "拋球（發目前選的類型），球到手上方再按一次"], [`${hold}${K("mod")}＋${K("atk")}`, "跳發：快又重"], [K("rcv"), "跳飄球：右鍵拋球，自動助跑起跳，在空中再按一次（左右鍵都可以）。球不旋轉、弧線平、會飄，最難接"], ["準星", "發球落點"]] },
-    { t: "技能", sub: "右下角量表滿了才能用", rows: [[K("skill"), "發動技能：在「球員培養」技能樹裡挑一個主動技能帶上場（不綁位置，威力看那一欄對應的能力）"], ["集氣", "碰到球、得分、每打完一球都會集氣；一場至少能放一兩次"]] },
+    { t: "技能", sub: "右下角量表滿了才能用", rows: [[K("skill"), "發動技能：在「我的角色」挑一個主動技能＋三個被動技能帶上場（全部技能都能選，看對手換組合；威力看對應的能力）"], ["集氣", "碰到球、得分、每打完一球都會集氣；一場至少能放一兩次"]] },
     { t: "其他", rows: [[K("pause"), "暫停（Esc 也會放開滑鼠；多人連線時不會暫停）"]] }
   ];
   const notes = [
     ["畫面提示", ["球後面的白線是飛行軌跡，前面的點是接下來會飛的路線：黃色會落在我方，藍色落在對方", "球跑出畫面時，畫面邊緣會有黃色箭頭指向球", "地上的光圈是落點；黃色起跳圈出現時，跑過去在「跳！」時起跳"]],
-    ["成長", ["每個角色有自己的等級，比賽依表現拿經驗值，升級得能力點，在賽前準備頁的角色預覽裡加點", "主選單「訓練」：扣球／接發／攔網練習，加該能力的經驗值（滿 100 加 1 點），成長最多到 12", "每場兩隊各有一位隨機「王牌」（頭上有 ★），屬性 +2"]],
+    ["成長（熟練度）", ["主選單「我的角色」：最多 3 個角色，起始能力全部 5，最高 10", "做什麼動作就漲什麼：扣球漲力量、接球漲接球、攔網漲攔網…不用自己加點；一場每條最多漲 3 級", "自由比賽、訓練、多人連線都會累積，同一個角色每個模式都能用", "每場兩隊各有一位隨機「王牌」（頭上有 ★），屬性 +2"]],
     ["多人連線", ["主選單「多人連線」：房主建立房間，朋友輸入代碼加入，各自選位置，沒人坐的位置由 AI 打", "需要先執行 server.js（離線包裡有「多人連線伺服器.bat」），再用 cloudflared 分享網址"]],
     ["規則", ["4 對 4，先取設定分數且領先 2 分獲勝", "得分的一方發球；換發時換下一位發球（四個人輪流，舉球員也要發）", "每隊最多碰三次，同一人不能連碰，攔網不算次數"]]
   ];
@@ -5752,221 +5912,81 @@ function init_ui_prep_2() {
   };
 }
 
-// src/ui/tree.js
-var TV = { cid: null, sel: null, hov: null, prev: null };
-function openTree(cid) {
-  TV.from = PAGES.find((x) => x !== "vTree" && !$(x).hidden) || "vMenu";
-  const fallback = cid || PV.cid || prep.chars[prep.role] || Object.values(CHARS)[0][0].id;
-  TV.cid = fallback;
-  TV.sel = null;
-  show("vTree");
-  $("trBack").textContent = TV.from === "vMenu" ? "← 主選單" : "← 賽前準備";
-  renderTree();
+// src/ui/screens.js
+var PAGES = ["vMenu", "vPrep", "vHelp", "vPause", "vOver", "vSet", "vMocap", "vSkin", "vNet", "vTrain", "vTree", "vCareer"];
+function show(id) {
+  PAGES.filter((x) => x !== "vSet").forEach((x) => $(x).hidden = x !== id);
+  if (id) {
+    const b = $(id).querySelector("button");
+    if (b) b.focus();
+  } else g3.focus();
+  if (id === "vPrep") renderPrep();
+  if (id === "vHelp") renderHelp();
+  if (id === "vCareer") renderCareer();
 }
-function treeChars() {
-  return ROLES.flatMap((r) => CHARS[r].map((c) => ({ r, c })));
-}
-function effSt(cid, extra) {
-  const r = charRole(cid), c = CHARS[r].find((x) => x.id === cid), g = treeOf(cid), st = {};
-  for (const k of STAT_KEYS) {
-    st[k] = Math.min(GROW_CAP, c.st[k] + (g.add[k] || 0) + (extra === k ? 1 : 0));
+function toMenu(v) {
+  if (v === "vMenu") {
+    demo();
   }
-  return { base: c.st, st };
+  show(v);
 }
-function radarSvg(cid, prevK) {
-  const { base, st } = effSt(cid), pv = prevK ? effSt(cid, prevK).st : null, K = ["pow", "jmp", "spd", "blk", "set", "rcv"], R = 86, c = 110;
-  const pt = (i, v) => {
-    const a = -Math.PI / 2 + i * Math.PI / 3, r = R * (0.1 + 0.9 * Math.min(1, v / GROW_CAP));
-    return [c + Math.cos(a) * r, c + Math.sin(a) * r];
-  };
-  const poly2 = (S2) => K.map((k, i) => pt(i, S2[k]).map((v) => v.toFixed(1)).join(",")).join(" ");
-  const ring3 = (s) => K.map((k, i) => {
-    const a = -Math.PI / 2 + i * Math.PI / 3;
-    return (c + Math.cos(a) * R * s).toFixed(1) + "," + (c + Math.sin(a) * R * s).toFixed(1);
-  }).join(" ");
-  const lab = K.map((k, i) => {
-    const a = -Math.PI / 2 + i * Math.PI / 3, x = c + Math.cos(a) * (R + 16), y = c + Math.sin(a) * (R + 16) + 4, an = Math.abs(x - c) < 4 ? "middle" : x > c ? "start" : "end", ad = st[k] - base[k];
-    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${an}" class="rdL">${STAT[k]} <tspan class="rdV">${st[k]}</tspan>${ad ? `<tspan class="rdA"> +${ad}</tspan>` : ""}</text>`;
-  }).join("");
-  return `<svg viewBox="-34 -6 288 232" class="radar" role="img" aria-label="能力雷達圖">${[0.25, 0.5, 0.75, 1].map((s) => `<polygon points="${ring3(s)}" class="rdG"/>`).join("")}
-    ${K.map((k, i) => {
-    const p2 = pt(i, GROW_CAP);
-    return `<line x1="${c}" y1="${c}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" class="rdG"/>`;
-  }).join("")}
-    <polygon points="${poly2(st)}" class="rdCur"/><polygon points="${poly2(base)}" class="rdBase"/>${pv ? `<polygon points="${poly2(pv)}" class="rdPrev"/>` : ""}${lab}</svg>`;
-}
-function nodeHTML(g, s, cid) {
-  const r = g.tree[s.id] || 0, lock = gateReason(g.tree, s), can = canInvest(g, s), st = effSt(cid).st, b = TB.find((x) => x.id === s.br);
-  const seg = Array.from({ length: s.max }, (_, i) => `<i class="${i < r ? "on" : ""}"></i>`).join("");
-  return `<button class="tNode${s.act ? " act" : ""}${s.tier === 3 ? " t3" : ""}${lock ? " lock" : ""}${can ? " can" : ""}${r >= s.max ? " max" : ""}${TV.sel === s.id ? " sel" : ""}${g.eq === s.id ? " eq" : ""}" data-sk="${s.id}" style="--bc:${s.col || b.col}" aria-label="${s.name} ${r}/${s.max}">
-    <span class="tIc">${s.act ? "◆" : "●"}</span><span class="tNm">${s.name}</span><span class="tSeg">${seg}</span>${g.eq === s.id ? '<em class="tEq">Q</em>' : ""}</button>`;
-}
-function renderTree() {
-  const box2 = $("trBody");
-  if (!box2 || !TV.cid) return;
-  const cid = TV.cid, g = treeOf(cid), role = charRole(cid), ch = CHARS[role].find((c) => c.id === cid), { st } = effSt(cid);
-  const whoH = ROLES.map((r) => {
-    const rcs = CHARS[r].map((c) => `<button class="pill" data-tc="${c.id}" aria-pressed="${c.id === cid}">${c.name}<small> Lv${gOf(c.id).lv}</small></button>`).join("");
-    return `<span class="trWhoGrp"><small>${ROLE[r].short}</small>${rcs}</span>`;
-  }).join("");
-  $("trWho").innerHTML = whoH;
-  $("trPts").innerHTML = `<span>Lv <b>${g.lv}</b></span><span>技能點 <b>${g.sp}</b></span><span>屬性點 <b>${g.pts}</b></span><span class="trEqN">上場技能（Q）：<b style="color:${g.eq ? TS[g.eq].col : "var(--dim)"}">${g.eq ? TS[g.eq].name : "沒有"}</b></span>`;
-  let h = "";
-  for (const b of TB) {
-    const n = brPts(g.tree, b.id), m = 0.7 + st[b.stat] * 0.06;
-    h += `<div class="tCol" style="--bc:${b.col}"><div class="tHd"><b>${b.name}</b><small>${n} 點・威力看${STAT[b.stat]} ${st[b.stat]}（×${m.toFixed(2)}）</small></div>`;
-    for (const t of [1, 2, 3]) {
-      if (t > 1) {
-        const need = TIER_REQ[t], have = brPts(g.tree, b.id, t);
-        h += `<div class="tGate${have >= need ? " ok" : ""}">${Math.min(have, need)} / ${need}${have >= need ? " ✓" : ""}</div>`;
-      }
-      h += `<div class="tRow">${TSK.filter((s) => s.br === b.id && s.tier === t).map((s) => nodeHTML(g, s, cid)).join("")}</div>`;
-    }
-    h += "</div>";
-  }
-  $("trTree").innerHTML = h;
-  renderInfo();
-  renderRadar();
-}
-function renderInfo() {
-  const cid = TV.cid, g = treeOf(cid), { st } = effSt(cid);
-  document.querySelectorAll("#trTree .tNode").forEach((n) => n.classList.toggle("sel", n.dataset.sk === TV.sel));
-  const sid = TV.sel || TV.hov, s = sid && TS[sid];
-  if (s) {
-    const r = g.tree[s.id] || 0, b = TB.find((x) => x.id === s.br), m = 0.7 + st[b.stat] * 0.06, lock = gateReason(g.tree, s);
-    $("trInfo").innerHTML = `<div class="tiH"><b style="color:${s.col || b.col}">${s.name}</b><span>${s.act ? "主動技能（帶上場，量表滿了按 Q）" : "被動技能（一直有效）"}・${b.name} 第 ${s.tier} 層・${r} / ${s.max}</span></div>
-      <div class="tiE">${r ? `目前：${s.d(r, m)}` : "還沒學"}${r < s.max ? `<br><span class="tiN">${r ? "下一級" : "學會後"}：${s.d(r + 1, m)}</span>` : ""}</div>
-      ${s.act ? `<div class="tiM">威力看${STAT[b.stat]}：目前 ${st[b.stat]} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>` : ""}
-      ${lock ? `<div class="tiL">🔒 ${lock}</div>` : ""}
-      <div class="big2"><button class="tb" data-tact="inv" ${canInvest(g, s) ? "" : "disabled"}>投 1 點</button><button class="tb" data-tact="ref" ${canRefund(g, s) ? "" : "disabled"}>退 1 點</button>${s.act ? `<button class="tb" data-tact="eq" ${r && g.eq !== s.id ? "" : "disabled"}>${g.eq === s.id ? "已帶上場" : "帶上場（Q）"}</button>` : ""}</div>`;
-  } else $("trInfo").innerHTML = '<div class="tiE">點一個技能看說明。雙擊（或按「投 1 點」）投點，右鍵退點。◆＝主動技能（挑一個帶上場），●＝被動技能。</div>';
-}
-function renderRadar() {
-  const cid = TV.cid, g = treeOf(cid), { st } = effSt(cid);
-  $("trRadar").innerHTML = radarSvg(cid, TV.prev) + `<div class="trStat">${STAT_KEYS.map((k) => {
-    const full = st[k] >= GROW_CAP;
-    return `<button class="tb" data-ts="${k}" ${g.pts > 0 && !full ? "" : "disabled"}>＋ ${STAT[k]} <small>${st[k]}${full ? " MAX" : ""}</small></button>`;
-  }).join("")}</div>
-    <p class="sub" style="font-size:12px;margin:6px 0 0">灰色＝原本能力、金色＝加點後；游標停在 ＋ 上會用虛線預覽。能力最多 ${GROW_CAP}。</p>`;
-}
-function init_ui_tree() {
-  document.addEventListener("click", (e) => {
-    if ($("vTree").hidden) return;
-    const w = e.target.closest("[data-tc]");
-    if (w) {
-      TV.cid = w.dataset.tc;
-      TV.sel = null;
-      renderTree();
-      return;
-    }
-    const n = e.target.closest("[data-sk]");
-    if (n) {
-      TV.sel = n.dataset.sk;
-      renderInfo();
-      return;
-    }
-    const a = e.target.closest("[data-tact]");
-    if (a && TV.sel) {
-      const k = a.dataset.tact;
-      if (k === "inv" ? invest(TV.cid, TV.sel) : k === "ref" ? refund(TV.cid, TV.sel) : equip(TV.cid, TV.sel)) {
-        SFX.call && SFX.call();
-      }
-      renderTree();
-      return;
-    }
-    const s = e.target.closest("[data-ts]");
-    if (s) {
-      if (gSpend(TV.cid, s.dataset.ts)) {
-        SFX.call && SFX.call();
-      }
-      renderTree();
-      return;
-    }
-    if (e.target.id === "trAuto") {
-      autoInvest(TV.cid);
-      renderTree();
-      return;
-    }
-    if (e.target.id === "trReset") {
-      const b = e.target;
-      if (b.dataset.arm !== "1") {
-        b.dataset.arm = "1";
-        b.textContent = "再按一次確認";
-        setTimeout(() => {
-          b.dataset.arm = "";
-          b.textContent = "重置技能點";
-        }, 3e3);
-        return;
-      }
-      treeReset(TV.cid);
-      renderTree();
-      return;
-    }
-    if (e.target.id === "trBack") {
-      show(TV.from || "vPrep");
-    }
-  });
-  document.addEventListener("dblclick", (e) => {
-    if ($("vTree").hidden) return;
-    const n = e.target.closest("[data-sk]");
-    if (n && invest(TV.cid, n.dataset.sk)) {
-      TV.sel = n.dataset.sk;
-      SFX.call && SFX.call();
-      renderTree();
-    }
-  });
-  document.addEventListener("contextmenu", (e) => {
-    if ($("vTree").hidden) return;
-    const n = e.target.closest("[data-sk]");
-    if (n) {
-      e.preventDefault();
-      if (refund(TV.cid, n.dataset.sk)) {
-        TV.sel = n.dataset.sk;
-        renderTree();
-      }
-    }
-  });
-  document.addEventListener("mouseover", (e) => {
-    if ($("vTree").hidden) return;
-    const s = e.target.closest("[data-ts]"), n = e.target.closest("[data-sk]");
-    const pk = s && !s.disabled ? s.dataset.ts : null, hv = n ? n.dataset.sk : null;
-    if (pk !== TV.prev) {
-      TV.prev = pk;
-      renderRadar();
-    }
-    if (!TV.sel && hv !== TV.hov) {
-      TV.hov = hv;
-      renderInfo();
-    }
+function init_ui_screens() {
+  document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => {
+    toMenu(b.dataset.go);
   });
 }
 
-// src/ui/growth.js
-function growthHTML(cid) {
-  const g = GROW[cid] || { lv: 1, xp: 0, pts: 0, add: {}, sx: {} }, need = xpNeed(g.lv);
-  return `<div class="gr"><div class="grH"><b>Lv ${g.lv}</b><i><em style="width:${g.lv >= GROW_MAX_LV ? 100 : Math.round(g.xp * 100 / need)}%"></em></i><span>${g.lv >= GROW_MAX_LV ? "MAX" : g.xp + " / " + need}</span></div>` + (g.pts > 0 ? `<div class="grP">可分配能力點：<b>${g.pts}</b>　點下面的 ＋ 加點</div><div class="grB">${STAT_KEYS.map((k) => `<button class="tb" data-gs="${k}" ${gBase(cid, k) + (g.add[k] || 0) >= GROW_CAP ? "disabled" : ""}>＋${STAT_N[k]}</button>`).join("")}</div>` : "") + `<button class="tb" data-opentree="${cid}">技能樹・屬性 ▶ <small>技能點 ${treeOf(cid).sp}・上場技能 ${treeOf(cid).eq ? TS[treeOf(cid).eq].name : "沒有"}</small></button><div class="grS">訓練經驗：${STAT_KEYS.filter((k) => g.sx[k]).map((k) => `${STAT_N[k]} ${g.sx[k]}/100`).join("、") || "還沒有（主選單 → 訓練）"}</div></div>`;
-}
-function growthAdd(cid) {
-  const g = GROW[cid];
-  return g ? g.add : {};
-}
-function init_ui_growth() {
-  document.addEventListener("click", (e) => {
-    const o = e.target.closest("[data-opentree]");
-    if (o) {
-      openTree(o.dataset.opentree);
-      return;
-    }
+// src/ui/settings.js
+function syncSeg() {
+  document.querySelectorAll(".seg[data-k]").forEach((seg) => {
+    const k = seg.dataset.k;
+    seg.querySelectorAll(".opt").forEach((b) => b.setAttribute("aria-pressed", String(String(S[k]) === b.dataset.v)));
   });
-  document.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-gs]");
-    if (!b || !PV.cid) return;
-    if (gSpend(PV.cid, b.dataset.gs)) {
-      SFX.call && SFX.call();
-      pvShow(PV.role, PV.cid);
-      if (typeof renderPrep === "function") renderPrep();
-    }
+}
+var setFromPause = false;
+function openSettings() {
+  setFromPause = inMatch();
+  if (setFromPause) {
+    PRES.paused = true;
+    $("vPause").hidden = true;
+  }
+  INP.capture = null;
+  renderKB();
+  $("vSet").hidden = false;
+  $("vSet").querySelector(".opt").focus();
+}
+function closeSettings() {
+  INP.capture = null;
+  $("vSet").hidden = true;
+  if (setFromPause) show("vPause");
+}
+function statBars(base, add) {
+  return Object.keys(STAT).map((k) => {
+    const b = base[k], x = add && add[k] || 0;
+    return `<span>${STAT[k]}</span><i><em style="width:${Math.min(100, (b + x) * 100 / 10)}%"></em><b style="width:${Math.min(100, b * 100 / 10)}%"></b></i><span>${Math.round((b + x) * 10) / 10}</span>`;
+  }).join("");
+}
+function press(box2, v) {
+  box2.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+}
+function init_ui_settings() {
+  document.querySelectorAll(".seg[data-k]").forEach((seg) => {
+    const k = seg.dataset.k;
+    seg.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => {
+      S[k] = k === "diff" ? b.dataset.v : +b.dataset.v;
+      saveS();
+      syncSeg();
+      if (k === "gfx") {
+        applyGfx();
+        rebuildRigs();
+      }
+      if (k === "roster") applyRoster();
+      if (k === "sound" && AMB) AMB.gain.value = 0.028 * (+S.sound || 0);
+    }));
   });
+  syncSeg();
+  $("bBack").onclick = closeSettings;
+  $("bPSet").onclick = openSettings;
 }
 
 // src/ui/preview.js
@@ -6009,11 +6029,14 @@ function pvInit() {
   });
   c.addEventListener("pointerup", () => PV.drag = null);
 }
+var mine = (r, cid) => r === prep.role && cid === "__me" && profCur();
 function pvSkinOf(r, cid) {
+  const pf = mine(r, cid);
+  if (pf) return pf.skin || CHAR_SKIN[pf.look] || "__none";
   return cid === prep.chars[r] && prep.skins[r] || CHAR_SKIN[cid] || "__none";
 }
 function pvMakeP(r, cid) {
-  const p = mkP(WORLD.ME || 0, r, charOf(r, cid), false);
+  const pf = mine(r, cid), p = mkP(WORLD.ME || 0, r, pf ? findChar(pf.look) : charOf(r, cid), false);
   p.x = p.z = p.y = p.ox = p.oz = p.oy = 0;
   p.yaw = p.oyaw = 0;
   p.skinId = pvSkinOf(r, cid);
@@ -6024,8 +6047,9 @@ function pvShow(r, cid) {
   pvInit();
   PV.role = r;
   PV.cid = cid;
-  const c = charOf(r, cid);
-  $("pvInfo").innerHTML = `<div class="pvN"><b></b><span></span></div><div class="pvR"></div><div class="pvT"></div><div class="stats">${statBars(c.st, growthAdd(cid))}</div>${growthHTML(cid)}`;
+  const pf = mine(r, cid), lo = pf && profLo(pf);
+  const c = pf ? { name: pf.name, type: "我的角色", st: profStats(pf), note: `帶上場：${TS[lo.act].name}（Q）＋${lo.pas.map((x) => TS[x].name).join("、") || "沒有被動"}` } : charOf(r, cid);
+  $("pvInfo").innerHTML = `<div class="pvN"><b></b><span></span></div><div class="pvR"></div><div class="pvT"></div><div class="stats">${statBars(c.st)}</div>${pf ? '<button class="tb" data-openprof="1">我的角色・技能組合 ▶</button>' : ""}`;
   $("pvInfo").querySelector("b").textContent = c.name;
   $("pvInfo").querySelector(".pvN span").textContent = c.type;
   $("pvInfo").querySelector(".pvR").textContent = `${ROLE[r].name}${r === prep.role ? "・你操控" : ""}${PV.sc ? "" : "（這個瀏覽器無法顯示 3D）"}`;
@@ -6321,8 +6345,16 @@ function putStats(on2) {
   el2.hidden = !h;
   el2.closest(".res")?.classList.toggle("wide", !!h);
 }
+function profHTML(R) {
+  if (!R) return "";
+  const L = PK.filter((k) => R.gain[k] && (R.gain[k].xp > 0 || R.gain[k].to > R.gain[k].from));
+  return `<span class="pfH">${R.name} 熟練度</span>` + (L.length ? L.map((k) => {
+    const g = R.gain[k], up = g.to - g.from;
+    return `<span>${PK_N[k]} <b>+${g.xp}</b>${up ? ` <em>Lv ${g.to}（能力 ${(PF_BASE + g.to * PF_STEP).toFixed(1)}）</em>` : ""}</span>`;
+  }).join("") : "<span>這場沒有累積</span>");
+}
 function showResults(win, GR) {
-  $("resG").innerHTML = GR.map((o) => `<span>${o.p.ch.name} <b>+${o.xp} XP</b>${o.up ? ` <em>升級！Lv ${o.lv}</em>` : ""}</span>`).join("");
+  $("resG").innerHTML = profHTML(GR);
   const car = MATCH.mode === "career" ? careerAfter(win) : null;
   $("bAgain").hidden = !!car;
   $("bMenu").textContent = car ? "回生涯模式 ▶" : "回主選單";
@@ -6346,10 +6378,10 @@ function netStatus(s, bad2) {
   }
 }
 function netOver() {
-  $("resG").innerHTML = "";
   putStats(true);
   if (document.pointerLockElement) document.exitPointerLock();
   const win = WORLD.score[WORLD.ME] > WORLD.score[1 - WORLD.ME];
+  $("resG").innerHTML = profHTML(settleProf(win));
   $("resT").textContent = win ? "勝利！" : "落敗…";
   $("resS").textContent = `${WORLD.score[0]} - ${WORLD.score[1]}`;
   $("resN").textContent = NET.host ? "可以再來一場，或回到房間換位置" : "等房主決定再來一場或回房間";
@@ -6382,9 +6414,9 @@ function renderNet() {
       b.innerHTML = `<span class="nr">${ROLE[r].name}</span><span class="nn">${s.owner ? (me ? "你・" : "") + s.name : "AI"}</span><span class="nc">${ch.name}</span>`;
       b.disabled = !!s.owner && !me;
       b.onclick = () => {
-        const chId = prep.chars[r], sk = prep.skinPin && prep.skinPin[r] && netSkinOk(prep.skins[r]) ? prep.skins[r] : "";
-        if (NET.host) netSeat(NET.id, NET.name, i, chId, sk);
-        else netSend({ t: "seat", i, ch: chId, skin: sk });
+        const pf = profNet(profCur()), chId = pf && CHARS[r].some((c) => c.id === pf.look) ? pf.look : prep.chars[r], sk0 = pf && pf.skin || (prep.skinPin && prep.skinPin[r] ? prep.skins[r] : ""), sk = netSkinOk(sk0) ? sk0 : "";
+        if (NET.host) netSeat(NET.id, NET.name, i, chId, sk, pf);
+        else netSend({ t: "seat", i, ch: chId, skin: sk, pf });
       };
       col.appendChild(b);
       const can = me || NET.host && !s.owner, sel = document.createElement("select");
@@ -6851,7 +6883,7 @@ function netSkin(id, i, skin) {
   s.skin = netSkinOk(skin) ? skin : "";
   netLobby();
 }
-function netSeat(id, name, i, ch, skin) {
+function netSeat(id, name, i, ch, skin, pf) {
   if (i < 0 || i >= NET.slots.length) return;
   const s = NET.slots[i];
   if (s.owner && s.owner !== id) return;
@@ -6859,10 +6891,12 @@ function netSeat(id, name, i, ch, skin) {
     if (x.owner === id) {
       x.owner = null;
       x.name = "";
+      x.pf = null;
     }
   });
   s.owner = id;
   s.name = name;
+  s.pf = netPfOk(pf);
   if (netSkinOk(skin)) s.skin = skin;
   if (ch && CHARS[slotRoles()[i % netN()]].some((c) => c.id === ch)) s.ch = ch;
   netLobby();
@@ -6931,7 +6965,7 @@ function netMsg(m) {
       return;
     }
     if (m.t === "seat") {
-      netSeat(m.from, NET.peers[m.from] || "玩家", m.i, m.ch, m.skin);
+      netSeat(m.from, NET.peers[m.from] || "玩家", m.i, m.ch, m.skin, m.pf);
       return;
     }
     if (m.t === "skin") {
@@ -7087,6 +7121,7 @@ function netStartLocal(serveT, rot) {
     const s = NET.slots[t * N + k], p = mkP(t, r, charOf(r, s.ch), !!s.owner);
     if (N === 6) p.slot = k;
     p.owner = s.owner;
+    if (s.owner && s.pf) applyPf(p, s.pf);
     p.pname = s.owner ? s.name : "";
     if (s.owner === NET.id) WORLD.human = p;
     else if (NET.host && s.owner) p.rc = { held: /* @__PURE__ */ new Set(), trig: /* @__PURE__ */ new Set(), cy: t ? -Math.PI / 2 : Math.PI / 2, cp: 0.3, cf: [sd(1 - t) * 1, 0], cg: [sd(1 - t) * 5, 0, false] };
@@ -7098,6 +7133,7 @@ function netStartLocal(serveT, rot) {
     pickAces();
     treeApply();
   }
+  WORLD.profDone = false;
   WORLD.score = [0, 0];
   WORLD.served = [false, false];
   WORLD.serverIdx = [0, 0];
@@ -7296,6 +7332,8 @@ function aiReadBlock(p, d, z, t) {
 function doSpike(p, q, late = 0) {
   WORLD.ball.hitK = "atk";
   ms(p, "atk");
+  pfx(p, "pow", 1.5 + 2 * q);
+  if (p.y > 0.3) pfx(p, "jmp", 1.5);
   const t = p.team, so = sd(1 - t);
   let plan = null;
   const SK = skTake(p, ["power", "precise"]);
@@ -7367,6 +7405,7 @@ function doSpike(p, q, late = 0) {
 function doTip(p, q = 0.6, long) {
   WORLD.ball.hitK = "atk";
   ms(p, "atk");
+  pfx(p, "pow", 1);
   const t = p.team, so = sd(1 - t);
   let d, z;
   if (p.human) {
@@ -7577,6 +7616,7 @@ function setTarget(p) {
 var qbOf = qbK;
 var airQuickT = (h, tA) => h.human ? clamp(tA + 0.02, 0.3, 0.75) : clamp(tA + 0.12, 0.42, 0.75);
 function doSet(p, q, z) {
+  pfx(p, "set", 0.6 + 2 * q);
   const bump = !!z && (z.k === "bump" || z.k === "dig");
   const SKs = skTake(p, ["toss"]);
   if (SKs) p._skToss = (0.06 + 0.04 * skRk(p, "toss")) * skM(p, "toss");
@@ -8504,7 +8544,7 @@ function crowdFrame(dt) {
   _cT = 0;
   FX.cheer = Math.max(0, FX.cheer - 0.011);
   FX.cw.forEach((s, i) => {
-    const mine = FX.cheerSide === 0 || Math.sign(s.x) === FX.cheerSide, e = FX.cheer * (mine ? 1 : 0.35) * (s.fan > 0.25 ? 1 : 0);
+    const mine2 = FX.cheerSide === 0 || Math.sign(s.x) === FX.cheerSide, e = FX.cheer * (mine2 ? 1 : 0.35) * (s.fan > 0.25 ? 1 : 0);
     const jump = e > 0 ? Math.max(0, Math.sin(t * 9 + s.ph)) * 0.22 * e + 0.18 * Math.min(1, e * 3) : Math.sin(t * 1.3 + s.ph) * 0.015;
     _cp.set(s.x, s.y + jump, s.z);
     _cq.setFromAxisAngle(_ya, Math.sin(t * 2 + s.ph) * 0.15 * e);
@@ -9263,8 +9303,8 @@ function updTraj() {
     }
   } else if (S.traj && WORLD.state === "play" && WORLD.ball) {
     Object.assign(_tb, { x: WORLD.ball.x, y: WORLD.ball.y, z: WORLD.ball.z, vx: WORLD.ball.vx, vy: WORLD.ball.vy, vz: WORLD.ball.vz });
-    const L = predict(0), mine = L && Math.sign(L.x) === sd(WORLD.ME);
-    tmpC.set(mine ? "#ffe14d" : "#9fd8ff");
+    const L = predict(0), mine2 = L && Math.sign(L.x) === sd(WORLD.ME);
+    tmpC.set(mine2 ? "#ffe14d" : "#9fd8ff");
     for (let i = 1; i < 400 && n < TRJN; i++) {
       stepB(_tb, 1 / 60);
       if (_tb.y <= BR) break;
@@ -9986,7 +10026,7 @@ function init_view_hud() {
 
 // src/app/wire.js
 Object.assign(HOOKS, { drawHUD: drawHUD$fn, fx2Frame: fx2Frame$fn, hitFx: hitFx$fn, blockFx: blockFx$fn, landFx: landFx$fn });
-for (const [k, get] of Object.entries({ CAMC: () => CAMC, CAMN: () => CAMN, MOCAP: () => MOCAP, NET: () => NET, SFX: () => SFX, TH: () => TH, actKey: () => actKey, cam: () => cam, clipKey: () => clipKey, fxSpawn: () => fxSpawn, g3: () => g3, k1: () => k1, landMark: () => landMark, netHit: () => netHit, netOver: () => netOver, nz: () => nz, play: () => play, playAct: () => playAct, rebuildRigs: () => rebuildRigs, releasePointer: () => releasePointer, show: () => show, showResults: () => showResults, skillFx: () => skillFx, syncSeg: () => syncSeg, tn: () => tn })) Object.defineProperty(IO, k, { get, enumerable: true });
+for (const [k, get] of Object.entries({ CAMC: () => CAMC, CAMN: () => CAMN, MOCAP: () => MOCAP, NET: () => NET, SFX: () => SFX, TH: () => TH, actKey: () => actKey, cam: () => cam, clipKey: () => clipKey, fxSpawn: () => fxSpawn, g3: () => g3, k1: () => k1, landMark: () => landMark, netHit: () => netHit, netOver: () => netOver, nz: () => nz, play: () => play, playAct: () => playAct, profHTML: () => profHTML, rebuildRigs: () => rebuildRigs, releasePointer: () => releasePointer, show: () => show, showResults: () => showResults, skillFx: () => skillFx, syncSeg: () => syncSeg, tn: () => tn })) Object.defineProperty(IO, k, { get, enumerable: true });
 INTENT.local = localIntent;
 INTENT.cur = localIntent;
 INTENT.eachRemote = eachRemote;
@@ -10385,6 +10425,7 @@ function touch(p, z, intent) {
 var PASS_G = { A: ["A 到位", "#ffd23f"], B: ["B 偏一點", "#3ee0a0"], C: ["C 偏很多", "#ffb347"], D: ["D 接壞了", "#a9b0cc"] };
 var passGrade = (q) => q > 0.72 ? "A" : q > 0.48 ? "B" : q > 0.24 ? "C" : "D";
 function doPass(p, q, wasAtk, z) {
+  pfx(p, "rcv", 1.5 + 4 * q + (wasAtk ? 2 : 0));
   const t = p.team, sdt = sd(t), g = passGrade(q), ss = SPOT.set.a;
   const st = team(t).find((x) => x.role === "set" && x !== p && x.stun <= 0);
   const off2 = { A: 0.25 * rnd(), B: 1 + rnd(), C: 2.2 + rnd() * 1.8, D: 3 + rnd() * 3 }[g];
@@ -10419,6 +10460,7 @@ function doPass(p, q, wasAtk, z) {
 
 // src/sim/player/dive.js
 function startDive(p, L, sp) {
+  pfx(p, "spd", 2);
   IO.actKey(p, "dive", 0.25);
   if (p.human || Math.hypot(p.x - WORLD.human.x, p.z - WORLD.human.z) < 6) IO.SFX.squeak();
   const dx = L.x - p.x, dz = L.z - p.z, l = Math.hypot(dx, dz) || 1;
@@ -10462,7 +10504,7 @@ function humanDive(p, L) {
 
 // src/sim/ai/brain.js
 function brain(t) {
-  const mine = team(t), sdt = sd(t), ai = mine.filter((p) => !p.human);
+  const mine2 = team(t), sdt = sd(t), ai = mine2.filter((p) => !p.human);
   const go = (p, d, z) => {
     p.tx = sdt * d;
     p.tz = z;
@@ -10485,7 +10527,7 @@ function brain(t) {
     if (WORLD.ball.lastTeam === o && oT >= 1 && oT <= 2 && onTheirSide) {
       const hh = WORLD.ball.setInfo && WORLD.ball.setInfo.hitter, hz = hh ? hh.z : oT === 1 ? 0 : WORLD.ball.z;
       const byZ = (a, b) => Math.abs(a.z - hz) - Math.abs(b.z - hz), si0 = WORLD.ball.setInfo;
-      const front = is6() ? ((fr) => fr.slice(0, si0 && si0.type === "high" && fr[2] && Math.abs(fr[2].z - hz) < 2.6 ? 3 : 2))(mine.filter((p) => !backRow(p)).sort(byZ)) : mine.filter((p) => p.role !== "set" || Math.abs(p.x) < 2).sort(byZ).slice(0, 2);
+      const front = is6() ? ((fr) => fr.slice(0, si0 && si0.type === "high" && fr[2] && Math.abs(fr[2].z - hz) < 2.6 ? 3 : 2))(mine2.filter((p) => !backRow(p)).sort(byZ)) : mine2.filter((p) => p.role !== "set" || Math.abs(p.x) < 2).sort(byZ).slice(0, 2);
       const fOrd = front.slice().sort((a, b) => a.z - b.z);
       let cz = Math.abs(hz) > 1.2 ? hz * 0.62 : hz;
       if (b0read.s !== WORLD.ball.serial) {
@@ -10557,13 +10599,13 @@ function brain(t) {
     const mineTouched = WORLD.ball.blockTouch && WORLD.ball.lastTeam === t;
     if (!mineTouched && L0 && WORLD.ball.lastTeam !== null && (Math.abs(L0.x) > M.half + 0.12 || Math.abs(L0.z) > M.wid + 0.12)) {
       WORLD.ball.letGo = WORLD.ball.letGo || {};
-      if (WORLD.ball.letGo[t] === void 0) WORLD.ball.letGo[t] = rnd() < clamp(0.55 + 0.25 * D(mine[0]).read, 0.3, 0.95);
+      if (WORLD.ball.letGo[t] === void 0) WORLD.ball.letGo[t] = rnd() < clamp(0.55 + 0.25 * D(mine2[0]).read, 0.3, 0.95);
     }
     const letGo = WORLD.ball.letGo && WORLD.ball.letGo[t];
     const far = mineTouched ? 6 : 0;
     const react = WORLD.time < (WORLD.ball.reactT || 0) && (WORLD.ball.blockTouch || WORLD.ball.lastTeam !== t);
     if (!react && !letGo && L && Math.sign(L.x) === sdt && WORLD.ball.lastTeam !== null && Math.abs(L.x) < M.half + 3.5 + far && Math.abs(L.z) < M.wid + 3 + far) {
-      const cand = mine.filter((p) => p.stun <= 0 && p.rec <= 0 && p.y < 0.3);
+      const cand = mine2.filter((p) => p.stun <= 0 && p.rec <= 0 && p.y < 0.3);
       const arr = (p) => Math.hypot(p.x - L.x, p.z - L.z) / spd(p) + (p.y > 0 ? Math.max(0, (p.vy + Math.sqrt(p.vy * p.vy + 2 * PG * p.y)) / PG) : 0) - (p.human ? 0.2 : 0);
       const cost = (p) => arr(p) + (p.role === "set" && cand.some((q) => q !== p && q.role !== "set" && arr(q) < L.t - 0.05) ? 0.9 : 0);
       if (cand.length) {
@@ -10679,16 +10721,16 @@ function skAI() {
   if (!WORLD.ball || WORLD.state !== "play" && WORLD.state !== "serve") return;
   for (const p of WORLD.players) {
     if (p.human || (p.sk || 0) < 100 || p.skOn) continue;
-    const k = p.eq, si = WORLD.ball.setInfo, mine = WORLD.ball.lastTeam === p.team, oppAtk = !mine && WORLD.ball.lastTeam !== null && WORLD.ball.touches === 2 && si;
+    const k = p.eq, si = WORLD.ball.setInfo, mine2 = WORLD.ball.lastTeam === p.team, oppAtk = !mine2 && WORLD.ball.lastTeam !== null && WORLD.ball.touches === 2 && si;
     if (WORLD.state === "serve") {
       if (k === "ace" && WORLD.server === p) skActivate(p);
       else if ((k === "eye" || k === "guard") && WORLD.server && WORLD.server.team !== p.team && rnd() < 0.01) skActivate(p);
       continue;
     }
-    if ((k === "power" || k === "precise") && mine && si && si.hitter === p && WORLD.ball.touches === 2) skActivate(p);
+    if ((k === "power" || k === "precise") && mine2 && si && si.hitter === p && WORLD.ball.touches === 2) skActivate(p);
     else if ((k === "wall" || k === "kill") && oppAtk) skActivate(p);
     else if ((k === "eye" || k === "guard") && oppAtk) skActivate(p);
-    else if (k === "toss" && mine && WORLD.ball.touches === 1 && WORLD.ball.setter === p) skActivate(p);
+    else if (k === "toss" && mine2 && WORLD.ball.touches === 1 && WORLD.ball.setter === p) skActivate(p);
   }
 }
 
@@ -11144,6 +11186,7 @@ function updatePlayer(p, dt) {
   }
   p.x += p.vx * dt;
   p.z += p.vz * dt;
+  if (p.y <= 0 && WORLD.state === "play") pfRun(p, Math.hypot(p.vx, p.vz) * dt);
   if (p.hangT > 0) p.hangT -= dt;
   if (p.y > 0 || p.vy > 0) {
     p.vy -= PG * pGravK(p.vy, p.hangT, p.jk) * dt;
@@ -12178,10 +12221,10 @@ function render(dt) {
   if (vis && WORLD.state === "play" && (S.hint || spH) && !hc) {
     const L = spH ? predict(OVERY) : predict(0);
     if (L) {
-      const mine = Math.sign(L.x) === sd(WORLD.ME), out2 = !spH && (Math.abs(L.x) > M.half + BR || Math.abs(L.z) > M.wid + BR), you = spH || WORLD.ball.call[WORLD.ME] === WORLD.human && mine;
-      if (mine || S.hint == 2) {
+      const mine2 = Math.sign(L.x) === sd(WORLD.ME), out2 = !spH && (Math.abs(L.x) > M.half + BR || Math.abs(L.z) > M.wid + BR), you = spH || WORLD.ball.call[WORLD.ME] === WORLD.human && mine2;
+      if (mine2 || S.hint == 2) {
         showL = true;
-        const col = out2 ? "#a6adc2" : you ? "#ffe14d" : mine ? "#ff6b7f" : "#ffffff", r = 0.85 + Math.min(L.t, 1.5) * 0.6, pl = 0.7 + 0.3 * Math.sin(WORLD.time * 14), op = mine ? 1 : 0.6;
+        const col = out2 ? "#a6adc2" : you ? "#ffe14d" : mine2 ? "#ff6b7f" : "#ffffff", r = 0.85 + Math.min(L.t, 1.5) * 0.6, pl = 0.7 + 0.3 * Math.sin(WORLD.time * 14), op = mine2 ? 1 : 0.6;
         for (const m of [ring, disc, ring2]) m.position.set(L.x, 0.03, L.z);
         ring.scale.setScalar(r);
         disc.scale.setScalar(r);
@@ -12372,9 +12415,9 @@ function renderTrain() {
   if (!L) return;
   L.innerHTML = "";
   for (const k in DRILLS) {
-    const D2 = DRILLS[k], r = D2.role(prep.role), c = charOf(r, prep.chars[r]), g = GROW[c.id] || { sx: {} }, b = document.createElement("button");
+    const D2 = DRILLS[k], r = D2.role(prep.role), pf = profCur(), b = document.createElement("button");
     b.className = "stg";
-    b.innerHTML = `<span class="sn">${D2.name}</span><span class="so">練 ${STAT_N[D2.stat]}${D2.stat2 ? "・" + STAT_N[D2.stat2] : ""}・${ROLE[r].name} ${c.name}</span><span class="sd">${D2.desc}</span><span class="so">目前 ${STAT_N[D2.stat]} 經驗 ${(g.sx || {})[D2.stat] || 0}/100・每次 60 秒</span>`;
+    b.innerHTML = `<span class="sn">${D2.name}</span><span class="so">練 ${PK_N[D2.stat]}${D2.stat2 ? "・" + PK_N[D2.stat2] : ""}・${ROLE[r].name}・${pf ? pf.name : ""}</span><span class="sd">${D2.desc}</span><span class="so">目前${PK_N[D2.stat]}熟練度 Lv ${pfLv(pf, D2.stat)}・每次 60 秒</span>`;
     b.onclick = () => trainStart(k);
     L.appendChild(b);
   }
@@ -12386,7 +12429,7 @@ function init_ui_menu() {
     renderTrain();
     show("vTrain");
   };
-  $("mTree").onclick = () => openTree(prep.chars[prep.role] || null);
+  $("mTree").onclick = () => openProfile();
 }
 function init_ui_menu_2() {
   $("mStart").onclick = () => {
@@ -12640,10 +12683,9 @@ init_view_fx_marks();
 init_view_fx_particles();
 init_input_spin();
 init_view_fx_skillFx();
-init_model_growth();
-init_ui_growth();
 init_model_loadout();
-init_ui_tree();
+init_model_profile();
+init_ui_profile();
 init_sim_skills_runtime();
 init_sim_modes_match();
 init_ui_prep();

@@ -6,7 +6,8 @@ import { CHAR_SKIN } from '../data/skins.js';
 import { charOf, prep, savePrep } from '../model/lineup.js';
 import { mkP } from '../sim/player/factory.js';
 import { WORLD } from '../sim/world.js';
-import { growthAdd, growthHTML } from './growth.js';
+import { TS } from '../model/loadout.js';
+import { findChar, profCur, profLo, profStats } from '../model/profile.js';
 import { statBars } from './settings.js';
 import { poseRig } from '../view/character/animator.js';
 import { buildRig } from '../view/character/rig.js';
@@ -24,10 +25,13 @@ export function pvInit(){if(PV.rend||!renderer)return;const c=$('pView');try{PV.
   PV.cam=new TH.PerspectiveCamera(36,1,.05,50);PV.rt=new TH.WebGLRenderTarget(160,160);
   c.addEventListener('pointerdown',e=>{PV.drag=e.clientX;c.setPointerCapture(e.pointerId);});c.addEventListener('pointermove',e=>{if(PV.drag!==null){PV.orbit-=(e.clientX-PV.drag)*.01;PV.drag=e.clientX;}});
   c.addEventListener('pointerup',()=>PV.drag=null);}
-export function pvSkinOf(r,cid){return(cid===prep.chars[r]&&prep.skins[r])||CHAR_SKIN[cid]||'__none';}
-export function pvMakeP(r,cid){const p=mkP(WORLD.ME||0,r,charOf(r,cid),false);p.x=p.z=p.y=p.ox=p.oz=p.oy=0;p.yaw=p.oyaw=0;p.skinId=pvSkinOf(r,cid);p.num=[4,1,7,3][ROLES.indexOf(r)]+(WORLD.ME?8:0);return p;}
-export function pvShow(r,cid){pvInit();PV.role=r;PV.cid=cid;const c=charOf(r,cid);
-  $('pvInfo').innerHTML=`<div class="pvN"><b></b><span></span></div><div class="pvR"></div><div class="pvT"></div><div class="stats">${statBars(c.st,growthAdd(cid))}</div>${growthHTML(cid)}`;
+// 自己的位置：顯示自己的角色檔案（外型、模型、能力）
+const mine=(r,cid)=>r===prep.role&&cid==='__me'&&profCur();
+export function pvSkinOf(r,cid){const pf=mine(r,cid);if(pf)return pf.skin||CHAR_SKIN[pf.look]||'__none';return(cid===prep.chars[r]&&prep.skins[r])||CHAR_SKIN[cid]||'__none';}
+export function pvMakeP(r,cid){const pf=mine(r,cid),p=mkP(WORLD.ME||0,r,pf?findChar(pf.look):charOf(r,cid),false);p.x=p.z=p.y=p.ox=p.oz=p.oy=0;p.yaw=p.oyaw=0;p.skinId=pvSkinOf(r,cid);p.num=[4,1,7,3][ROLES.indexOf(r)]+(WORLD.ME?8:0);return p;}
+export function pvShow(r,cid){pvInit();PV.role=r;PV.cid=cid;const pf=mine(r,cid),lo=pf&&profLo(pf);
+  const c=pf?{name:pf.name,type:'我的角色',st:profStats(pf),note:`帶上場：${TS[lo.act].name}（Q）＋${lo.pas.map(x=>TS[x].name).join('、')||'沒有被動'}`}:charOf(r,cid);
+  $('pvInfo').innerHTML=`<div class="pvN"><b></b><span></span></div><div class="pvR"></div><div class="pvT"></div><div class="stats">${statBars(c.st)}</div>${pf?'<button class="tb" data-openprof="1">我的角色・技能組合 ▶</button>':''}`;
   $('pvInfo').querySelector('b').textContent=c.name;$('pvInfo').querySelector('.pvN span').textContent=c.type;
   $('pvInfo').querySelector('.pvR').textContent=`${ROLE[r].name}${r===prep.role?'・你操控':''}${PV.sc?'':'（這個瀏覽器無法顯示 3D）'}`;$('pvInfo').querySelector('.pvT').textContent=c.note;
   pvRig();}

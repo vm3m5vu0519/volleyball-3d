@@ -2,6 +2,7 @@
 import { clamp, rnd } from '../../core/math.js';
 import { G, HANDUP, M, OVERY } from '../../data/court.js';
 import { pr, skM, skRk } from '../../model/loadout.js';
+import { pfx } from '../modes/stats.js';
 import { setErrMul } from '../../model/mechanics.js';
 import { doOver, doTip } from './attack.js';
 import { REQ_N } from './request.js';
@@ -97,6 +98,7 @@ export function setTarget(p){const cands=team(p.team).filter(x=>x!==p&&x.stun<=0
 const qbOf=qbK;
 export const airQuickT=(h,tA)=>h.human?clamp(tA+.02,.3,.75):clamp(tA+.12,.42,.75);
 export function doSet(p,q,z){
+  pfx(p,'set',.6+2*q);
   const bump=!!z&&(z.k==='bump'||z.k==='dig'); // 低手舉球（手臂墊）
   const SKs=skTake(p,['toss']);if(SKs)p._skToss=(.06+.04*skRk(p,'toss'))*skM(p,'toss');
   const t=p.team,sdt=sd(t),cands=team(t).filter(x=>x!==p&&x.stun<=0&&(x.role!=='set'||p.human));

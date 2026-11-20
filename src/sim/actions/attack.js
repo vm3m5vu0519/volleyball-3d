@@ -15,13 +15,13 @@ import { attackPower } from '../duel/attackBlock.js';
 import { RSTAT } from '../duel/netTouch.js';
 import { doShake, pop, slowmo, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
-import { ms } from '../modes/stats.js';
+import { ms, pfx } from '../modes/stats.js';
 import { IO } from '../ports.js';
 import { skTake } from '../skills/runtime.js';
 import { DEF6, backRow, is6 } from '../rules/rotation.js';
 import { WORLD, sd, team } from '../world.js';
 
-export function doSpike(p,q,late=0){WORLD.ball.hitK='atk';ms(p,'atk');
+export function doSpike(p,q,late=0){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow',1.5+2*q);if(p.y>.3)pfx(p,'jmp',1.5);
   const t=p.team,so=sd(1-t);let plan=null;
   const SK=skTake(p,['power','precise']);if(SK)q=Math.max(q,SK==='power'?.85:.8);
   if(!p.human&&!SK){plan=replan(p,p.plan||aiPlan(p));p.plan=null;if(softShot(plan.k)){p.tipAim=plan.aim;doTip(p,q,plan.k==='roll');return;}}else if(!p.human){plan=p.plan&&!softShot(p.plan.k)?p.plan:{k:'power',B:blockRead(t)};p.plan=null;}
@@ -47,7 +47,7 @@ export function doSpike(p,q,late=0){WORLD.ball.hitK='atk';ms(p,'atk');
   talk(p,LINES.spike);}
 // 輕打：把球輕輕推過攔網，落在準星位置（AI：攔網後方的空檔）
 // long＝長吊（AI）：弧線越過攔網，落在中後場沒人的地方
-export function doTip(p,q=.6,long){WORLD.ball.hitK='atk';ms(p,'atk');
+export function doTip(p,q=.6,long){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow',1);
   const t=p.team,so=sd(1-t);let d,z;
   if(p.human){const a=humanAim(t);d=clamp(a.d,1,M.half-.6);z=clamp(a.z,-M.wid+.4,M.wid-.4);}else if(p.tipAim){d=p.tipAim.d;z=p.tipAim.z;p.tipAim=null;}else{d=1.2+rnd()*2.4;z=(rnd()-.5)*2*(M.wid-.8);}
   d+=(rnd()-.5)*(1-q)*.8;noteAtk(p,d,z);lobTo(so*d,0,z,Math.max(WORLD.ball.y+.45,NETH+.8));WORLD.ball.tip=true;pop(p,long?'長吊':'輕打','#ffffff');IO.SFX.hit();}

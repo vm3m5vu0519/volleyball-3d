@@ -10,12 +10,15 @@ import { NET, netInitSlots, netLeave, netLobby, netN, netSeat, netSkin, netSkinO
 import { SKINS } from '../view/character/skins.js';
 import { netConnect, netDefaultURL, netSend } from '../net/transport.js';
 import { WORLD } from '../sim/world.js';
-import { putStats } from './results.js';
+import { profCur, profNet } from '../model/profile.js';
+import { settleProf } from '../sim/modes/stats.js';
+import { profHTML, putStats } from './results.js';
 import { show } from './screens.js';
 import { press } from './settings.js';
 
 export function netStatus(s,bad){const e=$('nStat');if(e){e.textContent=s;e.style.color=bad?'#ff8a7a':'var(--dim)';}}
-export function netOver(){$('resG').innerHTML='';putStats(true);if(document.pointerLockElement)document.exitPointerLock();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];
+export function netOver(){putStats(true);if(document.pointerLockElement)document.exitPointerLock();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];
+  $('resG').innerHTML=profHTML(settleProf(win)); // 自己的熟練度自己記（自己的球員數據跟著快照同步過來）
   $('resT').textContent=win?'勝利！':'落敗…';$('resS').textContent=`${WORLD.score[0]} - ${WORLD.score[1]}`;$('resN').textContent=NET.host?'可以再來一場，或回到房間換位置':'等房主決定再來一場或回房間';
   $('bAgain').hidden=!NET.host;$('bNext').hidden=true;$('bMenu').textContent='回到房間';show('vOver');}
 export function renderNet(){const conn=$('nConn'),room=$('nRoom');if(!conn)return;conn.hidden=NET.on;room.hidden=!NET.on;
@@ -28,7 +31,8 @@ export function renderNet(){const conn=$('nConn'),room=$('nRoom');if(!conn)retur
     slotRoles().forEach((r,k)=>{const i=t*netN()+k,s=NET.slots[i]||{},me=s.owner===NET.id,b=document.createElement('button');b.className='nSlot'+(me?' me':s.owner?' taken':'');
       const ch=(CHARS[r].find(c=>c.id===s.ch)||CHARS[r][0]);
       b.innerHTML=`<span class="nr">${ROLE[r].name}</span><span class="nn">${s.owner?(me?'你・':'')+s.name:'AI'}</span><span class="nc">${ch.name}</span>`;
-      b.disabled=!!s.owner&&!me;b.onclick=()=>{const chId=prep.chars[r],sk=prep.skinPin&&prep.skinPin[r]&&netSkinOk(prep.skins[r])?prep.skins[r]:'';if(NET.host)netSeat(NET.id,NET.name,i,chId,sk);else netSend({t:'seat',i,ch:chId,skin:sk});};col.appendChild(b);
+      b.disabled=!!s.owner&&!me;b.onclick=()=>{const pf=profNet(profCur()),chId=pf&&CHARS[r].some(c=>c.id===pf.look)?pf.look:prep.chars[r],sk0=pf&&pf.skin||(prep.skinPin&&prep.skinPin[r]?prep.skins[r]:''),sk=netSkinOk(sk0)?sk0:'';
+        if(NET.host)netSeat(NET.id,NET.name,i,chId,sk,pf);else netSend({t:'seat',i,ch:chId,skin:sk,pf});};col.appendChild(b);
       // 外觀：自己的位置自己換；沒人坐的位置由房主換。只列大家都有的角色（內建＋伺服器上的）
       const can=me||(NET.host&&!s.owner),sel=document.createElement('select');sel.className='slotSkin';sel.disabled=!can;sel.title='這個位置的角色外觀';
       const o=(v,t)=>{const e=document.createElement('option');e.value=v;e.textContent=t;sel.appendChild(e);};o('','外觀：跟著球員');
