@@ -20,6 +20,12 @@ const { blockRects, BSTAT } = await imp('sim/duel/attackBlock.js');
 const { team, sd } = await imp('sim/world.js');
 const { backRow } = await imp('sim/rules/rotation.js');
 const { laneFor } = await imp('sim/actions/set.js');
+const { QB_H, qbK } = await imp('sim/player/jump.js');
+const { isQ } = await imp('data/sets.js');
+const { PG } = await imp('data/court.js');
+// 跟真人看擊球點提示一樣：快攻一傳好會多跳（jump.js quickBoost），擊球高度和到最高點的時間都要算進去
+const prof = (p, t, pq) => { const j = jumpProf(p, .6), qb = isQ(t) ? qbK(pq) : 0; if (!qb) return { hy: HANDUP + j.hApex - .1, tA: j.tApex };
+  return { hy: HANDUP + j.hApex - .1 + QB_H * qb, tA: timeToApex({ vy: Math.sqrt(j.v * j.v + 2 * PG * QB_H * qb), jk: '' }) }; };
 const FLY = { quick: .62, bq: .7, bkq: .66, fast: .75, half: .9, high: 1.15 }; // 舉球到擊球點的時間（大約）
 
 // ---------- 腳本玩家（跟 input/local.js 的意圖物件一樣的介面） ----------
@@ -71,9 +77,9 @@ function trial(cfg) {
     // --- 腳本玩家 ---
     // 像真人：一傳出去就照球種的固定攻擊點（laneFor）估計什麼時候該起跳，提早助跑；舉出來之後再照實際的球修正
     if (phase === 'wait') {
-      const ln = laneFor(p, cfg.type), hy = HANDUP + jumpProf(p, .6).hApex - .1, Ls = predict(2.3);
+      const ln = laneFor(p, cfg.type), Ls = predict(2.3), pf = prof(p, cfg.type, cfg.pq);
       takeoff = { x: sd(ME) * (ln.d + .3), z: ln.z };
-      tJump = W.time + (Ls ? Ls.t : .9) + FLY[cfg.type] - .12 - jumpProf(p, .6).tApex + cfg.jOff;
+      tJump = W.time + (Ls ? Ls.t : .9) + FLY[cfg.type] - .12 - pf.tA + cfg.jOff;
       const a = cfg.ang * Math.PI / 180, sx = takeoff.x + sd(ME) * Math.cos(a) * cfg.dist, sz = takeoff.z + Math.sign(ln.z || 1) * Math.sin(a) * cfg.dist;
       p.x = Math.max(.35, Math.abs(sx)) * sd(ME); p.z = Math.max(-M.wid - 3, Math.min(M.wid + 3, sz)); p.vx = p.vz = 0; p.run = 0;
       aimT = (A => ({ x: sd(O) * A.d, z: A.z }))(AIMS(ln.z)[cfg.aim]);
@@ -82,9 +88,9 @@ function trial(cfg) {
     if ((phase === 'pre' || phase === 'run' || phase === 'load' || phase === 'air') && !R.set && b.touches === 2 && b.lastTeam === ME && b.setInfo) {
       if (b.setInfo.hitter !== p) { R.result = 'notMe:' + (b.setInfo.hitter?.role); break; }
       R.set = { type: b.setInfo.type, at: phase };
-      const hy = HANDUP + jumpProf(p, .6).hApex - .1, L = predict(hy);
+      const pf = prof(p, b.setInfo.type, b.passQ), L = predict(pf.hy);
       if (L) { R.set.hit = { x: +L.x.toFixed(2), z: +L.z.toFixed(2), t: +L.t.toFixed(2) };
-        if (phase === 'pre' || phase === 'run') { takeoff = { x: L.x + sd(ME) * .3, z: L.z }; tJump = W.time + L.t - .12 - jumpProf(p, .6).tApex + cfg.jOff; } }
+        if (phase === 'pre' || phase === 'run') { takeoff = { x: L.x + sd(ME) * .3, z: L.z }; tJump = W.time + L.t - .12 - pf.tA + cfg.jOff; } }
     }
     if (phase === 'pre' || phase === 'run') {
       if (W.time >= tJump - cfg.dist / 5.6 - .05) { phase = 'run'; moveToward(p, takeoff.x, takeoff.z); } // 算好時間起跑，跑到起跳點剛好起跳

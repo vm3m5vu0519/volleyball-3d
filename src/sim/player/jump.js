@@ -9,11 +9,12 @@ import { IO } from '../ports.js';
 import { WORLD, sd } from '../world.js';
 
 // 一傳好的快攻：中間手（或打快攻的人）跳得比較高，打點高一點比較不容易被攔、可以打的角度多（玩家和 AI 同一條規則）
-//   一傳 A（>0.72）多 QB_H 公尺，0.6～0.72 一半，其他沒有；看這球的暗號（一傳在飛）或已經舉出的球路
-export const QB_H=.15;
+//   一傳 A（>0.72）多 QB_H 公尺，0.6～0.72 七成，0.45～0.6（還能打快攻）三成五；看這球的暗號（一傳在飛）或已經舉出的球路
+export const QB_H=.3;
+export const qbK=pq=>(pq??0)>.72?1:(pq??0)>.6?.7:(pq??0)>.45?.35:0;
 export function quickBoost(p,pq){const B=WORLD.ball;if(!B||WORLD.state!=='play'||B.lastTeam!==p.team)return 0;pq=pq??B.passQ??0;
   const q=B.touches===1?(B.setPlan&&B.setPlan.h===p&&isQ(B.setPlan.type)||B.quickMB===p):B.touches===2&&B.setInfo&&B.setInfo.hitter===p&&isQ(B.setInfo.type);
-  return q?(pq>.72?1:pq>.6?.5:0):0;}
+  return q?qbK(pq):0;}
 export function doJump(p,keepV,app){if(p.y>0||p.dive>0||p.rec>0||p.stun>0)return;p.jumpN=(p.jumpN||0)+1;
   // 攔網跳：網前、球不是自己隊的（或按的是攔網鍵）→ 不滯空、落得快
   const blkJ=WORLD.state==='play'&&Math.abs(p.x)<1.6&&WORLD.ball&&(p.blkKey||WORLD.ball.lastTeam!==p.team&&Math.sign(WORLD.ball.x)!==sd(p.team));p.jk=blkJ?'blk':'';p.blkKey=false;if(blkJ&&WORLD.ball.lastTeam!==null&&WORLD.ball.lastTeam!==p.team)ms(p,'bj');

@@ -7397,13 +7397,14 @@ function doOver(p, q) {
 }
 
 // src/sim/player/jump.js
-var QB_H = 0.15;
+var QB_H = 0.3;
+var qbK = (pq) => (pq ?? 0) > 0.72 ? 1 : (pq ?? 0) > 0.6 ? 0.7 : (pq ?? 0) > 0.45 ? 0.35 : 0;
 function quickBoost(p, pq) {
   const B = WORLD.ball;
   if (!B || WORLD.state !== "play" || B.lastTeam !== p.team) return 0;
   pq = pq ?? B.passQ ?? 0;
   const q = B.touches === 1 ? B.setPlan && B.setPlan.h === p && isQ(B.setPlan.type) || B.quickMB === p : B.touches === 2 && B.setInfo && B.setInfo.hitter === p && isQ(B.setInfo.type);
-  return q ? pq > 0.72 ? 1 : pq > 0.6 ? 0.5 : 0 : 0;
+  return q ? qbK(pq) : 0;
 }
 function doJump(p, keepV, app) {
   if (p.y > 0 || p.dive > 0 || p.rec > 0 || p.stun > 0) return;
@@ -7475,7 +7476,7 @@ function setShape(type, pq, bump) {
   const k = passK(pq);
   return { apex: bump ? SET_SHAPE.bumpApex : isQ(type) ? 0 : SET_SHAPE.apex[k], err: SET_SHAPE.err[k] * (bump ? SET_SHAPE.bumpErr : 1), d: bump ? SET_SHAPE.bumpD : 0 };
 }
-var APX_ME = { quick: 0.32, bq: 0.5, bkq: 0.42, fast: 0.4, half: 0.7, safe: 0.45, high: 0.45 }, APX_AI = { quick: 0.5, bq: 0.6, bkq: 0.55, fast: 0.4, half: 0.7, safe: 0.45, high: 0.45 }, APX_MIN_AI = { quick: 3.3, bq: 3.4, bkq: 3.35, fast: 0, half: 0, safe: 4.8, high: 4.6 }, APX_MIN_ME = { quick: 0, bq: 0, bkq: 0, fast: 0, half: 0, safe: 4.8, high: 4.6 };
+var APX_ME = { quick: 0.5, bq: 0.65, bkq: 0.6, fast: 0.4, half: 0.7, safe: 0.45, high: 0.45 }, APX_AI = { quick: 0.6, bq: 0.7, bkq: 0.65, fast: 0.4, half: 0.7, safe: 0.45, high: 0.45 }, APX_MIN_AI = { quick: 3.3, bq: 3.4, bkq: 3.35, fast: 0, half: 0, safe: 4.8, high: 4.6 }, APX_MIN_ME = { quick: 0, bq: 0, bkq: 0, fast: 0, half: 0, safe: 4.8, high: 4.6 };
 var apexOf = (type, hitY, back, me) => back ? 4.6 : Math.max(hitY + (me ? APX_ME : APX_AI)[type], (me ? APX_MIN_ME : APX_MIN_AI)[type]);
 function laneFor(h, type) {
   if (backRow(h)) return BACK_LANE(h);
@@ -7573,7 +7574,7 @@ function setTarget(p) {
   }
   return best;
 }
-var qbOf = (pq) => (pq ?? 0) > 0.72 ? 1 : (pq ?? 0) > 0.6 ? 0.5 : 0;
+var qbOf = qbK;
 var airQuickT = (h, tA) => h.human ? clamp(tA + 0.02, 0.3, 0.75) : clamp(tA + 0.12, 0.42, 0.75);
 function doSet(p, q, z) {
   const bump = !!z && (z.k === "bump" || z.k === "dig");

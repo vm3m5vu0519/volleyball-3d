@@ -12,7 +12,7 @@ import { say, sayTo, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
 import { MATCH } from '../modes/config.js';
 import { heightAfter, jumpProf, spd, timeToApex } from '../player/motion.js';
-import { QB_H } from '../player/jump.js';
+import { QB_H, qbK } from '../player/jump.js';
 import { IO } from '../ports.js';
 import { spot } from '../rules/rally.js';
 import { skTake } from '../skills/runtime.js';
@@ -32,7 +32,7 @@ export const SET_SHAPE={apex:[0,.12,.3,.45],err:[.4,.75,1.1,1.4],bumpApex:.6,bum
 export const BUMP_P=[0,.05,.45,.85]; // AI 舉球員用低手的機率（依一傳評分）；不是正職舉球員再多 .25
 export function setShape(type,pq,bump){const k=passK(pq);return{apex:bump?SET_SHAPE.bumpApex:isQ(type)?0:SET_SHAPE.apex[k],err:SET_SHAPE.err[k]*(bump?SET_SHAPE.bumpErr:1),d:bump?SET_SHAPE.bumpD:0};}
 //   快攻家族托給玩家比 AI 稍高（玩家要看球、抓時機）；B 快離舉球員遠一點、球要飛比較久，背快往後托
-const APX_ME={quick:.32,bq:.5,bkq:.42,fast:.4,half:.7,safe:.45,high:.45},APX_AI={quick:.5,bq:.6,bkq:.55,fast:.4,half:.7,safe:.45,high:.45},APX_MIN_AI={quick:3.3,bq:3.4,bkq:3.35,fast:0,half:0,safe:4.8,high:4.6},APX_MIN_ME={quick:0,bq:0,bkq:0,fast:0,half:0,safe:4.8,high:4.6};
+const APX_ME={quick:.5,bq:.65,bkq:.6,fast:.4,half:.7,safe:.45,high:.45},APX_AI={quick:.6,bq:.7,bkq:.65,fast:.4,half:.7,safe:.45,high:.45},APX_MIN_AI={quick:3.3,bq:3.4,bkq:3.35,fast:0,half:0,safe:4.8,high:4.6},APX_MIN_ME={quick:0,bq:0,bkq:0,fast:0,half:0,safe:4.8,high:4.6};
 export const apexOf=(type,hitY,back,me)=>back?4.6:Math.max(hitY+(me?APX_ME:APX_AI)[type],(me?APX_MIN_ME:APX_MIN_AI)[type]);
 // 托球位置（d＝離網、z＝左右）：照攻手的定位（左攻／右攻／攔中）托到他前方固定的攻擊點，不管人現在站哪
 //   一傳偏掉只影響準度（舉球誤差），不會改位置；玩家照暗號的圈跑過去就對了
@@ -94,7 +94,7 @@ export function setTarget(p){const cands=team(p.team).filter(x=>x!==p&&x.stun<=0
   return best;}
 // 托給已經起跳的快攻手：球多久到手上。AI 照舊（最高點後 0.12 秒、至少 0.42 秒；AI 空中擊球不算晚打）
 //   玩家：最高點剛好到（至少 0.3 秒）。玩家過了最高點往下掉才打會算晚打、球速品質被扣，照 AI 的時間送，提早跳的真快攻幾乎打不出來
-const qbOf=pq=>(pq??0)>.72?1:(pq??0)>.6?.5:0;
+const qbOf=qbK;
 export const airQuickT=(h,tA)=>h.human?clamp(tA+.02,.3,.75):clamp(tA+.12,.42,.75);
 export function doSet(p,q,z){
   const bump=!!z&&(z.k==='bump'||z.k==='dig'); // 低手舉球（手臂墊）
