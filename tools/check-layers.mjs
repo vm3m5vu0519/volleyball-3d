@@ -1,6 +1,6 @@
 // 分層檢查（docs/ARCHITECTURE.md §2）：下層不能 import 上層。
 //   core < data < model < sim < (input、net、audio、view、ui) < app
-// sim／model／data／core 也不能直接用 THREE、document、localStorage（core/dom、storage、idb 本來就是包裝，例外；透過 IO 取用的不算）。
+// sim／model／data／core 也不能直接用 THREE、document、localStorage（core/dom、storage、idb、cloud 本來就是包裝，例外；透過 IO 取用的不算）。
 // 用法：node tools/check-layers.mjs [-v] [--strict]   （-v：列出每一處；--strict：有違規就失敗）
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +25,7 @@ for (const f of files) {
 }
 for (const f of files) {
   const L = layer(f); if (!['core', 'data', 'model', 'sim'].includes(L)) continue;
-  if (/core[\\/](dom|storage|idb)\.js$/.test(f)) continue;
+  if (/core[\\/](dom|storage|idb|cloud)\.js$/.test(f)) continue;
   const s = fs.readFileSync(f, 'utf8').replace(/\/\/[^\n]*/g, '').replace(/\bIO\.\w+/g, 'IO');
   for (const [re, what] of [[/\bTHREE\.|\bTH\./, 'THREE'], [/\bdocument\./, 'document'], [/\blocalStorage\b/, 'localStorage']]) if (re.test(s)) add(`${L} 用到 ${what}`, show(f));
 }

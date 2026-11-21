@@ -10,14 +10,17 @@ const O = path.join(H, 'out', 'play');
 const need = f => { if (!fs.existsSync(path.join(H, f))) throw new Error(`找不到 ${f}：請先執行 npm install 和 npm run build`); return path.join(H, f); };
 
 const CDN3 = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', CDNX = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
-const local = s => s.replaceAll(CDN3, 'lib/three/three.min.js').replaceAll(CDNX, 'lib/three/examples/js/');
+// VB_SAVE=1：告訴網頁「這是遊戲伺服器」，打開帳號和存檔同步（core/cloud.js）；離線版和測試沒有這行就不會連線
+const local = s => s.replaceAll(CDN3, 'lib/three/three.min.js').replaceAll(CDNX, 'lib/three/examples/js/').replace(/<head>/i, '<head><script>window.VB_SAVE=1</script>');
 
 // 只清空裡面的東西、不刪資料夾本身：伺服器開著時（工作目錄在 out/play）Windows 不讓刪資料夾
+// save/ 是帳號和存檔資料庫（SQLite），絕對不能清掉
 fs.mkdirSync(O, { recursive: true });
-for (const f of fs.readdirSync(O)) fs.rmSync(path.join(O, f), { recursive: true, force: true });
+for (const f of fs.readdirSync(O)) if (f !== 'save') fs.rmSync(path.join(O, f), { recursive: true, force: true });
 fs.writeFileSync(path.join(O, 'index.html'), local(fs.readFileSync(need('dist/volleyball-3d.html'), 'utf8')));
 if (fs.existsSync(path.join(H, 'dist/studio.html'))) fs.writeFileSync(path.join(O, 'studio.html'), local(fs.readFileSync(path.join(H, 'dist/studio.html'), 'utf8')));
 fs.copyFileSync(need('net/server.js'), path.join(O, 'server.js'));
+fs.copyFileSync(need('net/savedb.js'), path.join(O, 'savedb.js'));
 for (const d of ['skins', 'pose', 'data']) if (fs.existsSync(path.join(H, d))) fs.cpSync(path.join(H, d), path.join(O, d), { recursive: true });
 
 // 伺服器專用的額外角色：server-skins/*.vrm（不進 git）→ out/play/skins/extra/，名稱和作者讀 VRM 檔裡的資料

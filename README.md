@@ -11,6 +11,7 @@
 ## 架伺服器（多人連線）
 - **一鍵部署（Windows）：** 專案拉下來後雙擊 `deploy/部署伺服器.bat`：自動抓最新版、裝 Node.js／套件、建置、組 `out/play`、開防火牆 port、啟動伺服器並顯示網址。參數：`-Port 9000`、`-AutoStart`（登入時自動啟動）、`-Tunnel`（Cloudflare 臨時網址）。
 - **手動：** `npm run build && npm run stage`，然後在 `out/play` 執行 `node server.js 8787`。
+- **帳號和存檔：** 從伺服器開的遊戲會自動把存檔同步到伺服器的 SQLite（`out/play/save/`，要 Node.js 22.13 以上；備份就是複製這個資料夾）。設定頁最上面可以綁手機號碼，換電腦時在舊電腦產生連結碼、新電腦輸入號碼＋連結碼登入（不發簡訊）。玩家兩台電腦都不見時：`node server.js code 09xxxxxxxx` 產生連結碼。詳見 [docs/ARCHITECTURE.md §11](docs/ARCHITECTURE.md)。
 
 ## 專案結構
 程式碼是 ES 模組，依系統分層（詳見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)），建置時用 esbuild 打包成單一網頁。
@@ -18,7 +19,7 @@
 | 路徑 | 內容 |
 |---|---|
 | `src/main.js` | 進入點：依固定順序初始化各模組 |
-| `src/core/` | 工具：數學、DOM、localStorage、IndexedDB |
+| `src/core/` | 工具：數學、DOM、localStorage、IndexedDB、伺服器存檔同步 |
 | `src/data/` | 靜態資料：場地常數、位置、角色、難度、關卡、技能樹、訓練、內建模型、配件 |
 | `src/model/` | 角色領域模型：賽前陣容與外觀、成長（等級／屬性點）、技能樹配點 |
 | `src/sim/` | 核心玩法（不畫畫面）：比賽狀態、球員動作、球的物理、發球／接球／舉球／扣球／攔網、攻防判定、AI、技能、比賽與訓練模式 |

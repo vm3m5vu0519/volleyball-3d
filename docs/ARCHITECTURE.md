@@ -59,6 +59,7 @@ src/
     rng.js           可設定種子的亂數（取代 Math.random），sim 一律用這個
     events.js        事件匯流排 emit/on/off；事件型別清單
     storage.js       localStorage／IndexedDB 的包裝（Node 測試時換成記憶體版）
+    cloud.js         帳號＋伺服器存檔同步（只有 window.VB_SAVE=1 的頁面才啟動，見 §11）
     schema.js        快照欄位定義、量化、差分工具（net 和存檔共用）
   data/              ── 純資料，沒有邏輯 ──
     court.js         場地尺寸、網高、線、規則常數（NETH、LINES、M…）
@@ -411,3 +412,15 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 ### 接下來
 - **事件匯流排（第 2 階段後半）**：特效、音效現在透過 `HOOKS`／`IO` 呼叫，房主端用「包裝函式」記錄成連線事件（`net/host.js` 的 `netWrapFx`）。改成正式的事件匯流排對單機行為沒有差別，主要好處在連線（只送模擬層發出的事件、事件格式固定），建議和下一版連線協定一起做。
 - **之後可以做的連線改進**（會改變連線訊息或手感，需要另外決定）：明確的快照欄位表與量化（降頻寬）、成員端預測自己的球員、AI 改成產生 Intent、伺服器當房主（`sim/` 已經不依賴畫面，換一份 `IO` 就能在 Node 跑）。
+
+---
+
+## 11. 帳號和伺服器存檔（SQLite）
+
+- **伺服器** `net/savedb.js`（`server.js` 的 `/api`）：Node 內建 `node:sqlite`（22.13 以上，不用裝套件；舊版只是沒有這功能）。資料庫 `save/volleyball.db`，`tools/stage-server.mjs` 重組 `out/play` 時不會清掉 `save/`；備份就是複製整個 `save/`。`save/`、`savedb.js` 不能從網頁下載。
+- **資料表**：`accounts`（手機號碼只存 HMAC 雜湊＋遮住中間的顯示用號碼，金鑰 `save/secret.key`）、`tokens`（憑證雜湊）、`links`（連結碼雜湊，10 分鐘、用一次）、`kv`（localStorage 存檔原文，key 限 `fb-`／`vb-`／`v3d-` 開頭）、`files`（IndexedDB 的匯入角色 `skins`、配件 `acc`）。
+- **認人**：每台瀏覽器第一次來拿一組憑證（`vb-save-token`），之後憑它找資料，不發簡訊。綁手機號碼後，在別台電腦用「手機號碼＋連結碼」登入（連結碼在已登入的電腦產生；打錯 5 次鎖 10 分鐘）。兩台都不見：管理者 `node server.js code 09xxxxxxxx`。
+- **同步**：瀏覽器的 localStorage／IndexedDB 仍是主要存檔（離線照玩）。`core/storage.store`、`core/idb` 寫入後通知 `core/cloud.js`，稍後送出有變的部分；開網頁時整份對一次、每 30 秒和關網頁前補送（抓到直接寫 localStorage 的地方）。
+- **換電腦登入**：兩邊都有角色檔案時問玩家用哪一份（`ui/account.js`）；選帳號的 → 寫進這台並重新整理；選這台的 → 整份蓋到帳號。這台原本沒綁手機的帳號會刪掉。
+- **不影響遊戲行為**：`VB_SAVE` 只有 `stage-server` 組出來的頁面才有；離線版、測試、行為比對器都不會連線，帳號列也不會出現。
+- 測試：`npm run build && npm run stage && node tests/node/save-db.mjs`（API＋兩個瀏覽器模擬兩台電腦）。

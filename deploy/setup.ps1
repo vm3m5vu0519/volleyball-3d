@@ -33,6 +33,9 @@ if (-not $node) {
   }
   if (-not $node) { Fail '需要 Node.js 18 以上：到 https://nodejs.org/ 安裝後再執行一次' }
 }
+# 帳號和存檔資料庫用 Node 內建的 SQLite（22.13 以上）；舊版遊戲照樣能玩，只是沒有帳號和伺服器存檔
+$nv = [version]((& $node.Source --version) -replace '^v', '')
+if ($nv -lt [version]'22.13.0') { Write-Host "Node.js $nv 太舊，沒有帳號和伺服器存檔功能（要 22.13 以上：winget upgrade OpenJS.NodeJS.LTS）" -ForegroundColor Yellow }
 $ver = (node -v).TrimStart('v'); if ([int]($ver.Split('.')[0]) -lt 18) { Fail "Node.js 版本太舊（$ver），需要 18 以上" }
 Write-Host "Node.js $ver"
 

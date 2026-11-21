@@ -1,4 +1,5 @@
 // 配件編輯面板
+import { cloudFile, cloudFileDel } from '../core/cloud.js';
 import { $ } from '../core/dom.js';
 import { ACC_BONES, ACC_ITEMS } from '../data/accessories.js';
 import { SKX, skMsg } from './skinEditor.js';
@@ -21,13 +22,13 @@ export function accPanel(){const box=$('skAcc');if(!box)return;const id=SKX.sel;
     r.querySelector('b').textContent=g.name;const sel=r.querySelector('select');sel.value=g.bone;sel.onchange=()=>{g.bone=sel.value;accChanged();};
     r.querySelectorAll('input[type=range]').forEach(inp=>{const f=inp.dataset.f,i=+inp.dataset.i;inp.value=f==='s'?(g.s||1):f==='p'?po[i]:ro[i];
       inp.oninput=()=>{if(f==='s')g.s=+inp.value;else{(g[f]||(g[f]=[0,0,0]))[i]=+inp.value;}accChanged();};});
-    r.querySelector('button').onclick=async()=>{A.glb=A.glb.filter(x=>x!==g);if(!Object.values(ACC).some(a=>(a.glb||[]).some(x=>x.id===g.id))){try{const db=await accIdb();db.transaction('acc','readwrite').objectStore('acc').delete(g.id);}catch(e){}delete ACCG[g.id];}accChanged();accPanel();};
+    r.querySelector('button').onclick=async()=>{A.glb=A.glb.filter(x=>x!==g);if(!Object.values(ACC).some(a=>(a.glb||[]).some(x=>x.id===g.id))){try{const db=await accIdb();db.transaction('acc','readwrite').objectStore('acc').delete(g.id);cloudFileDel('acc',g.id);}catch(e){}delete ACCG[g.id];}accChanged();accPanel();};
     box.appendChild(r);}}
 
 export function init_ui_accessoryPanel(){
 $('accFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';const id=SKX.sel;if(!f||!id)return;if(!/\.glb$/i.test(f.name)){skMsg('配件只支援 .glb 檔',true);return;}
   if(f.size>8*1048576){skMsg('配件檔超過 8 MB，請先縮小',true);return;}const data=await f.arrayBuffer(),aid='ac'+Date.now().toString(36);
   try{await new Promise((ok,no)=>new TH.GLTFLoader().parse(data.slice(0),'',g=>{ACCG[aid]=g.scene;ok();},no));}catch(err){skMsg('讀不了這個配件檔',true);return;}
-  try{const db=await accIdb();await new Promise((ok,no)=>{const t=db.transaction('acc','readwrite');t.objectStore('acc').put({id:aid,name:f.name,data});t.oncomplete=ok;t.onerror=()=>no(t.error);});}catch(err){skMsg('瀏覽器儲存空間不夠',true);return;}
+  try{const db=await accIdb();await new Promise((ok,no)=>{const t=db.transaction('acc','readwrite');t.objectStore('acc').put({id:aid,name:f.name,data});t.oncomplete=()=>{cloudFile('acc',{id:aid,name:f.name,data});ok();};t.onerror=()=>no(t.error);});}catch(err){skMsg('瀏覽器儲存空間不夠',true);return;}
   const A=accOf(id);A.glb.push({id:aid,name:f.name.replace(/\.glb$/i,'').slice(0,24),bone:'Head',p:[0,.26,0],r:[0,0,0],s:1});accChanged();accPanel();skMsg('配件加上去了，用下面的滑桿調位置與大小');};
 }

@@ -1,20 +1,25 @@
 // 熱血排球 多人連線伺服器（不需要安裝任何套件，Node.js 18 以上直接執行）
 //   node server.js            → http://localhost:8787
 //   cloudflared tunnel --url http://localhost:8787   → 給朋友 https://xxxx.trycloudflare.com
-// 這個伺服器只做兩件事：
+// 這個伺服器做三件事：
 //   1. 提供遊戲網頁（同一個資料夾的 index.html、lib/）
 //   2. WebSocket 轉送（/ws）：房主的瀏覽器負責跑整場比賽，其他人只送按鍵、收畫面狀態
+//   3. 帳號和存檔（/api，SQLite 存在 save/，見 savedb.js；需要 Node.js 22.13 以上，舊版只是沒有存檔功能）
+//   node server.js code 09xxxxxxxx   → 管理者幫玩家產生連結碼（玩家原本的電腦都不見時）
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const PORT=+(process.env.PORT||process.argv[2]||8787),ROOT=__dirname;
+const ROOT=__dirname;
+if(process.argv[2]==='code'){const r=require('./savedb.js').create(ROOT).adminCode(process.argv[3]);console.log(r||'沒有存檔資料庫');process.exit(0);}
+const PORT=+(process.env.PORT||process.argv[2]||8787),SAVE=require('./savedb.js').create(ROOT);
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.glb':'model/gltf-binary','.vrm':'model/gltf-binary','.wasm':'application/wasm'};
 
 // ---------- 靜態檔案 ----------
 const server=http.createServer((req,res)=>{
+  if((req.url||'').startsWith('/api/'))return SAVE.handle(req,res);
   let u=decodeURIComponent((req.url||'/').split('?')[0]);if(u==='/')u='/index.html';else if(u==='/studio'||u==='/studio/')u='/studio.html';
   const f=path.normalize(path.join(ROOT,u));
   if(!f.startsWith(ROOT+path.sep)&&f!==ROOT){res.writeHead(403);return res.end();}
-  if(path.basename(f)==='server.js'){res.writeHead(404);return res.end();}
+  if(['server.js','savedb.js'].includes(path.basename(f))||path.relative(ROOT,f).split(path.sep)[0]==='save'){res.writeHead(404);return res.end();}
   fs.stat(f,(e,st)=>{if(e||!st.isFile()){res.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return res.end('找不到檔案');}
     const lm=new Date(Math.floor(st.mtimeMs/1000)*1000).toUTCString();   // 大檔（角色模型）沒變就回 304，不用每次重新下載
     if(req.headers['if-modified-since']===lm){res.writeHead(304,{'last-modified':lm,'cache-control':'no-cache'});return res.end();}

@@ -158,6 +158,168 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     return out;
   }
 
+  // src/core/cloud.js
+  var cloudOn = (() => {
+    try {
+      return globalThis.VB_SAVE === 1 && /^https?:$/.test(location.protocol) && typeof fetch === "function";
+    } catch (e) {
+      return false;
+    }
+  })();
+  var cloudSt = { tok: null, known: null, tm: 0, busy: false, again: false, hold: false, started: false, KEY: /^(fb-|vb-|v3d-)/, TOK: "vb-save-token", IDB: [["vb-skins", "skins"], ["vb-acc", "acc"]] };
+  var cloudUrl = (p) => "api/" + p;
+  async function cloudFetch(p, opt = {}, tok = cloudSt.tok) {
+    const h = Object.assign({}, opt.headers || {});
+    if (tok) h.authorization = "Bearer " + tok;
+    if (opt.json !== void 0) {
+      h["content-type"] = "application/json";
+      opt = Object.assign({}, opt, { method: opt.method || "POST", body: JSON.stringify(opt.json) });
+    }
+    const r = await fetch(cloudUrl(p), Object.assign({}, opt, { headers: h }));
+    if (!r.ok) {
+      let m = "";
+      try {
+        m = (await r.json()).err;
+      } catch (e) {
+      }
+      throw Object.assign(new Error(m || "伺服器回應 " + r.status), { status: r.status });
+    }
+    return r;
+  }
+  var cloudJson = (p, opt, tok) => cloudFetch(p, opt, tok).then((r) => r.json());
+  function cloudLocalKv() {
+    const o = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (cloudSt.KEY.test(k) && k !== cloudSt.TOK) o[k] = localStorage.getItem(k);
+      }
+    } catch (e) {
+    }
+    return o;
+  }
+  async function cloudPushKv(keepalive) {
+    if (!cloudSt.known || !cloudSt.tok || cloudSt.hold) return;
+    if (cloudSt.busy) {
+      cloudSt.again = true;
+      return;
+    }
+    const cur = cloudLocalKv(), set = {}, del = [];
+    for (const k in cur) if (cloudSt.known[k] !== cur[k]) set[k] = cur[k];
+    for (const k in cloudSt.known) if (!(k in cur)) del.push(k);
+    if (!Object.keys(set).length && !del.length) return;
+    cloudSt.busy = true;
+    try {
+      await cloudFetch("save", { json: { set, del }, keepalive: !!keepalive });
+      Object.assign(cloudSt.known, set);
+      for (const k of del) delete cloudSt.known[k];
+    } catch (e) {
+    } finally {
+      cloudSt.busy = false;
+    }
+    if (cloudSt.again) {
+      cloudSt.again = false;
+      cloudKv();
+    }
+  }
+  function cloudKv() {
+    if (!cloudOn) return;
+    clearTimeout(cloudSt.tm);
+    cloudSt.tm = setTimeout(() => cloudPushKv(false), 800);
+  }
+  var cloudSize = (d) => d instanceof ArrayBuffer ? d.byteLength : ArrayBuffer.isView(d) ? d.byteLength : typeof Blob !== "undefined" && d instanceof Blob ? d.size : 0;
+  async function cloudPut(store2, rec) {
+    if (!rec || rec.id == null || !cloudSt.tok || cloudSt.hold) return;
+    const { data, ...meta } = rec, body = cloudSize(data) ? data : new Uint8Array(0);
+    try {
+      await cloudFetch(`file/${store2}/${encodeURIComponent(rec.id)}?meta=${encodeURIComponent(JSON.stringify(meta))}`, { method: "PUT", body });
+    } catch (e) {
+    }
+  }
+  async function cloudDel(store2, id) {
+    if (!cloudSt.tok || cloudSt.hold) return;
+    try {
+      await cloudFetch(`file/${store2}/${encodeURIComponent(id)}`, { method: "DELETE" });
+    } catch (e) {
+    }
+  }
+  function cloudIdb(name, store2, mode, fn) {
+    return new Promise((ok, no) => {
+      const r = indexedDB.open(name, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(store2, { keyPath: "id" });
+      r.onerror = () => no(r.error);
+      r.onsuccess = () => {
+        const db = r.result;
+        try {
+          const t = db.transaction(store2, mode), s = t.objectStore(store2), q = fn(s);
+          t.oncomplete = () => {
+            db.close();
+            ok(q && q.result);
+          };
+          t.onerror = () => {
+            db.close();
+            no(t.error);
+          };
+        } catch (e) {
+          db.close();
+          no(e);
+        }
+      };
+    });
+  }
+  async function cloudUploadAll(snap) {
+    cloudSt.known = Object.assign({}, snap.kv || {});
+    await cloudPushKv(false);
+    for (const [name, store2] of cloudSt.IDB) {
+      let local;
+      try {
+        local = await cloudIdb(name, store2, "readonly", (s) => s.getAll()) || [];
+      } catch (e) {
+        continue;
+      }
+      const srv = new Map(((snap.files || {})[store2] || []).map((f) => [f.id, f]));
+      for (const rec of local) {
+        const f = srv.get(String(rec.id));
+        if (!f || f.size !== cloudSize(rec.data)) await cloudPut(store2, rec);
+        srv.delete(String(rec.id));
+      }
+      for (const id of srv.keys()) await cloudDel(store2, id);
+    }
+  }
+  async function cloudBoot() {
+    try {
+      cloudSt.tok = localStorage.getItem(cloudSt.TOK);
+    } catch (e) {
+      return;
+    }
+    let snap = null;
+    if (cloudSt.tok) {
+      try {
+        snap = await cloudJson("save");
+      } catch (e) {
+        if (e.status !== 401) return;
+        cloudSt.tok = null;
+      }
+    }
+    if (!cloudSt.tok) {
+      try {
+        const r = await cloudJson("account/new", { json: {} }, null);
+        cloudSt.tok = r.token;
+        localStorage.setItem(cloudSt.TOK, r.token);
+        snap = { kv: {}, files: {} };
+      } catch (e) {
+        return;
+      }
+    }
+    await cloudUploadAll(snap);
+    if (!cloudSt.started) {
+      cloudSt.started = true;
+      setInterval(() => cloudPushKv(false), 3e4);
+      addEventListener("pagehide", () => cloudPushKv(true));
+    }
+  }
+  if (cloudOn) setTimeout(cloudBoot, 1500);
+
   // src/core/storage.js
   function load(k, d) {
     try {
@@ -172,6 +334,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       localStorage.setItem(k, JSON.stringify(v));
     } catch (e) {
     }
+    cloudKv();
   }
 
   // src/data/cutins.js
