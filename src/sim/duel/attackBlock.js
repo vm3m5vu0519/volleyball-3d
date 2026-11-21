@@ -74,7 +74,7 @@ export function blockResolve(zc,yc,atkT,defT){
   // 旋球打在手上：側旋讓球往旋轉方向滑出去，上旋讓彈回去的球往下壓
   vz+=sS*a*Math.abs(vn)*.18;if(vx*a<0)vy-=sT*Math.abs(vn)*.12;
   {const sp=Math.hypot(vx,vy,vz);if(sp>20){vx*=20/sp;vy*=20/sp;vz*=20/sp;}}
-  const back=vx*a<0;WORLD.ball.x=(back?-a:a)*.15;own(vx,vy);WORLD.ball.vz=vz;
+  const back=vx*a<0;WORLD.ball.x=(back?-a:a)*.15;own(vx,vy);WORLD.ball.vz=vz;b.hit={k:k==='arm'?'blockArm':'block',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,t:WORLD.time};
   // 彈回攻方的球：手會吸掉一部分力量，大多落在攻方場內（以前常常直接飛出底線，變成攻方得分）；偶爾還是會彈出去
   if(back&&(f>.6||rnd()<.85))for(let i=0;i<8;i++){const L=landOf(WORLD.ball);if(L&&Math.abs(L.x)<=M.half-.3&&Math.abs(L.z)<=M.wid-.2)break;WORLD.ball.vx*=.8;WORLD.ball.vz*=.8;if(WORLD.ball.vy>0)WORLD.ball.vy*=.8;}
   if(smash)pop(WORLD.ball.attacker||b,'完美擊球！','#ffd23f');

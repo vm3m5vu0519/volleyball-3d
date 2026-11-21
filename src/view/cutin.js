@@ -37,6 +37,9 @@ const CSS=`
 @keyframes ciLines{to{background-position:-120px 0}}
 @media (prefers-reduced-motion:reduce){.cutin .ciLines{animation:none}}
 `;
+// 第一次放演出時，瀏覽器要現場排版大字（粗斜體、描邊的中文）、建立動畫圖層，實測那一格多卡 80～100 毫秒。
+// 比賽開始、發球前先用幾乎透明的演出跑一次（大小兩種、所有技能名稱的字），真正發動時就不會頓。
+export function cutinWarm(names){for(const mini of [false,true]){const el=playCutin({skill:names||'技能',name:'熱身',dur:.5,mini,style:mini?'slash':'burst'});el.style.opacity='.01';}}
 export function playCutin(o){
   if(!host){const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);host=document.createElement('div');document.body.appendChild(host);}
   const d=Math.max(.5,+o.dur||1.25),el=document.createElement('div');el.className='cutin '+(o.style==='burst'?'burst':'slash')+(o.right?' right':'')+(o.mini?' mini':'');

@@ -424,3 +424,9 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 - **換電腦登入**：兩邊都有角色檔案時問玩家用哪一份（`ui/account.js`）；選帳號的 → 寫進這台並重新整理；選這台的 → 整份蓋到帳號。這台原本沒綁手機的帳號會刪掉。
 - **不影響遊戲行為**：`VB_SAVE` 只有 `stage-server` 組出來的頁面才有；離線版、測試、行為比對器都不會連線，帳號列也不會出現。
 - 測試：`npm run build && npm run stage && node tests/node/save-db.mjs`（API＋兩個瀏覽器模擬兩台電腦）。
+
+## 12. 碰球貼合（2026-11-21）
+- `sim/ball/body.js`：比賽中球和球員身體的碰撞（幾何和反彈）。碰球的記帳在 `sim/actions/pass.js bodyTouch`。
+- `sim` 每次碰球寫 `p.hit={k,x,y,z,t}`；`view/character/contact.js` 只讀它，不寫回模擬。
+- `view/character/contact.js`：`animator.js poseRig` 在 `retarget` 之後、`handPlatform` 之前呼叫 `contactIK`。它會改 `R.g.position`（整個人補位）和手臂、腿的骨頭，都只影響畫面。
+- 測試：`tests/node/contact.mjs`（瀏覽器，量手和球的空隙、拍連續畫面）。

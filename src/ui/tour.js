@@ -29,7 +29,7 @@ export function renderIntel(){const pf=profCur(),id=TU.sel,s=SCHOOLS[id],el=$('t
         <small class="tuCn">對策：${T2.counter.map(c=>TS[c]?`<em class="${have.has(c)?'got':''}">${TS[c].name}${have.has(c)?' ✓':''}</em>`:'').join('、')}</small></div>`;}).join('')}</div></div>`;
   el.innerHTML=`<div class="tuHd" style="--sc:${s.col}"><h3></h3><span>${tierOf(id).name}・${roundOf(id)}・主題：${esc(s.theme)}・${fmt(s)}・強度 ${(n=>'★'.repeat(n)+'☆'.repeat(5-n))(1+Math.floor(SCHOOL_ORDER.indexOf(id)/2))}</span></div>
     <p class="sub tuNote"></p><div class="tuStars">${s.stars.map(star).join('')}</div>
-    <div class="tuLo">這場帶的技能：${lo?`<b>${TS[lo.act].name}</b>（Q）＋${lo.pas.map(x=>TS[x].name).join('、')||'沒有被動'}`:'—'}　<button class="tb" id="tuSkill">換技能組合 ▶</button></div>
+    <div class="tuLo">這場帶的技能：${lo?`<b>${TS[lo.act].name}</b>（Q）＋${lo.pas.map(x=>TS[x].name).join('、')||'沒有被動'}`:'—'}　<button class="tb" id="tuSkill">換技能卡 ▶</button></div>
     <div class="tuGo"><span class="sub">${clr?`已經打贏（${clr.score}）`:tries?`挑戰過 ${tries} 次`:'第一次挑戰'}</span><button class="mb big" id="tuGo" ${pf&&tourOpen(pf,id)?'':'disabled'}>出賽：對 ${esc(s.name)} ▶</button></div>`;
   el.querySelector('h3').textContent=s.name;el.querySelector('.tuNote').textContent=s.note||'';
   el.querySelectorAll('.tuStar').forEach((d,i)=>{const x=s.stars[i];d.querySelector('.tuSH b').textContent=x.name;d.querySelector('.tuST').textContent=`「${x.title}」${x.quote?'— '+x.quote:''}`;});}
@@ -42,6 +42,6 @@ export function tourAfter(win){const id=MATCH.school,s=SCHOOLS[id],pf=profCur(),
 export function init_ui_tour(){
 document.addEventListener('click',e=>{if($('vTour').hidden)return;
   const b=e.target.closest('[data-tu]');if(b){TU.sel=b.dataset.tu;renderTour();return;}
-  if(e.target.id==='tuSkill'){openProfile();return;}
+  if(e.target.id==='tuSkill'){openProfile({school:TU.sel});return;}
   if(e.target.id==='tuGo'){MATCH.mode='tour';MATCH.school=TU.sel;show('vPrep');}});
 }

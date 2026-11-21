@@ -5,11 +5,11 @@ import { COL } from '../data/court.js';
 import { cutinOf } from '../data/cutins.js';
 import { S } from '../model/settings.js';
 import { NET } from '../net/session.js';
-import { PRES } from '../sim/pres.js';
 import { skOf } from '../sim/skills/runtime.js';
 import { WORLD } from '../sim/world.js';
 import { rigs } from '../view/character/rig.js';
-import { playCutin } from '../view/cutin.js';
+import { cutinWarm, playCutin } from '../view/cutin.js';
+import { TSK } from '../data/skilltree.js';
 import { TH, renderer, scene } from '../view/renderer.js';
 
 const on=new Map();let rt=null,pc=null,custom=null,busyT=0,warmT=0;
@@ -30,12 +30,13 @@ export function cutinPortrait(p){if(!renderer||!scene)return null;try{const N=32
     const px=new Uint8Array(N*N*4);renderer.readRenderTargetPixels(rt,0,0,N,N,px);renderer.setRenderTarget(old);
     const cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),im=g.createImageData(N,N);
     for(let y=0;y<N;y++)im.data.set(px.subarray((N-1-y)*N*4,(N-y)*N*4),y*N*4);g.putImageData(im,0,0);return cv.toDataURL('image/jpeg',.9);}catch(e){return null;}}
-// 完整版是橫跨畫面下方的大橫幅（不擋上半部的球），只在「單機、自己發動」時用，同時比賽放慢約半秒；
+// 完整版是橫跨畫面下方的大橫幅（不擋上半部的球），只在「單機、自己發動」時用；比賽不放慢（以前放慢半秒，玩起來像頓一下）；
 // 隊友、對手發動，或多人連線（不能停格）時用精簡版：側邊小標籤，不擋球場。設定「大招演出」可以改成全部精簡或關掉。
 export function cutinFor(p){const sk=skOf(p);if(!sk)return;custom=custom||load('v3d-cutin',{})||{};const c=cutinOf(sk.id,custom);
   const full=+S.cutin===1&&p===WORLD.human&&!NET.on,dur=full?Math.min(+c.dur||1.25,1.1):1.6;
-  playCutin({name:`${COL[p.team].name}　${p.ch.name}`,skill:c.text||sk.name,col:c.col||sk.col,col2:c.col2,tag:c.tag,style:c.style,dur,img:(r=>r&&r.g&&shots.get(r.g)||null)(rigs[WORLD.players.indexOf(p)]),right:p.team!==WORLD.ME,mini:!full});
-  if(full)PRES.slowT=Math.max(PRES.slowT,.55);}
-export function cutinFrame(dt){busyT-=dt;const st=WORLD.state;if(st!=='play'&&st!=='serve'&&st!=='point'){on.clear();return;}if(+S.cutin===0)return;warm(dt);
+  playCutin({name:`${COL[p.team].name}　${p.ch.name}`,skill:c.text||sk.name,col:c.col||sk.col,col2:c.col2,tag:c.tag,style:c.style,dur,img:(r=>r&&r.g&&shots.get(r.g)||null)(rigs[WORLD.players.indexOf(p)]),right:p.team!==WORLD.ME,mini:!full});}
+let warmed=false;
+export function cutinFrame(dt){busyT-=dt;const st=WORLD.state;if(st!=='play'&&st!=='serve'&&st!=='point'){on.clear();return;}if(+S.cutin===0)return;
+  if(!warmed&&st==='serve'){warmed=true;cutinWarm(TSK.filter(s=>s.act).map(s=>s.name).join(''));}warm(dt);
   for(const p of WORLD.players){const was=on.get(p)||null,now=p.skOn||null;on.set(p,now);
     if(now&&now!==was&&busyT<=0){busyT=.6;cutinFor(p);}}}   // 同時好幾個人發動時只播第一個，不疊在一起

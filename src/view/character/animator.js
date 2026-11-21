@@ -8,6 +8,7 @@ import { MOCAP, clipKey, playAct, tickAct } from './mocap.js';
 import { RT, handPlatform, retarget } from './rig.js';
 import { FOOT, HIPY, L1, L2 } from './skeleton.js';
 import { vrmPost } from './vrmRuntime.js';
+import { contactIK } from './contact.js';
 import { TH } from '../renderer.js';
 export let FL, _fq;
 
@@ -131,6 +132,8 @@ export function poseRig(p,R,dt){
     else{T.pt=1.52;T.hy=.24;T.sx=-.15;T.aLx=T.aRx=-2.95;T.aLz=.2;T.aRz=-.2;T.eL=T.eR=0;T.tL=.15;T.kL=.4;T.tR=.2;T.kR=.6;}}
   if(pose==='getup'){const k=1-p.rec/.5;if(k<.45){T.pt=1.45;T.hy=.28;T.aLx=T.aRx=-1.55;T.eL=T.eR=-.5;T.tL=T.tR=.1;T.kL=T.kR=1.2;}else{T.pt=.35;T.hy=.6;T.sx=.3;T.aLx=T.aRx=-.8;T.tL=-1.2;T.kL=1.8;T.tR=-.3;T.kR=1.6;}}
   if(pose==='stun'){T.pt=-1.25;T.hy=.32;T.aLx=-2.4;T.aRx=-2;T.aLz=-.7;T.aRz=.7;T.eL=T.eR=-.4;T.tL=-.8;T.tR=-.4;T.kL=T.kR=.6;}
+  // 頓點停格（剛碰到球、畫面停住的那幾格）：姿勢目標先不換成收手動作，手還貼在球上（contact.js）；停格結束才開始收手
+  {const hold=p.hit&&WORLD.time-p.hit.t<1e-6&&PRES.hitstop>0&&R.T0;if(hold)Object.assign(T,R.T0);else R.T0={...T};}
   // 慣性過渡（Inertialization，《戰爭機器》的作法）：輸出＝新目標＋一段會自己消失的「差值」。
   // 目標突然換姿勢時，跳掉的那段不直接套上，而是記成差值，並把當下的關節速度一起帶過去，再用臨界阻尼彈簧收斂到 0。
   // 好處：新動作立刻以完整幅度播放（跑步擺臂不會被削弱），切換時又保留原本的速度，不會頓一下或跳格。
@@ -166,8 +169,11 @@ export function poseRig(p,R,dt){
     // 手指：跑步握鬆拳、接球（前臂墊球）手掌攤平併攏、扣球攔網張開、平常微彎
     const ct=run?1.05:(p.ready||pose==='bump'||pose==='dig')?.42:(pose==='spike'||pose==='serve'||pose==='block'||air)?.12:(WORLD.state==='serve'&&WORLD.server===p&&!WORLD.ball.toss)?.55:.42;
     R.fc=lerp(R.fc??ct,ct,1-Math.exp(-dt*14));const F=R.glb.fing;if(F)for(const f of F){_fq.setFromAxisAngle(f.ax,R.fc*f.k);f.b.quaternion.copy(f.q0).multiply(_fq);}
+    // 碰球貼合：手掌／前臂對到球面上（在看得到的模型骨頭上解 IK，見 contact.js）；之後才做雙手交疊（只轉前臂自己的軸和手腕，不會改變前臂的位置）
+    contactIK(p,R,dt);
     {const on=(p.ready||pose==='bump'||pose==='dig')&&!air;R.hk=lerp(R.hk||0,on?1:0,1-Math.exp(-dt*14));handPlatform(R,R.hk);}
     vrmPost(R,dt);}
+  else contactIK(p,R,dt);
   // 給模擬用：拋球手掌心、擊球手肩膀的世界座標（發球時球放在手上）
   {const hp=p.holdP||(p.holdP=new TH.Vector3()),hs=p.hitS||(p.hitS=new TH.Vector3()),B=R.glb&&R.glb.B;
     if(B&&B.RightHand){B.RightHand.getWorldPosition(hp);if(B.RightHandMiddle1){B.RightHandMiddle1.getWorldPosition(RT.w);hp.lerp(RT.w,.6);}B.LeftArm.getWorldPosition(hs);}

@@ -156,10 +156,11 @@ export function drawHUD$fn(){
     // 技能：量表＋按鍵（滿了會閃），發動中顯示技能名稱和剩餘秒數
     const SKD=skOf(WORLD.human),sk=WORLD.human.sk||0,full=sk>=100,pul=full?.6+.4*Math.sin(WORLD.time*8):1,skc=SKD?SKD.col:'#ff7a1a';
     rr(g,x1-19*sc,y0+18*sc,16*sc,16*sc,2,full||WORLD.human.skOn?skc:'rgba(255,255,255,.25)');keyGlyph(g,k1('skill'),x1-11*sc,y0+57*sc,1.15*sc);
+    const SK2=WORLD.human.eq2&&TS[WORLD.human.eq2];if(SK2){rr(g,x1-19*sc,y0-2*sc,16*sc,14*sc,2,full&&!WORLD.human.skOn?SK2.col:'rgba(255,255,255,.18)');keyGlyph(g,k1('skill2'),x1-11*sc,y0+5*sc,1*sc);}
     const gx=cw-20*sc,gy=ch*.69,gh=ch*.27,fh=(gh-6*sc)*sk/100;rr(g,gx,gy,14*sc,gh,2,'rgba(8,22,30,.55)');
     if(fh>1){g.globalAlpha=pul;rr(g,gx+3*sc,gy+gh-3*sc-fh,8*sc,fh,2,skc);g.globalAlpha=1;}
     T2(g,full?'MAX':String(Math.floor(sk)),gx+7*sc,gy-8*sc,11*sc,full?skc:'#eef6f7');
-    if(SKD){const tx=WORLD.human.skOn?`技能中：${SKD.name}（${SK_DUR[WORLD.human.skOn]>0?Math.ceil(WORLD.human.skT)+' 秒':(TS[WORLD.human.skOn]&&TS[WORLD.human.skOn].when||'')}）`:full?`${k1('skill')} 發動：${SKD.name}`:`技能：${SKD.name}`;
+    if(SKD){const tx=WORLD.human.skOn?`技能中：${SKD.name}（${SK_DUR[WORLD.human.skOn]>0?Math.ceil(WORLD.human.skT)+' 秒':(TS[WORLD.human.skOn]&&TS[WORLD.human.skOn].when||'')}）`:full?`${k1('skill')} 發動：${SKD.name}${SK2?`　${k1('skill2')}：${SK2.name}`:''}`:`技能：${SKD.name}`;
       g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,x1-tw+6*sc,y0-30*sc,tw,22*sc,11,WORLD.human.skOn||full?'rgba(8,22,30,.78)':'rgba(8,22,30,.45)');
       T2(g,tx,x1-3*sc,y0-19*sc,12*sc,WORLD.human.skOn||full?skc:'#cfe2ea','right');}drawReq(g,cw,ch,sc,x1,y0);}
   // 技能發動中的球員：腳下一圈淡淡的光環

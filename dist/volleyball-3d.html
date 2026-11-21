@@ -105,6 +105,57 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .pfF input,.pfF select{font:inherit;background:var(--panel2);color:var(--ink);border:1px solid rgba(255,255,255,.18);padding:4px 8px;min-width:0;max-width:220px}
 .pfRowH{margin:12px 0 6px;font-size:15px;color:var(--gold)}.pfRowH small{margin-left:8px;font-size:12px;color:var(--dim)}
 .pfRow{display:flex;flex-wrap:wrap;gap:8px}
+/* 技能卡（ui/profile.js）：上面帶上場的格子、下面分類卡片 */
+.loBarH{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:12px 0 2px}.loBarH b{font-size:15px;color:var(--gold);letter-spacing:.06em}.loBarH small{font-size:12px;color:var(--dim)}
+.loRow{display:grid;grid-template-columns:40px repeat(4,minmax(0,1fr));gap:8px}.loRow.a{grid-template-columns:40px repeat(2,minmax(0,1fr))}.loRl{align-self:center;text-align:center;font-size:12px;line-height:1.3;color:var(--dim)}
+.loBar{display:flex;flex-direction:column;gap:8px;margin:6px 0 6px;padding:8px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:10px}
+.loSlot{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:86px;padding:9px 10px;text-align:left;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(0,0,0,.25));border:2px solid var(--bc,#555);border-left-width:6px;box-shadow:0 0 14px color-mix(in srgb,var(--bc,#000) 25%,transparent);border-radius:8px;color:var(--ink);cursor:pointer}
+.loSlot b{font-size:16px;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loSlot small{font-size:12px;color:var(--dim);line-height:1.35}
+.loSlot .loK{font-size:11px;letter-spacing:.08em;color:var(--bc,var(--dim));font-weight:700}
+.loSlot.act{background:linear-gradient(160deg,color-mix(in srgb,var(--bc) 28%,transparent),rgba(0,0,0,.3))}
+.loSlot.empty{border:2px dashed rgba(255,255,255,.25);border-left-width:2px;box-shadow:none;background:rgba(0,0,0,.15)}
+.loSlot.empty b{color:var(--dim)}
+.loSlot.lock{border:2px dashed rgba(255,255,255,.12);border-left-width:2px;box-shadow:none;background:rgba(0,0,0,.25);opacity:.7}.loSlot.lock b{color:var(--dim);font-size:14px}
+.loSlot .loX{position:absolute;top:2px;right:6px;font-style:normal;font-size:18px;font-weight:700;color:#ff9a9a;opacity:.85}
+.loSlot:hover .loX{opacity:1;color:#ff7a7a}
+.loRcL{flex:1 1 100%;min-width:0;line-height:2}.loRcB{display:flex;gap:6px;margin-left:auto}
+.loReco{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:4px 0;padding:6px 10px;background:rgba(200,155,255,.1);border:1px solid rgba(200,155,255,.35);border-radius:8px;font-size:14px}
+.loReco em{font-style:normal;white-space:nowrap;display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:rgba(255,255,255,.08)}
+.loReco em.got{background:rgba(120,230,120,.22);color:#b8ffb8}
+.loReco em.got::after{content:" ✔"}
+.loMsg{min-height:1.4em;margin:2px 0;font-size:13px;color:var(--gold)}
+.loTabs{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 8px;border-bottom:2px solid rgba(255,255,255,.12)}
+.loTab{font:inherit;font-size:14px;padding:6px 14px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--dim);cursor:pointer;box-shadow:none}
+.loTab[aria-pressed="true"]{color:#fff;border-bottom-color:var(--gold)}.loTab em{font-style:normal;color:#c89bff}
+.loCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.loCard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:78px;padding:8px 10px;text-align:left;background:var(--panel2);border:1px solid rgba(255,255,255,.14);border-top:4px solid var(--bc);border-radius:8px;color:var(--ink);cursor:pointer;transition:transform .12s,box-shadow .12s}
+.loCard:hover{transform:translateY(-2px);box-shadow:0 4px 14px color-mix(in srgb,var(--bc) 35%,transparent)}
+.loCard .loH{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%}
+.loCard .loH b{font-size:15px;white-space:nowrap}
+.loCard small{font-size:12px;color:var(--dim);line-height:1.35}
+.loCard.on{background:linear-gradient(160deg,color-mix(in srgb,var(--bc) 30%,transparent),var(--panel2));border-color:var(--bc);box-shadow:inset 0 0 0 1px var(--bc)}
+.loCard.act{border-top-width:6px}
+/* 塔羅牌風格的技能卡 */
+.loCards{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.loCard.tc{align-items:stretch;gap:4px;padding:6px 6px 8px;min-height:0;background:linear-gradient(170deg,#1b1830,#0d0c18);border:1px solid #8a6f33;border-top:1px solid #8a6f33;border-radius:10px;box-shadow:inset 0 0 0 2px #0b0a16,inset 0 0 0 3px rgba(216,178,90,.45),0 2px 6px rgba(0,0,0,.5)}
+.loCard.tc:hover{transform:translateY(-4px) rotate(-.6deg);box-shadow:inset 0 0 0 2px #0b0a16,inset 0 0 0 3px #d8b25a,0 8px 18px color-mix(in srgb,var(--bc) 45%,transparent)}
+.loCard.tc.on{background:linear-gradient(170deg,color-mix(in srgb,var(--bc) 30%,#1b1830),#0d0c18);border-color:#f3d77a;box-shadow:inset 0 0 0 2px #0b0a16,inset 0 0 0 3px #f3d77a,0 0 16px color-mix(in srgb,var(--bc) 60%,transparent)}
+.tcTop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:10px;letter-spacing:.06em;color:#d8b25a;padding:0 3px}.tcTop i{font-style:normal;white-space:nowrap}.tcTop i:last-child{text-align:right}
+.tcTop .tcNo{font-family:Georgia,"Times New Roman",serif;font-size:15px;font-weight:700;color:#f3d77a;letter-spacing:.12em;padding:0 6px}
+.tcBadge{position:absolute;top:-8px;right:-6px;z-index:2;transform:rotate(7deg);box-shadow:0 2px 6px rgba(0,0,0,.6);font-size:12px;padding:2px 8px}
+.tcArt{position:relative;display:block;aspect-ratio:100/130;border-radius:6px;overflow:hidden}.tcSvg{display:block;width:100%;height:100%}
+.loCard.tc .tcNm{display:block;text-align:center;font-size:15px;letter-spacing:.1em;color:#1a1408;padding:3px 0;margin:3px -2px 1px;background:linear-gradient(180deg,#f7e2a0,#d8b25a 60%,#b8862a);clip-path:polygon(0 0,100% 0,calc(100% - 7px) 50%,100% 100%,0 100%,7px 50%);white-space:nowrap}
+.loCard.tc small{text-align:center;min-height:2.7em}.loCard.tc .loCn{justify-content:center}
+.loCard.tc.on .tcSvg,.loCard.tc:hover .tcSvg{filter:brightness(1.15)}.loCard.tc:not(.on) .tcSvg{filter:saturate(.85)}
+.loSlot.has{padding-left:66px}.loArt{position:absolute;left:6px;top:6px;bottom:6px;width:52px;border-radius:5px;overflow:hidden;border:1px solid #8a6f33}
+.loOk,.loRc{font-style:normal;font-size:11px;padding:1px 6px;border-radius:8px;white-space:nowrap}
+.loOk{background:#e6f700;color:#111;font-weight:700}
+.loRc{background:#c89bff;color:#111;font-weight:700}
+.loCn{display:flex;gap:4px;flex-wrap:wrap}
+.loCn i{font-style:normal;font-size:11px;padding:0 5px;border-radius:6px;color:#111;font-weight:700}
+.loOn{font-style:normal;color:#e6f700}
+@media (max-width:560px){.loRow,.loRow.a{grid-template-columns:repeat(2,minmax(0,1fr))}.loRl{display:none}}
 .pfLv{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .pfK{display:grid;grid-template-columns:minmax(0,1.3fr) 48px minmax(0,1fr) 62px;gap:8px;align-items:center;font-size:13px}
 .pfK small{color:var(--dim);font-size:11px}.pfK i{display:block;height:8px;background:rgba(255,255,255,.08)}.pfK i em{display:block;height:100%;background:#00c8ff}
@@ -406,7 +457,7 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
   <div class="big2" id="trWho"></div>
   <div class="sec pfEdit" id="pfEdit"></div>
   <div class="trGrid" id="trBody">
-    <div class="sec" style="min-width:0"><h3>技能組合<small>全部技能都能選；主動 1＋被動 3，看對手換</small></h3><div id="trTree"></div><div class="trInfo" id="trInfo"></div></div>
+    <div class="sec" style="min-width:0"><h3>技能卡<small>主動卡＋被動卡；練越多開越多格，看對手換</small></h3><div id="trTree"></div><div class="trInfo" id="trInfo"></div></div>
     <div class="sec" style="min-width:0"><h3>能力・熟練度<small>做什麼就漲什麼</small></h3><div id="trRadar"></div></div>
   </div>
 </div></div>
@@ -883,8 +934,8 @@ function setBind(a, i, c) {
 
 // src/input/keys.js
 var KB;
-var ACTS = ["fwd", "back", "left", "right", "jump", "atk", "rcv", "tip", "block", "mod", "call", "cam", "pause", "stype", "s1", "s2", "s3", "skill"];
-var ACT_LABEL = { skill: "技能（量表滿了可以用）", fwd: "往前（鏡頭方向）", back: "往後", left: "往左", right: "往右", jump: "跳躍", atk: "扣球・發球（空中＝左旋扣球；舉球員跳起來托第二球時＝直接扣過去）", rcv: "接球（按住＝接球姿勢；空中＝右旋扣球；舉球員跳起來托第二球時＝跳舉）", tip: "輕打・吊球", block: "攔網", mod: "技巧鍵（按住＋發球鍵＝跳發）", call: "叫球（要舉球手托給你）", cam: "切換鏡頭", pause: "暫停", stype: "切換球種：舉球員＝攻擊方式、攻擊手＝要哪種球（滾輪也可以）", s1: "舉球：托給左攻", s2: "舉球：托給中間", s3: "舉球：托給右攻" };
+var ACTS = ["fwd", "back", "left", "right", "jump", "atk", "rcv", "tip", "block", "mod", "call", "cam", "pause", "stype", "s1", "s2", "s3", "skill", "skill2"];
+var ACT_LABEL = { skill: "技能（量表滿了可以用）", skill2: "第 2 張主動技能卡（熟練度加總 60 級開放）", fwd: "往前（鏡頭方向）", back: "往後", left: "往左", right: "往右", jump: "跳躍", atk: "扣球・發球（空中＝左旋扣球；舉球員跳起來托第二球時＝直接扣過去）", rcv: "接球（按住＝接球姿勢；空中＝右旋扣球；舉球員跳起來托第二球時＝跳舉）", tip: "輕打・吊球", block: "攔網", mod: "技巧鍵（按住＋發球鍵＝跳發）", call: "叫球（要舉球手托給你）", cam: "切換鏡頭", pause: "暫停", stype: "切換球種：舉球員＝攻擊方式、攻擊手＝要哪種球（滾輪也可以）", s1: "舉球：托給左攻", s2: "舉球：托給中間", s3: "舉球：托給右攻" };
 var DEFAULT_KEYS = {
   fwd: ["k:KeyW", "k:ArrowUp"],
   back: ["k:KeyS", "k:ArrowDown"],
@@ -903,7 +954,8 @@ var DEFAULT_KEYS = {
   s1: ["k:Digit1", ""],
   s2: ["k:Digit2", ""],
   s3: ["k:Digit3", ""],
-  skill: ["k:KeyQ", ""]
+  skill: ["k:KeyQ", ""],
+  skill2: ["k:KeyX", ""]
 };
 function keyName(c) {
   if (!c) return "—";
@@ -923,6 +975,7 @@ function init_input_keys() {
     if (o) ACTS.forEach((a) => {
       if (Array.isArray(o[a]) && o[a].length === 2) KB[a] = o[a];
     });
+    if (o && !o.skill2 && ACTS.some((a) => a !== "skill2" && KB[a].includes("k:KeyX"))) KB.skill2 = ["", ""];
     if (o && !o.skill && Array.isArray(o.call) && o.call.includes("k:KeyQ")) {
       KB.call = KB.call.map((c) => c === "k:KeyQ" ? "k:KeyV" : c);
       if (ACTS.some((a) => a !== "call" && KB[a].includes("k:KeyV"))) KB.call = KB.call.map((c) => c === "k:KeyV" ? "" : c);
@@ -1168,35 +1221,35 @@ var TB = [
   { id: "cnt", name: "對策", stat: "rcv", col: "#c89bff" }
 ];
 var TSK = [
-  { id: "power", br: "atk", tier: 1, max: 3, act: 1, name: "強力扣球", col: "#ff9a3c", dur: 0, when: "下一次扣球", d: (r, m) => `下一次扣球品質至少 GOOD、球速 +${pc((0.05 + 0.02 * r) * m)}、攻擊力 +${(2 + r * 0.6 * m).toFixed(1)}` },
-  { id: "a_pow", br: "atk", tier: 1, max: 3, name: "重砲", d: (r) => `扣球球速 +${3 * r}%、攻擊力 +${(0.3 * r).toFixed(1)}` },
-  { id: "a_aim", br: "atk", tier: 2, max: 2, name: "落點控制", d: (r) => `扣球落點偏差 −${10 * r}%` },
-  { id: "a_tool", br: "atk", tier: 2, max: 2, name: "打手出界", d: (r) => `打到攔網手外緣時，打手出界機率 +${6 * r}%` },
-  { id: "precise", br: "atk", tier: 3, max: 1, act: 1, name: "精準扣球", col: "#5ad1ff", dur: 0, when: "下一次扣球", d: (r, m) => `下一次扣球照準星落點、完全不偏，品質至少 GOOD、攻擊力 +${(1 + m).toFixed(1)}` },
-  { id: "eye", br: "def", tier: 1, max: 3, act: 1, name: "鷹眼接球", col: "#3ee0a0", dur: 8, when: "", d: (r, m) => `8 秒內接球、救球品質 +${pc((0.06 + 0.04 * r) * m)}` },
-  { id: "d_pass", br: "def", tier: 1, max: 3, name: "穩定一傳", d: (r) => `接發球、接扣球品質 +${2.5 * r}%` },
-  { id: "d_dive", br: "def", tier: 2, max: 2, name: "飛撲", d: (r) => `飛撲救球的範圍 +${6 * r}%` },
-  { id: "d_float", br: "def", tier: 2, max: 2, name: "飄球剋星", d: (r) => `飄球、跳飄球對接球的影響 −${30 * r}%` },
-  { id: "guard", br: "def", tier: 3, max: 1, act: 1, name: "銅牆防守", col: "#7ad7ff", dur: 10, when: "", d: (r, m) => `10 秒內飛撲範圍 +${pc(0.3 * m)}，救起的球品質至少 50%` },
-  { id: "wall", br: "blk", tier: 1, max: 3, act: 1, name: "鐵壁攔網", col: "#7af0c0", dur: 8, when: "", d: (r, m) => `8 秒內攔網手寬 +${Math.round((8 + 3 * r) * m)} 公分、攔網力量 +${((2 + r) * m).toFixed(1)}` },
-  { id: "b_reach", br: "blk", tier: 1, max: 3, name: "手長", d: (r) => `攔網手的寬度 +${4 * r}%` },
-  { id: "b_str", br: "blk", tier: 2, max: 2, name: "壓網", d: (r) => `攔網力量 +${(0.5 * r).toFixed(1)}` },
-  { id: "b_soft", br: "blk", tier: 2, max: 2, name: "收手", d: (r) => `被打手出界的機率 −${6 * r}%` },
-  { id: "kill", br: "blk", tier: 3, max: 1, act: 1, name: "攔死", col: "#b6ff7a", dur: 0, when: "下一次攔網", d: (r, m) => `下一次攔網碰到球時攔網力量 +${(3 * m).toFixed(1)}（很容易直接攔網得分）` },
-  { id: "toss", br: "set", tier: 1, max: 3, act: 1, name: "神準舉球", col: "#ffd23f", dur: 0, when: "下一次舉球", d: (r, m) => `下一次舉球完全不偏、不會被降級，攻手扣球品質 +${pc((0.06 + 0.04 * r) * m)}` },
-  { id: "s_toss", br: "set", tier: 1, max: 3, name: "手感", d: (r) => `舉球偏差 −${12 * r}%` },
-  { id: "s_serve", br: "set", tier: 2, max: 2, name: "發球手", d: (r) => `發球落點偏差 −${12 * r}%、球速 +${2 * r}%` },
-  { id: "s_quick", br: "set", tier: 2, max: 2, name: "快攻節奏", d: (r) => `平快、快攻的舉球偏差 −${12 * r}%` },
-  { id: "ace", br: "set", tier: 3, max: 1, act: 1, name: "重砲發球", col: "#ff6b6b", dur: 0, when: "下一次發球", d: (r, m) => `下一次發球品質 PERFECT、球速 +${pc(0.1 * m)}，飄球飄得更兇` },
+  { id: "power", sh: "下次扣球必定好球，更快更重", br: "atk", tier: 1, max: 3, act: 1, name: "強力扣球", col: "#ff9a3c", dur: 0, when: "下一次扣球", d: (r, m) => `下一次扣球品質至少 GOOD、球速 +${pc((0.05 + 0.02 * r) * m)}、攻擊力 +${(2 + r * 0.6 * m).toFixed(1)}` },
+  { id: "a_pow", sh: "扣球更快更重", br: "atk", tier: 1, max: 3, name: "重砲", d: (r) => `扣球球速 +${3 * r}%、攻擊力 +${(0.3 * r).toFixed(1)}` },
+  { id: "a_aim", sh: "扣球落點更準", br: "atk", tier: 2, max: 2, name: "落點控制", d: (r) => `扣球落點偏差 −${10 * r}%` },
+  { id: "a_tool", sh: "打到攔網手更常出界", br: "atk", tier: 2, max: 2, name: "打手出界", d: (r) => `打到攔網手外緣時，打手出界機率 +${6 * r}%` },
+  { id: "precise", sh: "下次扣球照準星打，完全不偏", br: "atk", tier: 3, max: 1, act: 1, name: "精準扣球", col: "#5ad1ff", dur: 0, when: "下一次扣球", d: (r, m) => `下一次扣球照準星落點、完全不偏，品質至少 GOOD、攻擊力 +${(1 + m).toFixed(1)}` },
+  { id: "eye", sh: "8 秒內接球品質大增", br: "def", tier: 1, max: 3, act: 1, name: "鷹眼接球", col: "#3ee0a0", dur: 8, when: "", d: (r, m) => `8 秒內接球、救球品質 +${pc((0.06 + 0.04 * r) * m)}` },
+  { id: "d_pass", sh: "一傳、接扣球更穩", br: "def", tier: 1, max: 3, name: "穩定一傳", d: (r) => `接發球、接扣球品質 +${2.5 * r}%` },
+  { id: "d_dive", sh: "飛撲範圍更大", br: "def", tier: 2, max: 2, name: "飛撲", d: (r) => `飛撲救球的範圍 +${6 * r}%` },
+  { id: "d_float", sh: "不怕飄球", br: "def", tier: 2, max: 2, name: "飄球剋星", d: (r) => `飄球、跳飄球對接球的影響 −${30 * r}%` },
+  { id: "guard", sh: "10 秒內飛撲更遠、救起來更穩", br: "def", tier: 3, max: 1, act: 1, name: "銅牆防守", col: "#7ad7ff", dur: 10, when: "", d: (r, m) => `10 秒內飛撲範圍 +${pc(0.3 * m)}，救起的球品質至少 50%` },
+  { id: "wall", sh: "8 秒內攔網手更寬更強", br: "blk", tier: 1, max: 3, act: 1, name: "鐵壁攔網", col: "#7af0c0", dur: 8, when: "", d: (r, m) => `8 秒內攔網手寬 +${Math.round((8 + 3 * r) * m)} 公分、攔網力量 +${((2 + r) * m).toFixed(1)}` },
+  { id: "b_reach", sh: "攔網手更寬", br: "blk", tier: 1, max: 3, name: "手長", d: (r) => `攔網手的寬度 +${4 * r}%` },
+  { id: "b_str", sh: "攔網更有力", br: "blk", tier: 2, max: 2, name: "壓網", d: (r) => `攔網力量 +${(0.5 * r).toFixed(1)}` },
+  { id: "b_soft", sh: "攔網比較不會被打手出界", br: "blk", tier: 2, max: 2, name: "收手", d: (r) => `被打手出界的機率 −${6 * r}%` },
+  { id: "kill", sh: "下次攔網很容易直接得分", br: "blk", tier: 3, max: 1, act: 1, name: "攔死", col: "#b6ff7a", dur: 0, when: "下一次攔網", d: (r, m) => `下一次攔網碰到球時攔網力量 +${(3 * m).toFixed(1)}（很容易直接攔網得分）` },
+  { id: "toss", sh: "下次舉球完全精準，攻手更好打", br: "set", tier: 1, max: 3, act: 1, name: "神準舉球", col: "#ffd23f", dur: 0, when: "下一次舉球", d: (r, m) => `下一次舉球完全不偏、不會被降級，攻手扣球品質 +${pc((0.06 + 0.04 * r) * m)}` },
+  { id: "s_toss", sh: "舉球更準", br: "set", tier: 1, max: 3, name: "手感", d: (r) => `舉球偏差 −${12 * r}%` },
+  { id: "s_serve", sh: "發球更準更快", br: "set", tier: 2, max: 2, name: "發球手", d: (r) => `發球落點偏差 −${12 * r}%、球速 +${2 * r}%` },
+  { id: "s_quick", sh: "快攻的舉球更準", br: "set", tier: 2, max: 2, name: "快攻節奏", d: (r) => `平快、快攻的舉球偏差 −${12 * r}%` },
+  { id: "ace", sh: "下次發球完美，更快更飄", br: "set", tier: 3, max: 1, act: 1, name: "重砲發球", col: "#ff6b6b", dur: 0, when: "下一次發球", d: (r, m) => `下一次發球品質 PERFECT、球速 +${pc(0.1 * m)}，飄球飄得更兇` },
   // 對策技能（被動）：只拉平特殊敵人的優勢
-  { id: "c_read", br: "cnt", tier: 1, max: 1, name: "看穿", d: () => "對方攻手起跳就看得出要打哪裡：預判光帶一起跳就完整出現、比較亮（百變攻手、左撇子也一樣）" },
-  { id: "c_setread", br: "cnt", tier: 1, max: 1, name: "讀舉球", d: () => "對方舉球一出手，畫面上就告訴你托給誰、什麼球路；魔術舉球騙不了你隊上的攔網" },
-  { id: "c_absorb", br: "cnt", tier: 1, max: 1, name: "卸力", d: () => "接重球不會被打飛，接扣球的品質最低 40%" },
-  { id: "c_high", br: "cnt", tier: 1, max: 1, name: "高牆", d: () => "攔網手往上多伸 15 公分（對付彈力、高點攻手）" },
-  { id: "c_seam", br: "cnt", tier: 1, max: 1, name: "刁鑽發球", d: () => "發球讓對方一傳更難接（扣得比一般發球多 35%），接球鐵壁也一樣" },
-  { id: "c_tip", br: "cnt", tier: 1, max: 1, name: "吊球剋星", d: () => "對方吊球、輕打時，你接球的範圍大 35%" },
-  { id: "c_lefty", br: "cnt", tier: 1, max: 1, name: "左手習慣", d: () => "面對左撇子不會看錯邊：你隊上的攔網判斷、你看到的預判光帶跟面對一般攻手一樣" },
-  { id: "c_lead", br: "cnt", tier: 1, max: 1, name: "指揮", d: () => "全隊技能量表累積快 15%，AI 隊友碰球品質 +3%（多人合作時每個人都算）" }
+  { id: "c_read", sh: "對方一起跳就看出要打哪裡", br: "cnt", tier: 1, max: 1, name: "看穿", d: () => "對方攻手起跳就看得出要打哪裡：預判光帶一起跳就完整出現、比較亮（百變攻手、左撇子也一樣）" },
+  { id: "c_setread", sh: "看得出對方舉球給誰", br: "cnt", tier: 1, max: 1, name: "讀舉球", d: () => "對方舉球一出手，畫面上就告訴你托給誰、什麼球路；魔術舉球騙不了你隊上的攔網" },
+  { id: "c_absorb", sh: "接重球不會被打飛", br: "cnt", tier: 1, max: 1, name: "卸力", d: () => "接重球不會被打飛，接扣球的品質最低 40%" },
+  { id: "c_high", sh: "攔網手再高 15 公分", br: "cnt", tier: 1, max: 1, name: "高牆", d: () => "攔網手往上多伸 15 公分（對付彈力、高點攻手）" },
+  { id: "c_seam", sh: "發球讓對方更難接", br: "cnt", tier: 1, max: 1, name: "刁鑽發球", d: () => "發球讓對方一傳更難接（扣得比一般發球多 35%），接球鐵壁也一樣" },
+  { id: "c_tip", sh: "吊球、輕打接得到", br: "cnt", tier: 1, max: 1, name: "吊球剋星", d: () => "對方吊球、輕打時，你接球的範圍大 35%" },
+  { id: "c_lefty", sh: "面對左撇子不會看錯邊", br: "cnt", tier: 1, max: 1, name: "左手習慣", d: () => "面對左撇子不會看錯邊：你隊上的攔網判斷、你看到的預判光帶跟面對一般攻手一樣" },
+  { id: "c_lead", sh: "全隊量表變快、隊友更穩", br: "cnt", tier: 1, max: 1, name: "指揮", d: () => "全隊技能量表累積快 15%，AI 隊友碰球品質 +3%（多人合作時每個人都算）" }
 ];
 var ROLE_ACT = { oh: "power", op: "power", mb: "wall", set: "toss" };
 var ROLE_BR = { oh: ["atk", "def", "blk", "set"], op: ["atk", "blk", "def", "set"], mb: ["blk", "atk", "def", "set"], set: ["set", "def", "blk", "atk"] };
@@ -1744,6 +1797,10 @@ var PF_SCALE = 1;
 
 // src/model/profile.js
 var SLOT_PAS = 3, LO_SETS = 3;
+var SLOT_UNLOCK = { pas4: 30, act2: 60 }, SLOT_MAX = { act: 2, pas: 4 };
+var pfTotal = (pf) => PK.reduce((n, k) => n + pfLv(pf, k), 0);
+var slotsBy = (tot) => ({ act: tot >= SLOT_UNLOCK.act2 ? 2 : 1, pas: tot >= SLOT_UNLOCK.pas4 ? 4 : SLOT_PAS });
+var slotsOf = (pf) => slotsBy(pfTotal(pf));
 var PROF = { slots: [null, null, null], cur: 0 };
 var findChar = (id) => {
   for (const r of ROLES) {
@@ -1755,11 +1812,12 @@ var findChar = (id) => {
 var ACTS2 = () => TSK.filter((s) => s.act).map((s) => s.id), PASS = () => TSK.filter((s) => !s.act).map((s) => s.id);
 var DEF_PAS = { oh: ["a_pow", "d_pass", "a_aim"], op: ["a_pow", "b_reach", "a_aim"], mb: ["b_reach", "b_str", "a_pow"], set: ["s_toss", "s_quick", "d_pass"] };
 var defLoadout = (role) => ({ act: ROLE_ACT[role] || "power", pas: (DEF_PAS[role] || DEF_PAS.oh).slice() });
-function normLo(lo, role) {
-  const A = ACTS2(), P = PASS(), d = defLoadout(role || "oh");
+function normLo(lo, role, cap) {
+  const A = ACTS2(), P = PASS(), d = defLoadout(role || "oh"), C = cap || SLOT_MAX;
   lo = lo && typeof lo === "object" ? lo : {};
-  const act2 = A.includes(lo.act) ? lo.act : d.act, pas = [...new Set(Array.isArray(lo.pas) ? lo.pas : [])].filter((x) => P.includes(x)).slice(0, SLOT_PAS);
-  return { act: act2, pas };
+  const act2 = A.includes(lo.act) ? lo.act : d.act, pas = [...new Set(Array.isArray(lo.pas) ? lo.pas : [])].filter((x) => P.includes(x)).slice(0, C.pas), o = { act: act2, pas };
+  if (C.act > 1 && A.includes(lo.act2) && lo.act2 !== act2) o.act2 = lo.act2;
+  return o;
 }
 function profNew(i, name, look, role) {
   const lv = {}, xp = {};
@@ -1791,14 +1849,15 @@ function profStats(pf) {
   });
   return st;
 }
-var profLo = (pf) => normLo(pf && pf.sets && pf.sets[pf.set | 0], "oh");
+var profLo = (pf) => normLo(pf && pf.sets && pf.sets[pf.set | 0], "oh", pf ? slotsOf(pf) : null);
 function loTree(lo) {
   const t = {};
   const L = normLo(lo);
   const m = (id) => (TSK.find((s) => s.id === id) || { max: 1 }).max;
   t[L.act] = m(L.act);
+  if (L.act2) t[L.act2] = m(L.act2);
   L.pas.forEach((id) => t[id] = m(id));
-  return { tree: t, eq: L.act };
+  return L.act2 ? { tree: t, eq: L.act, eq2: L.act2 } : { tree: t, eq: L.act };
 }
 function pfGains(pfx2, msd, win) {
   const g = {};
@@ -1838,7 +1897,8 @@ function netPfOk(x) {
     const v = +(x.st && x.st[k]);
     st[k] = Number.isFinite(v) ? Math.max(PF_BASE, Math.min(PF_BASE + PF_MAXL * PF_STEP, v)) : PF_BASE;
   }
-  return { name: String(x.name || "").slice(0, 12), look: String(x.look || "").slice(0, 8), skin: String(x.skin || "").slice(0, 64), st, lo: normLo(x.lo) };
+  const tot = PK.reduce((n, k) => n + Math.round((st[k] - PF_BASE) / PF_STEP), 0);
+  return { name: String(x.name || "").slice(0, 12), look: String(x.look || "").slice(0, 8), skin: String(x.skin || "").slice(0, 64), st, lo: normLo(x.lo, "oh", slotsBy(tot)) };
 }
 function init_model_profile() {
   const d = load("vb-profiles", null);
@@ -2119,6 +2179,13 @@ function tourRecord(pf, id, win, score) {
   if (win && !T.clear[id]) T.clear[id] = { score, tries: T.tries[id] };
   profSave();
 }
+function tourReco(id) {
+  const S2 = SCHOOLS[id];
+  if (!S2) return [];
+  const n = /* @__PURE__ */ new Map();
+  for (const x of S2.stars || []) for (const t of x.traits || []) (TRAITS[t] ? TRAITS[t].counter : []).forEach((c, i) => n.set(c, (n.get(c) || 0) + (i ? 1 : 1.5)));
+  return [...n.entries()].sort((a, b) => b[1] - a[1]).map((e) => e[0]);
+}
 
 // src/data/drills.js
 var DRILLS = {
@@ -2343,20 +2410,20 @@ var teamLead = (t) => team(t).some((x) => pr(x, "c_lead") > 0);
 var SK_DUR = {};
 var skRate = () => 25 / clamp(winPts(), 11, 25);
 function skOf(p) {
-  return p && p.eq ? TS[p.eq] : null;
+  return p ? p.skOn && TS[p.skOn] || (p.eq ? TS[p.eq] : null) : null;
 }
 function skGain(p, n) {
   if (!p || p.skOn || !skOf(p)) return;
   const was = p.sk || 0;
   p.sk = Math.min(100, was + n * skRate() * (teamLead(p.team) ? 1.15 : 1));
   if (was < 100 && p.sk >= 100 && p === WORLD.human) {
-    say("技能量表滿了！按 " + IO.k1("skill") + " 發動「" + skOf(p).name + "」", "#ffd23f");
+    say("技能量表滿了！按 " + IO.k1("skill") + " 發動「" + skOf(p).name + "」" + (p.eq2 && TS[p.eq2] ? "，或按 " + IO.k1("skill2") + "「" + TS[p.eq2].name + "」" : ""), "#ffd23f");
     if (IO.SFX.call) IO.SFX.call();
   }
 }
-function skActivate(p) {
+function skActivate(p, slot) {
   if (!p || (p.sk || 0) < 100 || p.skOn || WORLD.state === "over") return false;
-  const S2 = skOf(p);
+  const S2 = slot ? TS[p.eq2] : skOf(p);
   if (!S2) return false;
   p.sk = 0;
   p.skOn = S2.id;
@@ -2373,8 +2440,9 @@ function skTake(p, kinds) {
   const k = p.skOn;
   p.skOn = null;
   p.skT = 0;
-  const S2 = skOf(p);
+  const S2 = TS[k];
   HOOKS.burst(p.x, 1.6 + p.y, p.z, S2 ? S2.col : "#fff", 10, 2.5);
+  HOOKS.skillUse(p, k);
   return k;
 }
 function skTick(dt) {
@@ -2458,6 +2526,7 @@ function netY() {
   return 9;
 }
 function doServe(p, kind, q) {
+  p.hit = { k: "serve", x: WORLD.ball.x, y: WORLD.ball.y, z: WORLD.ball.z, t: WORLD.time };
   const t = p.team, so = sd(1 - t);
   WORLD.ball.toss = false;
   WORLD.ball.held = null;
@@ -2727,6 +2796,7 @@ function blockResolve(zc, yc, atkT, defT) {
   WORLD.ball.x = (back ? -a : a) * 0.15;
   own(vx, vy);
   WORLD.ball.vz = vz;
+  b.hit = { k: k === "arm" ? "blockArm" : "block", x: WORLD.ball.x, y: WORLD.ball.y, z: WORLD.ball.z, t: WORLD.time };
   if (back && (f > 0.6 || rnd() < 0.85)) for (let i = 0; i < 8; i++) {
     const L3 = landOf(WORLD.ball);
     if (L3 && Math.abs(L3.x) <= M.half - 0.3 && Math.abs(L3.z) <= M.wid - 0.2) break;
@@ -2870,6 +2940,7 @@ function treeApply() {
       const L = loTree(p.pfLo);
       p.tree = L.tree;
       p.eq = L.eq;
+      if (L.eq2) p.eq2 = L.eq2;
       continue;
     }
     const t = {}, a = ROLE_ACT[p.role];
@@ -3125,7 +3196,8 @@ function crossNet(px, py, pz) {
 }
 
 // src/sim/hooks.js
-var HOOKS = { burst: burst$fn, cloud: cloud$fn, point: point$fn };
+var HOOKS = { burst: burst$fn, cloud: cloud$fn, point: point$fn, skillUse: () => {
+} };
 
 // src/net/host.js
 var RI = /* @__PURE__ */ new WeakMap();
@@ -3262,14 +3334,154 @@ function demo() {
   IO.rebuildRigs();
 }
 
+// src/ui/skillArt.js
+var POSE = {
+  // 扣球・拉弓：騰空、身體後仰、擊球手往後拉，另一手指向球
+  spike: { h: [55, 29], n: [51, 38], p: [43, 66], a: [[[49, 40], [38, 30], [46, 17]], [[54, 41], [64, 33], [71, 22]]], l: [[[43, 66], [51, 82], [39, 93]], [[43, 66], [36, 80], [24, 84]]], b: [76, 11], air: 1 },
+  // 扣殺・擊球瞬間：手臂伸直打在球上，身體往前折
+  smash: { h: [56, 31], n: [51, 39], p: [41, 66], a: [[[52, 41], [63, 28], [72, 17]], [[48, 42], [42, 54], [50, 62]]], l: [[[41, 66], [52, 78], [44, 93]], [[41, 66], [32, 79], [21, 86]]], b: [78, 12], air: 1, hit: 1 },
+  // 低手接球：蹲低、雙手併攏往前伸
+  dig: { h: [41, 48], n: [46, 57], p: [58, 80], a: [[[47, 61], [36, 70], [26, 76]], [[49, 62], [38, 73], [28, 80]]], l: [[[58, 80], [46, 95], [38, 112]], [[58, 80], [73, 93], [81, 112]]], b: [19, 62], ground: 114 },
+  // 飛撲：身體斜斜撲出去，腳在後面翹高
+  dive: { h: [24, 73], n: [31, 78], p: [58, 90], a: [[[32, 80], [20, 86], [9, 93]], [[34, 83], [23, 91], [13, 98]]], l: [[[58, 90], [75, 85], [91, 73]], [[58, 90], [75, 95], [92, 93]]], b: [9, 80], ground: 106 },
+  // 攔網：正面起跳，雙手伸過網
+  block: { h: [50, 34], n: [50, 43], p: [50, 72], a: [[[44, 45], [41, 31], [42, 18]], [[56, 45], [59, 31], [58, 18]]], l: [[[50, 72], [44, 88], [46, 102]], [[50, 72], [56, 88], [55, 102]]], b: [50, 9], net: 50, air: 1 },
+  // 攔網・移位：往旁邊伸手封球
+  block2: { h: [45, 36], n: [47, 45], p: [42, 74], a: [[[51, 47], [60, 35], [70, 24]], [[44, 46], [50, 32], [60, 20]]], l: [[[42, 74], [48, 89], [52, 103]], [[42, 74], [36, 90], [33, 104]]], b: [73, 13], net: 52, air: 1 },
+  // 舉球：站穩、雙手在額頭上方、手肘往外張
+  set: { h: [50, 38], n: [50, 47], p: [50, 76], a: [[[44, 49], [34, 40], [43, 27]], [[56, 49], [66, 40], [57, 27]]], l: [[[50, 76], [43, 92], [42, 110]], [[50, 76], [57, 92], [59, 110]]], b: [50, 15], ground: 112 },
+  // 跳舉：騰空、小腿往後勾
+  set2: { h: [48, 35], n: [49, 44], p: [52, 70], a: [[[51, 45], [58, 33], [52, 22]], [[47, 45], [40, 33], [46, 22]]], l: [[[52, 70], [46, 86], [56, 97]], [[52, 70], [58, 84], [69, 91]]], b: [49, 10], air: 1 },
+  // 發球：一手把球拋高，另一手往後拉
+  serve: { h: [44, 36], n: [45, 45], p: [50, 74], a: [[[47, 46], [58, 38], [60, 24]], [[43, 47], [36, 34], [32, 22]]], l: [[[50, 74], [42, 90], [36, 108]], [[50, 74], [60, 88], [68, 107]]], b: [30, 9], ground: 110 }
+};
+var EMB = {
+  flame: "M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3-1-5 1-8z",
+  burst: "M12 1l2.5 6.5L21 5l-3.5 6 5.5 1-5.5 2 3.5 6-6.5-2.5L12 23l-2.5-5.5L3 20l3.5-6L1 12l5.5-1L3 5l6.5 2.5z",
+  cross: "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18zm0 3a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM11 0h2v8h-2zM11 16h2v8h-2zM0 11h8v2H0zM16 11h8v2h-8z",
+  target: "M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20zm0 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12zm0 3a3 3 0 1 1 0 6a3 3 0 1 1 0-6z",
+  shards: "M3 3l7 4-2 3zM21 3l-4 7-3-2zM3 21l4-7 3 2zM21 21l-7-4 2-3zM10 10h4v4h-4z",
+  eye: "M1 12c4-7 18-7 22 0-4 7-18 7-22 0zm11-4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zm0 2a2 2 0 1 1 0 4a2 2 0 1 1 0-4z",
+  shield: "M12 1l10 4v6c0 6-4 10-10 12C6 21 2 17 2 11V5z",
+  wings: "M12 14C9 8 4 6 0 7c3 1 4 3 4 5-2 0-3 1-3 2 3-1 6 0 8 2zM12 14c3-6 8-8 12-7-3 1-4 3-4 5 2 0 3 1 3 2-3-1-6 0-8 2z",
+  wave: "M0 9c3-3 6-3 9 0s6 3 9 0 6-3 6 0v3c-3-3-3-3-6 0s-6 3-9 0-6-3-9 0zM0 16c3-3 6-3 9 0s6 3 9 0 6-3 6 0v3c-3-3-3-3-6 0s-6 3-9 0-6-3-9 0z",
+  moon: "M15 2a10 10 0 1 0 7 15A8 8 0 1 1 15 2z",
+  wall: "M1 3h10v5H1zM13 3h10v5H13zM1 10h4v5H1zM7 10h10v5H7zM19 10h4v5h-4zM1 17h10v5H1zM13 17h10v5H13z",
+  peak: "M1 22L9 6l4 7 3-4 7 13zM9 6l2 4H7z",
+  feather: "M20 2C10 3 5 10 4 20l2 2c2-4 4-6 8-7-3 0-5 0-6 1 2-4 5-6 9-7-3 0-5 0-6 1 3-3 6-5 9-8z",
+  bolt: "M14 0L3 14h7l-3 10 12-15h-7z",
+  star: "M12 1l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 17.6 5.3 21.4l1.6-7.5L1.2 8.8 8.8 8z",
+  comet: "M21 3a4 4 0 1 1-8 8zM14 10L2 22l3-7-3 1 9-9z",
+  hourglass: "M5 1h14v3c0 4-4 6-5 8 1 2 5 4 5 8v3H5v-3c0-4 4-6 5-8-1-2-5-4-5-8z",
+  sun: "M12 6a6 6 0 1 1 0 12a6 6 0 1 1 0-12zM11 0h2v4h-2zM11 20h2v4h-2zM0 11h4v2H0zM20 11h4v2h-4zM3.5 2l2.8 2.8-1.4 1.4L2 3.5zM18.5 22l-2.8-2.8 1.4-1.4 2.9 2.8zM2 20.5l2.8-2.8 1.4 1.4L3.5 22zM22 3.5l-2.8 2.8-1.4-1.4L20.5 2z",
+  swap: "M2 8h14V4l6 6-6 6v-4H2zM22 16H8v-4l-6 6 6 6v-4h14z",
+  crown: "M2 20L1 6l6 5 5-8 5 8 6-5-1 14z",
+  hands: "M4 22V9a2 2 0 0 1 4 0v5V5a2 2 0 0 1 4 0v9V4a2 2 0 0 1 4 0v10V7a2 2 0 0 1 4 0v11c0 3-2 4-4 4z",
+  scales: "M11 2h2v3l7 2 3 8a4 4 0 0 1-8 0l3-7-5-1v13h4v2H7v-2h4V7L6 8l3 7a4 4 0 0 1-8 0l3-8 7-2z"
+};
+var ART = {
+  power: ["smash", "flame"],
+  a_pow: ["spike", "burst"],
+  a_aim: ["spike", "cross"],
+  a_tool: ["smash", "shards"],
+  precise: ["smash", "target"],
+  eye: ["dig", "eye"],
+  d_pass: ["dig", "moon"],
+  d_dive: ["dive", "wings"],
+  d_float: ["dig", "wave"],
+  guard: ["dive", "shield"],
+  wall: ["block", "wall"],
+  b_reach: ["block2", "hands"],
+  b_str: ["block", "peak"],
+  b_soft: ["block2", "feather"],
+  kill: ["block", "bolt"],
+  toss: ["set2", "star"],
+  s_toss: ["set", "moon"],
+  s_serve: ["serve", "comet"],
+  s_quick: ["set2", "hourglass"],
+  ace: ["serve", "sun"],
+  c_read: ["block2", "eye"],
+  c_setread: ["set", "eye"],
+  c_absorb: ["dig", "scales"],
+  c_high: ["block", "peak"],
+  c_seam: ["serve", "cross"],
+  c_tip: ["dive", "feather"],
+  c_lefty: ["spike", "swap", 1],
+  c_lead: ["set", "crown"]
+};
+var ROMAN = (n) => {
+  const R = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+  let s = "";
+  for (const [v, c] of R) while (n >= v) {
+    s += c;
+    n -= v;
+  }
+  return s;
+};
+var cardNo = (sid) => ROMAN(TSK.findIndex((s) => s.id === sid) + 1);
+function cardCol(s) {
+  if (s.col) return s.col;
+  if (s.br === "cnt") {
+    const t = Object.keys(TRAITS).find((k) => TRAITS[k].counter.includes(s.id));
+    if (t) return TRAITS[t].col;
+  }
+  return (TB.find((b) => b.id === s.br) || {}).col || "#ffd23f";
+}
+var INK = "#0b0a16", BACK = "#a17a2b";
+function figure(F, front) {
+  const ln = (A, B, w, st) => `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${st}" stroke-width="${w}"/>`;
+  const dot = (C, r, fl) => `<circle cx="${C[0]}" cy="${C[1]}" r="${r}" fill="${fl}"/>`;
+  const arm = (a, st, g) => ln(a[0], a[1], 6.6 + g, st) + ln(a[1], a[2], 5 + g, st) + dot(a[2], 3.5 + g / 2, st);
+  const leg = (l, st, g) => {
+    const dx = l[2][0] - l[1][0], dy = l[2][1] - l[1][1], d = Math.hypot(dx, dy) || 1, toe = [l[2][0] + dy / d * -4.5 + dx / d * 1.5, l[2][1] + dx / d * 4.5 + dy / d * 1.5];
+    return ln(l[0], l[1], 8.6 + g, st) + ln(l[1], l[2], 6.4 + g, st) + ln(l[2], toe, 5 + g, st);
+  };
+  const ux = F.p[1] - F.n[1], uy = -(F.p[0] - F.n[0]), ud = Math.hypot(ux, uy) || 1, u = [ux / ud, uy / ud];
+  const torso = (st, g) => `<polygon points="${[[F.n[0] + u[0] * 7.5, F.n[1] + u[1] * 7.5], [F.n[0] - u[0] * 7.5, F.n[1] - u[1] * 7.5], [F.p[0] - u[0] * 5, F.p[1] - u[1] * 5], [F.p[0] + u[0] * 5, F.p[1] + u[1] * 5]].map((q) => q.map((v) => v.toFixed(1)).join(",")).join(" ")}" fill="${st}" stroke="${st}" stroke-width="${3.4 + g}" stroke-linejoin="round"/>`;
+  const head = (st, g) => ln(F.n, F.h, 4.6 + g, st) + dot(F.h, 7.2 + g / 2, st);
+  const pass = (a, b, g) => leg(F.l[1], b, g) + arm(F.a[1], b, g) + torso(a, g) + head(a, g) + leg(F.l[0], a, g) + arm(F.a[0], a, g);
+  return `<g stroke-linecap="round" fill="none">${pass(INK, INK, 3.6)}${pass(front, BACK, 0)}</g>`;
+}
+function cardArt(s, pre) {
+  const [pose, emb, flip] = ART[s.id] || ["spike", "star"], F = POSE[pose], col = cardCol(s), id = (pre || "c") + "-" + s.id;
+  const B = F.b, ball = B ? `<circle cx="${B[0]}" cy="${B[1]}" r="7.4" fill="${INK}"/><circle cx="${B[0]}" cy="${B[1]}" r="6.2" fill="#fffdf2"/><path d="M${B[0] - 6} ${B[1] + 1}q6 -4 12 0M${B[0] - 1} ${B[1] - 6}q-4 6 1 12M${B[0] + 3} ${B[1] - 5}q3 5 0 10" stroke="${col}" stroke-width="1.1" fill="none"/>` : "";
+  const hit = F.hit && B ? `<g transform="translate(${B[0]} ${B[1]})" fill="#fff6c8" opacity=".95">${[...Array(8)].map((_, i) => `<path d="M0 -9L1.6 -17L-1.6 -17z" transform="rotate(${i * 45 + 22})"/>`).join("")}</g>` : "";
+  const speed = F.air && !F.net ? `<g stroke="#fff3c4" stroke-opacity=".5" stroke-width="1.4" stroke-linecap="round"><path d="M22 98l-9 13M31 104l-7 11M15 86l-7 10"/></g>` : "";
+  const net = F.net ? `<g stroke="#f4ecd0" stroke-opacity=".5" stroke-width=".8">${[...Array(9)].map((_, i) => `<line x1="${2 + i * 12}" y1="${F.net}" x2="${2 + i * 12}" y2="${F.net + 24}"/>`).join("")}${[8, 16, 24].map((d) => `<line x1="0" y1="${F.net + d}" x2="100" y2="${F.net + d}"/>`).join("")}</g><rect x="-2" y="${F.net - 1.5}" width="104" height="3.4" fill="#fff8dc" opacity=".9"/>` : "";
+  const ground = F.ground ? `<path d="M-5 ${F.ground}h110" stroke="#f4ecd0" stroke-opacity=".55" stroke-width="1.3"/><ellipse cx="${F.p[0]}" cy="${F.ground + 2}" rx="26" ry="3" fill="#000" opacity=".4"/>` : F.air ? `<ellipse cx="${F.p[0]}" cy="121" rx="17" ry="3" fill="#000" opacity=".45"/>` : "";
+  const rays = [...Array(16)].map((_, i) => {
+    const a = i * Math.PI / 8;
+    return `<path d="M50 60L${(50 + Math.cos(a - 0.09) * 95).toFixed(1)} ${(60 + Math.sin(a - 0.09) * 95).toFixed(1)}L${(50 + Math.cos(a + 0.09) * 95).toFixed(1)} ${(60 + Math.sin(a + 0.09) * 95).toFixed(1)}z"/>`;
+  }).join("");
+  const stars = [[17, 30], [84, 34], [14, 70], [88, 78], [26, 16], [75, 18]].map(([x, y], i) => `<path d="M${x} ${y - 2.2}l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7z" opacity="${0.5 + i % 3 * 0.2}"/>`).join("");
+  const ARCH = "M6 128V38a44 34 0 0 1 88 0v90z";
+  return `<svg viewBox="0 0 100 130" class="tcSvg" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+  <defs><radialGradient id="${id}r" cx="50%" cy="46%" r="72%"><stop offset="0" stop-color="${col}" stop-opacity=".5"/><stop offset=".5" stop-color="${col}" stop-opacity=".14"/><stop offset="1" stop-color="#05050c" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffd86a"/><stop offset="1" stop-color="#d79a2e"/></linearGradient>
+    <clipPath id="${id}c"><path d="${ARCH}"/></clipPath></defs>
+  <rect width="100" height="130" fill="${INK}"/>
+  <g clip-path="url(#${id}c)"><rect width="100" height="130" fill="#131126"/><rect width="100" height="130" fill="url(#${id}r)"/><g fill="${col}" opacity=".12">${rays}</g><g fill="#fff3c4">${stars}</g>
+    <g transform="translate(50 58) scale(3.3) translate(-12 -12)" opacity=".38"><path d="${EMB[emb] || EMB.star}" fill="${col}"/></g>
+    <g transform="translate(50 70) scale(.8) translate(-50 -65)${flip ? " translate(100 0) scale(-1 1)" : ""}">${net}${ground}${speed}${figure(F, `url(#${id}g)`)}${hit}${ball}</g></g>
+  <path d="${ARCH}" fill="none" stroke="#e2bd62" stroke-width="1.7"/><path d="M10 126V39a40 31 0 0 1 80 0v87" fill="none" stroke="#e2bd62" stroke-opacity=".45" stroke-width=".7"/>
+  <g fill="#e2bd62"><path d="M2 2l9 1-6 2-2 6zM98 2l-9 1 6 2 2 6z"/><circle cx="50" cy="2.6" r="1.6"/></g>
+  <g transform="translate(50 119)"><circle r="8.5" fill="${INK}" stroke="#e2bd62" stroke-width="1.2"/><path d="${EMB[emb] || EMB.star}" fill="${col}" transform="translate(-6 -6) scale(.5)"/></g>
+</svg>`;
+}
+
 // src/ui/profile.js
-var TV = { sel: null, hov: null, from: "vMenu" };
+var TV = { sel: null, hov: null, from: "vMenu", tab: "act", msg: "", school: null, undo: null };
 var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-function openProfile() {
+var BACK2 = { vMenu: "← 主選單", vTour: "← 全國大賽", vPrep: "← 賽前準備" };
+function openProfile(opt) {
   TV.from = PAGES.find((x) => x !== "vTree" && !$(x).hidden) || "vMenu";
+  TV.school = opt && opt.school || null;
   TV.sel = null;
+  TV.msg = "";
+  TV.undo = null;
+  if (TV.school) TV.tab = "cnt";
   show("vTree");
-  $("trBack").textContent = TV.from === "vMenu" ? "← 主選單" : "← 賽前準備";
+  $("trBack").textContent = BACK2[TV.from] || "← 返回";
   renderProfile();
 }
 function radarSvg(st) {
@@ -3292,11 +3504,19 @@ function radarSvg(st) {
   return `<svg viewBox="-34 -6 288 232" class="radar" role="img" aria-label="能力雷達圖">${[0.25, 0.5, 0.75, 1].map((s) => `<polygon points="${ring3(s)}" class="rdG"/>`).join("")}
     <polygon points="${poly2(st)}" class="rdCur"/><polygon points="${poly2(base)}" class="rdBase"/>${lab}</svg>`;
 }
-function skBtn(s, on2, full) {
-  const b = TB.find((x) => x.id === s.br);
-  return `<button class="tNode${s.act ? " act" : ""}${on2 ? " max eq" : ""}${!on2 && full ? " lock" : ""}${TV.sel === s.id ? " sel" : ""}" data-sk="${s.id}" style="--bc:${s.col || b.col}" aria-pressed="${on2}" aria-label="${s.name}">
-    <span class="tIc">${s.act ? "◆" : "●"}</span><span class="tNm">${s.name}</span>${on2 && s.act ? '<em class="tEq">Q</em>' : ""}</button>`;
-}
+var counters = (sid) => Object.keys(TRAITS).filter((t) => TRAITS[t].counter.includes(sid));
+var recoId = () => {
+  const id = TV.school || (MATCH.mode === "tour" ? MATCH.school : null);
+  return id && SCHOOLS[id] ? id : null;
+};
+var recoSchool = () => {
+  const id = recoId();
+  return id ? SCHOOLS[id] : null;
+};
+var recoList = () => {
+  const id = recoId();
+  return id ? tourReco(id) : [];
+};
 function renderProfile() {
   const box2 = $("trBody");
   if (!box2) return;
@@ -3317,12 +3537,35 @@ function renderProfile() {
     <label class="pfF">角色模型 <select id="pfSkin"><option value="">跟著外型</option>${sk}</select></label>
     <button class="tb" id="pfDel">刪除這個角色</button>
     <p class="sub" style="margin:4px 0 0;font-size:12px">外型只影響長相，能力每個角色起始都一樣（全部 5），靠熟練度成長。打過 ${pf.games | 0} 場。</p>`;
-  const lo = normLo(pf.sets[pf.set], "oh"), full = lo.pas.length >= SLOT_PAS;
+  const C = slotsOf(pf), tot = pfTotal(pf), lo = loOf(pf), R = recoList(), RS2 = new Set(R), sc = recoSchool();
   const tabs = Array.from({ length: LO_SETS }, (_, i) => `<button class="pill" data-pset="${i}" aria-pressed="${i === pf.set}">組合 ${i + 1}</button>`).join("");
+  const lock = (k, need) => `<button class="loSlot lock" data-slot="lock" data-why="熟練度加總 ${need} 級開放（現在 ${tot} 級）"><span class="loK">${k}</span><b>🔒 ${need} 級開放</b><small>熟練度加總（現在 ${tot}）</small></button>`;
+  const slot = (id, key, kind) => {
+    const s = id && TS[id], b = s && TB.find((x) => x.id === s.br);
+    if (!s) return `<button class="loSlot empty" data-slot="${key}"><span class="loK">${kind}</span><b>＋ 空格</b><small>點下面的卡片放進來</small></button>`;
+    return `<button class="loSlot has${s.act ? " act" : ""}" data-slot="${key}" data-sid="${key === "a" ? "" : id}" style="--bc:${cardCol(s)}"><span class="loArt">${cardArt(s, "s")}</span><span class="loK">${kind}</span><b>${s.name}</b><small>${s.sh || ""}</small>${key === "a" ? "" : '<i class="loX" title="拿下來">×</i>'}</button>`;
+  };
+  const slots = `<div class="loRow a"><span class="loRl">◆<br>主動</span>${slot(lo.act, "a", `主動・${k1("skill")}`)}${C.act > 1 ? slot(lo.act2, "a2", `主動 2・${k1("skill2")}`) : lock("主動 2", SLOT_UNLOCK.act2)}</div><div class="loRow p"><span class="loRl">●<br>被動</span>${Array.from({ length: SLOT_MAX.pas }, (_, i) => i < C.pas ? slot(lo.pas[i], String(i), "被動") : lock("被動 4", SLOT_UNLOCK.pas4)).join("")}</div>`;
+  const TABS = [["act", "◆ 主動"], ...TB.map((b) => [b.id, "● " + b.name])], tab = TABS.some((t) => t[0] === TV.tab) ? TV.tab : "act";
+  const inTab = (s, k) => k === "act" ? s.act : !s.act && s.br === k, pool = TSK.filter((s) => inTab(s, tab));
+  const card = (s) => {
+    const b = TB.find((x) => x.id === s.br), on2 = isOn(lo, s.id), cn = counters(s.id);
+    return `<button class="loCard tc${on2 ? " on" : ""}${s.act ? " act" : ""}" data-sk="${s.id}" aria-pressed="${on2}" aria-label="${s.name}" style="--bc:${cardCol(s)}">
+      ${on2 ? '<em class="loOk tcBadge">✔ 已帶</em>' : RS2.has(s.id) ? '<em class="loRc tcBadge">推薦</em>' : ""}
+      <span class="tcTop"><i>${s.act ? "◆ 主動" : "● 被動"}</i><i class="tcNo">${cardNo(s.id)}</i><i>${b.name}</i></span>
+      <span class="tcArt">${cardArt(s, "p")}</span>
+      <b class="tcNm">${s.name}</b><small>${s.sh || ""}</small>${cn.length ? `<span class="loCn">${cn.map((t) => `<i style="background:${TRAITS[t].col}">剋${TRAITS[t].name}</i>`).join("")}</span>` : ""}</button>`;
+  };
   $("trTree").innerHTML = `<div class="big2">${tabs}<small style="color:var(--dim);align-self:center">選中的組合就是下一場帶上場的</small></div>
-    <div class="pfRowH">主動技能<small>挑 1 個，量表滿了按 Q</small></div><div class="tRow pfRow">${TSK.filter((s) => s.act).map((s) => skBtn(s, lo.act === s.id, false)).join("")}</div>
-    <div class="pfRowH">被動技能<small>最多 ${SLOT_PAS} 個（${lo.pas.length}／${SLOT_PAS}），一直有效</small></div><div class="tRow pfRow">${TSK.filter((s) => !s.act && s.br !== "cnt").map((s) => skBtn(s, lo.pas.includes(s.id), full)).join("")}</div>
-    <div class="pfRowH">對策技能<small>也是被動、佔同樣的 ${SLOT_PAS} 格；針對全國大賽的特殊敵人（對手情報會建議帶哪個）</small></div><div class="tRow pfRow">${TSK.filter((s) => s.br === "cnt").map((s) => skBtn(s, lo.pas.includes(s.id), full)).join("")}</div>`;
+    <div class="loBarH"><b>這場帶上場</b><small>◆ 主動卡：量表滿了按鍵發動　● 被動卡：一直有效　點格子＝拿下來</small></div>
+    <div class="loBar" aria-label="這場帶上場的技能卡">${slots}</div>
+    ${sc ? `<div class="loReco"><span class="loRcL">對 <b></b> 推薦：${R.map((id) => TS[id] ? `<em class="${isOn(lo, id) ? "got" : ""}">${TS[id].name}</em>` : "").join("")}</span><span class="loRcB">${TV.undo ? '<button class="tb" data-undo>復原</button>' : ""}<button class="tb" data-reco>一鍵帶推薦</button></span></div>` : ""}
+    <p class="loMsg" aria-live="polite"></p>
+    <div class="loBarH"><b>技能卡</b><small>點一張＝帶上場／拿下來</small></div>
+    <div class="loTabs" role="tablist">${TABS.map(([k, n]) => `<button class="loTab" role="tab" data-lotab="${k}" aria-pressed="${k === tab}">${n}${sc && TSK.some((s) => RS2.has(s.id) && inTab(s, k)) ? " <em>★</em>" : ""}</button>`).join("")}</div>
+    <div class="loCards">${pool.map(card).join("")}</div>`;
+  $("trTree").querySelector(".loMsg").textContent = TV.msg || "";
+  if (sc) $("trTree").querySelector(".loReco b").textContent = sc.name;
   renderInfo();
   const st = profStats(pf);
   $("trRadar").innerHTML = radarSvg(st) + `<div class="pfLv">${PK.map((k) => {
@@ -3334,31 +3577,68 @@ function renderProfile() {
 function renderInfo() {
   const pf = profCur();
   if (!pf) return;
-  const st = profStats(pf), lo = normLo(pf.sets[pf.set], "oh");
-  document.querySelectorAll("#trTree .tNode").forEach((n) => n.classList.toggle("sel", n.dataset.sk === TV.sel));
-  const sid = TV.sel || TV.hov, s = sid && TS[sid];
+  const st = profStats(pf), lo = loOf(pf);
+  const sid = TV.hov || TV.sel, s = sid && TS[sid];
   if (s) {
-    const b = TB.find((x) => x.id === s.br), m = skMul(st, s.id), on2 = s.act ? lo.act === s.id : lo.pas.includes(s.id);
-    $("trInfo").innerHTML = `<div class="tiH"><b style="color:${s.col || b.col}">${s.name}</b><span>${s.act ? "主動技能（量表滿了按 Q）" : "被動技能（一直有效）"}・${b.name}${on2 ? "・已帶上場" : ""}</span></div>
-      <div class="tiE">${s.d(s.max, m)}</div>${s.act ? `<div class="tiM">威力看${STAT[b.stat]}：目前 ${st[b.stat].toFixed(1)} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>` : ""}
-      <div class="big2"><button class="tb" data-tact="tog">${s.act ? on2 ? "已帶上場" : "帶上場（Q）" : on2 ? "拿下來" : lo.pas.length >= SLOT_PAS ? `被動已滿（${SLOT_PAS} 個）` : "帶上場"}</button></div>`;
-  } else $("trInfo").innerHTML = `<div class="tiE">點一個技能看說明，再點一次帶上場／拿下來。◆＝主動技能（帶 1 個），●＝被動技能（帶 ${SLOT_PAS} 個）。技能全部開放，看對手換組合。</div>`;
+    const b = TB.find((x) => x.id === s.br), m = skMul(st, s.id), on2 = isOn(lo, s.id), cn = counters(s.id);
+    $("trInfo").innerHTML = `<div class="tiH"><b style="color:${s.col || b.col}">${s.name}</b><span>${s.act ? "主動卡（量表滿了按鍵發動）" : "被動卡（一直有效）"}・${b.name}${on2 ? '・<em class="loOn">已帶上場</em>' : ""}</span></div>
+      <div class="tiE">${s.d(s.max, m)}</div>${cn.length ? `<div class="tiM">剋：${cn.map((t) => TRAITS[t].name).join("、")}</div>` : ""}${s.act ? `<div class="tiM">威力看${STAT[b.stat]}：目前 ${st[b.stat].toFixed(1)} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>` : ""}`;
+  } else $("trInfo").innerHTML = '<div class="tiE">滑鼠指著（或點）卡片可以看完整說明。點卡片＝帶上場或拿下來；點上面的格子＝拿下來。</div>';
 }
+var loOf = (pf) => normLo(pf.sets[pf.set], "oh", slotsOf(pf));
+var isOn = (lo, id) => lo.act === id || lo.act2 === id || lo.pas.includes(id);
 function toggle(sid) {
   const pf = profCur(), s = TS[sid];
-  if (!pf || !s) return false;
-  const lo = normLo(pf.sets[pf.set], "oh");
+  if (!pf || !s) return { ok: false };
+  const C = slotsOf(pf), lo = loOf(pf);
+  let msg = "";
   if (s.act) {
-    if (lo.act === sid) return false;
-    lo.act = sid;
-  } else if (lo.pas.includes(sid)) lo.pas = lo.pas.filter((x) => x !== sid);
-  else {
-    if (lo.pas.length >= SLOT_PAS) return false;
+    if (lo.act === sid) return { ok: false, msg: "第 1 張主動卡一定要帶：點別張主動卡就會換掉" };
+    if (lo.act2 === sid) {
+      delete lo.act2;
+      msg = `拿下「${s.name}」`;
+    } else if (C.act > 1 && !lo.act2) {
+      lo.act2 = sid;
+      msg = `第 2 張主動卡帶上「${s.name}」（按 ${k1("skill2")}）`;
+    } else {
+      lo.act = sid;
+      msg = `第 1 張主動卡換成「${s.name}」`;
+    }
+  } else if (lo.pas.includes(sid)) {
+    lo.pas = lo.pas.filter((x) => x !== sid);
+    msg = `拿下「${s.name}」`;
+  } else {
+    if (lo.pas.length >= C.pas) return { ok: false, msg: `被動 ${C.pas} 格都滿了：先點上面的格子拿掉一張，再點這張` };
     lo.pas.push(sid);
+    msg = `帶上「${s.name}」`;
   }
   pf.sets[pf.set] = lo;
   profSave();
-  return true;
+  return { ok: true, msg };
+}
+function unequip(sid) {
+  const pf = profCur();
+  if (!pf) return;
+  const lo = loOf(pf);
+  if (lo.act2 === sid) delete lo.act2;
+  lo.pas = lo.pas.filter((x) => x !== sid);
+  pf.sets[pf.set] = lo;
+  profSave();
+}
+function takeReco() {
+  const pf = profCur(), R = recoList();
+  if (!pf || !R.length) return "";
+  const C = slotsOf(pf), lo = loOf(pf);
+  const ra = R.find((id) => TS[id] && TS[id].act);
+  if (ra && lo.act2 !== ra) lo.act = ra;
+  const rp = R.filter((id) => TS[id] && !TS[id].act), keep = lo.pas.filter((id) => rp.includes(id)), add = rp.filter((id) => !keep.includes(id));
+  const pas = keep.concat(add).slice(0, C.pas);
+  for (const id of lo.pas) if (pas.length < C.pas && !pas.includes(id)) pas.push(id);
+  const left = rp.filter((id) => !pas.includes(id)).map((id) => TS[id].name);
+  lo.pas = pas;
+  pf.sets[pf.set] = lo;
+  profSave();
+  return "帶上推薦的技能卡了" + (left.length ? `（格子不夠，沒帶：${left.join("、")}）` : "");
 }
 function init_ui_profile() {
   document.addEventListener("click", (e) => {
@@ -3390,18 +3670,60 @@ function init_ui_profile() {
     }
     const n = e.target.closest("[data-sk]");
     if (n) {
-      if (TV.sel === n.dataset.sk) {
-        if (toggle(TV.sel)) SFX.call && SFX.call();
-        renderProfile();
-      } else {
-        TV.sel = n.dataset.sk;
-        renderInfo();
+      const r = toggle(n.dataset.sk);
+      TV.sel = n.dataset.sk;
+      TV.hov = null;
+      if (r.ok) {
+        SFX.call && SFX.call();
+        TV.undo = null;
       }
+      TV.msg = r.msg || "";
+      renderProfile();
       return;
     }
-    const a = e.target.closest("[data-tact]");
-    if (a && TV.sel) {
-      if (toggle(TV.sel)) SFX.call && SFX.call();
+    const sl = e.target.closest("[data-slot]");
+    if (sl) {
+      const k = sl.dataset.slot;
+      if (k === "lock") {
+        TV.msg = sl.dataset.why || "";
+      } else if (k === "a") {
+        TV.tab = "act";
+        TV.msg = "第 1 張主動卡一定要帶：在下面「主動」點別張就會換掉";
+      } else if (sl.dataset.sid) {
+        unequip(sl.dataset.sid);
+        TV.msg = "";
+        TV.undo = null;
+        SFX.call && SFX.call();
+      } else {
+        TV.tab = k === "a2" ? "act" : TV.tab === "act" ? "atk" : TV.tab;
+        TV.msg = k === "a2" ? "在下面「主動」點一張，放進第 2 張主動卡" : "點下面的卡片，就會放進空格";
+      }
+      renderProfile();
+      return;
+    }
+    const tb = e.target.closest("[data-lotab]");
+    if (tb) {
+      TV.tab = tb.dataset.lotab;
+      TV.msg = "";
+      renderProfile();
+      return;
+    }
+    if (e.target.closest("[data-reco]")) {
+      const pf = profCur();
+      TV.undo = pf ? { set: pf.set, lo: JSON.parse(JSON.stringify(pf.sets[pf.set])) } : null;
+      TV.msg = takeReco();
+      SFX.call && SFX.call();
+      renderProfile();
+      return;
+    }
+    if (e.target.closest("[data-undo]")) {
+      const pf = profCur(), u = TV.undo;
+      if (pf && u) {
+        pf.sets[u.set] = u.lo;
+        profSave();
+      }
+      TV.undo = null;
+      TV.msg = "恢復成原本的技能卡";
       renderProfile();
       return;
     }
@@ -3449,8 +3771,8 @@ function init_ui_profile() {
   });
   document.addEventListener("mouseover", (e) => {
     if ($("vTree").hidden) return;
-    const n = e.target.closest("[data-sk]"), hv = n ? n.dataset.sk : null;
-    if (!TV.sel && hv !== TV.hov) {
+    const n = e.target.closest("[data-sk],[data-sid]"), hv = n ? n.dataset.sk || n.dataset.sid || null : null;
+    if (hv !== TV.hov) {
       TV.hov = hv;
       renderInfo();
     }
@@ -3497,7 +3819,7 @@ function renderIntel() {
   }).join("")}</div></div>`;
   el2.innerHTML = `<div class="tuHd" style="--sc:${s.col}"><h3></h3><span>${tierOf(id).name}・${roundOf(id)}・主題：${esc2(s.theme)}・${fmt(s)}・強度 ${((n) => "★".repeat(n) + "☆".repeat(5 - n))(1 + Math.floor(SCHOOL_ORDER.indexOf(id) / 2))}</span></div>
     <p class="sub tuNote"></p><div class="tuStars">${s.stars.map(star).join("")}</div>
-    <div class="tuLo">這場帶的技能：${lo ? `<b>${TS[lo.act].name}</b>（Q）＋${lo.pas.map((x) => TS[x].name).join("、") || "沒有被動"}` : "—"}　<button class="tb" id="tuSkill">換技能組合 ▶</button></div>
+    <div class="tuLo">這場帶的技能：${lo ? `<b>${TS[lo.act].name}</b>（Q）＋${lo.pas.map((x) => TS[x].name).join("、") || "沒有被動"}` : "—"}　<button class="tb" id="tuSkill">換技能卡 ▶</button></div>
     <div class="tuGo"><span class="sub">${clr ? `已經打贏（${clr.score}）` : tries ? `挑戰過 ${tries} 次` : "第一次挑戰"}</span><button class="mb big" id="tuGo" ${pf && tourOpen(pf, id) ? "" : "disabled"}>出賽：對 ${esc2(s.name)} ▶</button></div>`;
   el2.querySelector("h3").textContent = s.name;
   el2.querySelector(".tuNote").textContent = s.note || "";
@@ -3523,7 +3845,7 @@ function init_ui_tour() {
       return;
     }
     if (e.target.id === "tuSkill") {
-      openProfile();
+      openProfile({ school: TU.sel });
       return;
     }
     if (e.target.id === "tuGo") {
@@ -3770,7 +4092,7 @@ function capsule(r, l) {
 }
 function init_view_character_skeleton() {
   {
-    const V = {
+    const V2 = {
       Hips: "C_Hips",
       Spine: "C_Spine",
       Neck: "C_Neck",
@@ -3794,7 +4116,7 @@ function init_view_character_skeleton() {
       LeftToeBase: "L_ToeBase",
       RightToeBase: "R_ToeBase"
     };
-    for (const k in V) ALIAS[k].push("J_Bip_" + V[k]);
+    for (const k in V2) ALIAS[k].push("J_Bip_" + V2[k]);
   }
 }
 
@@ -3823,22 +4145,22 @@ function buildClip(world, a, k, b, fps, slot, mirror) {
   for (let i = a; i <= b; i++) if (world[i]) fr.push(world[i]);
   else if (fr.length) fr.push(fr[fr.length - 1]);
   if (fr.length < 2) return null;
-  const V = (p) => new TH.Vector3(p[0], -p[1], -p[2]);
-  const ref = fr[0], lat = V(ref[23]).sub(V(ref[24]));
+  const V2 = (p) => new TH.Vector3(p[0], -p[1], -p[2]);
+  const ref = fr[0], lat = V2(ref[23]).sub(V2(ref[24]));
   lat.y = 0;
   lat.normalize();
   const up = new TH.Vector3(0, 1, 0), fw = new TH.Vector3().crossVectors(lat, up).normalize();
   const m = new TH.Matrix4().makeBasis(lat, up, fw).invert();
   let leg = 0, n = 0;
   fr.forEach((f) => {
-    const L = V(f[23]).distanceTo(V(f[25])) + V(f[25]).distanceTo(V(f[27])), R = V(f[24]).distanceTo(V(f[26])) + V(f[26]).distanceTo(V(f[28]));
+    const L = V2(f[23]).distanceTo(V2(f[25])) + V2(f[25]).distanceTo(V2(f[27])), R = V2(f[24]).distanceTo(V2(f[26])) + V2(f[26]).distanceTo(V2(f[28]));
     leg += L + R;
     n += 2;
   });
   const sc = (L1 + L2) / Math.max(0.2, leg / n);
   const out2 = fr.map((f) => {
-    const hm = V(f[23]).add(V(f[24])).multiplyScalar(0.5);
-    let pts = MP_IDX.map((i) => V(f[i]).sub(hm).applyMatrix4(m).multiplyScalar(sc));
+    const hm = V2(f[23]).add(V2(f[24])).multiplyScalar(0.5);
+    let pts = MP_IDX.map((i) => V2(f[i]).sub(hm).applyMatrix4(m).multiplyScalar(sc));
     if (mirror) {
       pts = pts.map((p) => new TH.Vector3(-p.x, p.y, p.z));
       const sw = [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15];
@@ -3984,8 +4306,8 @@ function vrmSetup(R, m, src) {
   });
   return out2.springs.length || out2.cons.length ? out2 : null;
 }
-function applyCons(V) {
-  for (const c of V.cons) {
+function applyCons(V2) {
+  for (const c of V2.cons) {
     const d = c.dst;
     if (c.k === "rotation") {
       VX.q1.copy(c.sr).invert().multiply(c.src.quaternion);
@@ -4015,10 +4337,10 @@ function applyCons(V) {
     d.updateWorldMatrix(false, false);
   }
 }
-function applySprings(V, dt) {
+function applySprings(V2, dt) {
   dt = Math.min(dt, 1 / 30);
   if (dt <= 0) return;
-  for (const s of V.springs) {
+  for (const s of V2.springs) {
     const b = b0(s);
     b.parent.updateWorldMatrix(!s.pOk, false);
     if (!s.ax) {
@@ -4064,21 +4386,439 @@ function b0(s) {
   return s.b;
 }
 function vrmPost(R, dt) {
-  const V = R.glb && R.glb.vx;
-  if (!V) return;
+  const V2 = R.glb && R.glb.vx;
+  if (!V2) return;
   R.glb.m.updateMatrixWorld(true);
-  if (!V.ord) {
-    const set = new Set(V.springs.map((x) => x.b));
-    V.springs.forEach((x) => {
+  if (!V2.ord) {
+    const set = new Set(V2.springs.map((x) => x.b));
+    V2.springs.forEach((x) => {
       x.pOk = true;
     });
-    V.ord = 1;
+    V2.ord = 1;
   }
-  if (V.cons.length) applyCons(V);
-  if (V.springs.length) applySprings(V, dt);
+  if (V2.cons.length) applyCons(V2);
+  if (V2.springs.length) applySprings(V2, dt);
 }
 function init_view_character_vrmRuntime() {
   VX = { v1: new TH.Vector3(), v2: new TH.Vector3(), v3: new TH.Vector3(), q1: new TH.Quaternion(), q2: new TH.Quaternion(), q3: new TH.Quaternion(), I: new TH.Quaternion() };
+}
+
+// src/view/character/contact.js
+var CT = { on: true, WARP_MAX: 0.6, WARP_DIVE: 1.4, WARP_OVER: 0.8, WARP_BLOCK: 1, PALM: 0.014, ARM: 0.036 };
+var V = null, FT = null, FQ = null;
+var init = () => {
+  V = {
+    s: new TH.Vector3(),
+    e: new TH.Vector3(),
+    p: new TH.Vector3(),
+    t: new TH.Vector3(),
+    a: new TH.Vector3(),
+    b: new TH.Vector3(),
+    ax: new TH.Vector3(),
+    c: new TH.Vector3(),
+    n: new TH.Vector3(),
+    w: new TH.Vector3(),
+    q: new TH.Quaternion(),
+    q1: new TH.Quaternion(),
+    pq: new TH.Quaternion(),
+    T: [new TH.Vector3(), new TH.Vector3()],
+    sh: new TH.Vector3()
+  };
+  FT = [new TH.Vector3(), new TH.Vector3()];
+  FQ = [new TH.Quaternion(), new TH.Quaternion()];
+  EX = [new TH.Vector3(), new TH.Vector3()];
+};
+var sstep = (x) => {
+  x = clamp(x, 0, 1);
+  return x * x * (3 - 2 * x);
+};
+var ballR = (dt) => BR * 1.55 * (1 + 0.35 * Math.max(0, (PRES.ballPop || 0) - (dt || 0) * 7));
+function armChain(R, i) {
+  const B = R.glb && R.glb.B, sdn = i ? "Left" : "Right";
+  if (B && B[sdn + "Arm"] && B[sdn + "ForeArm"] && B[sdn + "Hand"]) return { u: B[sdn + "Arm"], f: B[sdn + "ForeArm"], h: B[sdn + "Hand"], m: B[sdn + "HandMiddle1"] || null };
+  const A = R.arms[i];
+  return { u: A.sh, f: A.el, h: A.hd, m: null };
+}
+function legChain(R, i) {
+  const B = R.glb && R.glb.B, sdn = i ? "Left" : "Right";
+  if (B && B[sdn + "UpLeg"] && B[sdn + "Leg"] && B[sdn + "Foot"]) return { u: B[sdn + "UpLeg"], f: B[sdn + "Leg"], h: B[sdn + "Foot"] };
+  const g = R.legs[i];
+  return { u: g.th, f: g.kn, h: g.ft };
+}
+function palmOf(C, out2) {
+  C.h.getWorldPosition(out2);
+  if (C.m) {
+    C.m.getWorldPosition(V.w);
+    out2.lerp(V.w, 0.7);
+  } else {
+    C.f.getWorldPosition(V.w);
+    V.w.subVectors(out2, V.w).normalize();
+    out2.addScaledVector(V.w, 0.08);
+  }
+  return out2;
+}
+function foreOf(C, u, out2) {
+  C.f.getWorldPosition(out2);
+  C.h.getWorldPosition(V.w);
+  return out2.lerp(V.w, u);
+}
+function rotW(b, q) {
+  b.parent.getWorldQuaternion(V.pq);
+  b.getWorldQuaternion(V.q1);
+  V.q1.premultiply(q);
+  b.quaternion.copy(V.pq.invert()).multiply(V.q1);
+  b.updateMatrixWorld(true);
+}
+function solve(C, eff, T) {
+  C.u.getWorldPosition(V.s);
+  C.f.getWorldPosition(V.e);
+  eff(V.p);
+  const l1 = V.s.distanceTo(V.e), l2 = V.e.distanceTo(V.p), D2 = V.s.distanceTo(T), d = clamp(D2, Math.abs(l1 - l2) + 0.01, l1 + l2 - 2e-3);
+  V.a.subVectors(V.s, V.e).normalize();
+  V.b.subVectors(V.p, V.e).normalize();
+  const a0 = Math.acos(clamp(V.a.dot(V.b), -1, 1)), a1 = Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
+  V.ax.crossVectors(V.a, V.b);
+  if (V.ax.lengthSq() < 1e-6) {
+    V.ax.set(1, 0, 0).applyQuaternion(C.f.getWorldQuaternion(V.q1));
+  }
+  V.ax.normalize();
+  if (Math.abs(a1 - a0) > 1e-4) {
+    V.q.setFromAxisAngle(V.ax, a1 - a0);
+    rotW(C.f, V.q);
+  }
+  C.u.getWorldPosition(V.s);
+  eff(V.p);
+  V.a.subVectors(V.p, V.s).normalize();
+  V.b.subVectors(T, V.s).normalize();
+  V.q.setFromUnitVectors(V.a, V.b);
+  rotW(C.u, V.q);
+  return Math.max(0, D2 - (l1 + l2 - 2e-3));
+}
+function tangent(C, c, rho, s, p, w) {
+  C.f.getWorldPosition(V.e);
+  C.h.getWorldPosition(V.p);
+  V.a.subVectors(c, V.e);
+  const D2 = V.a.length();
+  if (D2 < rho + 0.01) return;
+  V.a.multiplyScalar(1 / D2);
+  const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+  V.n.set(fz * s * 0.4, -1, -fx * s * 0.4);
+  V.n.addScaledVector(V.a, -V.n.dot(V.a));
+  if (V.n.lengthSq() < 1e-6) return;
+  V.n.normalize();
+  const th = Math.asin(clamp(rho / D2, 0, 1));
+  V.b.copy(V.a).multiplyScalar(Math.cos(th)).addScaledVector(V.n, Math.sin(th));
+  V.a.subVectors(V.p, V.e).normalize();
+  V.q.setFromUnitVectors(V.a, V.b);
+  if (w < 1) {
+    V.q1.set(0, 0, 0, 1).slerp(V.q, w);
+    V.q.copy(V.q1);
+  }
+  rotW(C.f, V.q);
+}
+function reachOf(C, eff) {
+  C.u.getWorldPosition(V.s);
+  C.f.getWorldPosition(V.e);
+  eff(V.p);
+  return V.s.distanceTo(V.e) + V.e.distanceTo(V.p) - 4e-3;
+}
+function predictRel(p, mode) {
+  const B = WORLD.ball, dt = 1 / 60, fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+  let bx = B.x, by = B.y, bz = B.z, vy = B.vy, px = p.x, py = p.y, pz = p.z, pvy = p.vy, pd = 1e9, prev = null;
+  if (mode === "block") {
+    if (!(B.vx * sd(p.team) > 1)) return null;
+    const t = -B.x / B.vx;
+    if (!(t >= 0 && t < 0.3)) return null;
+    const yc = B.y + B.vy * t - 0.5 * G * t * t, zc = B.z + B.vz * t;
+    let y = p.y, v = p.vy;
+    for (let i = 0; i < Math.round(t * 60); i++) {
+      v -= PG * dt;
+      y = Math.max(0, y + v * dt);
+    }
+    if (Math.abs(zc - p.z) > 0.8 || yc - y < 1.75 || yc - y > 2.7) return null;
+    return { tau: t, x: -p.x, y: yc - y, z: zc - p.z, d: 0 };
+  }
+  if (mode === "serve" && !p.human) {
+    for (let i = 0; i <= 18; i++) {
+      if (vy < 0 && by <= py + HANDUP + 0.2) return { tau: i * dt, x: bx - px, y: by - py, z: bz - pz, d: 0 };
+      vy -= G * dt;
+      bx += B.vx * dt;
+      by += vy * dt;
+      bz += B.vz * dt;
+      px += p.vx * dt;
+      pz += p.vz * dt;
+      if (py > 0 || pvy > 0) {
+        pvy -= PG * dt;
+        py = Math.max(0, py + pvy * dt);
+      }
+    }
+    return null;
+  }
+  const srv = mode === "serve", dig = mode === "dig", ox = srv ? tnet(p.team) * 0.3 : dig ? fx * 0.9 : mode === "spike" ? fx * 0.3 : mode === "bump" ? fx * 0.35 : 0, oz = srv ? 0 : dig ? fz * 0.9 : mode === "spike" ? fz * 0.3 : mode === "bump" ? fz * 0.35 : 0, oy = srv ? HANDUP + 0.12 : dig ? 0.4 : mode === "spike" ? HANDUP + 0.05 : mode === "bump" ? BUMPY : OVERY, ky = mode === "spike" ? 0.9 : srv || dig ? 1 : 0.8, r = srv ? 1.4 : dig ? 1.9 : mode === "spike" ? p.human ? 1.3 : passReachUp(p) : mode === "bump" ? passReach(p) : p.human ? 1.25 : 0.85;
+  for (let i = 0; i <= 18; i++) {
+    const d = Math.hypot(bx - px - ox, bz - pz - oz, (by - py - oy) * ky);
+    if (d > pd - 5e-4) {
+      if (i <= 1 && !prev) return null;
+      break;
+    }
+    pd = d;
+    prev = { tau: i * dt, x: bx - px, y: by - py, z: bz - pz, d };
+    vy -= G * dt;
+    bx += B.vx * dt;
+    by += vy * dt;
+    bz += B.vz * dt;
+    px += p.vx * dt;
+    pz += p.vz * dt;
+    if (py > 0) {
+      pvy -= PG * dt;
+      py = Math.max(0, py + pvy * dt);
+    }
+    if (dig && by <= 0.3) break;
+  }
+  if (!prev || prev.d > r) return null;
+  if (p.human && mode === "spike") {
+    prev.x += (ox - prev.x) * 0.9;
+    prev.y += (oy - prev.y) * 0.9;
+    prev.z += (oz - prev.z) * 0.9;
+  }
+  return prev;
+}
+function intentOf(p) {
+  const B = WORLD.ball;
+  if (!B) return null;
+  if (WORLD.state === "serve") return WORLD.server === p && B.toss ? "serve" : null;
+  if (WORLD.state !== "play" || p.stun > 0 || p.rec > 0) return null;
+  if (B.lastP === p && !B.blockTouch) return null;
+  const own = B.lastTeam === p.team;
+  if (!own && p.y > 0.12 && Math.abs(p.x) < 1.15 && (B.atk || B.tip) && B.lastTeam !== null) return "block";
+  if (Math.sign(B.x) !== sd(p.team) && Math.abs(B.x) > 0.4) return null;
+  if (p.y > 0.2) {
+    if (own && B.touches === 1 && B.setter === p && p.jset) return p.jset === "dump" ? "spike" : "over";
+    if (own && B.touches >= 1 && (p.human ? !!p.swingReq : !!(B.setInfo && B.setInfo.hitter === p))) return "spike";
+    return null;
+  }
+  if (p.dive > 0) return "dig";
+  if (p.human) return p.arm && own && B.touches >= 1 ? "over" : p.ready ? "bump" : null;
+  if (own && !B.blockTouch) {
+    if (B.touches === 1) return B.setter === p ? B.bumpSet ? "bump" : "over" : null;
+    return B.touches === 2 ? "rcv" : null;
+  }
+  return B.call && B.call[p.team] === p || own ? "rcv" : null;
+}
+function targets(p, R, mode, c, r) {
+  const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), rx = fz, rz = -fx;
+  if (mode === "spike" || mode === "serve") {
+    const C = armChain(R, 1);
+    C.u.getWorldPosition(V.s);
+    V.n.set(-fx * 0.86, 0.42, -fz * 0.86).normalize();
+    V.T[1].copy(c).addScaledVector(V.n, r + CT.PALM);
+    return [1];
+  }
+  if (mode === "over") {
+    for (const i of [0, 1]) {
+      const s = i ? 1 : -1;
+      V.n.set(-fx * 0.78 + rx * s * 0.55, -0.3, -fz * 0.78 + rz * s * 0.55).normalize();
+      V.T[i].copy(c).addScaledVector(V.n, r + CT.PALM);
+    }
+    return [0, 1];
+  }
+  if (mode === "block" || mode === "blockArm") {
+    const s = sd(p.team), k = mode === "block" ? CT.PALM : CT.ARM;
+    for (const i of [0, 1]) {
+      const sg = i ? 1 : -1;
+      V.n.set(s, -0.15, 0).normalize();
+      V.T[i].copy(c).addScaledVector(V.n, r + k);
+      V.T[i].x += rx * sg * 0.085;
+      V.T[i].z += rz * sg * 0.085;
+    }
+    return [0, 1];
+  }
+  for (const i of [0, 1]) {
+    const s = i ? 1 : -1, C = armChain(R, i), rho = r + CT.ARM;
+    C.u.getWorldPosition(V.s);
+    C.f.getWorldPosition(V.e);
+    C.h.getWorldPosition(V.p);
+    const l1 = V.s.distanceTo(V.e), lf = V.e.distanceTo(V.p);
+    V.a.subVectors(c, V.s).normalize();
+    for (let k = 0; k < 3; k++) {
+      V.n.set(rx * s * 0.4, -1, rz * s * 0.4);
+      V.n.addScaledVector(V.a, -V.n.dot(V.a)).normalize();
+      V.T[i].copy(c).addScaledVector(V.n, rho);
+      V.a.subVectors(V.T[i], V.s).normalize();
+    }
+    const tl = V.s.distanceTo(V.T[i]), u = clamp((tl - l1) / lf, 0.45, 0.95);
+    UU[i] = u;
+    ES[i] = tl - (l1 + u * lf);
+    EX[i].copy(V.a).multiplyScalar(ES[i]);
+  }
+  return [0, 1];
+}
+var UU = [0, 0], ES = [0, 0];
+var EX = null;
+var effOf = (C, mode, u) => mode === "bump" || mode === "dig" || mode === "blockArm" ? (o) => foreOf(C, u, o) : (o) => palmOf(C, o);
+function contactIK(p, R, dt) {
+  if (!CT.on || !WORLD.ball || window.__noct) return 0;
+  if (!V) init();
+  const S2 = R.ct || (R.ct = { w: 0, mode: null, rel: new TH.Vector3(), warp: new TH.Vector3() }), B = WORLD.ball, h = p.hit, a = PRES.ALPHA;
+  let w = 0, mode = null, lock = false;
+  const c = V.c;
+  const age = h ? WORLD.time - h.t : 9, REL = h && (h.k === "spike" || h.k === "serve") ? 0.07 : h && h.k === "dig" ? 0.3 : h && h.k === "over" ? 0.13 : 0.1;
+  if (h && age >= -1e-6 && age < REL && WORLD.state !== "menu") {
+    lock = true;
+    mode = h.k;
+    if (age < 1e-6) {
+      w = 1;
+      c.set(B.ox + (B.x - B.ox) * a, B.oy + (B.y - B.oy) * a, B.oz + (B.z - B.oz) * a);
+      if (B.lastP !== p) c.set(h.x, h.y, h.z);
+    } else {
+      w = 1 - sstep(age / REL);
+      c.set(h.x, h.y, h.z);
+      const K = h.k === "over" ? 0.24 : h.k === "spike" || h.k === "serve" ? 0.3 : h.k === "bump" ? 0.1 : 0;
+      if (K && B.lastP === p) {
+        V.w.set(B.x - h.x, B.y - h.y, B.z - h.z);
+        const L = V.w.length();
+        if (L > 1e-4) c.addScaledVector(V.w, Math.min(L, K) / L);
+      }
+    }
+    S2.rel.set(c.x - R.g.position.x, c.y - R.g.position.y, c.z - R.g.position.z);
+  } else {
+    mode = intentOf(p);
+    let pr2 = null;
+    if (mode === "rcv") {
+      pr2 = predictRel(p, "over");
+      if (pr2 && 1 - pr2.d / 0.85 >= 0.45) mode = "over";
+      else {
+        mode = "bump";
+        pr2 = predictRel(p, "bump");
+      }
+    } else pr2 = mode && predictRel(p, mode);
+    if (pr2) {
+      const Tin = mode === "spike" ? 0.085 : mode === "serve" ? 0.085 : mode === "over" ? 0.2 : mode === "dig" ? 0.26 : mode === "block" ? 0.16 : 0.16;
+      w = sstep(1 - pr2.tau / Tin);
+      if (S2.mode === mode && S2.w > 0) S2.rel.lerp(V.w.set(pr2.x, pr2.y, pr2.z), 0.5);
+      else S2.rel.set(pr2.x, pr2.y, pr2.z);
+      if (pr2.tau < 1e-6) S2.rel.set(B.ox + (B.x - B.ox) * a - R.g.position.x, B.oy + (B.y - B.oy) * a - R.g.position.y, B.oz + (B.z - B.oz) * a - R.g.position.z);
+      c.copy(R.g.position).add(S2.rel);
+    } else {
+      mode = null;
+    }
+    const lim = dt * 14;
+    if (w > S2.w + lim) w = S2.w + lim;
+    else if (w < S2.w - lim) {
+      w = S2.w - lim;
+      mode = mode || S2.mode;
+      if (!pr2) c.copy(R.g.position).add(S2.rel);
+    }
+  }
+  S2.w = w = clamp(w, 0, 1);
+  S2.mode = w > 0 ? mode : null;
+  if (!(w > 0) || !mode) {
+    S2.warp.set(0, 0, 0);
+    S2.need = 0;
+    return 0;
+  }
+  const r = ballR(dt);
+  R.g.updateMatrixWorld(true);
+  const fore = mode === "bump" || mode === "dig", ground = p.y <= 0 && !(p.dive > 0) && !(p.stun > 0) && !(p.rec > 0);
+  UU[0] = UU[1] = mode === "blockArm" ? 0.5 : 0;
+  const WM = mode === "dig" ? CT.WARP_DIVE : mode === "over" ? CT.WARP_OVER : mode === "block" || mode === "blockArm" ? CT.WARP_BLOCK : CT.WARP_MAX;
+  const LG = ground ? [legChain(R, 0), legChain(R, 1)] : null;
+  if (LG) LG.forEach((C, i) => {
+    C.h.getWorldPosition(FT[i]);
+    C.h.getWorldQuaternion(FQ[i]);
+  });
+  S2.warp.set(0, 0, 0);
+  const shift = () => {
+    const n = V.sh.length();
+    if (n < 2e-3) return;
+    const left = WM - S2.warp.length();
+    if (left <= 0) return;
+    if (n > left) V.sh.multiplyScalar(left / n);
+    R.g.position.add(V.sh);
+    S2.warp.add(V.sh);
+    R.g.updateMatrixWorld(true);
+  };
+  if (mode === "bump" && ground) {
+    const A0 = armChain(R, 0), A1 = armChain(R, 1);
+    A0.u.getWorldPosition(V.s);
+    A1.u.getWorldPosition(V.e);
+    V.s.add(V.e).multiplyScalar(0.5);
+    A0.u.getWorldPosition(V.a);
+    A0.f.getWorldPosition(V.b);
+    A0.h.getWorldPosition(V.p);
+    const L = V.a.distanceTo(V.b) + 0.72 * V.b.distanceTo(V.p), qy = c.y - (r + CT.ARM) * 0.9, dy = clamp(V.s.y - qy, L * 0.34, L * 0.72), hd = Math.sqrt(L * L - dy * dy), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+    V.sh.set(c.x - fx * (hd + 0.04) - V.s.x, qy + dy - V.s.y, c.z - fz * (hd + 0.04) - V.s.z).multiplyScalar(w);
+    shift();
+  }
+  if (mode === "dig") {
+    const A0 = armChain(R, 0), A1 = armChain(R, 1);
+    A0.u.getWorldPosition(V.s);
+    A1.u.getWorldPosition(V.e);
+    V.s.add(V.e).multiplyScalar(0.5);
+    A0.u.getWorldPosition(V.a);
+    A0.f.getWorldPosition(V.b);
+    A0.h.getWorldPosition(V.p);
+    const L = V.a.distanceTo(V.b) + 0.75 * V.b.distanceTo(V.p), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), qy = c.y - (r + CT.ARM) * 0.95;
+    V.sh.set(c.x - fx * L * 0.97 - V.s.x, Math.max(qy - L * 0.22, 0.16) - V.s.y, c.z - fz * L * 0.97 - V.s.z).multiplyScalar(w);
+    shift();
+  }
+  let arms = targets(p, R, mode, c, r);
+  const CH = arms.map((i) => armChain(R, i));
+  V.sh.set(0, 0, 0);
+  let need = 0;
+  if (fore) {
+    V.sh.copy(EX[ES[0] < ES[1] ? 0 : 1]);
+    need = V.sh.length();
+  } else arms.forEach((i, j) => {
+    const C = CH[j], eff = effOf(C, mode, UU[i]), L = reachOf(C, eff);
+    C.u.getWorldPosition(V.s);
+    V.a.subVectors(V.T[i], V.s);
+    const D2 = V.a.length();
+    if (D2 > L && D2 - L > need) {
+      need = D2 - L;
+      V.sh.copy(V.a).multiplyScalar((D2 - L) / D2);
+    }
+  });
+  if (need > 2e-3) {
+    V.sh.multiplyScalar(w);
+    shift();
+    arms = targets(p, R, mode, c, r);
+  }
+  S2.need = S2.warp.length();
+  if (LG && S2.warp.lengthSq() > 1e-6 && S2.warp.y < 0.1) LG.forEach((C, i) => {
+    const eff = (o) => C.h.getWorldPosition(o);
+    solve(C, eff, FT[i]);
+    solve(C, eff, FT[i]);
+    C.h.parent.getWorldQuaternion(V.pq);
+    C.h.quaternion.copy(V.pq.invert()).multiply(FQ[i]);
+    C.h.updateMatrixWorld(true);
+  });
+  let miss = 0;
+  if (fore) {
+    CH.forEach((C) => {
+      C.u.getWorldPosition(V.s);
+      C.f.getWorldPosition(V.e);
+      C.h.getWorldPosition(V.p);
+      V.a.subVectors(V.p, V.e).normalize();
+      V.b.subVectors(V.e, V.s).normalize();
+      V.q.setFromUnitVectors(V.a, V.b);
+      if (w < 1) {
+        V.q1.set(0, 0, 0, 1).slerp(V.q, w);
+        V.q.copy(V.q1);
+      }
+      rotW(C.f, V.q);
+    });
+  }
+  arms.forEach((i, j) => {
+    const C = CH[j], eff = effOf(C, mode, UU[i]);
+    eff(V.p);
+    V.t.copy(V.p).lerp(V.T[i], w);
+    miss = Math.max(miss, solve(C, eff, V.t));
+    if (w > 0.98) solve(C, eff, V.t);
+    if (fore) tangent(C, c, r + CT.ARM, i ? 1 : -1, p, w);
+  });
+  S2.miss = miss;
+  return w;
 }
 
 // src/view/character/animator.js
@@ -4574,6 +5314,11 @@ function poseRig(p, R, dt) {
     T.tR = -0.4;
     T.kL = T.kR = 0.6;
   }
+  {
+    const hold = p.hit && WORLD.time - p.hit.t < 1e-6 && PRES.hitstop > 0 && R.T0;
+    if (hold) Object.assign(T, R.T0);
+    else R.T0 = { ...T };
+  }
   const hl = pose === "spike" || pose === "serve" ? 0.065 : p.charging || p.loadT > 0 ? 0.07 : pose === "bump" || pose === "dig" ? 0.06 : pose === "dive" || pose === "stun" || pose === "getup" ? 0.1 : p.landT > 0 ? 0.09 : 0.12, w = 1.68 / hl;
   const C = R.c || (R.c = { ...T }), O = R.o || (R.o = {}), OV = R.ov || (R.ov = {}), TP = R.tp || (R.tp = { ...T }), CV = R.cv || (R.cv = {});
   const lim = (pose === "spike" || pose === "serve" ? 30 : 18) * dt, idt = 1 / Math.max(dt, 1e-4);
@@ -4667,13 +5412,14 @@ function poseRig(p, R, dt) {
       _fq.setFromAxisAngle(f.ax, R.fc * f.k);
       f.b.quaternion.copy(f.q0).multiply(_fq);
     }
+    contactIK(p, R, dt);
     {
       const on2 = (p.ready || pose === "bump" || pose === "dig") && !air;
       R.hk = lerp(R.hk || 0, on2 ? 1 : 0, 1 - Math.exp(-dt * 14));
       handPlatform(R, R.hk);
     }
     vrmPost(R, dt);
-  }
+  } else contactIK(p, R, dt);
   {
     const hp = p.holdP || (p.holdP = new TH.Vector3()), hs = p.hitS || (p.hitS = new TH.Vector3()), B = R.glb && R.glb.B;
     if (B && B.RightHand) {
@@ -6244,7 +6990,7 @@ function renderHelp() {
     { t: "舉球", sub: "你選舉球手時，隊友一傳後輪到你", rows: [["黃圈", "地上的黃圈是球落到頭上的位置，跑過去（一傳會傳高一點，球飛過來時畫面變慢，慢的程度在設定「舉球思考時間」調整）"], ["準星", "對準要托給的攻手（頭上出現黃色標記）"], [K("atk"), "舉球（差一點會自動跨一步）"], [`${K("jump")} → ${air}${K("rcv")}`, "跳舉：一傳靠網又高時跳起來，在空中按右鍵托球，節奏更快"], [`${K("jump")} → ${air}${K("atk")}`, "二次攻擊：跳起來按左鍵直接扣過網"], [`${K("jump")} → ${air}${K("tip")}`, "二次球：舉球員直接吊過網"], [`${K("s1")}${K("s2")}${K("s3")}`, "直接指定托給左攻／中間／右攻（不按就看準星）；對方發球或進攻時就能先選好下一球"], [`${K("stype")}／滾輪`, "切換攻擊方式：自動、高球（最穩）、平快（邊線低平快）、半快（左攻網前偏中間、右攻你背後）、A快（你正前方）、B快（你前方約 2 公尺）、背快（你背後約 1 公尺）；快攻家族只有中間手，選給左右攻會改平快／半快；一傳太差時改托修正高球"], [K("tip"), "二次吊球：直接把球推過網"], [`${hold}${K("rcv")}`, "墊球舉：比較保險，但沒那麼準"]] },
     { t: "接球・防守", rows: [[`${hold}${K("rcv")}`, "接球姿勢：球掉進手臂就自動墊給舉球手"], [`<i>跑動中</i>${K("rcv")}`, "球太遠時飛撲"], [`<i>網前</i>${K("block")}`, "攔網：對方攻手起跳時按，原地起跳、手自動舉高、會往球的位置橫移"]] },
     { t: "發球", sub: "輪到你發球時", rows: [[K("stype") + "／滾輪", "切換發球類型：飄球、跳發、平飄、跳飄（畫面上會顯示目前選的）"], [K("atk"), "拋球（發目前選的類型），球到手上方再按一次"], [`${hold}${K("mod")}＋${K("atk")}`, "跳發：快又重"], [K("rcv"), "跳飄球：右鍵拋球，自動助跑起跳，在空中再按一次（左右鍵都可以）。球不旋轉、弧線平、會飄，最難接"], ["準星", "發球落點"]] },
-    { t: "技能", sub: "右下角量表滿了才能用", rows: [[K("skill"), "發動技能：在「我的角色」挑一個主動技能＋三個被動技能帶上場（全部技能都能選，看對手換組合；威力看對應的能力）"], ["集氣", "碰到球、得分、每打完一球都會集氣；一場至少能放一兩次"]] },
+    { t: "技能", sub: "右下角量表滿了才能用", rows: [[K("skill"), "發動技能：在「我的角色」挑技能卡帶上場：主動卡 1 張＋被動卡 3 張（全部都能選，看對手換；練越多開越多格，第 2 張主動卡按另一個鍵）"], ["集氣", "碰到球、得分、每打完一球都會集氣；一場至少能放一兩次"]] },
     { t: "其他", rows: [[K("pause"), "暫停（Esc 也會放開滑鼠；多人連線時不會暫停）"]] }
   ];
   const notes = [
@@ -9606,12 +10352,24 @@ function init_view_fx_particles() {
 }
 
 // src/view/fx/skillFx.js
+var vSeed = 12345;
+var vr = () => {
+  vSeed = vSeed * 1664525 + 1013904223 >>> 0;
+  return vSeed / 4294967296;
+};
+var WAS = /* @__PURE__ */ new WeakMap();
+function sparks(x, y, z, col, n, sp, up = 1) {
+  for (let i = 0; i < n; i++) {
+    const a = vr() * Math.PI * 2, e = vr() * 1.2 - 0.2, v = sp * (0.4 + vr() * 0.8);
+    fxSpawn({ tex: "glow", col, x, y, z, vx: Math.cos(a) * Math.cos(e) * v, vy: Math.sin(e) * v * up + 1, vz: Math.sin(a) * Math.cos(e) * v, g: 9, drag: 2.2, s0: 0.09 + vr() * 0.06, s1: 0.02, life: 0.35 + vr() * 0.3 });
+  }
+}
 function skillFx(p, SK) {
   if (!SK) return;
-  const S2 = skOf(p);
+  const S2 = TS[SK] || skOf(p);
+  if (!S2) return;
   HOOKS.burst(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z, S2.col, 30, 6);
-  doShake(0.45);
-  slowmo(0.14);
+  doShake(SK === "power" ? 0.6 : 0.4);
   say(S2.name + "！", S2.col, true);
   if (SK === "precise") {
     WORLD.PC = {};
@@ -9619,17 +10377,85 @@ function skillFx(p, SK) {
     if (L) WORLD.ball.mark = { x: L.x, z: L.z, c: S2.col };
   }
 }
+var SKB = { t: 0, k: null, col: "#fff" };
+var STYLE = { power: { t: 1.1, n: 4, s: 0.55, col2: "#ffdd55" }, precise: { t: 1, n: 3, s: 0.3, col2: "#ffffff" }, ace: { t: 1.2, n: 4, s: 0.5, col2: "#ffd0d0" }, toss: { t: 1.2, n: 2, s: 0.28, col2: "#fff4b0" } };
+function ballTrail(dt) {
+  if (SKB.t <= 0) return;
+  SKB.t -= dt;
+  const st = STYLE[SKB.k];
+  if (!st) return;
+  const b = WORLD.ball, bx = lerp(b.ox ?? b.x, b.x, PRES.ALPHA), by = lerp(b.oy ?? b.y, b.y, PRES.ALPHA), bz = lerp(b.oz ?? b.z, b.z, PRES.ALPHA), f = Math.min(1, SKB.t * 2);
+  for (let i = 0; i < st.n; i++) fxSpawn({ tex: "glow", col: i % 2 ? st.col2 : SKB.col, x: bx + (vr() - 0.5) * 0.12, y: by + (vr() - 0.5) * 0.12, z: bz + (vr() - 0.5) * 0.12, vx: (vr() - 0.5) * 0.6, vy: SKB.k === "power" ? 0.8 + vr() : (vr() - 0.5) * 0.4, vz: (vr() - 0.5) * 0.6, drag: 2, s0: st.s * (0.7 + vr() * 0.5) * f, s1: 0.04, life: 0.28 + vr() * 0.2, a: 0.95 });
+  if (SKB.k === "toss" && vr() < 0.5) fxSpawn({ tex: "star", col: "#fff1a0", x: bx + (vr() - 0.5) * 0.4, y: by + (vr() - 0.5) * 0.4, z: bz + (vr() - 0.5) * 0.4, s0: 0.05, s1: 0.22, life: 0.35, fade: "in-out", rot: vr() * 6, spin: 3 });
+}
+function skillUse$fn(p, k) {
+  const S2 = TS[k];
+  if (!S2 || S.gfx < 0) return;
+  const b = WORLD.ball, x = b.x, y = b.y, z = b.z, c = S2.col;
+  if (STYLE[k]) {
+    SKB.t = STYLE[k].t;
+    SKB.k = k;
+    SKB.col = c;
+  }
+  if (k === "power") {
+    for (let i = 0; i < 3; i++) fxSpawn({ tex: "ring", col: i ? "#ffffff" : c, x, y, z, s0: 0.2, s1: 2.4 + i * 1.4, life: 0.3 + i * 0.12, a: 0.9 - i * 0.2 });
+    fxSpawn({ tex: "star", col: "#ffe27a", x, y, z, s0: 0.6, s1: 2.6, life: 0.22, rot: vr() * 6, spin: 4, depth: false });
+    sparks(x, y, z, c, 22, 6);
+  } else if (k === "precise") {
+    const L = predict(0);
+    if (L) {
+      const n = 14;
+      for (let i = 1; i <= n; i++) {
+        const t = i / n;
+        fxSpawn({ tex: "glow", col: c, x: lerp(x, L.x, t), y: lerp(y, 0.1, t * t), z: lerp(z, L.z, t), s0: 0.18, s1: 0.05, life: 0.45 + t * 0.2, a: 0.9 });
+      }
+      for (let i = 0; i < 2; i++) fxSpawn({ tex: "ring", flat: true, col: i ? "#ffffff" : c, x: L.x, y: 0.04, z: L.z, s0: 1.4 - i * 0.6, s1: 0.35, life: 0.7, a: 0.9 });
+    }
+    fxSpawn({ tex: "ring", col: c, x, y, z, s0: 0.1, s1: 1.6, life: 0.25, a: 0.9 });
+  } else if (k === "ace") {
+    fxSpawn({ tex: "ring", col: c, x, y, z, s0: 0.2, s1: 2.6, life: 0.35, a: 0.95 });
+    fxSpawn({ tex: "glow", col: "#fff", x, y, z, s0: 1.2, s1: 0.2, life: 0.15, a: 0.8 });
+    sparks(x, y, z, c, 16, 5);
+  } else if (k === "toss") {
+    for (let i = 0; i < 8; i++) fxSpawn({ tex: "star", col: "#ffe27a", x: x + (vr() - 0.5) * 0.6, y: y + (vr() - 0.3) * 0.6, z: z + (vr() - 0.5) * 0.6, s0: 0.08, s1: 0.35, life: 0.5, fade: "in-out", rot: vr() * 6, spin: 2 });
+    fxSpawn({ tex: "ring", col: c, x, y, z, s0: 0.1, s1: 1.4, life: 0.3, a: 0.8 });
+  } else if (k === "kill") {
+    for (let i = 0; i < 7; i++) fxSpawn({ tex: "glow", col: i % 2 ? "#ffffff" : c, x: x + (vr() - 0.5) * 0.2, y: y + 0.9 - i * 0.35, z: z + (vr() - 0.5) * 0.2, s0: 0.5, s1: 0.1, life: 0.22 + i * 0.02, a: 1 });
+    fxSpawn({ tex: "star", col: c, x, y, z, s0: 0.6, s1: 3, life: 0.25, rot: vr() * 6, spin: 5, depth: false });
+    fxSpawn({ tex: "ring", flat: true, col: c, x: p.x, y: 0.04, z: p.z, s0: 0.5, s1: 4, life: 0.6, a: 0.9 });
+    sparks(x, y, z, c, 24, 7);
+    doShake(0.5);
+  } else if (k === "wall") {
+    fxSpawn({ tex: "ring", col: c, x, y, z, s0: 0.3, s1: 2, life: 0.3, a: 0.9 });
+    sparks(x, y, z, c, 14, 5);
+  }
+}
+function activateFx(p, S2) {
+  const x = p.x, z = p.z, y0 = p.y;
+  for (let i = 0; i < 10; i++) fxSpawn({ tex: "glow", col: i % 3 ? S2.col : "#ffffff", x: x + (vr() - 0.5) * 0.25, y: y0 + 0.1 + i * 0.22, z: z + (vr() - 0.5) * 0.25, vy: 2.5 + vr() * 1.5, drag: 1.5, s0: 0.45 - i * 0.02, s1: 0.05, life: 0.45 + vr() * 0.2, a: 0.95 });
+  for (let i = 0; i < 2; i++) fxSpawn({ tex: "ring", flat: true, col: i ? "#ffffff" : S2.col, x, y: 0.04, z, s0: 0.3, s1: 2.6 + i * 1.2, life: 0.5 + i * 0.15, a: 0.9 - i * 0.3 });
+  sparks(x, y0 + 1, z, S2.col, 14, 4, 1.6);
+}
 var SKA = { t: 0 };
 function skillAura(dt) {
   if (S.gfx < 1 || typeof fxSpawn !== "function") return;
+  for (const p of WORLD.players) {
+    const was = WAS.get(p) || null;
+    WAS.set(p, p.skOn || null);
+    if (p.skOn && p.skOn !== was) {
+      const S2 = TS[p.skOn];
+      if (S2) activateFx(p, S2);
+    }
+  }
+  ballTrail(dt);
   SKA.t -= dt;
   if (SKA.t > 0) return;
   SKA.t = 0.05;
   for (const p of WORLD.players) {
     if (!p.skOn) continue;
-    const S2 = skOf(p);
+    const S2 = TS[p.skOn] || skOf(p);
     if (!S2) continue;
-    const px = lerp(p.ox, p.x, PRES.ALPHA), pz = lerp(p.oz, p.z, PRES.ALPHA), py = lerp(p.oy, p.y, PRES.ALPHA);
+    const px = lerp(p.ox, p.x, PRES.ALPHA), pz = lerp(p.oz, p.z, PRES.ALPHA), py = lerp(p.oy, p.y, PRES.ALPHA), k = p.skOn;
     for (let i = 0; i < 3; i++) {
       const a = rnd() * Math.PI * 2, r = 0.28 + rnd() * 0.18;
       fxSpawn({ tex: "glow", col: S2.col, x: px + Math.cos(a) * r, y: py + 0.15 + rnd() * 1.5, z: pz + Math.sin(a) * r, vy: 1 + rnd() * 0.8, drag: 1, s0: 0.26 + rnd() * 0.1, s1: 0.03, life: 0.7 + rnd() * 0.3, a: 0.95, depth: true });
@@ -9638,8 +10464,15 @@ function skillAura(dt) {
     p._skR = (p._skR || 0) - 1;
     if (p._skR <= 0) {
       p._skR = 6;
-      fxSpawn({ tex: "ring", flat: true, col: S2.col, x: px, y: 0.03, z: pz, s0: 0.5, s1: 1.3, life: 0.5, a: 0.7 });
+      if (k === "guard") fxSpawn({ tex: "ring", flat: true, col: S2.col, x: px, y: 0.04, z: pz, s0: 2.4, s1: 2.6, life: 0.35, a: 0.75 });
+      else if (k === "eye") fxSpawn({ tex: "ring", col: S2.col, x: px, y: py + 1.6, z: pz, s0: 0.15, s1: 0.9, life: 0.35, a: 0.9 });
+      else fxSpawn({ tex: "ring", flat: true, col: S2.col, x: px, y: 0.03, z: pz, s0: 0.5, s1: 1.3, life: 0.5, a: 0.7 });
     }
+    if (k === "wall" && Math.abs(px) < 1.6) {
+      const side = px < 0 ? -1 : 1;
+      for (let i = 0; i < 2; i++) fxSpawn({ tex: "glow", col: S2.col, x: side * 0.18, y: 2.3 + vr() * 0.9, z: pz + (vr() - 0.5) * 1.4, s0: 0.35, s1: 0.2, life: 0.25, a: 0.55 });
+    }
+    if (k === "eye" && WORLD.ball && Math.sign(WORLD.ball.x || 1) === Math.sign(px || 1)) fxSpawn({ tex: "glow", col: S2.col, x: WORLD.ball.x, y: WORLD.ball.y, z: WORLD.ball.z, s0: 0.5, s1: 0.3, life: 0.12, a: 0.6 });
   }
 }
 function init_view_fx_skillFx() {
@@ -9653,6 +10486,7 @@ function init_view_fx_skillFx() {
       }
     };
   }
+  HOOKS.skillUse = skillUse$fn;
 }
 
 // src/view/scratch.js
@@ -10170,6 +11004,11 @@ function drawHUD$fn() {
     const SKD = skOf(WORLD.human), sk = WORLD.human.sk || 0, full = sk >= 100, pul = full ? 0.6 + 0.4 * Math.sin(WORLD.time * 8) : 1, skc = SKD ? SKD.col : "#ff7a1a";
     rr(g, x1 - 19 * sc, y0 + 18 * sc, 16 * sc, 16 * sc, 2, full || WORLD.human.skOn ? skc : "rgba(255,255,255,.25)");
     keyGlyph(g, k1("skill"), x1 - 11 * sc, y0 + 57 * sc, 1.15 * sc);
+    const SK2 = WORLD.human.eq2 && TS[WORLD.human.eq2];
+    if (SK2) {
+      rr(g, x1 - 19 * sc, y0 - 2 * sc, 16 * sc, 14 * sc, 2, full && !WORLD.human.skOn ? SK2.col : "rgba(255,255,255,.18)");
+      keyGlyph(g, k1("skill2"), x1 - 11 * sc, y0 + 5 * sc, 1 * sc);
+    }
     const gx = cw - 20 * sc, gy = ch * 0.69, gh = ch * 0.27, fh = (gh - 6 * sc) * sk / 100;
     rr(g, gx, gy, 14 * sc, gh, 2, "rgba(8,22,30,.55)");
     if (fh > 1) {
@@ -10179,7 +11018,7 @@ function drawHUD$fn() {
     }
     T2(g, full ? "MAX" : String(Math.floor(sk)), gx + 7 * sc, gy - 8 * sc, 11 * sc, full ? skc : "#eef6f7");
     if (SKD) {
-      const tx = WORLD.human.skOn ? `技能中：${SKD.name}（${SK_DUR[WORLD.human.skOn] > 0 ? Math.ceil(WORLD.human.skT) + " 秒" : TS[WORLD.human.skOn] && TS[WORLD.human.skOn].when || ""}）` : full ? `${k1("skill")} 發動：${SKD.name}` : `技能：${SKD.name}`;
+      const tx = WORLD.human.skOn ? `技能中：${SKD.name}（${SK_DUR[WORLD.human.skOn] > 0 ? Math.ceil(WORLD.human.skT) + " 秒" : TS[WORLD.human.skOn] && TS[WORLD.human.skOn].when || ""}）` : full ? `${k1("skill")} 發動：${SKD.name}${SK2 ? `　${k1("skill2")}：${SK2.name}` : ""}` : `技能：${SKD.name}`;
       g.font = `700 ${12 * sc}px "Noto Sans TC",sans-serif`;
       const tw = g.measureText(tx).width + 18 * sc;
       rr(g, x1 - tw + 6 * sc, y0 - 30 * sc, tw, 22 * sc, 11, WORLD.human.skOn || full ? "rgba(8,22,30,.78)" : "rgba(8,22,30,.45)");
@@ -10619,29 +11458,30 @@ function zoneOf(p) {
   if (p.stun > 0 || p.rec > 0) return null;
   const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), by = WORLD.ball.y - p.y, hd = Math.hypot(WORLD.ball.x - p.x, WORLD.ball.z - p.z);
   if (p.dive > 0) {
+    if ((p.diveT || 0) - p.dive < 0.1) return null;
     const r = diveReachMul(p) * (1 + 0.06 * pr(p, "d_dive")) * (p.skOn === "guard" ? 1 + 0.3 * skM(p, "guard") : 1), d = Math.hypot(WORLD.ball.x - (p.x + fx * 0.9), WORLD.ball.z - (p.z + fz * 0.9));
     if (d < r && WORLD.ball.y < 0.95) {
-      const v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz);
-      return { k: "dig", q: clamp(1 - d / r, 0, 1) * 0.6 * clamp(1.25 - v / 30, 0.45, 1) + 0.04 };
+      const v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz), B = WORLD.ball, dt = 1 / 60, ny = B.y + B.vy * dt, d3 = Math.hypot(d, B.y - p.y - 0.4), dn = Math.hypot(B.x + B.vx * dt - (p.x + p.vx * dt + fx * 0.9), B.z + B.vz * dt - (p.z + p.vz * dt + fz * 0.9), ny - p.y - 0.4);
+      return { k: "dig", q: clamp(1 - d / r, 0, 1) * 0.6 * clamp(1.25 - v / 30, 0.45, 1) + 0.04, closer: dn < d3 - 2e-3 && ny > 0.3 };
     }
     return null;
   }
   if (p.y > 0.2) {
     const hx = p.x + fx * 0.3, hz = p.z + fz * 0.3, hy = p.y + HANDUP + 0.05, d = Math.hypot(WORLD.ball.x - hx, WORLD.ball.z - hz, (WORLD.ball.y - hy) * 0.9), r = passReachUp(p);
     if (d < r) {
-      const apex = clamp(1 - Math.abs(p.vy) / 2.4, 0, 1);
-      return { k: "air", q: clamp(1 - d / r, 0, 1) * 0.55 + apex * 0.45 };
+      const apex = clamp(1 - Math.abs(p.vy) / 2.4, 0, 1), dt = 1 / 60, B = WORLD.ball, dn = Math.hypot(B.x + B.vx * dt - hx - p.vx * dt, B.z + B.vz * dt - hz - p.vz * dt, (B.y + B.vy * dt - hy - p.vy * dt) * 0.9);
+      return { k: "air", q: clamp(1 - d / r, 0, 1) * 0.55 + apex * 0.45, closer: dn < d - 2e-3 && p.y + p.vy * dt > 0.22 };
     }
     return null;
   }
   if (p.human && setPhase(p)) {
     if (by > 1.25 && by < 2.95 && hd < 1.2) {
-      const d = Math.hypot(hd, (by - OVERY) * 0.8);
-      return { k: "over", q: clamp(1 - d / 1.25, 0, 1) };
+      const d = Math.hypot(hd, (by - OVERY) * 0.8), dt = 1 / 60, B = WORLD.ball, ny = B.y + B.vy * dt - p.y, nh = Math.hypot(B.x + B.vx * dt - p.x - p.vx * dt, B.z + B.vz * dt - p.z - p.vz * dt), dn = Math.hypot(nh, (ny - OVERY) * 0.8);
+      return { k: "over", q: clamp(1 - d / 1.25, 0, 1), closer: dn < d - 2e-3 && ny > 1.27 && nh < 1.2 };
     }
   } else if (by > 1.55 && by < 2.7 && hd < 0.8 && !(WORLD.ball.bumpSet && WORLD.ball.setter === p && WORLD.ball.touches === 1 && WORLD.ball.lastTeam === p.team)) {
-    const d = Math.hypot(hd, (by - OVERY) * 0.8);
-    return { k: "over", q: clamp(1 - d / 0.85, 0, 1) };
+    const d = Math.hypot(hd, (by - OVERY) * 0.8), dt = 1 / 60, B = WORLD.ball, ny = B.y + B.vy * dt - p.y, dn = Math.hypot(B.x + B.vx * dt - p.x - p.vx * dt, B.z + B.vz * dt - p.z - p.vz * dt, (ny - OVERY) * 0.8);
+    return { k: "over", q: clamp(1 - d / 0.85, 0, 1), closer: dn < d - 2e-3 && ny > 1.57 };
   }
   const rr2 = passReach(p) * (WORLD.ball.tip && pr(p, "c_tip") ? 1.35 : 1);
   let bx = WORLD.ball.x, byy = WORLD.ball.y, bz = WORLD.ball.z;
@@ -10767,6 +11607,7 @@ function touch(p, z, intent) {
   if (wasAtk && !srvK && pr(p, "c_absorb")) q = Math.max(q, 0.4);
   if (heavy && q < 0.55 && !pr(p, "c_absorb")) {
     p.stun = 0.8;
+    p.hit = { k: z.k === "dig" ? "dig" : "bump", x: WORLD.ball.x, y: WORLD.ball.y, z: WORLD.ball.z, t: WORLD.time };
     p.vx = -tnet(t) * 2.6;
     p.vz = 0;
     p.vy = 2.6;
@@ -10788,6 +11629,7 @@ function touch(p, z, intent) {
   else if (z.k === "air" && (intent === "atk" || intent === "tip" || !p.human && WORLD.ball.touches >= 2 && p !== WORLD.ball.setter)) act2 = intent === "tip" ? "tip" : "spike";
   else act2 = WORLD.ball.touches === 1 ? "pass" : WORLD.ball.touches === 2 ? "set" : "over";
   p.pose = act2 === "spike" || act2 === "tip" && z.k === "air" ? "spike" : z.k === "over" || act2 === "set" && z.k !== "bump" ? "over" : z.k === "dig" ? "dig" : "bump";
+  p.hit = { k: p.pose, x: WORLD.ball.x, y: WORLD.ball.y, z: WORLD.ball.z, t: WORLD.time };
   if (p.pose === "bump") IO.actKey(p, "bump", 0.06);
   else if (p.pose === "over") IO.actKey(p, "set", 0.08);
   else if (p.pose === "spike" && !(p.act && p.act.slot === "spike")) IO.actKey(p, "spike", 0.08);
@@ -10807,14 +11649,87 @@ function touch(p, z, intent) {
     const lab = q > 0.82 ? ["PERFECT", "#ffd23f"] : q > 0.5 ? ["GOOD", "#3ee0a0"] : ["BAD", "#a9b0cc"];
     pop(p, lab[0], lab[1]);
   }
-  freeze(act2 === "spike" ? p.human ? q > 0.82 ? 0.13 : 0.09 : 0.05 : p.human ? 0.07 : wasAtk ? 0.035 : 0);
-  if (p.human) doShake(act2 === "spike" ? 0.25 : 0.08);
+  freeze(act2 === "spike" ? p.human ? q > 0.82 ? 0.13 : 0.09 : 0.05 : p.human ? z.k === "over" ? 0.03 : 0.07 : wasAtk ? 0.035 : 0);
   if (typeof HOOKS.hitFx === "function") HOOKS.hitFx(p, act2, q, z.k, v, wasAtk);
   PRES.ballPop = act2 === "spike" ? 1 : 0.6;
   if (p.human) {
     if (act2 === "spike" || act2 === "tip") PRES.fovKick = act2 === "spike" ? q > 0.82 ? 7 : 4.5 : 2;
     else PRES.camKick = z.k === "over" ? 0.05 : 0.11;
   }
+}
+function bodyTouch(p, part) {
+  const B = WORLD.ball, t = p.team, fresh = B.lastTeam !== t;
+  if (!fresh && B.serve) {
+    blame(p);
+    fault(1 - t, "發球打到隊友");
+    return false;
+  }
+  if (!fresh && B.lastP === p && !B.blockTouch) {
+    blame(p);
+    fault(1 - t, "連擊犯規");
+    return false;
+  }
+  const blk = fresh && p.y > 0.05 && Math.abs(p.x) < 1.4 && (B.atk || B.tip) && B.lastTeam !== null;
+  {
+    const k = B.hitK;
+    if (fresh) {
+      B.prevHit = B.lastP && B.lastTeam !== null && (k === "atk" || k === "srv" || k === "blk" && B.atk) ? { p: B.lastP, k: k === "atk" ? "kill" : k === "srv" ? "ace" : "blk", a: k === "blk" ? B.blkAtk : null, s: k === "atk" ? B.prevP : null } : null;
+      B.prevP = null;
+    } else {
+      B.prevHit = null;
+      B.prevP = B.lastP;
+    }
+    B.hitK = blk ? "blk" : "oth";
+    B.blkAtk = blk ? B.lastP : null;
+    B.blkSet = null;
+  }
+  if (fresh) {
+    B.touches = 0;
+    B.setInfo = null;
+    B.setter = null;
+    B.quickMB = null;
+    B.setPlan = null;
+    B.fastPlan = false;
+    B.bumpSet = false;
+  }
+  if (!blk) {
+    B.touches++;
+    if (B.touches > 3) {
+      blame(p);
+      fault(1 - t, "四次擊球");
+      return false;
+    }
+  }
+  B.serial = ++WORLD.SERIAL;
+  B.spS = 0;
+  B.spT = 0;
+  B.trailC = null;
+  B.mark = null;
+  B.trail = [];
+  B.lastTeam = t;
+  B.lastP = p;
+  B.blockTouch = blk;
+  B.cool = 0.2;
+  B.letGo = null;
+  if (B.touches === 1 && !blk) {
+    B.passSer = B.serial;
+    B.passQ = 0.1;
+    B.passG = "D";
+    for (const hs of team(t)) if (hs.human && hs.setPick && hs.setPick.s === -1) hs.setPick.s = B.serial;
+  }
+  if (blk) B.reactT = WORLD.time + 0.24;
+  B.serve = false;
+  B.atk = false;
+  B.perfect = false;
+  B.heavy = false;
+  B.float = 0;
+  B.tip = false;
+  B.drive = false;
+  WORLD.PC = {};
+  p.touchFx = 0.8;
+  p.touchN = blk ? "攔" : String(B.touches);
+  pop(p, part === "head" ? "打到頭！" : "打到身體", "#a9b0cc");
+  return true;
 }
 var PASS_G = { A: ["A 到位", "#ffd23f"], B: ["B 偏一點", "#3ee0a0"], C: ["C 偏很多", "#ffb347"], D: ["D 接壞了", "#a9b0cc"] };
 var passGrade = (q) => q > 0.72 ? "A" : q > 0.48 ? "B" : q > 0.24 ? "C" : "D";
@@ -11020,6 +11935,24 @@ function brain(t) {
         }
       }
     }
+    if (!react && WORLD.ball.lastTeam !== null && !onTheirSide) {
+      const B = WORLD.ball, b = { x: B.x, y: B.y, z: B.z, vx: B.vx, vy: B.vy, vz: B.vz, spS: B.spS || 0, spT: B.spT || 0, spX: B.spX || 0 }, who2 = WORLD.ball.call[t];
+      const cand = ai.filter((p) => p !== who2 && p.y === 0 && p.dive <= 0 && p.stun <= 0 && p.rec <= 0 && !p.dodged);
+      for (let i = 0; i < 48 && b.y > 0 && cand.length; i++) {
+        stepB(b, 1 / 60);
+        for (const p of cand) {
+          if (p.dodged) continue;
+          const dx = p.x - b.x, dz = p.z - b.z;
+          if (dx * dx + dz * dz < 0.36 && b.y > 0.1 && b.y < 1.95) {
+            const L3 = Math.hypot(b.vx, b.vz) || 1, nx = -b.vz / L3, nz2 = b.vx / L3, sgn = dx * nx + dz * nz2 >= 0 ? 1 : -1;
+            p.tx = p.x + nx * sgn * 0.9;
+            p.tz = p.z + nz2 * sgn * 0.9;
+            p.dodged = 1;
+          }
+        }
+      }
+      ai.forEach((p) => p.dodged = 0);
+    }
   } else {
     const tc = WORLD.ball.touches;
     if (tc === 1) {
@@ -11047,7 +11980,7 @@ function brain(t) {
       }
       ai.forEach((p) => {
         if (p === st) {
-          if (Ls) go(p, Math.max(0.4, Math.abs(Ls.x) + 0.12), Ls.z);
+          if (Ls) go(p, Math.max(0.4, Math.abs(Ls.x) + (WORLD.ball.bumpSet ? 0.42 : 0.12)), Ls.z);
         } else if (p === WORLD.ball.quickMB) {
           const P = WORLD.ball.setPlan, QL = P && P.h === p ? laneFor(p, P.type) : { d: 0.7, z: 0.25 }, qd = QL.d + 0.1;
           go(p, qd, QL.z);
@@ -11309,6 +12242,91 @@ function init_sim_ball_collide() {
   BRV = BR * 1.55;
 }
 
+// src/sim/ball/body.js
+var BODY = { leg: 0.1, torso: 0.13, head: 0.11 };
+function bodyParts(p) {
+  if (p.dive > 0 || p.rec > 0 || p.stun > 0) return null;
+  const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), x = p.x, y = p.y, z = p.z, crouch = p.ready && p.y <= 0;
+  const hip = crouch ? 0.72 : 0.95, lean = crouch ? 0.24 : 0.03, top = crouch ? 1.24 : 1.45, head = crouch ? 1.42 : 1.72, hf = crouch ? 0.32 : 0.05;
+  return [
+    [x, y + 0.12, z, x, y + hip - 0.08, z, BODY.leg],
+    [x, y + hip, z, x + fx * lean, y + top, z + fz * lean, BODY.torso],
+    [x + fx * hf, y + head, z + fz * hf, x + fx * hf, y + head, z + fz * hf, BODY.head]
+  ];
+}
+function segSeg(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz) {
+  const ux = bx - ax, uy = by - ay, uz = bz - az, vx = dx - cx, vy = dy - cy, vz = dz - cz, wx = ax - cx, wy = ay - cy, wz = az - cz;
+  const a = ux * ux + uy * uy + uz * uz, b = ux * vx + uy * vy + uz * vz, c = vx * vx + vy * vy + vz * vz, d = ux * wx + uy * wy + uz * wz, e = vx * wx + vy * wy + vz * wz, D2 = a * c - b * b;
+  let s, t;
+  if (a < 1e-9 && c < 1e-9) {
+    s = t = 0;
+  } else if (a < 1e-9) {
+    s = 0;
+    t = clamp(e / c, 0, 1);
+  } else if (c < 1e-9) {
+    t = 0;
+    s = clamp(-d / a, 0, 1);
+  } else {
+    s = D2 > 1e-9 ? clamp((b * e - c * d) / D2, 0, 1) : 0;
+    t = (b * s + e) / c;
+    if (t < 0) {
+      t = 0;
+      s = clamp(-d / a, 0, 1);
+    } else if (t > 1) {
+      t = 1;
+      s = clamp((b - d) / a, 0, 1);
+    }
+  }
+  const px = ax + ux * s - (cx + vx * t), py = ay + uy * s - (cy + vy * t), pz = az + uz * s - (cz + vz * t);
+  return [s, t, px * px + py * py + pz * pz];
+}
+function bodyHitTest(b, r, skip) {
+  let best = null;
+  if (b.px === void 0) return null;
+  for (const p of WORLD.players) {
+    if (skip && skip(p)) continue;
+    const P = bodyParts(p);
+    if (!P) continue;
+    const hd = Math.min(Math.hypot(b.x - p.x, b.z - p.z), Math.hypot(b.px - p.x, b.pz - p.z));
+    if (hd > 1.6) continue;
+    for (const q of P) {
+      const R = q[6] + r, [s, t, d2] = segSeg(b.px, b.py, b.pz, b.x, b.y, b.z, q[0], q[1], q[2], q[3], q[4], q[5]);
+      if (d2 >= R * R) continue;
+      let lo = 0, hi = s;
+      for (let i = 0; i < 12; i++) {
+        const m2 = (lo + hi) / 2, X2 = b.px + (b.x - b.px) * m2, Y2 = b.py + (b.y - b.py) * m2, Z2 = b.pz + (b.z - b.pz) * m2, [, , e2] = segSeg(X2, Y2, Z2, X2, Y2, Z2, q[0], q[1], q[2], q[3], q[4], q[5]);
+        if (e2 < R * R) hi = m2;
+        else lo = m2;
+      }
+      const m = hi;
+      if (best && best.s <= m) continue;
+      const X = b.px + (b.x - b.px) * m, Y = b.py + (b.y - b.py) * m, Z = b.pz + (b.z - b.pz) * m, [, tt] = segSeg(X, Y, Z, X, Y, Z, q[0], q[1], q[2], q[3], q[4], q[5]);
+      const cx = q[0] + (q[3] - q[0]) * tt, cy = q[1] + (q[4] - q[1]) * tt, cz = q[2] + (q[5] - q[2]) * tt;
+      let nx = X - cx, ny = Y - cy, nz2 = Z - cz;
+      const L = Math.hypot(nx, ny, nz2) || 1;
+      nx /= L;
+      ny /= L;
+      nz2 /= L;
+      best = { p, s: m, x: X, y: Y, z: Z, n: [nx, ny, nz2], part: q === P[2] ? "head" : q === P[0] ? "leg" : "torso" };
+    }
+  }
+  return best;
+}
+function bodyBounce(b, h, r) {
+  const p = h.p, [nx, ny, nz2] = h.n, pvy = p.y > 0 ? p.vy : 0;
+  const rvx = b.vx - p.vx, rvy = b.vy - pvy, rvz = b.vz - p.vz, vn = rvx * nx + rvy * ny + rvz * nz2;
+  if (vn < 0) {
+    const tx = rvx - vn * nx, ty = rvy - vn * ny, tz = rvz - vn * nz2, e = 0.35, k = 0.75;
+    b.vx = p.vx + tx * k - e * vn * nx;
+    b.vy = pvy + ty * k - e * vn * ny;
+    b.vz = p.vz + tz * k - e * vn * nz2;
+  }
+  b.x = h.x + nx * 2e-3;
+  b.y = h.y + ny * 2e-3;
+  b.z = h.z + nz2 * 2e-3;
+  return -vn;
+}
+
 // src/sim/player/control.js
 function humanAir(p) {
   if (p.y <= 0.15 || p.hitDone || !p.swingReq || WORLD.state !== "play") return;
@@ -11359,6 +12377,9 @@ function humanInput(dt) {
   if (p.role !== "set" && INTENT.cur.T("stype") && !(WORLD.state === "serve" && WORLD.server === p)) reqStep(p, 1);
   if (INTENT.cur.T("skill")) {
     if (!skActivate(p) && !p.skOn) sayTo(p, "技能量表還沒滿（" + Math.floor(p.sk || 0) + "%）", "#a9b0cc");
+  }
+  if (p.eq2 && INTENT.cur.T("skill2")) {
+    if (!skActivate(p, 1) && !p.skOn) sayTo(p, "技能量表還沒滿（" + Math.floor(p.sk || 0) + "%）", "#a9b0cc");
   }
   if (WORLD.state === "serve" && WORLD.server === p) {
     if (!WORLD.ball.toss && INTENT.cur.T("stype")) srvStep(p, 1);
@@ -11689,6 +12710,9 @@ function update0(dt) {
     if (!s.human && !WORLD.ball.toss && WORLD.stT > 2.6) {
       s.tk = rnd() < aiJumpServeChance(s) * (hasT2(s, "server") ? 2.2 : 1) ? "jump" : rnd() < 0.35 ? "jf" : rnd() < 0.35 ? "jfloat" : "stand";
       startToss(s, s.tk);
+      if (jumpSrv(s.tk)) {
+        s.tx = srvContact(s, s.tk).x - tnet(s.team) * 0.3;
+      }
     }
     if (WORLD.ball.toss) {
       WORLD.ball.vy -= G * dt;
@@ -11755,6 +12779,7 @@ function update0(dt) {
     INTENT.local.consume();
     return;
   }
+  const ser0 = WORLD.ball.serial, defer = /* @__PURE__ */ new Set();
   const order = WORLD.players.slice().sort((a, b) => (WORLD.ball.call[b.team] === b) - (WORLD.ball.call[a.team] === a));
   for (const p of order) {
     if (Math.sign(WORLD.ball.x) !== sd(p.team) && Math.abs(WORLD.ball.x) > BR) continue;
@@ -11765,7 +12790,15 @@ function update0(dt) {
     const z = zoneOf(p);
     if (!z) continue;
     if (p.human) {
-      if (z.closer && z.k === "bump") continue;
+      if (z.closer && z.k === "bump") {
+        defer.add(p);
+        continue;
+      }
+      if (z.closer && z.k === "over" && p.arm) {
+        p.armT = Math.max(p.armT, 0.08);
+        defer.add(p);
+        continue;
+      }
       if (p.arm && !(p.arm === "rcv" && z.k === "bump" && p.ready)) {
         const it = p.arm;
         p.arm = null;
@@ -11782,7 +12815,7 @@ function update0(dt) {
     if (WORLD.ball.lastTeam === p.team && WORLD.ball.touches >= 3 && !WORLD.ball.blockTouch) continue;
     if (WORLD.ball.lastTeam !== p.team && p.rolls[WORLD.ball.serial] === void 0) p.rolls[WORLD.ball.serial] = rnd() < missChance(p);
     if (p.rolls[WORLD.ball.serial]) {
-      if (p.rolls[WORLD.ball.serial] === true && z.k !== "air" && WORLD.ball.y < 1.3 && WORLD.ball.vy < 0) {
+      if (p.rolls[WORLD.ball.serial] === true && z.k !== "air" && WORLD.ball.y < 1.3 && WORLD.ball.vy < 0 && !z.closer) {
         p.rolls[WORLD.ball.serial] = "done";
         touch(p, { k: z.k, q: z.q, shank: true }, "rcv");
         break;
@@ -11793,11 +12826,37 @@ function update0(dt) {
     if (WORLD.ball.lastTeam !== p.team && WORLD.ball.call[p.team] && WORLD.ball.call[p.team] !== p && WORLD.ball.call[p.team].stun <= 0 && WORLD.ball.y > 0.6) continue;
     if (z.k === "air" && WORLD.ball.lastTeam === p.team && WORLD.ball.touches === 1 && WORLD.ball.setter === p && !p.jset) continue;
     if (z.k === "air" && !(WORLD.ball.lastTeam === p.team && WORLD.ball.touches === 2) && !(p.jset && WORLD.ball.setter === p && WORLD.ball.touches === 1)) continue;
-    if (z.k !== "air" && z.q < 0.45 && WORLD.ball.y > 0.6 && WORLD.ball.vy < 0 && z.k !== "dig") continue;
+    if (z.k !== "air" && z.q < 0.45 && WORLD.ball.y > 0.6 && WORLD.ball.vy < 0 && z.k !== "dig") {
+      defer.add(p);
+      continue;
+    }
     if (WORLD.ball.lastTeam === p.team && WORLD.ball.touches === 2 && WORLD.ball.setInfo && WORLD.ball.setInfo.hitter === WORLD.human && WORLD.human.human && p !== WORLD.human && WORLD.human.stun <= 0 && WORLD.ball.y > 0.6) continue;
     if (WORLD.ball.lastTeam === p.team && WORLD.ball.touches === 1 && WORLD.ball.setter && WORLD.ball.setter !== p && WORLD.ball.setter.stun <= 0 && WORLD.ball.y > 0.6) continue;
+    if (z.closer) {
+      if (!p.zq || p.zq.s !== WORLD.ball.serial) p.zq = { s: WORLD.ball.serial, q: z.q };
+      defer.add(p);
+      continue;
+    }
+    if (p.zq && p.zq.s === WORLD.ball.serial) z.q = p.zq.q;
     touch(p, z, z.k === "air" ? p.jset && WORLD.ball.setter === p && WORLD.ball.touches === 1 ? p.jset === "dump" ? "tip" : "jset" : "atk" : "rcv");
     break;
+  }
+  if (WORLD.state === "play" && WORLD.ball.serial === ser0) {
+    const B = WORLD.ball, h = bodyHitTest(B, BR, (p) => B.cool > 0 && p.team === B.lastTeam || defer.has(p) || B.lastTeam === p.team && (B.lastP === p || B.touches === 1 && B.setter === p));
+    if (h) {
+      if (HOOKS.bodyLog) HOOKS.bodyLog(h, B);
+      const v = bodyBounce(B, h, BR);
+      ballSnd(v, "body");
+      WORLD.PC = {};
+      if (bodyTouch(h.p, h.part)) {
+        HOOKS.burst(B.x, B.y, B.z, "#ffffff", 6, 1.5);
+        if (v > 8) doShake(0.1);
+      }
+      if (WORLD.state !== "play") {
+        INTENT.local.consume();
+        return;
+      }
+    }
   }
   if (WORLD.state === "play") {
     const ev = ballCollide(WORLD.ball, dt, false);
@@ -12260,6 +13319,12 @@ var CSS = `
 @keyframes ciLines{to{background-position:-120px 0}}
 @media (prefers-reduced-motion:reduce){.cutin .ciLines{animation:none}}
 `;
+function cutinWarm(names2) {
+  for (const mini of [false, true]) {
+    const el2 = playCutin({ skill: names2 || "技能", name: "熱身", dur: 0.5, mini, style: mini ? "slash" : "burst" });
+    el2.style.opacity = ".01";
+  }
+}
 function playCutin(o) {
   if (!host) {
     const st = document.createElement("style");
@@ -12344,8 +13409,8 @@ function cutinFor(p) {
   const c = cutinOf(sk.id, custom);
   const full = +S.cutin === 1 && p === WORLD.human && !NET.on, dur = full ? Math.min(+c.dur || 1.25, 1.1) : 1.6;
   playCutin({ name: `${COL[p.team].name}　${p.ch.name}`, skill: c.text || sk.name, col: c.col || sk.col, col2: c.col2, tag: c.tag, style: c.style, dur, img: ((r) => r && r.g && shots.get(r.g) || null)(rigs[WORLD.players.indexOf(p)]), right: p.team !== WORLD.ME, mini: !full });
-  if (full) PRES.slowT = Math.max(PRES.slowT, 0.55);
 }
+var warmed = false;
 function cutinFrame(dt) {
   busyT -= dt;
   const st = WORLD.state;
@@ -12354,6 +13419,10 @@ function cutinFrame(dt) {
     return;
   }
   if (+S.cutin === 0) return;
+  if (!warmed && st === "serve") {
+    warmed = true;
+    cutinWarm(TSK.filter((s) => s.act).map((s) => s.name).join(""));
+  }
   warm(dt);
   for (const p of WORLD.players) {
     const was = on.get(p) || null, now = p.skOn || null;

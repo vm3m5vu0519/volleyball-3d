@@ -3,4 +3,5 @@
 import { burst$fn, cloud$fn } from './feedback.js';
 import { point$fn } from './rules/rally.js';
 
-export const HOOKS={burst:burst$fn,cloud:cloud$fn,point:point$fn};
+// skillUse(p,技能 id)：技能用掉那一刻（畫面特效由 view/fx/skillFx.js 掛上；Node 測試沒有畫面時什麼都不做）
+export const HOOKS={burst:burst$fn,cloud:cloud$fn,point:point$fn,skillUse:()=>{}};

@@ -17,5 +17,5 @@ export function applyProfile(){if(MATCH.mode==='net'||MATCH.noProf)return;const 
 // 對手（和多人連線的 AI）的技能等級
 export function oppLevel(){if(MATCH.mode==='tour')return(SCHOOLS[MATCH.school]||{lv:3}).lv;if(MATCH.mode==='net')return 4;const d=MATCH.diff[1-WORLD.ME];return{easy:1,normal:3,hard:6,hell:9}[d]||3;}
 // 技能：真人用自己帶的組合；AI 照強度自動配（隊友固定 Lv 3）
-export function treeApply(){for(const p of WORLD.players){if(p.pfLo){const L=loTree(p.pfLo);p.tree=L.tree;p.eq=L.eq;continue;}
+export function treeApply(){for(const p of WORLD.players){if(p.pfLo){const L=loTree(p.pfLo);p.tree=L.tree;p.eq=L.eq;if(L.eq2)p.eq2=L.eq2;continue;}
     const t={},a=ROLE_ACT[p.role];t[a]=1;const lv=p.team===WORLD.ME&&MATCH.mode!=='net'?3:oppLevel();autoSpend(t,p.role,lv-1+(p.ace?2:0));p.tree=t;p.eq=bestAct(t);}}

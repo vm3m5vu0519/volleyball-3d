@@ -4,11 +4,12 @@ import { BR, G, HANDUP, M } from '../data/court.js';
 import { D } from '../data/difficulty.js';
 import { aiJumpServeChance } from '../model/mechanics.js';
 import { S, saveS } from '../model/settings.js';
-import { missChance, touch, zoneOf } from './actions/pass.js';
-import { doServe, jumpSrv, placeHeld, startToss } from './actions/serve.js';
+import { bodyTouch, missChance, touch, zoneOf } from './actions/pass.js';
+import { doServe, jumpSrv, placeHeld, srvContact, startToss } from './actions/serve.js';
 import { brain } from './ai/brain.js';
 import { skAI } from './ai/skillAI.js';
-import { BALL_E, BRV, ballCollide, deadBall, spinRoll } from './ball/collide.js';
+import { BALL_E, BRV, ballCollide, ballSnd, deadBall, spinRoll } from './ball/collide.js';
+import { bodyBounce, bodyHitTest } from './ball/body.js';
 import { stepB } from './ball/physics.js';
 import { doShake, say } from './feedback.js';
 import { HOOKS } from './hooks.js';
@@ -40,7 +41,9 @@ export function update0(dt){
   WORLD.stT+=dt;
   if(WORLD.state==='serve'){const s=WORLD.server;
     if(!WORLD.ball.toss)placeHeld();
-    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=rnd()<aiJumpServeChance(s)*(hasT(s,'server')?2.2:1)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand';startToss(s,s.tk);}
+    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=rnd()<aiJumpServeChance(s)*(hasT(s,'server')?2.2:1)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand';startToss(s,s.tk);
+      // 跳發：一路跑到拋球的落點下面（以前助跑 0.4 秒後就往回走，擊球時人離球還有 1.3 公尺）
+      if(jumpSrv(s.tk)){s.tx=srvContact(s,s.tk).x-tnet(s.team)*.3;}}
     if(WORLD.ball.toss){WORLD.ball.vy-=G*dt;WORLD.ball.y+=WORLD.ball.vy*dt;WORLD.ball.x+=WORLD.ball.vx*dt;WORLD.ball.z+=WORLD.ball.vz*dt;
       if(!s.human){if(jumpSrv(s.tk)&&s.y===0){if(WORLD.time-s.tossAt>.12&&WORLD.ball.vy>2.4){s.vx=tnet(s.team)*(s.tk==='jf'?1.5:2.6);s.vz=0;s.lungeT=.05;}if(WORLD.ball.vy<2.6&&WORLD.ball.vy>0&&s.loadT<=0){s.loadT=.1;s.loadApp=.6;}}
         if(WORLD.ball.vy<0&&WORLD.ball.y<=s.y+HANDUP+.2&&(!jumpSrv(s.tk)||s.y>.3))doServe(s,s.tk,clamp(.5+rnd()*.45+D(s).q,0,1));}
@@ -56,6 +59,7 @@ export function update0(dt){
   if(WORLD.state!=='play'){INTENT.local.consume();return;}
   if(WORLD.human)humanAir(WORLD.human);INTENT.eachRemote(()=>humanAir(WORLD.human));
   if(WORLD.state!=='play'){INTENT.local.consume();return;}
+  const ser0=WORLD.ball.serial,defer=new Set();
   const order=WORLD.players.slice().sort((a,b)=>(WORLD.ball.call[b.team]===b)-(WORLD.ball.call[a.team]===a));
   for(const p of order){
     if(Math.sign(WORLD.ball.x)!==sd(p.team)&&Math.abs(WORLD.ball.x)>BR)continue; /* 整顆球過到對方上空就不能碰（攔網另外判定） */
@@ -65,7 +69,8 @@ export function update0(dt){
     if(p.human&&p.y>.15)continue;
     const z=zoneOf(p);if(!z)continue;
     if(p.human){
-      if(z.closer&&z.k==='bump')continue; // 球還在掉向手臂：下一幀再接（接在最靠近的位置）
+      if(z.closer&&z.k==='bump'){defer.add(p);continue;} // 球還在掉向手臂：下一幀再接（接在最靠近的位置）
+      if(z.closer&&z.k==='over'&&p.arm){p.armT=Math.max(p.armT,.08);defer.add(p);continue;} // 舉球：按了之後等球到額頭前上方最近的那一刻才碰（跟接球一樣），按鍵的有效時間跟著延長
       if(p.arm&&!(p.arm==='rcv'&&z.k==='bump'&&p.ready)){const it=p.arm;p.arm=null;touch(p,z,it==='rcv'?'rcv':it);break;}
       // 擺好接球姿勢：球掉進手臂平台就自動墊起，擺得越早越準
       if(p.ready&&z.k!=='air'&&WORLD.ball.vy<.5){p.arm=null;touch(p,{k:z.k,q:clamp(z.q*.65+.35*Math.min(1,p.readyT/.3),0,1)},'rcv');break;}
@@ -74,15 +79,21 @@ export function update0(dt){
     if(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches>=3&&!WORLD.ball.blockTouch)continue; /* 自己隊已經碰滿三次（例如玩家第三下把球推過去）：AI 隊友不能再碰，不然會四次擊球 */
     if(WORLD.ball.lastTeam!==p.team&&p.rolls[WORLD.ball.serial]===undefined)p.rolls[WORLD.ball.serial]=rnd()<missChance(p);
     // 判定這球會失誤：不是呆站讓球落地，而是去接、但接壞（球亂飛）
-    if(p.rolls[WORLD.ball.serial]){if(p.rolls[WORLD.ball.serial]===true&&z.k!=='air'&&WORLD.ball.y<1.3&&WORLD.ball.vy<0){p.rolls[WORLD.ball.serial]='done';touch(p,{k:z.k,q:z.q,shank:true},'rcv');break;}continue;}
+    if(p.rolls[WORLD.ball.serial]){if(p.rolls[WORLD.ball.serial]===true&&z.k!=='air'&&WORLD.ball.y<1.3&&WORLD.ball.vy<0&&!z.closer){ /* 接壞也是等球到手邊才碰 */p.rolls[WORLD.ball.serial]='done';touch(p,{k:z.k,q:z.q,shank:true},'rcv');break;}continue;}
     if(WORLD.ball.lastTeam!==p.team&&WORLD.ball.letGo&&WORLD.ball.letGo[p.team])continue;
     if(WORLD.ball.lastTeam!==p.team&&WORLD.ball.call[p.team]&&WORLD.ball.call[p.team]!==p&&WORLD.ball.call[p.team].stun<=0&&WORLD.ball.y>.6)continue;
     if(z.k==='air'&&WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===1&&WORLD.ball.setter===p&&!p.jset)continue;
     if(z.k==='air'&&!(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===2)&&!(p.jset&&WORLD.ball.setter===p&&WORLD.ball.touches===1))continue;
-    if(z.k!=='air'&&z.q<.45&&WORLD.ball.y>.6&&WORLD.ball.vy<0&&z.k!=='dig')continue;
+    if(z.k!=='air'&&z.q<.45&&WORLD.ball.y>.6&&WORLD.ball.vy<0&&z.k!=='dig'){defer.add(p);continue;} /* 等球掉進比較好的位置再接：這一格球碰到身體也不算 */
     if(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===2&&WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter===WORLD.human&&WORLD.human.human&&p!==WORLD.human&&WORLD.human.stun<=0&&WORLD.ball.y>.6)continue;
     if(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===1&&WORLD.ball.setter&&WORLD.ball.setter!==p&&WORLD.ball.setter.stun<=0&&WORLD.ball.y>.6)continue;
+    // AI 等球到離手（手臂平台）最近的那一刻才碰：擊球點在手真的搆得到的位置，畫面上手和球才對得起來。品質沿用球剛進判定區時的值（AI 的接球、扣球品質分布不變）
+    if(z.closer){if(!p.zq||p.zq.s!==WORLD.ball.serial)p.zq={s:WORLD.ball.serial,q:z.q};defer.add(p);continue;}
+    if(p.zq&&p.zq.s===WORLD.ball.serial)z.q=p.zq.q;
     touch(p,z,z.k==='air'?(p.jset&&WORLD.ball.setter===p&&WORLD.ball.touches===1?(p.jset==='dump'?'tip':'jset'):'atk'):'rcv');break;}
+  // 球撞到身體（這一格沒有人碰球）：彈開、算那個人碰了一次（見 ball/body.js）。剛碰過球的那一隊在冷卻時間內不算（球從手上出去會先經過自己身邊）；玩家正在等球掉到手臂上的那一格也不算
+  if(WORLD.state==='play'&&WORLD.ball.serial===ser0){const B=WORLD.ball,h=bodyHitTest(B,BR,p=>B.cool>0&&p.team===B.lastTeam||defer.has(p)||B.lastTeam===p.team&&(B.lastP===p||B.touches===1&&B.setter===p)); /* 用球的物理半徑（擦邊不算）；準備舉第二球的人正在等球掉下來、剛碰過球的人自己，不算 */
+    if(h){if(HOOKS.bodyLog)HOOKS.bodyLog(h,B); /* 測試用 */const v=bodyBounce(B,h,BR);ballSnd(v,'body');WORLD.PC={};if(bodyTouch(h.p,h.part)){HOOKS.burst(B.x,B.y,B.z,'#ffffff',6,1.5);if(v>8)doShake(.1);}if(WORLD.state!=='play'){INTENT.local.consume();return;}}}
   // 比賽中撞到廣告牆、網柱：算出界
   if(WORLD.state==='play'){const ev=ballCollide(WORLD.ball,dt,false);if(ev==='wall'){WORLD.lastLand={x:WORLD.ball.x,z:WORLD.ball.z};HOOKS.point(WORLD.ball.lastTeam===null?1-WORLD.serveTeam:1-WORLD.ball.lastTeam,'出界！');INTENT.local.consume();return;}}
   if(WORLD.state==='play'&&WORLD.ball.y<=BRV){
