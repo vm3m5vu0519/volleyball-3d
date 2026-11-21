@@ -86,7 +86,7 @@ export function netStart(){if(!NET.host)return;NET.frozen=false;PRES.paused=fals
   if(empty.length){netStatus('還有人沒選位置：'+empty.map(id=>NET.peers[id]).join('、'),true);return;}
   const serve=rnd()<.5?0:1,rot=[rnd()*6|0,rnd()*6|0];netSend({t:'lock',v:true});netSend({t:'start',slots:NET.slots,win:NET.win,diff:NET.diff,team:NET.team,serve,rot});netStartLocal(serve,rot);}
 export function netStartLocal(serveT,rot){
-  NET.started=true;NET.overShown=false;NET.q=[];NET.acc=0;NET.rt=NET.aht=NET.pht=undefined;NET.au=null;NET.raw=null;NET.pd=null;NET.pw=0;NET.hist=[];NET.seq=0;NET.hk='';NET.buf=undefined;NET.last={};NET.ev=[];
+  NET.started=true;NET.overShown=false;NET.q=[];NET.acc=0;NET.rt=NET.aht=NET.pht=undefined;NET.au=null;NET.raw=null;NET.pd=null;NET.pw=0;NET.hist=[];/* NET.seq 不歸零：輸入編號只能一直往上。以前每次開賽歸零，房主如果先收到歸零前送出的大編號，之後的小編號全被當成過期輸入丟掉，成員就動不了 */NET.hk='';NET.buf=undefined;NET.last={};NET.ev=[];
   MATCH.mode='net';MATCH.win=NET.win;MATCH.teamSize=netN();show(null);const N=netN();
   WORLD.players=[];WORLD.PID=0;WORLD.human=null;const my=NET.slots.findIndex(s=>s.owner===NET.id);WORLD.ME=my>=0?Math.floor(my/N):0;
   MATCH.diff=[NET.diff,NET.diff];MATCH.bonus=[0,0];
