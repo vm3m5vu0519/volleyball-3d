@@ -7413,7 +7413,7 @@ async function loadExtras() {
     for (const x of L) if (!SKINS[x.id]) SKINS[x.id] = { id: x.id, name: x.name, credit: x.credit, gltf: null, remote: x.url, size: x.size, miss: [], builtin: 1 };
     XIDS = L.map((x) => x.id);
     applyRoster(true);
-    const first = [.../* @__PURE__ */ new Set([...Object.values(prep.skins || {}), ...Object.values(OPP_SKIN)])].filter((id) => SKINS[id] && SKINS[id].remote);
+    const first = [.../* @__PURE__ */ new Set([...Object.values(prep.skins || {}), ...Object.values(OPP_SKIN)])].filter((id) => SKINS[id] && SKINS[id].remote && !(+S.roster === 0 && /^b-x-/.test(id)));
     for (const id of first) await loadRemote(id);
     if (+S.roster !== 0) for (const id of XIDS) await loadRemote(id);
     if (!$("vSkin").hidden) skRender();
@@ -14133,6 +14133,12 @@ function init_input_touch() {
   } catch (e) {
   }
   if (coarse) setTouch(true);
+  if (coarse && !S.mobInit) {
+    S.mobInit = 1;
+    S.roster = 0;
+    S.gfx = 0;
+    saveS();
+  }
   addEventListener("pointerdown", (e) => {
     if (e.pointerType === "touch") setTouch(true);
     else if (e.pointerType === "mouse") setTouch(false);

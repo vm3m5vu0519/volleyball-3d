@@ -6,7 +6,7 @@
 //   左下：浮動搖桿（手指放哪裡，中心就在哪裡；8 個方向）。畫面其他地方滑動＝轉鏡頭（準星在畫面中央，跟滑鼠版一樣）。右下：動作按鈕
 import { ensureAudio } from '../audio/synth.js';
 import { clamp } from '../core/math.js';
-import { S } from '../model/settings.js';
+import { S, saveS } from '../model/settings.js';
 import { NET } from '../net/session.js';
 import { PRES } from '../sim/pres.js';
 import { WORLD, inMatch } from '../sim/world.js';
@@ -111,6 +111,9 @@ export function setTouch(on){on=!!on;if(TCH.on===on)return;TCH.on=on;document.bo
 export function init_input_touch(){
   let coarse=false;try{coarse=navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches;}catch(e){}
   if(coarse)setTouch(true);
+  // 手機第一次開：角色陣容改「內建」、畫質改最低。額外的角色模型檔案共 170 MB（最大一個 46 MB），解開成貼圖後手機記憶體不夠，
+  // 瀏覽器會直接把分頁關掉（閃退）。只做一次（S.mobInit），之後玩家在設定裡改回來就照玩家的
+  if(coarse&&!S.mobInit){S.mobInit=1;S.roster=0;S.gfx=0;saveS();}
   // 用哪種就切哪種（有觸控螢幕的筆電：碰螢幕出按鈕，動滑鼠、按鍵盤就收起來）
   addEventListener('pointerdown',e=>{if(e.pointerType==='touch')setTouch(true);else if(e.pointerType==='mouse')setTouch(false);},true);
   addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&TCH.on&&(Math.abs(e.movementX)+Math.abs(e.movementY)>2))setTouch(false);},true);

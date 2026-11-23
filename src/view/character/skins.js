@@ -56,7 +56,7 @@ export function applyRoster(quiet){const on=+S.roster!==0&&XIDS.length>0;Object.
 export async function loadExtras(){if(location.protocol==='file:')return;try{const r=await fetch('skins/extra/list.json');if(!r.ok)return;const L=await r.json();
     for(const x of L)if(!SKINS[x.id])SKINS[x.id]={id:x.id,name:x.name,credit:x.credit,gltf:null,remote:x.url,size:x.size,miss:[],builtin:1};
     XIDS=L.map(x=>x.id);applyRoster(true);
-    const first=[...new Set([...Object.values(prep.skins||{}),...Object.values(OPP_SKIN)])].filter(id=>SKINS[id]&&SKINS[id].remote);
+    const first=[...new Set([...Object.values(prep.skins||{}),...Object.values(OPP_SKIN)])].filter(id=>SKINS[id]&&SKINS[id].remote&&!(+S.roster===0&&/^b-x-/.test(id)));   // 選了「內建」就不預先下載額外的重模型
     for(const id of first)await loadRemote(id);
     if(+S.roster!==0)for(const id of XIDS)await loadRemote(id);
     if(!$('vSkin').hidden)skRender();}catch(e){}}
