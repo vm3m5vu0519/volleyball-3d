@@ -535,7 +535,7 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
   <div class="row"><span>對手強度</span><div class="seg" data-k="diff"><button class="opt" data-v="easy">簡單</button><button class="opt" data-v="normal">普通</button><button class="opt" data-v="hard">困難</button><button class="opt" data-v="hell">地獄</button></div></div>
   <div class="row"><span>遊戲節奏</span><div class="seg" data-k="pace"><button class="opt" data-v="0.75">慢</button><button class="opt" data-v="0.85">標準</button><button class="opt" data-v="1">原作速度</button></div></div>
   <div class="row"><span>勝利分數</span><div class="seg" data-k="win"><button class="opt" data-v="15">15</button><button class="opt" data-v="21">21</button><button class="opt" data-v="25">25</button></div></div>
-  <div class="row"><span>鏡頭</span><div class="seg" data-k="cam"><button class="opt" data-v="0">動作視角</button><button class="opt" data-v="1">固定視角</button><button class="opt" data-v="2">轉播</button></div></div>
+  <div class="row"><span>鏡頭</span><div class="seg" data-k="cam"><button class="opt" data-v="0">動作視角</button><button class="opt" data-v="1">固定視角</button><button class="opt" data-v="2">轉播</button><button class="opt" data-v="3">第一人稱</button></div></div>
   <div class="row"><span>滑鼠靈敏度</span><div class="seg" data-k="sens"><button class="opt" data-v="0.6">低</button><button class="opt" data-v="1">中</button><button class="opt" data-v="1.6">高</button></div></div>
   <div class="row"><span>對方扣球預判</span><div class="seg" data-k="tell"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>球的軌跡線</span><div class="seg" data-k="traj"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
@@ -893,7 +893,7 @@ function init_input_camera() {
     const mx = e.movementX || 0, my = e.movementY || 0;
     if (performance.now() - lockT < 120 || Math.abs(mx) > 180 || Math.abs(my) > 180) return;
     CAMC.camYawT -= mx * 17e-4 * S.sens;
-    CAMC.camPitchT = clamp(CAMC.camPitchT + my * 13e-4 * S.sens, -0.2, 1.05);
+    CAMC.camPitchT = clamp(CAMC.camPitchT + my * 13e-4 * S.sens, (S.cam | 0) === 3 ? -1.3 : -0.2, 1.05);
   });
   g3.addEventListener("mouseleave", () => {
     mouse.in = false;
@@ -9553,7 +9553,7 @@ var localIntent = {
 
 // src/view/camera.js
 var camS, _P, _L, _T, pointLook, camPrev;
-var CAMN = ["動作視角", "固定視角", "轉播"];
+var CAMN = ["動作視角", "固定視角", "轉播", "第一人稱"];
 var orbit = 0;
 var camShot = "";
 var camShotT = 0;
@@ -9604,6 +9604,22 @@ function updateCamera(dt) {
     camS.l.lerp(_L, 1 - Math.exp(-dt * 5));
     fov = 66;
     camShot = "broadcast";
+  } else if (mode === 3) {
+    const h = WORLD.human, hx = lerp(h.ox, h.x, PRES.ALPHA), hz = lerp(h.oz, h.z, PRES.ALPHA), hy = lerp(h.oy, h.y, PRES.ALPHA), low = h.dive > 0 || h.rec > 0;
+    const pt = clamp(CAMC.camPitch, -1.3, 1.25), fx = Math.sin(CAMC.camYaw) * Math.cos(pt), fy = -Math.sin(pt), fz = Math.cos(CAMC.camYaw) * Math.cos(pt);
+    cs.l += ((low ? 0.55 : 1.6) - cs.l) * (1 - Math.exp(-dt * 10));
+    const hold = WORLD.state === "serve" && WORLD.server === h && WORLD.ball && !WORLD.ball.toss;
+    cs.d += ((hold ? -1.1 : 0.12) - cs.d) * (1 - Math.exp(-dt * 8));
+    _P.set(hx + Math.sin(CAMC.camYaw) * cs.d, cs.l + hy + (cs.d < 0 ? -cs.d * 0.22 : 0), hz + Math.cos(CAMC.camYaw) * cs.d);
+    if (camShot !== "fp") {
+      camShot = "fp";
+      camShotT = 0;
+      camS.p.copy(_P);
+    } else camS.p.lerp(_P, 1 - Math.exp(-dt * 30));
+    camShotT += dt;
+    camS.l.set(camS.p.x + fx * 10, camS.p.y + fy * 10, camS.p.z + fz * 10);
+    pointLook.copy(camS.l);
+    fov = 80;
   } else {
     const h = WORLD.human, sh = mode === 1 ? h.y > 0.2 ? "air" : "ground" : shotFor();
     if (sh !== camShot) {
@@ -11393,7 +11409,7 @@ function netClientFrame(d) {
   }
   if (hitK["m:0"]) NET.trig.add("_sl");
   if (INP.T("cam")) {
-    S.cam = ((S.cam | 0) + 1) % 3;
+    S.cam = ((S.cam | 0) + 1) % CAMN.length;
     saveS();
     syncSeg();
     say("鏡頭：" + CAMN[S.cam], "#c9bde0");
@@ -12678,7 +12694,7 @@ function update0(dt) {
   PRES.parts = PRES.parts.filter((q) => q.t > 0 && q.y > -0.2);
   if (WORLD.state === "menu" || WORLD.state === "over") return;
   if (INTENT.cur.T("cam")) {
-    S.cam = ((S.cam | 0) + 1) % 3;
+    S.cam = ((S.cam | 0) + 1) % IO.CAMN.length;
     saveS();
     IO.syncSeg();
     say("鏡頭：" + IO.CAMN[S.cam], "#c9bde0");
@@ -13617,6 +13633,10 @@ function render(dt) {
       const hx = WORLD.human.x - cx, hz = WORLD.human.z - cz, L = Math.hypot(hx, hz) || 1, t = ((p.x - cx) * hx + (p.z - cz) * hz) / L;
       block = t > 0 && t < L - 0.3 && Math.abs((p.x - cx) * hz - (p.z - cz) * hx) / L < 0.9;
     }
+    {
+      const hide = p === WORLD.human && (S.cam | 0) === 3 && WORLD.state !== "menu" && WORLD.state !== "over";
+      if (Rg.g.visible === hide) Rg.g.visible = !hide;
+    }
     const fade = !p.human && (S.cam | 0) !== 2 && (dd < 2.6 || block), op = fade ? block ? 0.3 : clamp((dd - 1.2) / 1.4, 0.2, 1) : 1;
     if (Rg.op !== op) {
       Rg.op = op;
@@ -13922,7 +13942,7 @@ var TOUCH_CSS = `
 .tcC{--s:1.1;right:calc(var(--u)*5.1);bottom:calc(var(--u)*.4)}
 .tcT{--s:1.1;right:calc(var(--u)*5.1);bottom:calc(var(--u)*1.7)}
 .tcSet{--s:1.15;bottom:calc(var(--u)*.3);border-color:#ffd23f}.tcSet1{left:calc(50% - var(--u)*1.9)}.tcSet2{left:calc(50% - var(--u)*.575)}.tcSet3{left:calc(50% + var(--u)*.75)}
-.tcTop{position:absolute;top:calc(var(--u)*.2);--s:1.08;font-size:calc(var(--u)*.36)}#tcPause{right:calc(var(--u)*.3)}#tcFull{right:calc(var(--u)*1.85)}
+.tcTop{position:absolute;top:calc(var(--u)*.2);--s:1.08;font-size:calc(var(--u)*.36)}#tcPause{right:calc(var(--u)*.3)}#tcFull{right:calc(var(--u)*1.85)}#tcCam{right:calc(var(--u)*3.4);font-size:calc(var(--u)*.26)}
 #tcRot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(7,7,13,.92);color:#fff;font:900 22px/1.6 "Noto Sans TC",sans-serif;text-align:center}
 @media (orientation:portrait){#tcRot{display:flex}}
 /* 手機橫的（畫面很矮）：選單縮小標題、主選單按鈕排成幾欄、賽前準備左邊預覽右邊選項、開賽鈕固定在底下 */
@@ -13942,7 +13962,7 @@ function touchBuild() {
   const el2 = touchSt.el = document.createElement("div");
   el2.id = "tc";
   el2.hidden = true;
-  el2.innerHTML = '<div id="tcLook"></div><div id="tcStick"><div id="tcBase"><div id="tcKnob"></div></div></div>' + TOUCH_BTNS.map((b, i) => `<button class="tcBtn ${b[2]}" data-i="${i}" data-w="${b[3]}" aria-label="${b[1]}">${b[1]}</button>`).join("") + '<button class="tcBtn tcTop" id="tcPause" aria-label="暫停">Ⅱ</button><button class="tcBtn tcTop" id="tcFull" aria-label="全螢幕">⛶</button><div id="tcRot">請把手機轉成橫的 ↻</div>';
+  el2.innerHTML = '<div id="tcLook"></div><div id="tcStick"><div id="tcBase"><div id="tcKnob"></div></div></div>' + TOUCH_BTNS.map((b, i) => `<button class="tcBtn ${b[2]}" data-i="${i}" data-w="${b[3]}" aria-label="${b[1]}">${b[1]}</button>`).join("") + '<button class="tcBtn tcTop" id="tcPause" aria-label="暫停">Ⅱ</button><button class="tcBtn tcTop" id="tcFull" aria-label="全螢幕">⛶</button><button class="tcBtn tcTop" id="tcCam" aria-label="切換鏡頭">視角</button><div id="tcRot">請把手機轉成橫的 ↻</div>';
   document.body.appendChild(el2);
   const cap = (t, e) => {
     try {
@@ -13969,6 +13989,10 @@ function touchBuild() {
     b.addEventListener("pointerup", up);
     b.addEventListener("pointercancel", up);
     b.addEventListener("lostpointercapture", up);
+  });
+  el2.querySelector("#tcCam").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    TCH.hit.cam = true;
   });
   el2.querySelector("#tcPause").addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -14058,7 +14082,7 @@ function touchBuild() {
       k.y = t.clientY;
       const q = (+S.sens || 1) * 2.6 / Math.max(320, innerHeight);
       CAMC.camYawT -= dx * q * 1.3;
-      CAMC.camPitchT = clamp(CAMC.camPitchT + dy * q, -0.2, 1.05);
+      CAMC.camPitchT = clamp(CAMC.camPitchT + dy * q, (S.cam | 0) === 3 ? -1.3 : -0.2, 1.05);
     });
   }, NP2);
   for (const ev of ["touchend", "touchcancel"]) look.addEventListener(ev, (e) => {

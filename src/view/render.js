@@ -36,6 +36,7 @@ export function render(dt){
   // 擋在鏡頭前面的隊友變半透明，看得到自己和球
   WORLD.players.forEach((p,i)=>{const Rg=rigs[i];if(!Rg)return;const cx=cam.position.x,cz=cam.position.z,dd=Math.hypot(cx-p.x,cz-p.z);let block=false;
     if(WORLD.human&&!p.human){const hx=WORLD.human.x-cx,hz=WORLD.human.z-cz,L=Math.hypot(hx,hz)||1,t=((p.x-cx)*hx+(p.z-cz)*hz)/L;block=t>0&&t<L-.3&&Math.abs((p.x-cx)*hz-(p.z-cz)*hx)/L<.9;}
+    {const hide=p===WORLD.human&&(S.cam|0)===3&&WORLD.state!=='menu'&&WORLD.state!=='over';if(Rg.g.visible===hide)Rg.g.visible=!hide;}   // 第一人稱：自己的身體不畫（不然鏡頭在頭裡面）
     const fade=!p.human&&(S.cam|0)!==2&&(dd<2.6||block),op=fade?(block?.3:clamp((dd-1.2)/1.4,.2,1)):1;
     if(Rg.op!==op){Rg.op=op;Rg.g.traverse(o=>{if(o.isMesh&&o!==Rg.aura){const m=o.material;if(m&&!Array.isArray(m)){m.transparent=op<1||!!m.userData.wasT;m.opacity=op*(m.userData.op0??1);m.depthWrite=!m.userData.wasT;}}});}});
   for(let i=0;i<blobs.length;i++){const p=WORLD.players[i],b=blobs[i];if(!p)continue;b.position.set(lerp(p.ox,p.x,PRES.ALPHA),.018,lerp(p.oz,p.z,PRES.ALPHA));const k=clamp(1-p.y*.35,.45,1);b.scale.set(k,k,1);}

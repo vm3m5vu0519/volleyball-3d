@@ -11,7 +11,7 @@ import { TH, cam } from './renderer.js';
 export let camS, _P, _L, _T, pointLook, camPrev;
 
 // 動作視角（預設）：發球、接球、助跑、空中扣球、攔網、得分各有自己的機位，切換時平滑過去
-export const CAMN=['動作視角','固定視角','轉播'];export let orbit=0;export let camShot='';export let camShotT=0;
+export const CAMN=['動作視角','固定視角','轉播','第一人稱'];export let orbit=0;export let camShot='';export let camShotT=0;
 export function cueInfo(){if(!WORLD.human||WORLD.state!=='play'||!WORLD.ball.setInfo||WORLD.ball.setInfo.hitter!==WORLD.human||WORLD.ball.lastTeam!==WORLD.human.team||WORLD.ball.touches!==2)return null;
   const app=WORLD.human.y>0?WORLD.human.app:WORLD.human.run,J=jumpProf(WORLD.human,app),Lh=predict(HANDUP+J.hApex-.05);if(!Lh||Math.sign(Lh.x)!==sd(WORLD.human.team))return null;
   return{x:Lh.x-tnet(WORLD.human.team)*.3,z:Lh.z,toJump:Lh.t-J.tApex,hy:HANDUP+J.hApex};}
@@ -35,6 +35,15 @@ export function updateCamera(dt){
   camLook(dt);const mode=S.cam|0;let fov=60;const bx=WORLD.ball?lerp(WORLD.ball.ox,WORLD.ball.x,PRES.ALPHA):0;
   if(WORLD.state==='menu'||WORLD.state==='over'||!WORLD.human){orbit+=dt*.07;_P.set(Math.cos(orbit)*15,5.2,Math.sin(orbit)*11);_L.set(0,1.3,0);camS.p.lerp(_P,1-Math.exp(-dt*3));camS.l.lerp(_L,1-Math.exp(-dt*3));fov=50;camShot='';}
   else if(mode===2){_P.set(bx*.4,7.6,M.wid+5.4);_L.set(bx*.35,.4,0);camS.p.lerp(_P,1-Math.exp(-dt*5));camS.l.lerp(_L,1-Math.exp(-dt*5));fov=66;camShot='broadcast';} // 轉播鏡頭在場館牆內（牆在 z=M.wid+6）
+  else if(mode===3){// 第一人稱：鏡頭在自己的眼睛，看的方向就是滑鼠（或觸控）的方向；自己的身體不畫（view/render.js）。準星在畫面中央，跟其他視角一樣
+    const h=WORLD.human,hx=lerp(h.ox,h.x,PRES.ALPHA),hz=lerp(h.oz,h.z,PRES.ALPHA),hy=lerp(h.oy,h.y,PRES.ALPHA),low=h.dive>0||h.rec>0;
+    const pt=clamp(CAMC.camPitch,-1.3,1.25),fx=Math.sin(CAMC.camYaw)*Math.cos(pt),fy=-Math.sin(pt),fz=Math.cos(CAMC.camYaw)*Math.cos(pt);
+    cs.l+=((low?.55:1.6)-cs.l)*(1-Math.exp(-dt*10));   // 眼睛高度：站著 1.6 公尺，飛撲、倒地時貼近地板
+    // 拿著球準備發球時球就在眼前，會佔滿畫面：鏡頭先往後退、抬高一點，球拋出去再回到眼睛的位置
+    const hold=WORLD.state==='serve'&&WORLD.server===h&&WORLD.ball&&!WORLD.ball.toss;cs.d+=((hold?-1.1:.12)-cs.d)*(1-Math.exp(-dt*8));
+    _P.set(hx+Math.sin(CAMC.camYaw)*cs.d,cs.l+hy+(cs.d<0?-cs.d*.22:0),hz+Math.cos(CAMC.camYaw)*cs.d);
+    if(camShot!=='fp'){camShot='fp';camShotT=0;camS.p.copy(_P);}else camS.p.lerp(_P,1-Math.exp(-dt*30));camShotT+=dt;
+    camS.l.set(camS.p.x+fx*10,camS.p.y+fy*10,camS.p.z+fz*10);pointLook.copy(camS.l);fov=80;}
   else{const h=WORLD.human,sh=mode===1?(h.y>.2?'air':'ground'):shotFor();if(sh!==camShot){camShot=sh;camShotT=0;}camShotT+=dt;
     const P=SHOTP[sh]||SHOTP.ground,k=1-Math.exp(-dt*(h.y>0||h.loadT>0?4:2.5));cs.d+=(P[0]-cs.d)*k;cs.l+=(P[1]-cs.l)*k;cs.pt+=(P[2]-cs.pt)*k;cs.f+=(P[3]-cs.f)*k;fov=cs.f;
     const hx=lerp(h.ox,h.x,PRES.ALPHA),hz=lerp(h.oz,h.z,PRES.ALPHA),hy=lerp(h.oy,h.y,PRES.ALPHA),pt=clamp(CAMC.camPitch+cs.pt,-.2,1.25);

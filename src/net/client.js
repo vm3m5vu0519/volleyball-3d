@@ -61,7 +61,7 @@ export function predictMe(d){const me=WORLD.human,A=NET.au,R=NET.raw;if(!me||!R)
 export function netClientFrame(d){
   // 把自己的按鍵整理好送給房主（按住的動作＋這段時間按下去的動作）
   const H=[],skip=new Set(['cam','pause']);for(const a of ACTS){if(skip.has(a))continue;if(INP.A(a))H.push(a);if(INP.T(a))NET.trig.add(a);}if(hitK['m:0'])NET.trig.add('_sl');
-  if(INP.T('cam')){S.cam=((S.cam|0)+1)%3;saveS();syncSeg();say('鏡頭：'+CAMN[S.cam],'#c9bde0');}
+  if(INP.T('cam')){S.cam=((S.cam|0)+1)%CAMN.length;saveS();syncSeg();say('鏡頭：'+CAMN[S.cam],'#c9bde0');}
   clearHits();NET.inT+=d;
   // 按住的鍵一有變化就馬上送（以前最多等 1/30 秒）；每筆有編號 n，本機記下每一格「房主那邊正在用哪一筆輸入」給預測用
   const hk=H.join();

@@ -15,6 +15,6 @@ export function init_input_camera(){
 document.addEventListener('pointerlockchange',()=>{lockT=performance.now();CAMC.camYawT=CAMC.camYaw;CAMC.camPitchT=CAMC.camPitch;});
 g3.addEventListener('mousemove',e=>{mouse.in=true;if(!inMatch()||PRES.paused||document.pointerLockElement!==g3)return;
   const mx=e.movementX||0,my=e.movementY||0;if(performance.now()-lockT<120||Math.abs(mx)>180||Math.abs(my)>180)return;
-  CAMC.camYawT-=mx*.0017*S.sens;CAMC.camPitchT=clamp(CAMC.camPitchT+my*.0013*S.sens,-.2,1.05);});
+  CAMC.camYawT-=mx*.0017*S.sens;CAMC.camPitchT=clamp(CAMC.camPitchT+my*.0013*S.sens,(S.cam|0)===3?-1.3:-.2,1.05);/* 第一人稱可以抬頭看高球 */});
 g3.addEventListener('mouseleave',()=>{mouse.in=false;});
 }

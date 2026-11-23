@@ -44,7 +44,7 @@ const TOUCH_CSS=`
 .tcC{--s:1.1;right:calc(var(--u)*5.1);bottom:calc(var(--u)*.4)}
 .tcT{--s:1.1;right:calc(var(--u)*5.1);bottom:calc(var(--u)*1.7)}
 .tcSet{--s:1.15;bottom:calc(var(--u)*.3);border-color:#ffd23f}.tcSet1{left:calc(50% - var(--u)*1.9)}.tcSet2{left:calc(50% - var(--u)*.575)}.tcSet3{left:calc(50% + var(--u)*.75)}
-.tcTop{position:absolute;top:calc(var(--u)*.2);--s:1.08;font-size:calc(var(--u)*.36)}#tcPause{right:calc(var(--u)*.3)}#tcFull{right:calc(var(--u)*1.85)}
+.tcTop{position:absolute;top:calc(var(--u)*.2);--s:1.08;font-size:calc(var(--u)*.36)}#tcPause{right:calc(var(--u)*.3)}#tcFull{right:calc(var(--u)*1.85)}#tcCam{right:calc(var(--u)*3.4);font-size:calc(var(--u)*.26)}
 #tcRot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(7,7,13,.92);color:#fff;font:900 22px/1.6 "Noto Sans TC",sans-serif;text-align:center}
 @media (orientation:portrait){#tcRot{display:flex}}
 /* 手機橫的（畫面很矮）：選單縮小標題、主選單按鈕排成幾欄、賽前準備左邊預覽右邊選項、開賽鈕固定在底下 */
@@ -61,7 +61,7 @@ function touchBuild(){if(touchSt.el)return;const st=document.createElement('styl
   const el=touchSt.el=document.createElement('div');el.id='tc';el.hidden=true;
   el.innerHTML='<div id="tcLook"></div><div id="tcStick"><div id="tcBase"><div id="tcKnob"></div></div></div>'
     +TOUCH_BTNS.map((b,i)=>`<button class="tcBtn ${b[2]}" data-i="${i}" data-w="${b[3]}" aria-label="${b[1]}">${b[1]}</button>`).join('')
-    +'<button class="tcBtn tcTop" id="tcPause" aria-label="暫停">Ⅱ</button><button class="tcBtn tcTop" id="tcFull" aria-label="全螢幕">⛶</button><div id="tcRot">請把手機轉成橫的 ↻</div>';
+    +'<button class="tcBtn tcTop" id="tcPause" aria-label="暫停">Ⅱ</button><button class="tcBtn tcTop" id="tcFull" aria-label="全螢幕">⛶</button><button class="tcBtn tcTop" id="tcCam" aria-label="切換鏡頭">視角</button><div id="tcRot">請把手機轉成橫的 ↻</div>';
   document.body.appendChild(el);
   const cap=(t,e)=>{try{t.setPointerCapture(e.pointerId);}catch(x){}};
   // 動作按鈕
@@ -69,6 +69,7 @@ function touchBuild(){if(touchSt.el)return;const st=document.createElement('styl
     const up=()=>{b.classList.remove('dn');for(const a of acts)TCH.held[a]=false;};
     b.addEventListener('pointerdown',e=>{e.preventDefault();ensureAudio();cap(b,e);b.classList.add('dn');for(const a of acts){TCH.held[a]=true;}TCH.hit[acts[acts.length-1]]=true;});
     b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);});
+  el.querySelector('#tcCam').addEventListener('pointerdown',e=>{e.preventDefault();TCH.hit.cam=true;});
   el.querySelector('#tcPause').addEventListener('pointerdown',e=>{e.preventDefault();togglePause();});
   el.querySelector('#tcFull').addEventListener('pointerdown',e=>{e.preventDefault();try{const d=document;if(d.fullscreenElement)d.exitFullscreen();else{const r=d.documentElement.requestFullscreen({navigationUI:'hide'});
       if(r&&r.then)r.then(()=>{try{const o=screen.orientation;if(o&&o.lock){const q=o.lock('landscape');if(q&&q.catch)q.catch(()=>{});}}catch(x){}}).catch(()=>{});}}catch(x){}});
@@ -88,7 +89,7 @@ function touchBuild(){if(touchSt.el)return;const st=document.createElement('styl
   const look=el.querySelector('#tcLook');
   look.addEventListener('touchstart',e=>{e.preventDefault();ensureAudio();each(e,t=>{if(!touchSt.look)touchSt.look={id:t.identifier,x:t.clientX,y:t.clientY};});},NP);
   look.addEventListener('touchmove',e=>{e.preventDefault();each(e,t=>{const k=touchSt.look;if(!k||k.id!==t.identifier)return;const dx=t.clientX-k.x,dy=t.clientY-k.y;k.x=t.clientX;k.y=t.clientY;
-    const q=(+S.sens||1)*2.6/Math.max(320,innerHeight);CAMC.camYawT-=dx*q*1.3;CAMC.camPitchT=clamp(CAMC.camPitchT+dy*q,-.2,1.05);});},NP);
+    const q=(+S.sens||1)*2.6/Math.max(320,innerHeight);CAMC.camYawT-=dx*q*1.3;CAMC.camPitchT=clamp(CAMC.camPitchT+dy*q,(S.cam|0)===3?-1.3:-.2,1.05);});},NP);
   for(const ev of ['touchend','touchcancel'])look.addEventListener(ev,e=>{each(e,t=>{const k=touchSt.look;if(k&&k.id===t.identifier)touchSt.look=null;});});
   touchSt.stickEnd=stickEnd;}
 
