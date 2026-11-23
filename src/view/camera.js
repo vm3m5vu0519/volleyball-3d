@@ -32,7 +32,9 @@ export const SHOTN={net:'網前',serve:'發球',wait:'等待發球',air:'空中'
 export const SHOTP={serve:[4.2,.1,-.06,66],wait:[4.6,.35,.1,70],receive:[4.6,.35,.1,70],set:[4.4,.35,.1,70],approach:[3.9,.4,.1,70],net:[3.9,.4,.1,70],air:[3.9,.5,.12,70],block:[4.2,.6,.1,70],dive:[4.5,.3,.1,70],point:[4.6,.35,.08,70],ground:[4.6,.35,.1,70]};
 // 第一人稱的「自動看球」（設定 S.fpTrack：1＝進攻時自動看球（預設）、2＝全程自動看球、0＝關）
 //   要看球才抓得到時機，但準星又要拿來瞄落點，兩件事搶同一個鏡頭。使用者試玩：進攻時自己根本找不到球 → 進攻時鏡頭鎖在球上，
-//   瞄準改成「對方場地上的落點標記」：滑鼠／手指滑動不再轉鏡頭，而是移動標記（FPT.ax、FPT.az；view/render.js 把它當成準星落點）
+//   像頭戴攝影機拍的排球：助跑時眼睛盯著球，跳到空中再轉頭看對方場地、找空檔打下去（使用者：到空中要能轉視角）
+//   所以進攻分兩段：在地上助跑＝鏡頭鎖球；空中＝一開始還看著球，玩家一動滑鼠／手指鏡頭就交給玩家（FPT.free），準星回到畫面中央，看哪打哪
+//   空中完全沒動：鏡頭繼續看球，落點用預設的標記（對方場地中間偏自己這側，FPT.ax、FPT.az；view/render.js 把它當成準星落點）
 //   進攻＝球舉給我（助跑）或我方的球而我已經起跳。防守時：設定 1 自己轉鏡頭、設定 2 也自動看球（這時自己動滑鼠 0.8 秒內不搶）
 //   自己發球：照舊用畫面中央的準星
 export const FPT={on:false,ax:0,az:0,ly:0,lp:0,was:''};
@@ -43,12 +45,12 @@ export function fpMode(h){const B=WORLD.ball;if(!B||!h)return'free';
   return'ball';}
 function fpTrack(h,hx,hz,hy,dt){const m=fpMode(h),B=WORLD.ball,lv=S.fpTrack===undefined?1:+S.fpTrack,side=-sd(h.team);
   const track=m==='atk'?lv>=1:m==='ball'?lv>=2:false,dy=CAMC.camYawT-FPT.ly,dp=CAMC.camPitchT-FPT.lp;   // 這一格玩家自己轉了多少
-  if(m!==FPT.was){FPT.was=m;if(m==='atk'){FPT.ax=side*5.5;FPT.az=clamp(hz*.6,-M.wid+.8,M.wid-.8);}}
-  FPT.on=m==='atk'&&track;
-  if(FPT.on){// 進攻：玩家的轉動改成移動落點標記（往右滑＝標記往自己的右邊，往上滑＝打遠一點）
-    FPT.az=clamp(FPT.az-side*dy*9,-M.wid+.3,M.wid-.3);FPT.ax=side*clamp(Math.abs(FPT.ax)-dp*9,.9,M.half-.3);}
-  if(track&&(FPT.on||performance.now()-(CAMC.manT||0)>800)){
-    if(FPT.on){CAMC.camYawT=FPT.ly;CAMC.camPitchT=FPT.lp;}   // 鏡頭不吃玩家的轉動
+  const air=h.y>.12;
+  if(m!==FPT.was){FPT.was=m;FPT.free=false;if(m==='atk'){FPT.ax=side*5.5;FPT.az=clamp(hz*.6,-M.wid+.8,M.wid-.8);}}
+  if(!air)FPT.free=false;else if(m==='atk'&&Math.abs(dy)+Math.abs(dp)>.003)FPT.free=true;   // 空中一轉頭，這一跳就交給玩家
+  FPT.on=m==='atk'&&track&&!FPT.free;
+  if(track&&(m==='atk'?!FPT.free:performance.now()-(CAMC.manT||0)>800)){
+    if(FPT.on&&!air){CAMC.camYawT=FPT.ly;CAMC.camPitchT=FPT.lp;}   // 助跑時鏡頭不吃玩家的轉動（盯著球）
     const bx=lerp(B.ox,B.x,PRES.ALPHA),by=lerp(B.oy,B.y,PRES.ALPHA),bz=lerp(B.oz,B.z,PRES.ALPHA),dx=bx-hx,dz=bz-hz,d=Math.hypot(dx,dz),k=1-Math.exp(-dt*(FPT.on?10:7));
     if(d>.25)CAMC.camYawT+=angDiff(CAMC.camYawT,Math.atan2(dx,dz))*k;
     // 球放在畫面中央偏上，下面看得到場地和落點標記；防守時球快到手上（3 公尺內、人在地上）視線往下帶，球和伸出去的手同時看得到

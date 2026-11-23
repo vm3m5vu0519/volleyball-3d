@@ -31,8 +31,8 @@ const R = await p.evaluate(() => new Promise(done => { const out = { ball: 0, ba
   const iv = setInterval(() => { const h = WORLD.human, B = WORLD.ball; if (!h || !B) return; const m = fpMode(h); cam.getWorldDirection(d);
     out.eye.push(Math.hypot(cam.position.x - h.x, cam.position.z - h.z));
     if (m === 'ball') { const v = new THREE.Vector3(B.x - cam.position.x, B.y - cam.position.y, B.z - cam.position.z); if (v.length() > .8) { const a = v.normalize().angleTo(d) * 57.3; out.ball++; if (a < 35) out.ballIn++; out.worst = Math.max(out.worst, a); } }
-    else if (m === 'atk') { const v = new THREE.Vector3(B.x - cam.position.x, B.y - cam.position.y, B.z - cam.position.z); if (v.length() > .8) { out.atk++; if (v.normalize().angleTo(d) * 57.3 < 35) out.atkIn++; if (FPT.on && FPT.ax * -sd(h.team) > .5 && cursorG.x === FPT.ax) out.atkOpp++;
-        if (out.moved === null && FPT.on) { const z0 = FPT.az, y0 = CAMC.camYawT; CAMC.camYawT += .2; setTimeout(() => { out.moved = { dz: +(FPT.az - z0).toFixed(2), camJump: +Math.abs(CAMC.camYawT - y0 - .2).toFixed(2) }; }, 120); out.moved = 0; } } }
+    else if (m === 'atk') { const v = new THREE.Vector3(B.x - cam.position.x, B.y - cam.position.y, B.z - cam.position.z); if (v.length() > .8) { out.atk++; if (FPT.free || v.normalize().angleTo(d) * 57.3 < 35) out.atkIn++; if (!FPT.on || (FPT.ax * -sd(h.team) > .5 && cursorG.x === FPT.ax)) out.atkOpp++;
+        if (out.moved === null && FPT.on && h.y > .3) { const y0 = CAMC.camYawT; CAMC.camYawT += .5; out.moved = 0; setTimeout(() => { out.moved = { air: h.y > .12, free: !!FPT.free, on: FPT.on, kept: +Math.abs(CAMC.camYawT - y0 - .5).toFixed(2) }; }, 80); } } }
     const pose = h.swing > 0 ? h.pose : ''; const tag = m === 'atk' && h.y > .3 ? 'spike' : (pose === 'bump' || pose === 'dig') ? 'recv' : (h.y > .3 && m === 'ball') ? 'block' : '';
     if (tag && !out.want[tag]) { out.want[tag] = 1; window.__shoot = tag; }
     if (performance.now() - t0 > 30000) { clearInterval(iv); out.eye = Math.max(...out.eye); done(out); } }, 50); }));
@@ -41,9 +41,9 @@ for (const tag of ['recv', 'spike', 'block']) { try { await p.waitForFunction(t 
 console.log('  統計：', JSON.stringify(R));
 ok(R.eye < 1.6, `鏡頭一直跟著自己（最遠 ${R.eye.toFixed(2)} 公尺；發球前會退到 1.1）`);
 ok(R.ball > 50 && R.ballIn / R.ball > .9, `防守時球在畫面裡：${R.ballIn}／${R.ball} 次在中央 35 度內（最偏 ${R.worst.toFixed(0)} 度）`);
-ok(R.atk === 0 || R.atkIn / R.atk > .9, R.atk ? `進攻時鏡頭鎖在球上：${R.atkIn}／${R.atk} 次在中央 35 度內` : '這 30 秒沒有輪到自己進攻（略過）');
+ok(R.atk === 0 || R.atkIn / R.atk > .9, R.atk ? `進攻時（玩家還沒接手）鏡頭鎖在球上：${R.atkIn}／${R.atk} 次在中央 35 度內` : '這 30 秒沒有輪到自己進攻（略過）');
 ok(R.atk === 0 || R.atkOpp / R.atk > .9, R.atk ? `進攻時準星落點＝對方場地上的標記：${R.atkOpp}／${R.atk} 次` : '（略過）');
-ok(!R.moved || Math.abs(R.moved.dz) > .5, R.moved ? `進攻時轉滑鼠＝移動落點標記（橫移 ${R.moved.dz} 公尺）` : '（沒遇到進攻，略過）');
+ok(!R.moved || !R.moved.air || (R.moved.free && !R.moved.on && R.moved.kept < .05), R.moved ? `空中轉滑鼠＝鏡頭交給玩家、不再鎖球、準星回到畫面中央：${JSON.stringify(R.moved)}` : '（沒遇到空中進攻，略過）');
 // 手動轉鏡頭之後 0.8 秒內不搶
 await p.evaluate(() => { WORLD.human.human = true; CAMC.manT = performance.now(); CAMC.camYawT += 1.2; window.__y = CAMC.camYawT; }); await p.waitForTimeout(300);
 ok(await p.evaluate(() => Math.abs(CAMC.camYawT - window.__y) < .01), '自己轉鏡頭之後，自動看球不會馬上搶回去');

@@ -9595,20 +9595,20 @@ function fpMode(h) {
 function fpTrack(h, hx, hz, hy, dt) {
   const m = fpMode(h), B = WORLD.ball, lv = S.fpTrack === void 0 ? 1 : +S.fpTrack, side = -sd(h.team);
   const track = m === "atk" ? lv >= 1 : m === "ball" ? lv >= 2 : false, dy = CAMC.camYawT - FPT.ly, dp = CAMC.camPitchT - FPT.lp;
+  const air = h.y > 0.12;
   if (m !== FPT.was) {
     FPT.was = m;
+    FPT.free = false;
     if (m === "atk") {
       FPT.ax = side * 5.5;
       FPT.az = clamp(hz * 0.6, -M.wid + 0.8, M.wid - 0.8);
     }
   }
-  FPT.on = m === "atk" && track;
-  if (FPT.on) {
-    FPT.az = clamp(FPT.az - side * dy * 9, -M.wid + 0.3, M.wid - 0.3);
-    FPT.ax = side * clamp(Math.abs(FPT.ax) - dp * 9, 0.9, M.half - 0.3);
-  }
-  if (track && (FPT.on || performance.now() - (CAMC.manT || 0) > 800)) {
-    if (FPT.on) {
+  if (!air) FPT.free = false;
+  else if (m === "atk" && Math.abs(dy) + Math.abs(dp) > 3e-3) FPT.free = true;
+  FPT.on = m === "atk" && track && !FPT.free;
+  if (track && (m === "atk" ? !FPT.free : performance.now() - (CAMC.manT || 0) > 800)) {
+    if (FPT.on && !air) {
       CAMC.camYawT = FPT.ly;
       CAMC.camPitchT = FPT.lp;
     }
