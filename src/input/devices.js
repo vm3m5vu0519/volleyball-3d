@@ -15,7 +15,9 @@ import { togglePause } from '../ui/pause.js';
 import { closeSettings } from '../ui/settings.js';
 export let g3;
 
-export const INP={capture:null,A:a=>KB[a].some(c=>c&&held[c]),T:a=>KB[a].some(c=>c&&hitK[c]),spinNow:()=>mouseRecent(),spinBtn:()=>INP.T('rcv')&&!INP.T('atk')?1:hitK['m:0']?-1:0};
+// 觸控（input/touch.js）：畫面上的按鈕直接用「動作」記按住／剛按下，跟鍵盤滑鼠一起看
+export const TCH={on:false,held:{},hit:{}};
+export const INP={capture:null,A:a=>KB[a].some(c=>c&&held[c])||TCH.held[a]===true,T:a=>KB[a].some(c=>c&&hitK[c])||TCH.hit[a]===true,spinNow:()=>mouseRecent(),spinBtn:()=>INP.T('rcv')&&!INP.T('atk')?1:hitK['m:0']?-1:0};
 
 export const held={};export const hitK={};
 // A：按住、T：這一格剛按下（hitK 每個模擬步驟結束清掉）
@@ -25,7 +27,7 @@ export const mouse={x:0,y:0,in:false};export const cursorG={x:0,z:0,ok:false};
 export function inputVec(){const f=(INP.A('fwd')?1:0)-(INP.A('back')?1:0),r=(INP.A('right')?1:0)-(INP.A('left')?1:0),bf=CAMC.camFwd,rx=-bf.z,rz=bf.x;
   let x=bf.x*f+rx*r,z=bf.z*f+rz*r;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}return{x,z,mag:Math.min(1,l)};}
 
-export function clearHits(){for(const k in hitK)delete hitK[k];}
+export function clearHits(){for(const k in hitK)delete hitK[k];for(const k in TCH.hit)delete TCH.hit[k];}
 
 export function init_input_devices(){g3=$('g3');
 addEventListener('keydown',e=>{ensureAudio();

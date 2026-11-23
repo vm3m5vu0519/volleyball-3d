@@ -430,3 +430,14 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 - `sim` 每次碰球寫 `p.hit={k,x,y,z,t}`；`view/character/contact.js` 只讀它，不寫回模擬。
 - `view/character/contact.js`：`animator.js poseRig` 在 `retarget` 之後、`handPlatform` 之前呼叫 `contactIK`。它會改 `R.g.position`（整個人補位）和手臂、腿的骨頭，都只影響畫面。
 - 測試：`tests/node/contact.mjs`（瀏覽器，量手和球的空隙、拍連續畫面）。
+
+---
+
+## 12. 觸控操作（手機、平板）
+
+- `input/touch.js`，自動偵測、不用設定：開網頁時主要指標是手指（`pointer:coarse`）就進觸控模式；之後用哪種切哪種（手指碰螢幕→開，動滑鼠或按鍵盤→關，給有觸控螢幕的筆電）。
+- 觸控模式才建立畫面上的按鈕（`#tc`）和樣式，所以電腦版的網頁內容、行為、行為比對完全不變。
+- 按鈕只把「動作」記成按住／剛按下（`input/devices.js` 的 `TCH.held`、`TCH.hit`），`INP.A`／`INP.T` 跟鍵盤滑鼠一起看 → 模擬、連線（成員把動作送給房主）、本機預測都不用改。搖桿換成 8 個方向的 fwd／back／left／right。
+- 左下浮動搖桿、其他地方滑動轉鏡頭（準星在畫面中央，跟滑鼠版一樣）、右下動作按鈕（照情況換：發球時是發球／跳發／跳飄，舉球員多左中右，技能鈕顯示量表）、右上暫停和全螢幕。搖桿和轉鏡頭用觸控事件（每根手指各自的編號，可以同時）。
+- 觸控模式下 HUD 不畫鍵盤提示和右下的技能量表（`view/hud.js` 看 `TCH.on`）；「要球／技能」標籤移到右上。手機拿直的：單機自動暫停，連線顯示「請轉成橫的」。橫向矮螢幕的選單另外縮排（只在 `body.touch` 生效）。
+- 測試：`npm run build && node tests/node/touch.mjs`（模擬手機 844×390，用真的多點觸控事件；截圖 `out/touch/`）。還沒在真機上驗證。

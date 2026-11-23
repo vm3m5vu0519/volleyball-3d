@@ -8921,7 +8921,8 @@ function hitCue(me) {
 
 // src/input/devices.js
 var g3;
-var INP = { capture: null, A: (a) => KB[a].some((c) => c && held[c]), T: (a) => KB[a].some((c) => c && hitK[c]), spinNow: () => mouseRecent(), spinBtn: () => INP.T("rcv") && !INP.T("atk") ? 1 : hitK["m:0"] ? -1 : 0 };
+var TCH = { on: false, held: {}, hit: {} };
+var INP = { capture: null, A: (a) => KB[a].some((c) => c && held[c]) || TCH.held[a] === true, T: (a) => KB[a].some((c) => c && hitK[c]) || TCH.hit[a] === true, spinNow: () => mouseRecent(), spinBtn: () => INP.T("rcv") && !INP.T("atk") ? 1 : hitK["m:0"] ? -1 : 0 };
 var held = {};
 var hitK = {};
 var isBound = (c) => ACTS.some((a) => KB[a].includes(c));
@@ -8939,6 +8940,7 @@ function inputVec() {
 }
 function clearHits() {
   for (const k in hitK) delete hitK[k];
+  for (const k in TCH.hit) delete TCH.hit[k];
 }
 function init_input_devices() {
   g3 = $("g3");
@@ -10720,7 +10722,7 @@ function drawAces(g, cw, ch, sc) {
 function drawReq(g, cw, ch, sc, x1, y0) {
   if (!WORLD.human || WORLD.human.role === "set" || !(WORLD.state === "play" || WORLD.state === "serve")) return;
   const called = !!WORLD.human.callOn, rt2 = WORLD.human.reqType || "auto";
-  const tx = called ? `叫球中：${REQ_N[rt2]}　${k1("call")} 關掉・${k1("stype")}／滾輪 換球種` : `要球：${REQ_N[rt2]}　${k1("call")} 叫球（開／關）・${k1("stype")}／滾輪 換球種`;
+  const tx = TCH.on ? called ? `叫球中：${REQ_N[rt2]}` : `要球：${REQ_N[rt2]}` : called ? `叫球中：${REQ_N[rt2]}　${k1("call")} 關掉・${k1("stype")}／滾輪 換球種` : `要球：${REQ_N[rt2]}　${k1("call")} 叫球（開／關）・${k1("stype")}／滾輪 換球種`;
   g.font = `700 ${12 * sc}px "Noto Sans TC",sans-serif`;
   const tw = g.measureText(tx).width + 18 * sc;
   rr(g, x1 - tw + 6 * sc, y0 - 56 * sc, tw, 22 * sc, 11, called ? "rgba(20,70,90,.85)" : "rgba(8,22,30,.45)");
@@ -10848,7 +10850,7 @@ function drawHUD$fn() {
           if (on2) rr(g, x + 2 * sc, y0, bw - 4 * sc, bh, 6, "rgba(255,214,90,.9)");
           T2(g, SET_TN[t], x + bw / 2, y0 + bh / 2 + 1, 13 * sc, on2 ? "#1a1206" : "#e6eef2");
         });
-        T2(g, `${k1("stype")}／滾輪 切換　→ 這球：${SET_TN[ty]}${(WORLD.human.setType || "auto") !== "auto" && ty !== "safe" && ty !== WORLD.human.setType ? "（這個位置打不到" + SET_TN[WORLD.human.setType] + "，改" + SET_TN[ty] + "）" : ""}`, cw / 2, y0 + bh + 16 * sc, 12 * sc, "#cfe2ea");
+        T2(g, `${TCH.on ? "" : k1("stype") + "／滾輪 切換　→ "}這球：${SET_TN[ty]}${(WORLD.human.setType || "auto") !== "auto" && ty !== "safe" && ty !== WORLD.human.setType ? "（這個位置打不到" + SET_TN[WORLD.human.setType] + "，改" + SET_TN[ty] + "）" : ""}`, cw / 2, y0 + bh + 16 * sc, 12 * sc, "#cfe2ea");
       }
     }
   } else if (WORLD.human && WORLD.human.role === "set" && (WORLD.state === "play" || WORLD.state === "serve")) {
@@ -10923,7 +10925,7 @@ function drawHUD$fn() {
       if (on2) rr(g, x + 2 * sc, y0, bw - 4 * sc, bh, 6, "rgba(255,214,90,.9)");
       T2(g, SERVEN[t], x + bw / 2, y0 + bh / 2 + 1, 13 * sc, on2 ? "#1a1206" : "#e6eef2");
     });
-    T2(g, `${k1("stype")}／滾輪 切換　${k1("atk")} 發這一種　${k1("mod")}＋${k1("atk")} 跳發　${k1("rcv")} 跳飄`, cw / 2, y0 + bh + 16 * sc, 12 * sc, "#cfe2ea");
+    T2(g, TCH.on ? "「球種」切換　「發球」發這一種" : `${k1("stype")}／滾輪 切換　${k1("atk")} 發這一種　${k1("mod")}＋${k1("atk")} 跳發　${k1("rcv")} 跳飄`, cw / 2, y0 + bh + 16 * sc, 12 * sc, "#cfe2ea");
   }
   {
     const w = 76 * sc, h = 28 * sc, y = 6, cx = cw / 2, sl = 9 * sc, panel = (x0, dir, col, txt) => {
@@ -10983,7 +10985,7 @@ function drawHUD$fn() {
       ballPin(g, ex, ey, ang, 15 * sc);
     }
   }
-  if (document.pointerLockElement !== g3 && WORLD.state !== "point") {
+  if (document.pointerLockElement !== g3 && WORLD.state !== "point" && !TCH.on) {
     const hint = "點一下畫面開始操作（滑鼠轉鏡頭）";
     g.font = `700 ${13 * sc}px "Noto Sans TC",sans-serif`;
     const tw = g.measureText(hint).width + 28;
@@ -10991,33 +10993,35 @@ function drawHUD$fn() {
     T2(g, hint, cw / 2, ch - 35 * sc, 13 * sc, "#eef6f7");
   }
   {
-    const srv = WORLD.state === "serve" && WORLD.server === WORLD.human, acts = srv ? ["serve", "jserve"] : ["spike", "tip", "dig", "block"], keyOf = { spike: "atk", tip: "tip", dig: "rcv", block: "block", serve: "atk", jserve: "atk" }, bw2 = 56 * sc, bh2 = 70 * sc, y0 = ch - bh2 - 8 * sc, x1 = cw - 30 * sc, x0 = x1 - acts.length * bw2 - 24 * sc;
+    const srv = WORLD.state === "serve" && WORLD.server === WORLD.human, acts = srv ? ["serve", "jserve"] : ["spike", "tip", "dig", "block"], keyOf = { spike: "atk", tip: "tip", dig: "rcv", block: "block", serve: "atk", jserve: "atk" }, bw2 = 56 * sc, bh2 = 70 * sc, y0 = TCH.on ? Math.max(104 * sc, 92) : ch - bh2 - 8 * sc, x1 = cw - 30 * sc, x0 = x1 - acts.length * bw2 - 24 * sc;
     const nowA = srv ? "serve" : WORLD.human.y > 0 ? WORLD.ball.lastTeam !== WORLD.ME && Math.abs(WORLD.human.x) < 1.8 ? "block" : "spike" : WORLD.state === "play" && WORLD.ball.lastTeam !== WORLD.ME ? "dig" : "";
-    rr(g, x0 - 6 * sc, y0 - 4 * sc, x1 - x0 + 8 * sc, bh2 + 8 * sc, 4, "rgba(40,24,14,.45)");
-    acts.forEach((a, i) => {
+    if (!TCH.on) rr(g, x0 - 6 * sc, y0 - 4 * sc, x1 - x0 + 8 * sc, bh2 + 8 * sc, 4, "rgba(40,24,14,.45)");
+    if (!TCH.on) acts.forEach((a, i) => {
       const x = x0 + i * bw2, on2 = a === nowA;
       if (on2) rr(g, x, y0, bw2 - 4 * sc, bh2, 4, "rgba(255,214,150,.28)");
       icon(g, a, x + bw2 / 2 - 2 * sc, y0 + 26 * sc, 20 * sc, on2);
       keyGlyph(g, k1(keyOf[a]), x + bw2 / 2 - 2 * sc, y0 + 57 * sc, 1.15 * sc, a === "jserve");
     });
     const SKD = skOf(WORLD.human), sk = WORLD.human.sk || 0, full = sk >= 100, pul = full ? 0.6 + 0.4 * Math.sin(WORLD.time * 8) : 1, skc = SKD ? SKD.col : "#ff7a1a";
-    rr(g, x1 - 19 * sc, y0 + 18 * sc, 16 * sc, 16 * sc, 2, full || WORLD.human.skOn ? skc : "rgba(255,255,255,.25)");
-    keyGlyph(g, k1("skill"), x1 - 11 * sc, y0 + 57 * sc, 1.15 * sc);
+    if (!TCH.on) {
+      rr(g, x1 - 19 * sc, y0 + 18 * sc, 16 * sc, 16 * sc, 2, full || WORLD.human.skOn ? skc : "rgba(255,255,255,.25)");
+      keyGlyph(g, k1("skill"), x1 - 11 * sc, y0 + 57 * sc, 1.15 * sc);
+    }
     const SK2 = WORLD.human.eq2 && TS[WORLD.human.eq2];
-    if (SK2) {
+    if (SK2 && !TCH.on) {
       rr(g, x1 - 19 * sc, y0 - 2 * sc, 16 * sc, 14 * sc, 2, full && !WORLD.human.skOn ? SK2.col : "rgba(255,255,255,.18)");
       keyGlyph(g, k1("skill2"), x1 - 11 * sc, y0 + 5 * sc, 1 * sc);
     }
-    const gx = cw - 20 * sc, gy = ch * 0.69, gh = ch * 0.27, fh = (gh - 6 * sc) * sk / 100;
-    rr(g, gx, gy, 14 * sc, gh, 2, "rgba(8,22,30,.55)");
+    const gx = cw - 20 * sc, gy = ch * 0.69, gh = ch * 0.27, fh = TCH.on ? 0 : (gh - 6 * sc) * sk / 100;
+    if (!TCH.on) rr(g, gx, gy, 14 * sc, gh, 2, "rgba(8,22,30,.55)");
     if (fh > 1) {
       g.globalAlpha = pul;
       rr(g, gx + 3 * sc, gy + gh - 3 * sc - fh, 8 * sc, fh, 2, skc);
       g.globalAlpha = 1;
     }
-    T2(g, full ? "MAX" : String(Math.floor(sk)), gx + 7 * sc, gy - 8 * sc, 11 * sc, full ? skc : "#eef6f7");
+    if (!TCH.on) T2(g, full ? "MAX" : String(Math.floor(sk)), gx + 7 * sc, gy - 8 * sc, 11 * sc, full ? skc : "#eef6f7");
     if (SKD) {
-      const tx = WORLD.human.skOn ? `技能中：${SKD.name}（${SK_DUR[WORLD.human.skOn] > 0 ? Math.ceil(WORLD.human.skT) + " 秒" : TS[WORLD.human.skOn] && TS[WORLD.human.skOn].when || ""}）` : full ? `${k1("skill")} 發動：${SKD.name}${SK2 ? `　${k1("skill2")}：${SK2.name}` : ""}` : `技能：${SKD.name}`;
+      const tx = WORLD.human.skOn ? `技能中：${SKD.name}（${SK_DUR[WORLD.human.skOn] > 0 ? Math.ceil(WORLD.human.skT) + " 秒" : TS[WORLD.human.skOn] && TS[WORLD.human.skOn].when || ""}）` : full ? `${TCH.on ? "可以" : k1("skill")} 發動：${SKD.name}${SK2 ? `　${k1("skill2")}：${SK2.name}` : ""}` : `技能：${SKD.name}`;
       g.font = `700 ${12 * sc}px "Noto Sans TC",sans-serif`;
       const tw = g.measureText(tx).width + 18 * sc;
       rr(g, x1 - tw + 6 * sc, y0 - 30 * sc, tw, 22 * sc, 11, WORLD.human.skOn || full ? "rgba(8,22,30,.78)" : "rgba(8,22,30,.45)");
@@ -13876,6 +13880,271 @@ function init_app_debug() {
   }, configurable: true });
 }
 
+// src/input/touch.js
+var touchSt = { el: null, stick: null, look: null, shown: false, raf: 0 };
+var TOUCH_BTNS = [
+  [["atk"], "扣球", "tcA big", "play"],
+  [["atk"], "發球", "tcA big", "serve"],
+  [["mod", "atk"], "跳發", "tcTip", "serve"],
+  [["rcv"], "跳飄", "tcR", "serve"],
+  [["jump"], "跳", "tcJ", "play"],
+  [["rcv"], "接球", "tcR", "play"],
+  [["block"], "攔網", "tcB", "play"],
+  [["tip"], "吊球", "tcTip", "play"],
+  [["skill"], "技能", "tcS1", "sk"],
+  [["skill2"], "技能2", "tcS2", "sk2"],
+  [["call"], "叫球", "tcC", "atkr"],
+  [["stype"], "球種", "tcT", "any"],
+  [["s1"], "左", "tcSet tcSet1", "set"],
+  [["s2"], "中", "tcSet tcSet2", "set"],
+  [["s3"], "右", "tcSet tcSet3", "set"]
+];
+var TOUCH_CSS = `
+#tc{position:fixed;inset:0;z-index:5;pointer-events:none;--u:clamp(42px,11.5vh,78px);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:"Noto Sans TC",sans-serif}
+#tc[hidden]{display:none}
+#tc>*{pointer-events:auto;touch-action:none}
+#tcLook{position:absolute;inset:0}
+#tcStick{position:absolute;left:0;bottom:0;width:42%;height:72%}
+#tcBase{position:absolute;width:calc(var(--u)*2.3);height:calc(var(--u)*2.3);margin:calc(var(--u)*-1.15) 0 0 calc(var(--u)*-1.15);border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(8,22,30,.28);left:calc(var(--u)*1.9);top:calc(100% - var(--u)*1.9);pointer-events:none}
+#tcKnob{position:absolute;left:50%;top:50%;width:var(--u);height:var(--u);margin:calc(var(--u)*-.5) 0 0 calc(var(--u)*-.5);border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.tcBtn small{display:block;font-size:.72em;font-weight:700;margin-top:2px}.tcBtn{flex-direction:column;position:absolute;width:calc(var(--u)*var(--s,1.3));height:calc(var(--u)*var(--s,1.3));border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(8,22,30,.42);color:#fff;font:900 calc(var(--u)*.3)/1 "Noto Sans TC",sans-serif;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:none;text-shadow:0 1px 3px #000}
+.tcBtn[hidden]{display:none}
+.tcBtn.dn{background:rgba(255,214,150,.75);color:#111;text-shadow:none;transform:scale(.94)}
+.tcA{--s:1.9;right:calc(var(--u)*1.2);bottom:calc(var(--u)*1.1);border-color:#ff8a2a;background:rgba(232,67,58,.5);font-size:calc(var(--u)*.4)}
+.tcJ{--s:1.5;right:calc(var(--u)*3.4);bottom:calc(var(--u)*.4)}
+.tcR{--s:1.5;right:calc(var(--u)*.3);bottom:calc(var(--u)*3.2);border-color:#3ed3b8}
+.tcB{--s:1.3;right:calc(var(--u)*3.4);bottom:calc(var(--u)*2.15);border-color:#7af0c0}
+.tcTip{--s:1.2;right:calc(var(--u)*2.2);bottom:calc(var(--u)*3.35)}
+.tcS1{--s:1.1;right:calc(var(--u)*.4);bottom:calc(var(--u)*5)}
+.tcS2{--s:1.1;right:calc(var(--u)*1.7);bottom:calc(var(--u)*5)}
+.tcS1.full,.tcS2.full{border-color:#ffd23f;background:rgba(255,210,63,.55);color:#111;text-shadow:none;animation:tcPulse .8s ease-in-out infinite alternate}
+@keyframes tcPulse{to{box-shadow:0 0 16px 4px rgba(255,210,63,.8)}}
+.tcC{--s:1.1;right:calc(var(--u)*5.1);bottom:calc(var(--u)*.4)}
+.tcT{--s:1.1;right:calc(var(--u)*5.1);bottom:calc(var(--u)*1.7)}
+.tcSet{--s:1.15;bottom:calc(var(--u)*.3);border-color:#ffd23f}.tcSet1{left:calc(50% - var(--u)*1.9)}.tcSet2{left:calc(50% - var(--u)*.575)}.tcSet3{left:calc(50% + var(--u)*.75)}
+.tcTop{position:absolute;top:calc(var(--u)*.2);--s:1.08;font-size:calc(var(--u)*.36)}#tcPause{right:calc(var(--u)*.3)}#tcFull{right:calc(var(--u)*1.85)}
+#tcRot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(7,7,13,.92);color:#fff;font:900 22px/1.6 "Noto Sans TC",sans-serif;text-align:center}
+@media (orientation:portrait){#tcRot{display:flex}}
+/* 手機橫的（畫面很矮）：選單縮小標題、主選單按鈕排成幾欄、賽前準備左邊預覽右邊選項、開賽鈕固定在底下 */
+@media (max-height:520px) and (orientation:landscape){
+body.touch .logo h1{font-size:42px}body.touch .logo .kick{display:none}body.touch .logo .tag{margin-top:4px;font-size:12px}
+body.touch .menuNav{flex-direction:row;flex-wrap:wrap;width:100%;margin-top:10px;gap:8px}body.touch .menuNav>*{flex:1 1 30%}
+body.touch .mb.big{font-size:18px;padding:8px 12px}body.touch .head h2{font-size:20px}
+body.touch .selMain{display:grid;grid-template-columns:32% minmax(0,1fr);gap:10px;align-items:start}
+body.touch .selStage{position:sticky;top:0}body.touch #pView{width:100%;height:46vh}
+body.touch #pGo{position:sticky;bottom:6px;z-index:6}}
+body.touch{overscroll-behavior:none;-webkit-user-select:none;user-select:none}body.touch #g3,body.touch #hud{touch-action:none}`;
+function touchBuild() {
+  if (touchSt.el) return;
+  const st = document.createElement("style");
+  st.textContent = TOUCH_CSS;
+  document.head.appendChild(st);
+  const el2 = touchSt.el = document.createElement("div");
+  el2.id = "tc";
+  el2.hidden = true;
+  el2.innerHTML = '<div id="tcLook"></div><div id="tcStick"><div id="tcBase"><div id="tcKnob"></div></div></div>' + TOUCH_BTNS.map((b, i) => `<button class="tcBtn ${b[2]}" data-i="${i}" data-w="${b[3]}" aria-label="${b[1]}">${b[1]}</button>`).join("") + '<button class="tcBtn tcTop" id="tcPause" aria-label="暫停">Ⅱ</button><button class="tcBtn tcTop" id="tcFull" aria-label="全螢幕">⛶</button><div id="tcRot">請把手機轉成橫的 ↻</div>';
+  document.body.appendChild(el2);
+  const cap = (t, e) => {
+    try {
+      t.setPointerCapture(e.pointerId);
+    } catch (x) {
+    }
+  };
+  el2.querySelectorAll(".tcBtn[data-i]").forEach((b) => {
+    const acts = TOUCH_BTNS[+b.dataset.i][0];
+    const up = () => {
+      b.classList.remove("dn");
+      for (const a of acts) TCH.held[a] = false;
+    };
+    b.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      ensureAudio();
+      cap(b, e);
+      b.classList.add("dn");
+      for (const a of acts) {
+        TCH.held[a] = true;
+      }
+      TCH.hit[acts[acts.length - 1]] = true;
+    });
+    b.addEventListener("pointerup", up);
+    b.addEventListener("pointercancel", up);
+    b.addEventListener("lostpointercapture", up);
+  });
+  el2.querySelector("#tcPause").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    togglePause();
+  });
+  el2.querySelector("#tcFull").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    try {
+      const d = document;
+      if (d.fullscreenElement) d.exitFullscreen();
+      else {
+        const r = d.documentElement.requestFullscreen({ navigationUI: "hide" });
+        if (r && r.then) r.then(() => {
+          try {
+            const o = screen.orientation;
+            if (o && o.lock) {
+              const q = o.lock("landscape");
+              if (q && q.catch) q.catch(() => {
+              });
+            }
+          } catch (x) {
+          }
+        }).catch(() => {
+        });
+      }
+    } catch (x) {
+    }
+  });
+  const zone = el2.querySelector("#tcStick"), base = el2.querySelector("#tcBase"), knob = el2.querySelector("#tcKnob");
+  const U = () => parseFloat(getComputedStyle(el2).getPropertyValue("--u")) || 50;
+  const setDir = (dx, dy) => {
+    const R = U() * 1.15, l = Math.hypot(dx, dy), k = l > R ? R / l : 1, on2 = l > R * 0.22, t = l * 0.38;
+    knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+    TCH.held.fwd = on2 && dy < -t;
+    TCH.held.back = on2 && dy > t;
+    TCH.held.left = on2 && dx < -t;
+    TCH.held.right = on2 && dx > t;
+  };
+  const stickEnd = () => {
+    touchSt.stick = null;
+    base.style.left = base.style.top = "";
+    setDir(0, 0);
+  };
+  const each = (e, fn) => {
+    for (let i = 0; i < e.changedTouches.length; i++) fn(e.changedTouches[i]);
+  }, NP2 = { passive: false };
+  zone.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    ensureAudio();
+    each(e, (t) => {
+      if (touchSt.stick) return;
+      const r = zone.getBoundingClientRect();
+      touchSt.stick = { id: t.identifier, x: t.clientX, y: t.clientY };
+      base.style.left = t.clientX - r.left + "px";
+      base.style.top = t.clientY - r.top + "px";
+      setDir(0, 0);
+    });
+  }, NP2);
+  zone.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    each(e, (t) => {
+      const k = touchSt.stick;
+      if (k && k.id === t.identifier) setDir(t.clientX - k.x, t.clientY - k.y);
+    });
+  }, NP2);
+  for (const ev of ["touchend", "touchcancel"]) zone.addEventListener(ev, (e) => {
+    each(e, (t) => {
+      const k = touchSt.stick;
+      if (k && k.id === t.identifier) stickEnd();
+    });
+  });
+  const look = el2.querySelector("#tcLook");
+  look.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    ensureAudio();
+    each(e, (t) => {
+      if (!touchSt.look) touchSt.look = { id: t.identifier, x: t.clientX, y: t.clientY };
+    });
+  }, NP2);
+  look.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    each(e, (t) => {
+      const k = touchSt.look;
+      if (!k || k.id !== t.identifier) return;
+      const dx = t.clientX - k.x, dy = t.clientY - k.y;
+      k.x = t.clientX;
+      k.y = t.clientY;
+      const q = (+S.sens || 1) * 2.6 / Math.max(320, innerHeight);
+      CAMC.camYawT -= dx * q * 1.3;
+      CAMC.camPitchT = clamp(CAMC.camPitchT + dy * q, -0.2, 1.05);
+    });
+  }, NP2);
+  for (const ev of ["touchend", "touchcancel"]) look.addEventListener(ev, (e) => {
+    each(e, (t) => {
+      const k = touchSt.look;
+      if (k && k.id === t.identifier) touchSt.look = null;
+    });
+  });
+  touchSt.stickEnd = stickEnd;
+}
+function touchFrame() {
+  touchSt.raf = TCH.on ? requestAnimationFrame(touchFrame) : 0;
+  const el2 = touchSt.el;
+  if (!el2) return;
+  const h = WORLD.human, show2 = TCH.on && inMatch() && !PRES.paused && !(NET.on && NET.menu) && !!h;
+  if (show2 !== touchSt.shown) {
+    touchSt.shown = show2;
+    el2.hidden = !show2;
+    if (!show2) touchRelease();
+  }
+  if (!show2) return;
+  if (innerHeight > innerWidth && !NET.on) {
+    togglePause();
+    return;
+  }
+  const pct3 = full0(h);
+  el2.querySelectorAll(".tcS1,.tcS2").forEach((b) => {
+    const n = b.classList.contains("tcS2") ? "技能2" : "技能", t = h.skOn ? n + "<small>發動中</small>" : pct3 >= 100 ? n + "<small>可以用</small>" : n + "<small>" + pct3 + "%</small>";
+    if (b._t !== t) {
+      b._t = t;
+      b.innerHTML = t;
+    }
+  });
+  const serve = WORLD.state === "serve" && WORLD.server === h, full = (h.sk || 0) >= 100 && !h.skOn;
+  const on2 = { play: !serve, serve, any: true, sk: !!h.eq, sk2: !!h.eq2, set: h.role === "set" && !serve, atkr: h.role !== "set" && !serve };
+  el2.querySelectorAll(".tcBtn[data-w]").forEach((b) => {
+    const v = !on2[b.dataset.w];
+    if (b.hidden !== v) {
+      b.hidden = v;
+      if (v) b.classList.remove("dn");
+    }
+    if (b.dataset.w === "sk" || b.dataset.w === "sk2") b.classList.toggle("full", full);
+  });
+}
+var full0 = (h) => Math.min(100, Math.floor(h.sk || 0));
+function touchRelease() {
+  for (const k in TCH.held) TCH.held[k] = false;
+  touchSt.look = null;
+  if (touchSt.stickEnd) touchSt.stickEnd();
+  if (touchSt.el) touchSt.el.querySelectorAll(".dn").forEach((b) => b.classList.remove("dn"));
+}
+function setTouch(on2) {
+  on2 = !!on2;
+  if (TCH.on === on2) return;
+  TCH.on = on2;
+  document.body.classList.toggle("touch", on2);
+  if (on2) {
+    touchBuild();
+    if (!touchSt.raf) touchSt.raf = requestAnimationFrame(touchFrame);
+  } else {
+    touchRelease();
+    if (touchSt.el) {
+      touchSt.el.hidden = true;
+      touchSt.shown = false;
+    }
+  }
+}
+function init_input_touch() {
+  let coarse = false;
+  try {
+    coarse = navigator.maxTouchPoints > 0 && matchMedia("(pointer:coarse)").matches;
+  } catch (e) {
+  }
+  if (coarse) setTouch(true);
+  addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch") setTouch(true);
+    else if (e.pointerType === "mouse") setTouch(false);
+  }, true);
+  addEventListener("pointermove", (e) => {
+    if (e.pointerType === "mouse" && TCH.on && Math.abs(e.movementX) + Math.abs(e.movementY) > 2) setTouch(false);
+  }, true);
+  addEventListener("keydown", (e) => {
+    if (TCH.on && e.isTrusted && !e.repeat) setTouch(false);
+  }, true);
+}
+
 // src/ui/account.js
 var acEsc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function acSummary(kv) {
@@ -14281,6 +14550,7 @@ init_model_settings();
 init_input_keys();
 init_input_devices();
 init_input_camera();
+init_input_touch();
 init_model_lineup();
 init_view_renderer();
 init_view_hudCanvas();
