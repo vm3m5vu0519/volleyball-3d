@@ -536,6 +536,7 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
   <div class="row"><span>遊戲節奏</span><div class="seg" data-k="pace"><button class="opt" data-v="0.75">慢</button><button class="opt" data-v="0.85">標準</button><button class="opt" data-v="1">原作速度</button></div></div>
   <div class="row"><span>勝利分數</span><div class="seg" data-k="win"><button class="opt" data-v="15">15</button><button class="opt" data-v="21">21</button><button class="opt" data-v="25">25</button></div></div>
   <div class="row"><span>鏡頭</span><div class="seg" data-k="cam"><button class="opt" data-v="0">動作視角</button><button class="opt" data-v="1">固定視角</button><button class="opt" data-v="2">轉播</button><button class="opt" data-v="3">第一人稱</button></div></div>
+  <div class="row"><span>第一人稱自動看球</span><div class="seg" data-k="fpTrack"><button class="opt" data-v="1">進攻時</button><button class="opt" data-v="2">全程</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>滑鼠靈敏度</span><div class="seg" data-k="sens"><button class="opt" data-v="0.6">低</button><button class="opt" data-v="1">中</button><button class="opt" data-v="1.6">高</button></div></div>
   <div class="row"><span>對方扣球預判</span><div class="seg" data-k="tell"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>球的軌跡線</span><div class="seg" data-k="traj"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
@@ -835,7 +836,7 @@ function saveS() {
   store("fb-set", S);
 }
 function init_model_settings() {
-  S = Object.assign({ pace: 0.85, diff: "normal", win: 25, sound: 1, shake: 1, hint: 1, traj: 1, cam: 0, gfx: 1, sens: 1, slow: 0, setSlow: 1, cutin: 1, roster: 1 }, load("fb-set", {}));
+  S = Object.assign({ pace: 0.85, diff: "normal", win: 25, sound: 1, shake: 1, hint: 1, traj: 1, cam: 0, gfx: 1, sens: 1, slow: 0, setSlow: 1, cutin: 1, roster: 1, fpTrack: 1 }, load("fb-set", {}));
   if (!S.fbUI) {
     S.traj = 0;
     S.hint = 0;
@@ -892,6 +893,7 @@ function init_input_camera() {
     if (!inMatch() || PRES.paused || document.pointerLockElement !== g3) return;
     const mx = e.movementX || 0, my = e.movementY || 0;
     if (performance.now() - lockT < 120 || Math.abs(mx) > 180 || Math.abs(my) > 180) return;
+    if (mx || my) CAMC.manT = performance.now();
     CAMC.camYawT -= mx * 17e-4 * S.sens;
     CAMC.camPitchT = clamp(CAMC.camPitchT + my * 13e-4 * S.sens, (S.cam | 0) === 3 ? -1.3 : -0.2, 1.05);
   });
@@ -9581,12 +9583,50 @@ function shotFor() {
 }
 var SHOTN = { net: "網前", serve: "發球", wait: "等待發球", air: "空中", block: "攔網", dive: "飛撲", approach: "助跑", receive: "接球", set: "舉球", ground: "跑位", point: "得分" };
 var SHOTP = { serve: [4.2, 0.1, -0.06, 66], wait: [4.6, 0.35, 0.1, 70], receive: [4.6, 0.35, 0.1, 70], set: [4.4, 0.35, 0.1, 70], approach: [3.9, 0.4, 0.1, 70], net: [3.9, 0.4, 0.1, 70], air: [3.9, 0.5, 0.12, 70], block: [4.2, 0.6, 0.1, 70], dive: [4.5, 0.3, 0.1, 70], point: [4.6, 0.35, 0.08, 70], ground: [4.6, 0.35, 0.1, 70] };
+var FPT = { on: false, ax: 0, az: 0, ly: 0, lp: 0, was: "" };
+function fpMode(h) {
+  const B = WORLD.ball;
+  if (!B || !h) return "free";
+  if (WORLD.state === "serve") return WORLD.server === h ? "free" : "ball";
+  if (WORLD.state !== "play") return "free";
+  if (B.lastTeam === h.team && B.touches >= 1 && (B.setInfo && B.setInfo.hitter === h && B.touches === 2 || h.y > 0.12 || h.loadT > 0)) return "atk";
+  return "ball";
+}
+function fpTrack(h, hx, hz, hy, dt) {
+  const m = fpMode(h), B = WORLD.ball, lv = S.fpTrack === void 0 ? 1 : +S.fpTrack, side = -sd(h.team);
+  const track = m === "atk" ? lv >= 1 : m === "ball" ? lv >= 2 : false, dy = CAMC.camYawT - FPT.ly, dp = CAMC.camPitchT - FPT.lp;
+  if (m !== FPT.was) {
+    FPT.was = m;
+    if (m === "atk") {
+      FPT.ax = side * 5.5;
+      FPT.az = clamp(hz * 0.6, -M.wid + 0.8, M.wid - 0.8);
+    }
+  }
+  FPT.on = m === "atk" && track;
+  if (FPT.on) {
+    FPT.az = clamp(FPT.az - side * dy * 9, -M.wid + 0.3, M.wid - 0.3);
+    FPT.ax = side * clamp(Math.abs(FPT.ax) - dp * 9, 0.9, M.half - 0.3);
+  }
+  if (track && (FPT.on || performance.now() - (CAMC.manT || 0) > 800)) {
+    if (FPT.on) {
+      CAMC.camYawT = FPT.ly;
+      CAMC.camPitchT = FPT.lp;
+    }
+    const bx = lerp(B.ox, B.x, PRES.ALPHA), by = lerp(B.oy, B.y, PRES.ALPHA), bz = lerp(B.oz, B.z, PRES.ALPHA), dx = bx - hx, dz = bz - hz, d = Math.hypot(dx, dz), k = 1 - Math.exp(-dt * (FPT.on ? 10 : 7));
+    if (d > 0.25) CAMC.camYawT += angDiff(CAMC.camYawT, Math.atan2(dx, dz)) * k;
+    const tb = -Math.atan2(by - (cs.l + hy), Math.max(0.4, d)) + (FPT.on ? 0.2 : 0.12), w = !FPT.on && h.y <= 0.05 ? clamp((3 - Math.hypot(d, by - (cs.l + hy))) / 3, 0, 0.6) : 0;
+    CAMC.camPitchT += (clamp(tb + (0.6 - tb) * w, -1.3, 0.9) - CAMC.camPitchT) * k;
+  }
+  FPT.ly = CAMC.camYawT;
+  FPT.lp = CAMC.camPitchT;
+}
 var cs = { d: 4.4, l: 0.2, pt: 0, f: 62 };
 var blurPx = 0;
 var baseFov = 70;
 function updateCamera(dt) {
   camLook(dt);
   const mode = S.cam | 0;
+  if (mode !== 3 || !WORLD.human) FPT.on = false;
   let fov = 60;
   const bx = WORLD.ball ? lerp(WORLD.ball.ox, WORLD.ball.x, PRES.ALPHA) : 0;
   if (WORLD.state === "menu" || WORLD.state === "over" || !WORLD.human) {
@@ -9606,6 +9646,7 @@ function updateCamera(dt) {
     camShot = "broadcast";
   } else if (mode === 3) {
     const h = WORLD.human, hx = lerp(h.ox, h.x, PRES.ALPHA), hz = lerp(h.oz, h.z, PRES.ALPHA), hy = lerp(h.oy, h.y, PRES.ALPHA), low = h.dive > 0 || h.rec > 0;
+    fpTrack(h, hx, hz, hy, dt);
     const pt = clamp(CAMC.camPitch, -1.3, 1.25), fx = Math.sin(CAMC.camYaw) * Math.cos(pt), fy = -Math.sin(pt), fz = Math.cos(CAMC.camYaw) * Math.cos(pt);
     cs.l += ((low ? 0.55 : 1.6) - cs.l) * (1 - Math.exp(-dt * 10));
     const hold = WORLD.state === "serve" && WORLD.server === h && WORLD.ball && !WORLD.ball.toss;
@@ -9619,7 +9660,7 @@ function updateCamera(dt) {
     camShotT += dt;
     camS.l.set(camS.p.x + fx * 10, camS.p.y + fy * 10, camS.p.z + fz * 10);
     pointLook.copy(camS.l);
-    fov = 80;
+    fov = 90;
   } else {
     const h = WORLD.human, sh = mode === 1 ? h.y > 0.2 ? "air" : "ground" : shotFor();
     if (sh !== camShot) {
@@ -9664,6 +9705,13 @@ function updateCamera(dt) {
   cam.position.set(camS.p.x + (rnd() - 0.5) * s, camS.p.y + (rnd() - 0.5) * s, camS.p.z + (rnd() - 0.5) * s);
   cam.position.y -= PRES.camKick * Math.sin(Math.min(1, PRES.camKick / 0.11) * Math.PI);
   cam.lookAt(camS.l);
+  {
+    const nr = mode === 3 && WORLD.human && WORLD.state !== "menu" && WORLD.state !== "over" ? 0.32 : 0.1;
+    if (cam.near !== nr) {
+      cam.near = nr;
+      cam.updateProjectionMatrix();
+    }
+  }
   const f = fov - (PRES.slowT > 0 || PRES.bulletT > 0 ? 4 : 0);
   baseFov += (f - baseFov) * Math.min(1, dt * 8);
   const nf = baseFov + PRES.fovKick;
@@ -13622,6 +13670,10 @@ function render(dt) {
       cursorG.z = o.z + d.z * 40;
     }
     cursorG.ok = true;
+    if (FPT.on) {
+      cursorG.x = FPT.ax;
+      cursorG.z = FPT.az;
+    }
   }
   WORLD.players.forEach((p, i) => rigs[i] && poseRig(p, rigs[i], dt));
   WORLD.players.forEach((p, i) => {
@@ -13634,8 +13686,15 @@ function render(dt) {
       block = t > 0 && t < L - 0.3 && Math.abs((p.x - cx) * hz - (p.z - cz) * hx) / L < 0.9;
     }
     {
-      const hide = p === WORLD.human && (S.cam | 0) === 3 && WORLD.state !== "menu" && WORLD.state !== "over";
+      const fp = p === WORLD.human && (S.cam | 0) === 3 && WORLD.state !== "menu" && WORLD.state !== "over", hb = Rg.glb && Rg.glb.B && Rg.glb.B.Head, hide = fp && !hb;
       if (Rg.g.visible === hide) Rg.g.visible = !hide;
+      if (hb && !!hb.userData.fpHide !== fp) {
+        if (fp) {
+          hb.userData.fpS0 = hb.scale.clone();
+          hb.scale.multiplyScalar(1e-3);
+        } else hb.scale.copy(hb.userData.fpS0);
+        hb.userData.fpHide = fp;
+      }
     }
     const fade = !p.human && (S.cam | 0) !== 2 && (dd < 2.6 || block), op = fade ? block ? 0.3 : clamp((dd - 1.2) / 1.4, 0.2, 1) : 1;
     if (Rg.op !== op) {
@@ -14081,6 +14140,7 @@ function touchBuild() {
       k.x = t.clientX;
       k.y = t.clientY;
       const q = (+S.sens || 1) * 2.6 / Math.max(320, innerHeight);
+      if (dx || dy) CAMC.manT = performance.now();
       CAMC.camYawT -= dx * q * 1.3;
       CAMC.camPitchT = clamp(CAMC.camPitchT + dy * q, (S.cam | 0) === 3 ? -1.3 : -0.2, 1.05);
     });

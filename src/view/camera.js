@@ -1,5 +1,5 @@
 // 鏡頭模式、轉播鏡頭、震動
-import { clamp, lerp, rnd } from '../core/math.js';
+import { angDiff, clamp, lerp, rnd } from '../core/math.js';
 import { HANDUP, M } from '../data/court.js';
 import { CAMC, camLook } from '../input/camera.js';
 import { S } from '../model/settings.js';
@@ -30,20 +30,46 @@ export const SHOTN={net:'網前',serve:'發球',wait:'等待發球',air:'空中'
 // 參考 Free Ball：鏡頭貼在背後偏低、廣角；空中稍微拉高好瞄準
 // [後方距離, 額外高度, 額外俯角, 視角]：依 Free Ball 影片實測（規格表 §4）
 export const SHOTP={serve:[4.2,.1,-.06,66],wait:[4.6,.35,.1,70],receive:[4.6,.35,.1,70],set:[4.4,.35,.1,70],approach:[3.9,.4,.1,70],net:[3.9,.4,.1,70],air:[3.9,.5,.12,70],block:[4.2,.6,.1,70],dive:[4.5,.3,.1,70],point:[4.6,.35,.08,70],ground:[4.6,.35,.1,70]};
+// 第一人稱的「自動看球」（設定 S.fpTrack：1＝進攻時自動看球（預設）、2＝全程自動看球、0＝關）
+//   要看球才抓得到時機，但準星又要拿來瞄落點，兩件事搶同一個鏡頭。使用者試玩：進攻時自己根本找不到球 → 進攻時鏡頭鎖在球上，
+//   瞄準改成「對方場地上的落點標記」：滑鼠／手指滑動不再轉鏡頭，而是移動標記（FPT.ax、FPT.az；view/render.js 把它當成準星落點）
+//   進攻＝球舉給我（助跑）或我方的球而我已經起跳。防守時：設定 1 自己轉鏡頭、設定 2 也自動看球（這時自己動滑鼠 0.8 秒內不搶）
+//   自己發球：照舊用畫面中央的準星
+export const FPT={on:false,ax:0,az:0,ly:0,lp:0,was:''};
+export function fpMode(h){const B=WORLD.ball;if(!B||!h)return'free';
+  if(WORLD.state==='serve')return WORLD.server===h?'free':'ball';
+  if(WORLD.state!=='play')return'free';
+  if(B.lastTeam===h.team&&B.touches>=1&&((B.setInfo&&B.setInfo.hitter===h&&B.touches===2)||h.y>.12||h.loadT>0))return'atk';
+  return'ball';}
+function fpTrack(h,hx,hz,hy,dt){const m=fpMode(h),B=WORLD.ball,lv=S.fpTrack===undefined?1:+S.fpTrack,side=-sd(h.team);
+  const track=m==='atk'?lv>=1:m==='ball'?lv>=2:false,dy=CAMC.camYawT-FPT.ly,dp=CAMC.camPitchT-FPT.lp;   // 這一格玩家自己轉了多少
+  if(m!==FPT.was){FPT.was=m;if(m==='atk'){FPT.ax=side*5.5;FPT.az=clamp(hz*.6,-M.wid+.8,M.wid-.8);}}
+  FPT.on=m==='atk'&&track;
+  if(FPT.on){// 進攻：玩家的轉動改成移動落點標記（往右滑＝標記往自己的右邊，往上滑＝打遠一點）
+    FPT.az=clamp(FPT.az-side*dy*9,-M.wid+.3,M.wid-.3);FPT.ax=side*clamp(Math.abs(FPT.ax)-dp*9,.9,M.half-.3);}
+  if(track&&(FPT.on||performance.now()-(CAMC.manT||0)>800)){
+    if(FPT.on){CAMC.camYawT=FPT.ly;CAMC.camPitchT=FPT.lp;}   // 鏡頭不吃玩家的轉動
+    const bx=lerp(B.ox,B.x,PRES.ALPHA),by=lerp(B.oy,B.y,PRES.ALPHA),bz=lerp(B.oz,B.z,PRES.ALPHA),dx=bx-hx,dz=bz-hz,d=Math.hypot(dx,dz),k=1-Math.exp(-dt*(FPT.on?10:7));
+    if(d>.25)CAMC.camYawT+=angDiff(CAMC.camYawT,Math.atan2(dx,dz))*k;
+    // 球放在畫面中央偏上，下面看得到場地和落點標記；防守時球快到手上（3 公尺內、人在地上）視線往下帶，球和伸出去的手同時看得到
+    const tb=-Math.atan2(by-(cs.l+hy),Math.max(.4,d))+(FPT.on?.2:.12),w=!FPT.on&&h.y<=.05?clamp((3-Math.hypot(d,by-(cs.l+hy)))/3,0,.6):0;
+    CAMC.camPitchT+=(clamp(tb+(.6-tb)*w,-1.3,.9)-CAMC.camPitchT)*k;}
+  FPT.ly=CAMC.camYawT;FPT.lp=CAMC.camPitchT;}
 export const cs={d:4.4,l:.2,pt:0,f:62};export let blurPx=0;export let baseFov=70;
 export function updateCamera(dt){
-  camLook(dt);const mode=S.cam|0;let fov=60;const bx=WORLD.ball?lerp(WORLD.ball.ox,WORLD.ball.x,PRES.ALPHA):0;
+  camLook(dt);const mode=S.cam|0;if(mode!==3||!WORLD.human)FPT.on=false;let fov=60;const bx=WORLD.ball?lerp(WORLD.ball.ox,WORLD.ball.x,PRES.ALPHA):0;
   if(WORLD.state==='menu'||WORLD.state==='over'||!WORLD.human){orbit+=dt*.07;_P.set(Math.cos(orbit)*15,5.2,Math.sin(orbit)*11);_L.set(0,1.3,0);camS.p.lerp(_P,1-Math.exp(-dt*3));camS.l.lerp(_L,1-Math.exp(-dt*3));fov=50;camShot='';}
   else if(mode===2){_P.set(bx*.4,7.6,M.wid+5.4);_L.set(bx*.35,.4,0);camS.p.lerp(_P,1-Math.exp(-dt*5));camS.l.lerp(_L,1-Math.exp(-dt*5));fov=66;camShot='broadcast';} // 轉播鏡頭在場館牆內（牆在 z=M.wid+6）
   else if(mode===3){// 第一人稱：鏡頭在自己的眼睛，看的方向就是滑鼠（或觸控）的方向；自己的身體不畫（view/render.js）。準星在畫面中央，跟其他視角一樣
     const h=WORLD.human,hx=lerp(h.ox,h.x,PRES.ALPHA),hz=lerp(h.oz,h.z,PRES.ALPHA),hy=lerp(h.oy,h.y,PRES.ALPHA),low=h.dive>0||h.rec>0;
+    fpTrack(h,hx,hz,hy,dt);
     const pt=clamp(CAMC.camPitch,-1.3,1.25),fx=Math.sin(CAMC.camYaw)*Math.cos(pt),fy=-Math.sin(pt),fz=Math.cos(CAMC.camYaw)*Math.cos(pt);
     cs.l+=((low?.55:1.6)-cs.l)*(1-Math.exp(-dt*10));   // 眼睛高度：站著 1.6 公尺，飛撲、倒地時貼近地板
     // 拿著球準備發球時球就在眼前，會佔滿畫面：鏡頭先往後退、抬高一點，球拋出去再回到眼睛的位置
     const hold=WORLD.state==='serve'&&WORLD.server===h&&WORLD.ball&&!WORLD.ball.toss;cs.d+=((hold?-1.1:.12)-cs.d)*(1-Math.exp(-dt*8));
     _P.set(hx+Math.sin(CAMC.camYaw)*cs.d,cs.l+hy+(cs.d<0?-cs.d*.22:0),hz+Math.cos(CAMC.camYaw)*cs.d);
     if(camShot!=='fp'){camShot='fp';camShotT=0;camS.p.copy(_P);}else camS.p.lerp(_P,1-Math.exp(-dt*30));camShotT+=dt;
-    camS.l.set(camS.p.x+fx*10,camS.p.y+fy*10,camS.p.z+fz*10);pointLook.copy(camS.l);fov=80;}
+    camS.l.set(camS.p.x+fx*10,camS.p.y+fy*10,camS.p.z+fz*10);pointLook.copy(camS.l);fov=90;}
   else{const h=WORLD.human,sh=mode===1?(h.y>.2?'air':'ground'):shotFor();if(sh!==camShot){camShot=sh;camShotT=0;}camShotT+=dt;
     const P=SHOTP[sh]||SHOTP.ground,k=1-Math.exp(-dt*(h.y>0||h.loadT>0?4:2.5));cs.d+=(P[0]-cs.d)*k;cs.l+=(P[1]-cs.l)*k;cs.pt+=(P[2]-cs.pt)*k;cs.f+=(P[3]-cs.f)*k;fov=cs.f;
     const hx=lerp(h.ox,h.x,PRES.ALPHA),hz=lerp(h.oz,h.z,PRES.ALPHA),hy=lerp(h.oy,h.y,PRES.ALPHA),pt=clamp(CAMC.camPitch+cs.pt,-.2,1.25);
@@ -64,6 +90,7 @@ export function updateCamera(dt){
   // （原本鏡頭快速移動時用 CSS 模糊整個畫面，瀏覽器重繪很重、會造成卡頓，拿掉）
   if(PRES.camKick>0)PRES.camKick=Math.max(0,PRES.camKick-dt*.6);if(PRES.fovKick>0)PRES.fovKick=Math.max(0,PRES.fovKick-dt*30);
   const s=PRES.shake>0?PRES.shake*.15:0;cam.position.set(camS.p.x+(rnd()-.5)*s,camS.p.y+(rnd()-.5)*s,camS.p.z+(rnd()-.5)*s);cam.position.y-=PRES.camKick*Math.sin(Math.min(1,PRES.camKick/.11)*Math.PI);cam.lookAt(camS.l);
+  {const nr=mode===3&&WORLD.human&&WORLD.state!=='menu'&&WORLD.state!=='over'?.32:.1;if(cam.near!==nr){cam.near=nr;cam.updateProjectionMatrix();}}   // 第一人稱：貼在臉旁邊的肩膀、衣領不畫（不然會被切成一大塊擋住畫面），伸出去的手照畫
   const f=fov-(PRES.slowT>0||PRES.bulletT>0?4:0);baseFov+=(f-baseFov)*Math.min(1,dt*8);const nf=baseFov+PRES.fovKick;if(Math.abs(cam.fov-nf)>.01){cam.fov=nf;cam.updateProjectionMatrix();}
   CAMC.camFwd=mode===2?{x:0,z:-1}:{x:Math.sin(CAMC.camYaw),z:Math.cos(CAMC.camYaw)};}
 

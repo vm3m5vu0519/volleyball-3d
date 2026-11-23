@@ -9,7 +9,7 @@ import { predict } from '../sim/ball/physics.js';
 import { PRES } from '../sim/pres.js';
 import { WORLD, inMatch, sd, team } from '../sim/world.js';
 import { ballM, ballMesh, ballSpinFx, glow } from './ball.js';
-import { updateCamera } from './camera.js';
+import { FPT, updateCamera } from './camera.js';
 import { poseRig } from './character/animator.js';
 import { blobs, rigs } from './character/rig.js';
 import { aimM, blob, cueM, disc, dropL, meRing, ring, ring2 } from './markers.js';
@@ -31,12 +31,14 @@ export function render(dt){
   const w=innerWidth,h=innerHeight;if(renderer._w!==w||renderer._h!==h){renderer._w=w;renderer._h=h;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
   updateCamera(dt);
   cursorG.ok=false;if(true){ray.setFromCamera({x:0,y:0},cam);const d=ray.ray.direction,o=ray.ray.origin;
-    if(d.y<-.01){const k=-o.y/d.y;cursorG.x=o.x+d.x*k;cursorG.z=o.z+d.z*k;}else{cursorG.x=o.x+d.x*40;cursorG.z=o.z+d.z*40;}cursorG.ok=true;}
+    if(d.y<-.01){const k=-o.y/d.y;cursorG.x=o.x+d.x*k;cursorG.z=o.z+d.z*k;}else{cursorG.x=o.x+d.x*40;cursorG.z=o.z+d.z*40;}cursorG.ok=true;
+    if(FPT.on){cursorG.x=FPT.ax;cursorG.z=FPT.az;}}   // 第一人稱進攻：鏡頭鎖在球上，落點用另外的標記（view/camera.js）
   WORLD.players.forEach((p,i)=>rigs[i]&&poseRig(p,rigs[i],dt));
   // 擋在鏡頭前面的隊友變半透明，看得到自己和球
   WORLD.players.forEach((p,i)=>{const Rg=rigs[i];if(!Rg)return;const cx=cam.position.x,cz=cam.position.z,dd=Math.hypot(cx-p.x,cz-p.z);let block=false;
     if(WORLD.human&&!p.human){const hx=WORLD.human.x-cx,hz=WORLD.human.z-cz,L=Math.hypot(hx,hz)||1,t=((p.x-cx)*hx+(p.z-cz)*hz)/L;block=t>0&&t<L-.3&&Math.abs((p.x-cx)*hz-(p.z-cz)*hx)/L<.9;}
-    {const hide=p===WORLD.human&&(S.cam|0)===3&&WORLD.state!=='menu'&&WORLD.state!=='over';if(Rg.g.visible===hide)Rg.g.visible=!hide;}   // 第一人稱：自己的身體不畫（不然鏡頭在頭裡面）
+    {const fp=p===WORLD.human&&(S.cam|0)===3&&WORLD.state!=='menu'&&WORLD.state!=='over',hb=Rg.glb&&Rg.glb.B&&Rg.glb.B.Head,hide=fp&&!hb;if(Rg.g.visible===hide)Rg.g.visible=!hide;
+      if(hb&&!!hb.userData.fpHide!==fp){if(fp){hb.userData.fpS0=hb.scale.clone();hb.scale.multiplyScalar(.001);}else hb.scale.copy(hb.userData.fpS0);hb.userData.fpHide=fp;}}   // 第一人稱：自己的身體不畫（不然鏡頭在頭裡面）
     const fade=!p.human&&(S.cam|0)!==2&&(dd<2.6||block),op=fade?(block?.3:clamp((dd-1.2)/1.4,.2,1)):1;
     if(Rg.op!==op){Rg.op=op;Rg.g.traverse(o=>{if(o.isMesh&&o!==Rg.aura){const m=o.material;if(m&&!Array.isArray(m)){m.transparent=op<1||!!m.userData.wasT;m.opacity=op*(m.userData.op0??1);m.depthWrite=!m.userData.wasT;}}});}});
   for(let i=0;i<blobs.length;i++){const p=WORLD.players[i],b=blobs[i];if(!p)continue;b.position.set(lerp(p.ox,p.x,PRES.ALPHA),.018,lerp(p.oz,p.z,PRES.ALPHA));const k=clamp(1-p.y*.35,.45,1);b.scale.set(k,k,1);}
