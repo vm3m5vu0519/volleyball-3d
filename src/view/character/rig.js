@@ -47,7 +47,7 @@ export function attachGLB(R,p,hair){
   const c=COL[p.team],m=TH.SkeletonUtils.clone(src.scene);
   // 自訂角色：保留原本的貼圖和顏色，只換成卡通光影；預設人偶：用隊伍顏色
   const toon=(o,mt)=>{if(!mt)return mt;const nm=(mt.name||'')+' '+(o.name||''),flat=/face|eye|mouth|brow|lash/i.test(nm);const n=new TH.MeshToonMaterial({color:mt.color?mt.color.clone():new TH.Color('#fff'),map:mt.map||null,gradientMap:gmS,skinning:!!o.isSkinnedMesh,
-      transparent:!!mt.transparent,opacity:mt.opacity??1,alphaTest:mt.alphaTest||(mt.transparent?.05:0),side:mt.side??TH.FrontSide,emissive:mt.emissive?mt.emissive.clone():undefined,emissiveMap:mt.emissiveMap||null});n.name=mt.name;if(flat&&n.map){n.emissive=new TH.Color('#ffffff');n.emissiveMap=n.map;n.emissiveIntensity=.22;}n.userData.wasT=!!mt.transparent;n.userData.op0=mt.opacity??1;if(mt.transparent)n.depthWrite=false;return n;};
+      transparent:!!mt.transparent,opacity:mt.opacity??1,alphaTest:mt.alphaTest||(mt.transparent?.05:0),side:mt.side??TH.FrontSide,emissive:mt.emissive?mt.emissive.clone():new TH.Color(0),emissiveMap:mt.emissiveMap||null});n.name=mt.name;if(flat&&n.map){n.emissive=new TH.Color('#ffffff');n.emissiveMap=n.map;n.emissiveIntensity=.22;}n.userData.wasT=!!mt.transparent;n.userData.op0=mt.opacity??1;if(mt.transparent)n.depthWrite=false;return n;};
   m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;
     if(sk)o.material=Array.isArray(o.material)?o.material.map(mt=>toon(o,mt)):toon(o,o.material);
     else{const nm=((o.material&&o.material.name)||'')+o.name,joint=/joint|dark|shoe/i.test(nm);o.material=new TH.MeshToonMaterial({color:joint?c.dark:c.shirt,gradientMap:gm,skinning:!!o.isSkinnedMesh});}}});

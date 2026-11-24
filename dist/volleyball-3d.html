@@ -6404,7 +6404,7 @@ function attachGLB(R, p, hair) {
       opacity: mt.opacity ?? 1,
       alphaTest: mt.alphaTest || (mt.transparent ? 0.05 : 0),
       side: mt.side ?? TH.FrontSide,
-      emissive: mt.emissive ? mt.emissive.clone() : void 0,
+      emissive: mt.emissive ? mt.emissive.clone() : new TH.Color(0),
       emissiveMap: mt.emissiveMap || null
     });
     n.name = mt.name;
