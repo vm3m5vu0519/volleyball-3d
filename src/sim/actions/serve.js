@@ -69,7 +69,10 @@ export function doServe(p,kind,q){p.hit={k:'serve',x:WORLD.ball.x,y:WORLD.ball.y
 // 和 doServe 用同一套算法（driveTo／lobTo＋過網高度修正），算完把球的狀態還原
 export function srvPreview(p,kind){const B=WORLD.ball;if(!B)return null;
   const sv={x:B.x,y:B.y,z:B.z,vx:B.vx,vy:B.vy,vz:B.vz,drive:B.drive,float:B.float,spS:B.spS,spT:B.spT},pc=WORLD.PC;
-  const t=p.team,so=sd(1-t),c=srvContact(p,kind),a=humanAim(t),k=1+.02*pr(p,'s_serve');let d=a.d,z=a.z;
+  const t=p.team,so=sd(1-t),a=humanAim(t),k=1+.02*pr(p,'s_serve');let d=a.d,z=a.z,c=srvContact(p,kind);
+  // 球已經拋出去：擊球點看球本身（拋的時候就決定了會落到哪裡），不能再用球員現在的位置推——跳發、跳飄的人會往前助跑，
+  // 用人的位置算，輔助線的起點和落點會一路被帶著跑（實測跳發起點偏 1.4 公尺）。球已經低於擊球高度就從球現在的位置出發
+  if(B.toss){const dd=B.vy*B.vy-2*G*(c.y-B.y);if(dd>0&&B.y<=c.y+3){const tt=(B.vy+Math.sqrt(dd))/G;c={x:B.x+B.vx*tt,y:c.y,z:B.z+B.vz*tt};}else c={x:B.x,y:B.y,z:B.z};}
   B.x=c.x;B.y=c.y;B.z=c.z;B.float=0;B.spS=0;B.spT=0;
   if(kind==='jump')driveTo(so*d,z,jumpServeSpeedBase(p)*1.1*k);
   else{d=Math.max(d,2.5);driveTo(so*d,z,floatServeSpeedBase(p)*k);let ap=kind==='jf'?Math.max(B.y+.08,NETH+.75):kind==='jfloat'?Math.max(B.y+.25,3.15):Math.max(B.y+.5,3.7);

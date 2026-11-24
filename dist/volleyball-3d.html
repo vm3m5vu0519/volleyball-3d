@@ -2646,8 +2646,15 @@ function srvPreview(p, kind) {
   const B = WORLD.ball;
   if (!B) return null;
   const sv = { x: B.x, y: B.y, z: B.z, vx: B.vx, vy: B.vy, vz: B.vz, drive: B.drive, float: B.float, spS: B.spS, spT: B.spT }, pc3 = WORLD.PC;
-  const t = p.team, so = sd(1 - t), c = srvContact(p, kind), a = humanAim(t), k = 1 + 0.02 * pr(p, "s_serve");
-  let d = a.d, z = a.z;
+  const t = p.team, so = sd(1 - t), a = humanAim(t), k = 1 + 0.02 * pr(p, "s_serve");
+  let d = a.d, z = a.z, c = srvContact(p, kind);
+  if (B.toss) {
+    const dd = B.vy * B.vy - 2 * G * (c.y - B.y);
+    if (dd > 0 && B.y <= c.y + 3) {
+      const tt = (B.vy + Math.sqrt(dd)) / G;
+      c = { x: B.x + B.vx * tt, y: c.y, z: B.z + B.vz * tt };
+    } else c = { x: B.x, y: B.y, z: B.z };
+  }
   B.x = c.x;
   B.y = c.y;
   B.z = c.z;
@@ -13629,6 +13636,7 @@ function init_view_tell() {
 }
 
 // src/view/render.js
+var srvAimO = null;
 function render(dt) {
   if (!renderer) return;
   {
@@ -13660,7 +13668,8 @@ function render(dt) {
   cursorG.ok = false;
   if (true) {
     ray.setFromCamera({ x: 0, y: 0 }, cam);
-    const d = ray.ray.direction, o = ray.ray.origin;
+    const d = ray.ray.direction, tossing = WORLD.state === "serve" && WORLD.human && WORLD.server === WORLD.human && WORLD.ball && WORLD.ball.toss, o = tossing ? srvAimO || (srvAimO = ray.ray.origin.clone()) : ray.ray.origin;
+    if (!tossing) srvAimO = null;
     if (d.y < -0.01) {
       const k = -o.y / d.y;
       cursorG.x = o.x + d.x * k;

@@ -23,6 +23,7 @@ import { pr } from '../model/loadout.js';
 import { hasT } from '../data/traits.js';
 import { updTraj } from './trajectory.js';
 
+let srvAimO=null;
 export function render(dt){
   if(!renderer)return;
   // 動態解析度：每格平均超過 19 毫秒（低於約 52 fps）就降低 3D 畫面解析度，順暢優先；夠快時再慢慢調回
@@ -30,7 +31,9 @@ export function render(dt){
     const pr=RS*DRS.k;if(Math.abs(renderer.getPixelRatio()-pr)>.01){renderer.setPixelRatio(pr);renderer._w=0;}}
   const w=innerWidth,h=innerHeight;if(renderer._w!==w||renderer._h!==h){renderer._w=w;renderer._h=h;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
   updateCamera(dt);
-  cursorG.ok=false;if(true){ray.setFromCamera({x:0,y:0},cam);const d=ray.ray.direction,o=ray.ray.origin;
+  // 自己發球、球已經拋出去：準星的出發點固定在拋球那一刻的鏡頭位置。跳發、跳飄的人會助跑起跳，鏡頭跟著往前往上，
+  // 準星在地上指到的點會一路往前滑（實測落點移動 2.7 公尺），輔助線和實際落點都跟著跑；固定之後只有轉鏡頭才會改落點
+  cursorG.ok=false;if(true){ray.setFromCamera({x:0,y:0},cam);const d=ray.ray.direction,tossing=WORLD.state==='serve'&&WORLD.human&&WORLD.server===WORLD.human&&WORLD.ball&&WORLD.ball.toss,o=tossing?(srvAimO||(srvAimO=ray.ray.origin.clone())):ray.ray.origin;if(!tossing)srvAimO=null;
     if(d.y<-.01){const k=-o.y/d.y;cursorG.x=o.x+d.x*k;cursorG.z=o.z+d.z*k;}else{cursorG.x=o.x+d.x*40;cursorG.z=o.z+d.z*40;}cursorG.ok=true;
     if(FPT.on){cursorG.x=FPT.ax;cursorG.z=FPT.az;}}   // 第一人稱進攻：鏡頭鎖在球上，落點用另外的標記（view/camera.js）
   WORLD.players.forEach((p,i)=>rigs[i]&&poseRig(p,rigs[i],dt));
