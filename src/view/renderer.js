@@ -20,7 +20,7 @@ TH=THREE;
 
 export function init_view_renderer_2(){try{renderer=new TH.WebGLRenderer({canvas:g3,antialias:true,powerPreference:'high-performance'});}catch(e){}
 scene=new TH.Scene();cam=new TH.PerspectiveCamera(60,1,.1,400);
-scene.fog=new TH.Fog('#10141a',40,120);
+scene.fog=new TH.Fog('#8f99a3',40,120);
 gm=new TH.DataTexture(new Uint8Array([120,120,120,255,200,200,200,255,255,255,255,255]),3,1,TH.RGBAFormat);gm.minFilter=gm.magFilter=TH.NearestFilter;gm.needsUpdate=true;
 gmS=new TH.DataTexture(new Uint8Array([200,200,200,255,255,255,255,255]),2,1,TH.RGBAFormat);gmS.minFilter=gmS.magFilter=TH.NearestFilter;gmS.needsUpdate=true;
 OUTM=new TH.MeshBasicMaterial({color:'#140d22',side:TH.BackSide});
@@ -30,38 +30,29 @@ sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-15,righ
 // 室內體育館：楓木地板（整片木頭，場內顏色略深）、白線、深藍色防撞牆、淺色牆面與高窗、天花板桁架和燈板
 (function(){
   const W=M.wid,HF=M.half,GW=W+6,GL=HF+7,GH=11;   // 牆：|z|=GW、|x|=GL，天花板高 GH
-  // 比賽用運動地板（PU 地墊）：場內橘、自由區藍、外圍深灰；細微顆粒＋一點光澤
-  const sport=(rgb,seed,grain)=>{let r=seed;const R=()=>(r=(r*16807)%2147483647)/2147483647;return ctex(512,512,(c,w,h)=>{c.fillStyle=`rgb(${rgb})`;c.fillRect(0,0,w,h);
-    for(let i=0;i<9000;i++){const v=R();c.fillStyle=v<.5?`rgba(0,0,0,${grain*R()})`:`rgba(255,255,255,${grain*.7*R()})`;c.fillRect(R()*w,R()*h,1.4,1.4);}});};
-  const tOut=sport([34,40,47],5,.06),tFree=sport([30,86,132],7,.07),tCourt=sport([214,112,58],11,.07);
-  [tOut,tFree,tCourt].forEach(t=>{t.wrapS=t.wrapT=TH.RepeatWrapping;t.anisotropy=16;});tOut.repeat.set(GL/2,GW/2);tFree.repeat.set((HF+3.5)/2,(W+3)/2);tCourt.repeat.set(HF/2,W/2);
+  // 木質體育館地板（2026-11-24 使用者：場地色系用木質的體育館，整體看起來清楚）：整片楓木條，球場內顏色深一階，線是白的
+  //   一張貼圖 4×4 公尺：16 排木條（每條 25 公分寬），每條深淺略有不同、接縫錯開、加一點木紋
+  const wood=(rgb,seed)=>{let r=seed;const Rn=()=>(r=(r*16807)%2147483647)/2147483647;return ctex(1024,1024,(c,w,h)=>{const rows=16,ph=h/rows;
+    for(let i=0;i<rows;i++){let x=-Rn()*w*.5;while(x<w){const len=w*(.35+Rn()*.4),k=.97+Rn()*.06;c.fillStyle=`rgb(${rgb.map(v=>Math.min(255,v*k|0))})`;c.fillRect(x,i*ph,len,ph);
+        c.fillStyle='rgba(60,35,10,.35)';c.fillRect(x+len-1,i*ph,2,ph);x+=len;}
+      c.fillStyle='rgba(60,35,10,.3)';c.fillRect(0,i*ph,w,1.5);}
+    for(let i=0;i<2600;i++){c.fillStyle=Rn()<.5?`rgba(70,40,10,${.05*Rn()})`:`rgba(255,240,210,${.05*Rn()})`;c.fillRect(Rn()*w,Rn()*h,20+Rn()*90,1.2);}});};
+  const tOut=wood([214,176,122],5),tFree=wood([222,186,132],7),tCourt=wood([186,128,68],11);
+  [tOut,tFree,tCourt].forEach(t=>{t.wrapS=t.wrapT=TH.RepeatWrapping;t.anisotropy=16;});tOut.repeat.set(GL/2,GW/2);tFree.repeat.set((HF+3.5)/2,(W+3)/2);tCourt.repeat.set(HF/2,W/2);   // 每張 4 公尺
   const fm=(t,sh)=>new TH.MeshPhongMaterial({color:'#ffffff',map:t,shininess:sh,specular:new TH.Color('#0e0e0e')}); /* 反光要很淡很散：從上往下看時，太亮的高光點會被光暈特效放大成一大團白光 */
   const floor=new TH.Mesh(new TH.PlaneGeometry(GL*2,GW*2),fm(tOut,8));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
   const free=new TH.Mesh(new TH.PlaneGeometry((HF+3.5)*2,(W+3)*2),fm(tFree,14));free.rotation.x=-Math.PI/2;free.position.y=.002;free.receiveShadow=true;scene.add(free);
   const court=new TH.Mesh(new TH.PlaneGeometry(HF*2,W*2),fm(tCourt,14));court.rotation.x=-Math.PI/2;court.position.y=.004;court.receiveShadow=true;scene.add(court);
   const groups={};const box=(col,x,y,z,sx,sy,sz,ry=0)=>{const g=new TH.BoxGeometry(sx,sy,sz);g.rotateY(ry);g.translate(x,y,z);(groups[col]=groups[col]||[]).push(g);};
-  [[0,W,HF*2+.05,.05],[0,-W,HF*2+.05,.05],[HF,0,.05,W*2],[-HF,0,.05,W*2],[0,0,.05,W*2],[3,0,.05,W*2],[-3,0,.05,W*2]].forEach(([x,z,a,b])=>box('#ffffff',x,.012,z,a,.01,b));
-  [-3,3].forEach(x=>[-1,1].forEach(s=>{for(let k=0;k<4;k++)box('#ffffff',x,.012,s*(W+.5+k*.7),.05,.01,.35);}));
-  // 牆：下段 2.2 公尺深藍防撞墊，上段淺灰牆，頂部一排高窗
-  // 牆：深色吸音牆（讓燈光集中在球場上），下段深藍軟墊
-  [-1,1].forEach(s=>{box('#151b24',0,1.1,s*(GW-.08),GL*2,2.2,.16);box('#1c222b',0,(GH+2.2)/2,s*GW,GL*2,GH-2.2,.2);box('#151b24',s*(GL-.08),1.1,0,.16,2.2,GW*2);box('#1c222b',s*GL,(GH+2.2)/2,0,.2,GH-2.2,GW*2);
-    box('#2a3340',0,2.25,s*(GW-.2),GL*2,.06,.06);box('#2a3340',s*(GL-.2),2.25,0,.06,.06,GW*2);});
-  // 天花板桁架
-  for(let x=-GL+2;x<=GL-2;x+=4)box('#262c35',x,GH-.4,0,.18,.5,GW*2);
-  [-1,0,1].forEach(k=>box('#262c35',0,GH-.75,k*GW*.55,GL*2,.12,.12));
-  // 網柱（圓柱、外包防撞墊）與裁判台
-  box('#cfd5dc',0,.7,-(W+1.55),.6,.05,.6);box('#cfd5dc',0,.35,-(W+1.55),.06,.7,.06);
+  [[0,W,HF*2+.07,.07],[0,-W,HF*2+.07,.07],[HF,0,.07,W*2],[-HF,0,.07,W*2],[0,0,.07,W*2],[3,0,.07,W*2],[-3,0,.07,W*2]].forEach(([x,z,a,b])=>box('#ffffff',x,.012,z,a,.01,b));
+  [-3,3].forEach(x=>[-1,1].forEach(s=>{for(let k=0;k<4;k++)box('#5b3a1c',x,.012,s*(W+.5+k*.7),.06,.01,.35);}));
+  // 牆：素面（使用者：不要多餘的背景和物件，專注在球場）。下段 2.2 公尺灰藍軟墊，上段淺灰
+  [-1,1].forEach(s=>{box('#a9b9c8',0,1.1,s*(GW-.08),GL*2,2.2,.16);box('#d3d9de',0,(GH+2.2)/2,s*GW,GL*2,GH-2.2,.2);box('#a9b9c8',s*(GL-.08),1.1,0,.16,2.2,GW*2);box('#d3d9de',s*GL,(GH+2.2)/2,0,.2,GH-2.2,GW*2);});
   for(const col in groups){const mt=new TH.MeshLambertMaterial({color:col});const m=new TH.Mesh(mergeGeos(groups[col]),mt);m.receiveShadow=true;m.castShadow=col==='#1d3357'&&false;scene.add(m);}
   // 天花板、高窗、燈板（發光）
-  const ceil=new TH.Mesh(new TH.PlaneGeometry(GL*2,GW*2),new TH.MeshLambertMaterial({color:'#12161c'}));ceil.rotation.x=Math.PI/2;ceil.position.y=GH;scene.add(ceil);
-  // 牆上直向的細燈條（取代高窗）
-  const stripM=new TH.MeshBasicMaterial({color:'#7fb6ff'});
-  [-1,1].forEach(s=>{for(let x=-GL+2;x<GL-1.5;x+=2.6){const w=new TH.Mesh(new TH.PlaneGeometry(.06,GH-3.4),stripM);w.position.set(x,(GH+2.6)/2,s*(GW-.11));w.rotation.y=s>0?Math.PI:0;scene.add(w);}});
+  const ceil=new TH.Mesh(new TH.PlaneGeometry(GL*2,GW*2),new TH.MeshLambertMaterial({color:'#a7b0b9'}));ceil.rotation.x=Math.PI/2;ceil.position.y=GH;scene.add(ceil);
   const lampM=new TH.MeshBasicMaterial({color:'#fffdf4'});
-  for(let x=-GL+3;x<=GL-3;x+=4)for(const z of[-GW*.55,0,GW*.55]){const l=new TH.Mesh(new TH.PlaneGeometry(1.6,.5),lampM);l.rotation.x=Math.PI/2;l.position.set(x,GH-.86,z);scene.add(l);}
-  // 牆上布條
-  const ban=ctex(2048,160,(g,w,h)=>{g.fillStyle='#1d3357';g.fillRect(0,0,w,h);g.font='bold 96px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ff7a2a';g.fillText('熱 血 排 球',w*.3,h/2);g.fillStyle='#e9f1f7';g.font='bold 70px "Noto Sans TC",sans-serif';g.fillText('VOLLEYBALL CLUB',w*.72,h/2);});
-  const bm=new TH.Mesh(new TH.PlaneGeometry(14,1.1),new TH.MeshBasicMaterial({map:ban}));bm.position.set(0,6.2,-(GW-.11));scene.add(bm);
+  for(let x=-GL+4;x<=GL-4;x+=8)for(const z of[-GW*.5,0,GW*.5]){const l=new TH.Mesh(new TH.PlaneGeometry(2,.6),lampM);l.rotation.x=Math.PI/2;l.position.set(x,GH-.02,z);scene.add(l);}
   // 球網：黑色 10 公分方格、上緣 7 公分白色帶、下緣 5 公分白帶、兩側白色標誌帶（全部畫在同一張高解析貼圖上，網子晃動時一起動）
   const NW=W*2+1.6;
   // 網目用 2 的次方尺寸，才有 mipmap：遠看不會閃爍、不會有鋸齒
@@ -77,7 +68,7 @@ sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-15,righ
   nt.anisotropy=16;nt.generateMipmaps=true;nt.minFilter=TH.LinearMipmapLinearFilter;
   const net=new TH.Mesh(new TH.PlaneGeometry(NW,1),new TH.MeshLambertMaterial({map:nt,transparent:true,alphaTest:.08,depthWrite:false,side:TH.DoubleSide}));net.userData.isNet=1;net.rotation.y=Math.PI/2;net.position.set(0,NETH-.5,0);net.renderOrder=1;scene.add(net);
   // 上緣白帶做成有厚度的帶子（網子晃動時帶子不動，就像拉緊的鋼索）
-  const tape=new TH.Mesh(new TH.BoxGeometry(.02,.07,W*2+.1),lam('#f4f4f0'));tape.position.set(0,NETH-.035,0);scene.add(tape);
+  const tape=new TH.Mesh(new TH.BoxGeometry(.03,.08,W*2+.1),new TH.MeshBasicMaterial({color:'#ffffff'}));tape.position.set(0,NETH-.035,0);scene.add(tape);
   // 網柱：圓柱＋外包軟墊（隊色深藍＋白線），底座
   [-1,1].forEach(s=>{const z=s*(W+1);const post=new TH.Mesh(new TH.CylinderGeometry(.05,.05,2.6,16),lam('#c9ced4'));post.position.set(0,1.3,z);scene.add(post);
     const pad=new TH.Mesh(new TH.CylinderGeometry(.16,.16,1.9,20),lam('#1d3357'));pad.position.set(0,.95,z);scene.add(pad);
@@ -88,14 +79,6 @@ sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-15,righ
   [NETH,NETH-1].forEach(y=>{const c=new TH.Mesh(new TH.CylinderGeometry(.006,.006,W*2+2,6),cab);c.rotation.x=Math.PI/2;c.position.set(0,y,0);scene.add(c);});
   const antT=ctex(16,256,(c,w,h)=>{for(let i=0;i<18;i++){c.fillStyle=i%2?'#f2f2f2':'#e0242c';c.fillRect(0,i*h/18,w,h/18+1);}});
   [-1,1].forEach(s=>{const a=new TH.Mesh(new TH.CylinderGeometry(.005,.005,1.8,8),new TH.MeshLambertMaterial({map:antT}));a.position.set(0,NETH-.1,s*(W+.02));scene.add(a);});
-  // LED 廣告看板：圍在自由區外面（一般比賽場地的樣子），會發光
-  const led=ctex(2048,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#0b1a2e');gr.addColorStop(1,'#071222');g.fillStyle=gr;g.fillRect(0,0,w,h);
-    const items=[['熱血排球','#ff8a3d'],['VOLLEYBALL CLUB','#e9f1f7'],['HOT SPIKE','#5ad1ff'],['熱血排球','#ffd23f']];let x=40;
-    for(let k=0;k<2;k++)for(const [t,col] of items){g.font='900 64px "Noto Sans TC",sans-serif';g.fillStyle=col;g.textBaseline='middle';g.fillText(t,x,h/2+2);x+=g.measureText(t).width+90;g.fillStyle='rgba(255,255,255,.25)';g.fillRect(x-48,h*.3,4,h*.4);}
-    for(let y=0;y<h;y+=4){g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,y,w,1);}});led.wrapS=TH.RepeatWrapping;
-  const ledM=new TH.MeshBasicMaterial({map:led});const AZ=W+4.6,AX=HF+5.5;window.ADB={z:AZ,x:AX,h:.9};
-  const adb=(len,x,z,ry,rep)=>{const t=led.clone();t.needsUpdate=true;t.repeat.set(rep,1);const m=new TH.Mesh(new TH.BoxGeometry(len,.9,.12),[lam('#0d1118'),lam('#0d1118'),lam('#0d1118'),lam('#0d1118'),new TH.MeshBasicMaterial({map:t}),new TH.MeshBasicMaterial({map:t})]);m.position.set(x,.45,z);m.rotation.y=ry;scene.add(m);};
-  [-1,1].forEach(s=>{adb(AX*2,0,s*AZ,0,2.4);adb(AZ*2-1.4,s*AX,0,Math.PI/2,1.2);});
   window.GYM={W:GW,L:GL,H:GH};
 })();
 }

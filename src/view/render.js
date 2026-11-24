@@ -50,7 +50,10 @@ export function render(dt){
     const gc=null;glow.visible=!!gc;
     if(gc){glow.material.color.set(gc);glow.position.copy(ballMesh.position);glow.scale.setScalar((WORLD.ball.meteor?1.5:1)*(1+.15*Math.sin(WORLD.time*40)));}ballM.emissive.set(gc||'#222');
     blob.position.set(ballMesh.position.x,.02,ballMesh.position.z);const s=clamp(1.3-WORLD.ball.y*.07,.45,1.3);blob.scale.setScalar(s);
-    const fast=WORLD.state==='play'&&(WORLD.ball.atk||WORLD.ball.serve&&WORLD.ball.drive)&&Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz)>8&&WORLD.ball.trail.length>3;const tc=!!(WORLD.state==='play'&&WORLD.ball.trailC&&WORLD.ball.trail.length>3);ribbon.visible=!!(fast||tc); /* 一定要是 true/false：null 在 three.js 會被當成「顯示」，拖尾就凍在空中 */if(fast||tc){updRibbon(WORLD.ball.trailC||'#ffffff');ribbon.material.opacity=WORLD.ball.trailC?.95:WORLD.ball.atk?.8:.0;}}
+    // 球的拖尾（2026-11-24 使用者：新增球的軌跡，比較能專注在球）：球在飛就有。一般＝藍色、越快越明顯；重扣和跳發＝桃紅（橘紅在木頭地板上會融進去）；技能＝技能的顏色
+    const spd=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz),tl=WORLD.state==='play'&&WORLD.ball.trail.length>3,fast=tl&&(WORLD.ball.atk||WORLD.ball.serve&&WORLD.ball.drive)&&spd>8,tc=tl&&!!WORLD.ball.trailC;
+    ribbon.visible=!!(tl&&(fast||tc||spd>2.5)); /* 一定要是 true/false：null 在 three.js 會被當成「顯示」，拖尾就凍在空中 */
+    if(ribbon.visible){updRibbon(WORLD.ball.trailC||(fast?'#ff1f8f':'#1e8fff'));ribbon.material.opacity=WORLD.ball.trailC?.95:fast?.85:clamp(.22+spd*.035,.3,.62);}}
   else{glow.visible=false;ribbon.visible=false;}
   updTraj();
   // 預判提示：對方攻手在空中、已經決定落點時才出現；越接近擊球越清楚，但一直都很淡

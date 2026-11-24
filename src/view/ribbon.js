@@ -12,6 +12,6 @@ export function updRibbon(col){const T=WORLD.ball.trail,N=Math.min(T.length,RBN)
   ribGeo.attributes.position.needsUpdate=true;ribbon.material.color.set(col);}
 
 export function init_view_ribbon(){ribGeo=new TH.BufferGeometry();ribGeo.setAttribute('position',new TH.BufferAttribute(new Float32Array(RBN*6),3));{const idx=[];for(let i=0;i<RBN-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}ribGeo.setIndex(idx);}
-ribbon=new TH.Mesh(ribGeo,new TH.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.75,side:TH.DoubleSide,depthWrite:false,blending:TH.AdditiveBlending}));ribbon.frustumCulled=false;scene.add(ribbon);
+ribbon=new TH.Mesh(ribGeo,new TH.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.75,side:TH.DoubleSide,depthWrite:false}));ribbon.frustumCulled=false;scene.add(ribbon);
 _ra=new TH.Vector3();_rb=new TH.Vector3();_rc=new TH.Vector3();
 }
