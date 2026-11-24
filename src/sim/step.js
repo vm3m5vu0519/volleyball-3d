@@ -88,6 +88,9 @@ export function update0(dt){
     if(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===2&&WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter===WORLD.human&&WORLD.human.human&&p!==WORLD.human&&WORLD.human.stun<=0&&WORLD.ball.y>.6)continue;
     if(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===1&&WORLD.ball.setter&&WORLD.ball.setter!==p&&WORLD.ball.setter.stun<=0&&WORLD.ball.y>.6)continue;
     // AI 等球到離手（手臂平台）最近的那一刻才碰：擊球點在手真的搆得到的位置，畫面上手和球才對得起來。品質沿用球剛進判定區時的值（AI 的接球、扣球品質分布不變）
+    // 舉球員太快舉球（使用者回報；實測約一成的球在一傳後 0.22～0.48 秒、球還在往上飛時就被舉出去）：一傳從低處彈起來、舉球員就在旁邊時，
+    // 球往上經過手的高度那一刻就是「離手最近」，所以在上升途中就舉了。同隊第二球還在上升、而且掉回這個高度時水平只會偏 1.3 公尺以內（走得到）→ 等它過頂點掉下來再舉
+    if(z.k==='over'&&WORLD.ball.vy>.8&&WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===1&&Math.hypot(WORLD.ball.vx,WORLD.ball.vz)*(2*WORLD.ball.vy/9.8)<1.3){defer.add(p);continue;}
     if(z.closer){if(!p.zq||p.zq.s!==WORLD.ball.serial)p.zq={s:WORLD.ball.serial,q:z.q};defer.add(p);continue;}
     if(p.zq&&p.zq.s===WORLD.ball.serial)z.q=p.zq.q;
     touch(p,z,z.k==='air'?(p.jset&&WORLD.ball.setter===p&&WORLD.ball.touches===1?(p.jset==='dump'?'tip':'jset'):'atk'):'rcv');break;}
