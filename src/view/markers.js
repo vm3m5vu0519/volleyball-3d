@@ -2,7 +2,7 @@
 import { TH, ctex, scene } from './renderer.js';
 export let ARCA, ARCB, blob, ring, ring2, disc, dropL, meRing, cueM, aimM;
 
-export const flatM=(c,o,top)=>new TH.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,depthTest:!top,side:TH.DoubleSide});
+export const flatM=(c,o,top)=>new TH.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:TH.DoubleSide});   // 2026-11-25 使用者：舉球的藍色打點圈會蓋過人物 → 地面標記一律照深度畫（人站在上面時被人擋住），top 只決定先後順序
 export const flat=(geo,c,o,top)=>{const m=new TH.Mesh(geo,flatM(c,o,top));m.rotation.x=-Math.PI/2;if(top)m.renderOrder=10;scene.add(m);return m;};
 export function arcTex(rings){return ctex(256,256,(c,w,h)=>{c.translate(w/2,h/2);c.strokeStyle='#fff';c.lineCap='round';c.shadowColor='#fff';c.shadowBlur=6;rings.forEach(([r,lw,n,gap])=>{c.lineWidth=lw;for(let i=0;i<n;i++){const a0=i/n*Math.PI*2;c.beginPath();c.arc(0,0,r,a0,a0+(Math.PI*2/n)*(1-gap));c.stroke();}});});}
 

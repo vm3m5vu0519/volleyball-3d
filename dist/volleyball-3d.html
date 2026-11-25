@@ -13462,7 +13462,7 @@ function cutinFrame(dt) {
 
 // src/view/markers.js
 var ARCA, ARCB, blob, ring, ring2, disc, dropL, meRing, cueM, aimM;
-var flatM = (c, o, top) => new TH.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, depthTest: !top, side: TH.DoubleSide });
+var flatM = (c, o, top) => new TH.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: TH.DoubleSide });
 var flat = (geo, c, o, top) => {
   const m = new TH.Mesh(geo, flatM(c, o, top));
   m.rotation.x = -Math.PI / 2;
