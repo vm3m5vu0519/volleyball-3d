@@ -20,7 +20,7 @@ export const TSK=[
   {id:'a_aim',sh:'扣球落點更準',br:'atk',tier:2,max:2,name:'落點控制',d:r=>`扣球落點偏差 −${10*r}%`},
   {id:'a_tool',sh:'打到攔網手更常出界',br:'atk',tier:2,max:2,name:'打手出界',d:r=>`打到攔網手外緣時，打手出界機率 +${6*r}%`},
   {id:'precise',sh:'下次扣球照準星打，完全不偏',br:'atk',tier:3,max:1,act:1,name:'精準扣球',col:'#5ad1ff',dur:0,when:'下一次扣球',d:(r,m)=>`下一次扣球照準星落點、完全不偏，品質至少 GOOD、攻擊力 +${(1+m).toFixed(1)}`},
-  {id:'eye',sh:'8 秒內接球品質大增',br:'def',tier:1,max:3,act:1,name:'鷹眼接球',col:'#3ee0a0',dur:8,when:'',d:(r,m)=>`8 秒內接球、救球品質 +${pc((.06+.04*r)*m)}`},
+  {id:'eye',sh:'8 秒內接球品質大增，抵銷對方的發球大招',br:'def',tier:1,max:3,act:1,name:'鷹眼接球',col:'#3ee0a0',dur:8,when:'',d:(r,m)=>`8 秒內接球、救球品質 +${pc((.06+.04*r)*m)}；發動中接到對方的發球大招會把它抵銷（鷹眼跟著用掉）`},
   {id:'d_pass',sh:'一傳、接扣球更穩',br:'def',tier:1,max:3,name:'穩定一傳',d:r=>`接發球、接扣球品質 +${2.5*r}%`},
   {id:'d_dive',sh:'飛撲範圍更大',br:'def',tier:2,max:2,name:'飛撲',d:r=>`飛撲救球的範圍 +${6*r}%`},
   {id:'d_float',sh:'不怕飄球',br:'def',tier:2,max:2,name:'飄球剋星',d:r=>`飄球、跳飄球對接球的影響 −${30*r}%`},
@@ -34,7 +34,7 @@ export const TSK=[
   {id:'s_toss',sh:'舉球更準',br:'set',tier:1,max:3,name:'手感',d:r=>`舉球偏差 −${12*r}%`},
   {id:'s_serve',sh:'發球更準更快',br:'set',tier:2,max:2,name:'發球手',d:r=>`發球落點偏差 −${12*r}%、球速 +${2*r}%`},
   {id:'s_quick',sh:'快攻的舉球更準',br:'set',tier:2,max:2,name:'快攻節奏',d:r=>`平快、快攻的舉球偏差 −${12*r}%`},
-  {id:'ace',sh:'下次發球完美，更快更飄',br:'set',tier:3,max:1,act:1,name:'重砲發球',col:'#ff6b6b',dur:0,when:'下一次發球',d:(r,m)=>`下一次發球品質 PERFECT、球速 +${pc(.1*m)}，飄球飄得更兇`},
+  {id:'ace',sh:'下次發球變成大招，破壞對方一傳',br:'set',tier:3,max:1,act:1,name:'重砲發球',col:'#ff6b6b',dur:0,when:'下一次發球',d:(r,m)=>`下一次發球品質 PERFECT、球速 +${pc(.1*m)}，而且照發球類型變成不同的大招：${Object.values(SRV_ULT).map(u=>'【'+u.name+'】'+u.tip).join('；')}。對方接球的人發動中的「鷹眼接球」可以抵銷`},
   // 對策技能（被動）：只拉平特殊敵人的優勢
   {id:'c_read',sh:'對方一起跳就看出要打哪裡',br:'cnt',tier:1,max:1,name:'看穿',d:()=>'對方攻手起跳就看得出要打哪裡：預判光帶一起跳就完整出現、比較亮（百變攻手、左撇子也一樣）'},
   {id:'c_setread',sh:'看得出對方舉球給誰',br:'cnt',tier:1,max:1,name:'讀舉球',d:()=>'對方舉球一出手，畫面上就告訴你托給誰、什麼球路；魔術舉球騙不了你隊上的攔網'},
@@ -44,6 +44,13 @@ export const TSK=[
   {id:'c_tip',sh:'吊球、輕打接得到',br:'cnt',tier:1,max:1,name:'吊球剋星',d:()=>'對方吊球、輕打時，你接球的範圍大 35%'},
   {id:'c_lefty',sh:'面對左撇子不會看錯邊',br:'cnt',tier:1,max:1,name:'左手習慣',d:()=>'面對左撇子不會看錯邊：你隊上的攔網判斷、你看到的預判光帶跟面對一般攻手一樣'},
   {id:'c_lead',sh:'全隊量表變快、隊友更穩',br:'cnt',tier:1,max:1,name:'指揮',d:()=>'全隊技能量表累積快 15%，AI 隊友碰球品質 +3%（多人合作時每個人都算）'}];
+// 發球大招（2026-11-28 使用者：發球時開大絕，每種發球有不同特效和功能，干擾對面一傳；對面要帶穩穩接一傳的技能來抵銷）——暫時版
+//   帶「重砲發球」發動後發球，照發球類型變成：q＝一傳品質倍率；其他效果在 sim/actions/pass.js
+export const SRV_ULT={
+  jump:{name:'隕石跳發',col:'#ff6b3d',q:.72,tip:'跳發：接球的人被震開，一傳大幅變差'},
+  stand:{name:'幻影飄球',col:'#b0e0ff',q:.78,tip:'飄球：晃得非常厲害，一傳大幅變差'},
+  jf:{name:'急墜平飄',col:'#c89bff',q:.9,tip:'平飄：一傳被壓低，對方舉球員只能低手舉，打不出快攻'},
+  jfloat:{name:'蛇行跳飄',col:'#5affc8',q:.88,tip:'跳飄：一傳被帶歪到旁邊，舉球員要跑很遠'}};
 export const ROLE_ACT={oh:'power',op:'power',mb:'wall',set:'toss'};
 // 自動配點：照位置的主分支 → 防守 → 其他；先主動、再被動、再下一層
 export const ROLE_BR={oh:['atk','def','blk','set'],op:['atk','blk','def','set'],mb:['blk','atk','def','set'],set:['set','def','blk','atk']};

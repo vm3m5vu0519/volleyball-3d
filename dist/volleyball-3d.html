@@ -1228,7 +1228,7 @@ var TSK = [
   { id: "a_aim", sh: "扣球落點更準", br: "atk", tier: 2, max: 2, name: "落點控制", d: (r) => `扣球落點偏差 −${10 * r}%` },
   { id: "a_tool", sh: "打到攔網手更常出界", br: "atk", tier: 2, max: 2, name: "打手出界", d: (r) => `打到攔網手外緣時，打手出界機率 +${6 * r}%` },
   { id: "precise", sh: "下次扣球照準星打，完全不偏", br: "atk", tier: 3, max: 1, act: 1, name: "精準扣球", col: "#5ad1ff", dur: 0, when: "下一次扣球", d: (r, m) => `下一次扣球照準星落點、完全不偏，品質至少 GOOD、攻擊力 +${(1 + m).toFixed(1)}` },
-  { id: "eye", sh: "8 秒內接球品質大增", br: "def", tier: 1, max: 3, act: 1, name: "鷹眼接球", col: "#3ee0a0", dur: 8, when: "", d: (r, m) => `8 秒內接球、救球品質 +${pc((0.06 + 0.04 * r) * m)}` },
+  { id: "eye", sh: "8 秒內接球品質大增，抵銷對方的發球大招", br: "def", tier: 1, max: 3, act: 1, name: "鷹眼接球", col: "#3ee0a0", dur: 8, when: "", d: (r, m) => `8 秒內接球、救球品質 +${pc((0.06 + 0.04 * r) * m)}；發動中接到對方的發球大招會把它抵銷（鷹眼跟著用掉）` },
   { id: "d_pass", sh: "一傳、接扣球更穩", br: "def", tier: 1, max: 3, name: "穩定一傳", d: (r) => `接發球、接扣球品質 +${2.5 * r}%` },
   { id: "d_dive", sh: "飛撲範圍更大", br: "def", tier: 2, max: 2, name: "飛撲", d: (r) => `飛撲救球的範圍 +${6 * r}%` },
   { id: "d_float", sh: "不怕飄球", br: "def", tier: 2, max: 2, name: "飄球剋星", d: (r) => `飄球、跳飄球對接球的影響 −${30 * r}%` },
@@ -1242,7 +1242,7 @@ var TSK = [
   { id: "s_toss", sh: "舉球更準", br: "set", tier: 1, max: 3, name: "手感", d: (r) => `舉球偏差 −${12 * r}%` },
   { id: "s_serve", sh: "發球更準更快", br: "set", tier: 2, max: 2, name: "發球手", d: (r) => `發球落點偏差 −${12 * r}%、球速 +${2 * r}%` },
   { id: "s_quick", sh: "快攻的舉球更準", br: "set", tier: 2, max: 2, name: "快攻節奏", d: (r) => `平快、快攻的舉球偏差 −${12 * r}%` },
-  { id: "ace", sh: "下次發球完美，更快更飄", br: "set", tier: 3, max: 1, act: 1, name: "重砲發球", col: "#ff6b6b", dur: 0, when: "下一次發球", d: (r, m) => `下一次發球品質 PERFECT、球速 +${pc(0.1 * m)}，飄球飄得更兇` },
+  { id: "ace", sh: "下次發球變成大招，破壞對方一傳", br: "set", tier: 3, max: 1, act: 1, name: "重砲發球", col: "#ff6b6b", dur: 0, when: "下一次發球", d: (r, m) => `下一次發球品質 PERFECT、球速 +${pc(0.1 * m)}，而且照發球類型變成不同的大招：${Object.values(SRV_ULT).map((u) => "【" + u.name + "】" + u.tip).join("；")}。對方接球的人發動中的「鷹眼接球」可以抵銷` },
   // 對策技能（被動）：只拉平特殊敵人的優勢
   { id: "c_read", sh: "對方一起跳就看出要打哪裡", br: "cnt", tier: 1, max: 1, name: "看穿", d: () => "對方攻手起跳就看得出要打哪裡：預判光帶一起跳就完整出現、比較亮（百變攻手、左撇子也一樣）" },
   { id: "c_setread", sh: "看得出對方舉球給誰", br: "cnt", tier: 1, max: 1, name: "讀舉球", d: () => "對方舉球一出手，畫面上就告訴你托給誰、什麼球路；魔術舉球騙不了你隊上的攔網" },
@@ -1253,6 +1253,12 @@ var TSK = [
   { id: "c_lefty", sh: "面對左撇子不會看錯邊", br: "cnt", tier: 1, max: 1, name: "左手習慣", d: () => "面對左撇子不會看錯邊：你隊上的攔網判斷、你看到的預判光帶跟面對一般攻手一樣" },
   { id: "c_lead", sh: "全隊量表變快、隊友更穩", br: "cnt", tier: 1, max: 1, name: "指揮", d: () => "全隊技能量表累積快 15%，AI 隊友碰球品質 +3%（多人合作時每個人都算）" }
 ];
+var SRV_ULT = {
+  jump: { name: "隕石跳發", col: "#ff6b3d", q: 0.72, tip: "跳發：接球的人被震開，一傳大幅變差" },
+  stand: { name: "幻影飄球", col: "#b0e0ff", q: 0.78, tip: "飄球：晃得非常厲害，一傳大幅變差" },
+  jf: { name: "急墜平飄", col: "#c89bff", q: 0.9, tip: "平飄：一傳被壓低，對方舉球員只能低手舉，打不出快攻" },
+  jfloat: { name: "蛇行跳飄", col: "#5affc8", q: 0.88, tip: "跳飄：一傳被帶歪到旁邊，舉球員要跑很遠" }
+};
 var ROLE_ACT = { oh: "power", op: "power", mb: "wall", set: "toss" };
 var ROLE_BR = { oh: ["atk", "def", "blk", "set"], op: ["atk", "blk", "def", "set"], mb: ["blk", "atk", "def", "set"], set: ["set", "def", "blk", "atk"] };
 var pc = (v) => Math.round(v * 100) + "%";
@@ -1554,7 +1560,7 @@ var TRAITS = {
   // 2026-11-28 新增四個（暫時：目前只會出現在自由比賽困難／地獄的對手王牌身上，使用者確認後再放進全國大賽的學校）
   quick: { name: "神速", icon: "速", col: "#5affc8", st: { spd: 2, jmp: 1 }, desc: "什麼球都打快的：中間手一傳普通也打快攻，邊線攻手大多打平快、半快，攔網還沒站好球就過來了", counter: ["c_setread", "c_read"] },
   sniper: { name: "狙擊手", icon: "狙", col: "#ff5a7a", st: { pow: 1 }, desc: "專打邊邊角角：直線、小斜線、底線長球特別多，落點貼著線", counter: ["c_read", "d_pass"] },
-  floater: { name: "飄球魔術師", icon: "飄", col: "#b0e0ff", st: {}, desc: "只發飄球（跳飄、平飄），球晃得特別厲害，一傳很難接到位", counter: ["d_float", "d_pass"] },
+  floater: { name: "飄球魔術師", icon: "飄", col: "#b0e0ff", st: {}, desc: "只發飄球（跳飄、平飄），球晃得比較厲害，一傳很難接到位", counter: ["d_float", "d_pass"] },
   reader: { name: "讀心", icon: "讀", col: "#d0b0ff", st: { blk: 1 }, desc: "攔網幾乎不會猜錯邊，也不會被快攻的假動作騙起來；左撇子也騙不到他", counter: ["a_tool", "c_read"] },
   tower: { name: "巨塔", icon: "牆", col: "#9ab0ff", st: { blk: 3, jmp: 1 }, desc: "攔網 +3：攔網手寬又高，扣球很難過去", counter: ["a_tool", "c_read"] }
 };
@@ -2609,10 +2615,16 @@ function doServe(p, kind, q) {
     if (kind === "jump") d = Math.max(d, 5.6);
   }
   if (hasT2(p, "server")) q = Math.max(q, 0.85);
+  WORLD.ball.srvUlt = p.skOn === "ace" && SRV_ULT[kind] ? { k: kind, p } : null;
   const SKa = skTake(p, ["ace"]), am = SKa ? skM(p, "ace") : 0;
   if (SKa) {
     q = Math.max(q, 0.92);
-    pop(p, "重砲發球！", TS.ace.col);
+    const U = SRV_ULT[kind];
+    pop(p, (U ? U.name : "重砲發球") + "！", U ? U.col : TS.ace.col);
+    if (U) {
+      WORLD.ball.trailC = U.col;
+      say(`${p.ch.name}：${U.name}！`, U.col, true);
+    }
   }
   const sc = Math.pow(1 - q, 1.5) * (kind === "jump" ? 3 : 2.4) * (1 - 0.12 * pr(p, "s_serve"));
   d += (rnd() - 0.5) * sc;
@@ -2640,7 +2652,7 @@ function doServe(p, kind, q) {
     driveTo(so * d, z, floatServeSpeedBase(p) * sv);
     WORLD.ball.drive = false;
     let ap = kind === "jf" ? Math.max(WORLD.ball.y + 0.08, NETH + 0.75) : kind === "jfloat" ? Math.max(WORLD.ball.y + 0.25, 3.15) : Math.max(WORLD.ball.y + 0.5, 3.7);
-    const fl = ((kind === "jf" ? jumpFloatBase(p) : 1) + (SKa ? 0.3 * am : 0)) * (hasT2(p, "floater") ? 1.3 : 1);
+    const fl = ((kind === "jf" ? jumpFloatBase(p) : 1) + (SKa ? 0.3 * am : 0)) * (hasT2(p, "floater") ? 1.12 : 1) * (SKa && kind === "stand" ? 1.25 : SKa && kind === "jfloat" ? 1.12 : 1);
     if (kind === "jf") d = Math.max(d, 5.2);
     for (let i = 0; i < 14; i++) {
       lobTo(so * d, 0, z, ap);
@@ -10561,9 +10573,30 @@ function skillUse$fn(p, k) {
     }
     fxSpawn({ tex: "ring", col: c, x, y, z, s0: 0.1, s1: 1.6, life: 0.25, a: 0.9 });
   } else if (k === "ace") {
-    fxSpawn({ tex: "ring", col: c, x, y, z, s0: 0.2, s1: 2.6, life: 0.35, a: 0.95 });
+    const uk = b.srvUlt && b.srvUlt.k, U = uk && SRV_ULT[uk], c2 = U ? U.col : c;
+    if (U) {
+      SKB.col = c2;
+      SKB.t = 1.6;
+    }
+    fxSpawn({ tex: "ring", col: c2, x, y, z, s0: 0.2, s1: 2.6, life: 0.35, a: 0.95 });
     fxSpawn({ tex: "glow", col: "#fff", x, y, z, s0: 1.2, s1: 0.2, life: 0.15, a: 0.8 });
-    sparks(x, y, z, c, 16, 5);
+    sparks(x, y, z, c2, 16, 5);
+    if (uk === "jump") {
+      for (let i = 0; i < 3; i++) fxSpawn({ tex: "ring", col: i ? "#ffd23f" : c2, x, y, z, s0: 0.3, s1: 3 + i * 1.5, life: 0.35 + i * 0.1, a: 0.9 - i * 0.2 });
+      fxSpawn({ tex: "star", col: "#ffe27a", x, y, z, s0: 0.8, s1: 3.2, life: 0.25, rot: vr() * 6, spin: 4, depth: false });
+      sparks(x, y, z, "#ffd23f", 26, 7);
+      doShake(0.6);
+    } else if (uk === "stand") {
+      for (let i = 0; i < 6; i++) fxSpawn({ tex: "glow", col: i % 2 ? "#ffffff" : c2, x: x + (vr() - 0.5) * 1.2, y: y + (vr() - 0.5) * 0.8, z: z + (vr() - 0.5) * 1.2, s0: 0.5, s1: 0.05, life: 0.5 + vr() * 0.3, fade: "in-out", a: 0.7 });
+    } else if (uk === "jf") {
+      for (let i = 0; i < 8; i++) fxSpawn({ tex: "glow", col: c2, x, y: y + 0.6 - i * 0.18, z, vy: -3, s0: 0.3, s1: 0.05, life: 0.3 + i * 0.03, a: 0.9 });
+      fxSpawn({ tex: "ring", flat: true, col: c2, x, y: y - 0.2, z, s0: 0.3, s1: 2.2, life: 0.4, a: 0.8 });
+    } else if (uk === "jfloat") {
+      for (let i = 0; i < 10; i++) {
+        const a = i / 10 * Math.PI * 4;
+        fxSpawn({ tex: "glow", col: i % 2 ? "#ffffff" : c2, x: x + Math.cos(a) * 0.35 * (1 + i * 0.12), y: y + (i - 5) * 0.07, z: z + Math.sin(a) * 0.35 * (1 + i * 0.12), s0: 0.22, s1: 0.04, life: 0.45 + i * 0.03, a: 0.9 });
+      }
+    }
   } else if (k === "toss") {
     for (let i = 0; i < 8; i++) fxSpawn({ tex: "star", col: "#ffe27a", x: x + (vr() - 0.5) * 0.6, y: y + (vr() - 0.3) * 0.6, z: z + (vr() - 0.5) * 0.6, s0: 0.08, s1: 0.35, life: 0.5, fade: "in-out", rot: vr() * 6, spin: 2 });
     fxSpawn({ tex: "ring", col: c, x, y, z, s0: 0.1, s1: 1.4, life: 0.3, a: 0.8 });
@@ -11743,7 +11776,32 @@ function touch(p, z, intent) {
     if (mv > 2.5) q *= 1 - hard * 0.35;
     if (p.human && !p.ready && hard > 0.15) q *= 0.95;
   }
-  if (flt > 1.05) q *= clamp(1.08 - (flt - 1) * 0.75 * (1 - 0.3 * pr(p, "d_float")) + floatResist(p), 0.5, 1);
+  let ultCancel = false;
+  WORLD.ball.ultHit = null;
+  if (srvK && WORLD.ball.srvUlt && z.k !== "air") {
+    const U = SRV_ULT[WORLD.ball.srvUlt.k];
+    if (p.skOn === "eye") {
+      ultCancel = true;
+      p.skOn = null;
+      p.skT = 0;
+      pop(p, "鷹眼抵銷！", "#3ee0a0");
+      say(`${p.ch.name} 用鷹眼抵銷了${U.name}！`, "#3ee0a0", true);
+      HOOKS.burst(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z, "#3ee0a0", 26, 5);
+      HOOKS.burst(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z, U.col, 18, 4);
+      doShake(0.3);
+    } else {
+      const k = 1 - (1 - U.q) * (1 - 0.12 * pr(p, "d_pass"));
+      q *= k;
+      WORLD.ball.ultHit = WORLD.ball.srvUlt.k;
+      pop(p, U.name + "！", U.col);
+      HOOKS.burst(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z, U.col, 22, 5);
+      doShake(0.35);
+    }
+    WORLD.ball.srvUlt = null;
+    WORLD.ball.trailC = null;
+  }
+  if (ultCancel) q = Math.max(q, 0.55);
+  if (flt > 1.05 && !ultCancel) q *= clamp(1.08 - (flt - 1) * 0.75 * (1 - 0.3 * pr(p, "d_float")) + floatResist(p), 0.5, 1);
   if (fresh && z.k !== "air") {
     q = Math.min(1, q + 0.025 * pr(p, "d_pass") + (p.skOn === "eye" ? (0.06 + 0.04 * skRk(p, "eye")) * skM(p, "eye") : 0));
     if (z.k === "dig" && p.skOn === "guard") q = Math.max(q, 0.5);
@@ -11893,6 +11951,16 @@ function doPass(p, q, wasAtk, z) {
   const off2 = { A: 0.25 * rnd(), B: 1 + rnd(), C: 2.2 + rnd() * 1.8, D: 3 + rnd() * 3 }[g];
   const a = (g === "B" || g === "C") && rnd() < 0.2 ? Math.PI * (0.75 + rnd() * 0.5) : (rnd() - 0.5) * Math.PI * 1.2;
   let tx = sdt * clamp(ss.d + off2 * Math.cos(a), 0.4, M.half + 0.5), tz = clamp(ss.z + off2 * Math.sin(a), -M.wid - (g === "D" ? 0.8 : -0.3), M.wid + (g === "D" ? 0.8 : -0.3));
+  const UH = WORLD.ball.ultHit;
+  WORLD.ball.ultHit = null;
+  if (UH === "jfloat") {
+    tz = clamp(tz + (tz > 0 ? -1 : 1) * (1.6 + rnd() * 0.8), -M.wid + 0.3, M.wid - 0.3);
+    tx = sdt * clamp(Math.abs(tx) + 0.8, 0.4, M.half);
+  }
+  if (UH === "jump" && !pr(p, "c_absorb")) {
+    p.stun = Math.max(p.stun || 0, 0.55);
+    p.vx = -tnet(t) * 1.6;
+  }
   let apex = { A: 2.85, B: 3.05, C: 3.4, D: 3 + rnd() * 1.6 }[g];
   if (st && st.human) apex += 1.9;
   if (g === "D" && q < 0.15 && rnd() < (p.human && z && z.q > 0.3 ? 0.08 : 0.25)) {
@@ -11905,7 +11973,7 @@ function doPass(p, q, wasAtk, z) {
   IO.SFX.hit();
   HOOKS.cloud(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z);
   if (WORLD.state === "play") pop(p, PASS_G[g][0], PASS_G[g][1]);
-  WORLD.ball.bumpSet = !(st && st.human) && rnd() < BUMP_P["ABCD".indexOf(g)] + (st ? 0 : 0.25);
+  WORLD.ball.bumpSet = !(st && st.human) && (UH === "jf" || rnd() < BUMP_P["ABCD".indexOf(g)] + (st ? 0 : 0.25));
   WORLD.ball.sync = null;
   if (st && st.human) {
     WORLD.ball.setPlan = null;
@@ -12317,6 +12385,10 @@ function skAI() {
   for (const p of WORLD.players) {
     if (p.human || (p.sk || 0) < 100 || p.skOn) continue;
     const k = p.eq, si = WORLD.ball.setInfo, mine2 = WORLD.ball.lastTeam === p.team, oppAtk = !mine2 && WORLD.ball.lastTeam !== null && WORLD.ball.touches === 2 && si;
+    if (k === "eye" && WORLD.state === "play" && WORLD.ball.serve && WORLD.ball.srvUlt && WORLD.ball.lastTeam !== p.team) {
+      skActivate(p);
+      continue;
+    }
     if (WORLD.state === "serve") {
       if (k === "ace" && WORLD.server === p) skActivate(p);
       else if ((k === "eye" || k === "guard") && WORLD.server && WORLD.server.team !== p.team && rnd() < 0.01) skActivate(p);

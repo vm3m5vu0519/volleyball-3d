@@ -1,5 +1,6 @@
 // 接球、一傳品質
 import { tg } from '../../model/tune.js';
+import { SRV_ULT } from '../../data/skilltree.js';
 import { syncReady, syncUse } from '../skills/team.js';
 import { COL } from '../../data/court.js';
 import { clamp, rnd } from '../../core/math.js';
@@ -83,7 +84,13 @@ export function touch(p,z,intent){
     // 發球影響力（調整面板，預設 1.4）：超過 1 的部分照「發球時機多準」再扣一傳品質，發得好對方就打不出快攻
     if(SV>1)q=Math.max(0,q)-(SV-1)*(srvK==='jump'||srvK==='jf'?.3:.18)*clamp((WORLD.ball.srvQ??.6)-.3,0,.7);
     q*=1-hard*(1-clamp(z.q,0,1));if(mv>2.5)q*=1-hard*.35;if(p.human&&!p.ready&&hard>.15)q*=.95;}
-  if(flt>1.05)q*=clamp(1.08-(flt-1)*.75*(1-.3*pr(p,'d_float'))+floatResist(p),.5,1);
+  // 發球大招（data/skilltree.js SRV_ULT）：接球的人發動中的鷹眼可以抵銷（鷹眼用掉）；沒抵銷就照發球類型破壞一傳。穩定一傳（被動）每級減輕 12%
+  let ultCancel=false;WORLD.ball.ultHit=null;if(srvK&&WORLD.ball.srvUlt&&z.k!=='air'){const U=SRV_ULT[WORLD.ball.srvUlt.k];
+    if(p.skOn==='eye'){ultCancel=true;p.skOn=null;p.skT=0;pop(p,'鷹眼抵銷！','#3ee0a0');say(`${p.ch.name} 用鷹眼抵銷了${U.name}！`,'#3ee0a0',true);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#3ee0a0',26,5);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,U.col,18,4);doShake(.3);}
+    else{const k=1-(1-U.q)*(1-.12*pr(p,'d_pass'));q*=k;WORLD.ball.ultHit=WORLD.ball.srvUlt.k;pop(p,U.name+'！',U.col);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,U.col,22,5);doShake(.35);}
+    WORLD.ball.srvUlt=null;WORLD.ball.trailC=null;}
+  if(ultCancel)q=Math.max(q,.55); // 抵銷：飄球的晃動也不算，至少 B
+  if(flt>1.05&&!ultCancel)q*=clamp(1.08-(flt-1)*.75*(1-.3*pr(p,'d_float'))+floatResist(p),.5,1);
   if(fresh&&z.k!=='air'){q=Math.min(1,q+.025*pr(p,'d_pass')+(p.skOn==='eye'?(.06+.04*skRk(p,'eye'))*skM(p,'eye'):0));if(z.k==='dig'&&p.skOn==='guard')q=Math.max(q,.5);}
   // 玩家站對位置（判定品質 z.q 夠好）接一傳：最差也是 C，不會因為球速、跳發等扣分一路掉到接壞過網
   if(p.human&&fresh&&z.k==='bump'&&!z.shank)q=Math.max(q,clamp(.25+(z.q-.45)*.6,.1,.4));
@@ -139,12 +146,15 @@ export function doPass(p,q,wasAtk,z){
   const off={A:.25*rnd(),B:1+rnd(),C:2.2+rnd()*1.8,D:3+rnd()*3}[g];
   const a=(g==='B'||g==='C')&&rnd()<.2?Math.PI*(.75+rnd()*.5):(rnd()-.5)*Math.PI*1.2; // 0＝往後場、±π/2＝往兩側、π＝貼網
   let tx=sdt*clamp(ss.d+off*Math.cos(a),.4,M.half+.5),tz=clamp(ss.z+off*Math.sin(a),-M.wid-(g==='D'?.8:-.3),M.wid+(g==='D'?.8:-.3));
+  const UH=WORLD.ball.ultHit;WORLD.ball.ultHit=null;
+  if(UH==='jfloat'){tz=clamp(tz+(tz>0?-1:1)*(1.6+rnd()*.8),-M.wid+.3,M.wid-.3);tx=sdt*clamp(Math.abs(tx)+.8,.4,M.half);} // 蛇行跳飄：一傳被帶歪
+  if(UH==='jump'&&!pr(p,'c_absorb')){p.stun=Math.max(p.stun||0,.55);p.vx=-tnet(t)*1.6;} // 隕石跳發：接球的人被震開（卸力可以擋）
   let apex={A:2.85,B:3.05,C:3.4,D:3+rnd()*1.6}[g];if(st&&st.human)apex+=1.9; // 玩家舉球：一傳傳高，多一點判斷時間
   if(g==='D'&&q<.15&&rnd()<(p.human&&z&&z.q>.3?.08:.25)){ /* 接壞才可能直接過網；玩家有站到位幾乎不會 */tx=sd(1-t)*(1+rnd()*2);say('一傳直接過網！','#a9b0cc');}
   lobTo(tx,0,tz,apex);WORLD.ball.passQ=q;WORLD.ball.passG=g;IO.SFX.hit();HOOKS.cloud(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z);
   if(WORLD.state==='play')pop(p,PASS_G[g][0],PASS_G[g][1]);
   // 一傳太偏：AI 舉球員來不及到球下面，改用低手舉（球站在腰的高度接，見 brain 的站位、zoneOf）；玩家舉球看自己用哪種方式碰球
-  WORLD.ball.bumpSet=!(st&&st.human)&&rnd()<BUMP_P['ABCD'.indexOf(g)]+(st?0:.25);
+  WORLD.ball.bumpSet=!(st&&st.human)&&(UH==='jf'||rnd()<BUMP_P['ABCD'.indexOf(g)]+(st?0:.25)); // 急墜平飄：一傳被壓低，只能低手舉
   // 舉球暗號：AI 舉球時，一傳出手就決定托給誰、什麼球路（快攻的中柱先衝、平快的邊攻提早往前站；托給玩家時只有他的畫面會顯示）
   WORLD.ball.sync=null;
   if(st&&st.human){WORLD.ball.setPlan=null;WORLD.ball.fastPlan=false;const mb=team(t).find(x=>x.role==='mb'&&!x.human&&x!==p&&x.stun<=0&&!backRow(x));if(mb&&q>.6&&rnd()<.35)WORLD.ball.quickMB=mb;}

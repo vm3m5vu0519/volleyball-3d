@@ -1,5 +1,6 @@
 // 技能特效：發動時的光柱、持續型技能身上的效果、用掉那一刻（扣球、發球、舉球、攔網）每個技能各自的樣子
 //   全部用 fxSpawn 的粒子（同一種材質，不會在發動時才編譯新的著色器）；不放慢比賽（使用者要求：用技能不能頓一下）
+import { SRV_ULT } from '../../data/skilltree.js';
 import { lerp, rnd } from '../../core/math.js';
 import { TS } from '../../model/loadout.js';
 import { S } from '../../model/settings.js';
@@ -36,7 +37,12 @@ export function skillUse$fn(p,k){const S2=TS[k];if(!S2||S.gfx<0)return;const b=W
   else if(k==='precise'){const L=predict(0);if(L){const n=14;for(let i=1;i<=n;i++){const t=i/n;fxSpawn({tex:'glow',col:c,x:lerp(x,L.x,t),y:lerp(y,.1,t*t),z:lerp(z,L.z,t),s0:.18,s1:.05,life:.45+t*.2,a:.9});}
       for(let i=0;i<2;i++)fxSpawn({tex:'ring',flat:true,col:i?'#ffffff':c,x:L.x,y:.04,z:L.z,s0:1.4-i*.6,s1:.35,life:.7,a:.9});}
     fxSpawn({tex:'ring',col:c,x,y,z,s0:.1,s1:1.6,life:.25,a:.9});}
-  else if(k==='ace'){fxSpawn({tex:'ring',col:c,x,y,z,s0:.2,s1:2.6,life:.35,a:.95});fxSpawn({tex:'glow',col:'#fff',x,y,z,s0:1.2,s1:.2,life:.15,a:.8});sparks(x,y,z,c,16,5);}
+  else if(k==='ace'){const uk=b.srvUlt&&b.srvUlt.k,U=uk&&SRV_ULT[uk],c2=U?U.col:c;if(U){SKB.col=c2;SKB.t=1.6;}   // 發球大招：每種發球一種樣子
+    fxSpawn({tex:'ring',col:c2,x,y,z,s0:.2,s1:2.6,life:.35,a:.95});fxSpawn({tex:'glow',col:'#fff',x,y,z,s0:1.2,s1:.2,life:.15,a:.8});sparks(x,y,z,c2,16,5);
+    if(uk==='jump'){for(let i=0;i<3;i++)fxSpawn({tex:'ring',col:i?'#ffd23f':c2,x,y,z,s0:.3,s1:3+i*1.5,life:.35+i*.1,a:.9-i*.2});fxSpawn({tex:'star',col:'#ffe27a',x,y,z,s0:.8,s1:3.2,life:.25,rot:vr()*6,spin:4,depth:false});sparks(x,y,z,'#ffd23f',26,7);doShake(.6);}   // 隕石：三層衝擊環＋星芒＋火花
+    else if(uk==='stand'){for(let i=0;i<6;i++)fxSpawn({tex:'glow',col:i%2?'#ffffff':c2,x:x+(vr()-.5)*1.2,y:y+(vr()-.5)*.8,z:z+(vr()-.5)*1.2,s0:.5,s1:.05,life:.5+vr()*.3,fade:'in-out',a:.7});}   // 幻影：周圍冒出好幾顆殘影
+    else if(uk==='jf'){for(let i=0;i<8;i++)fxSpawn({tex:'glow',col:c2,x,y:y+.6-i*.18,z,vy:-3,s0:.3,s1:.05,life:.3+i*.03,a:.9});fxSpawn({tex:'ring',flat:true,col:c2,x,y:y-.2,z,s0:.3,s1:2.2,life:.4,a:.8});}   // 急墜：往下的光柱
+    else if(uk==='jfloat'){for(let i=0;i<10;i++){const a=i/10*Math.PI*4;fxSpawn({tex:'glow',col:i%2?'#ffffff':c2,x:x+Math.cos(a)*.35*(1+i*.12),y:y+(i-5)*.07,z:z+Math.sin(a)*.35*(1+i*.12),s0:.22,s1:.04,life:.45+i*.03,a:.9});}}}   // 蛇行：螺旋
   else if(k==='toss'){for(let i=0;i<8;i++)fxSpawn({tex:'star',col:'#ffe27a',x:x+(vr()-.5)*.6,y:y+(vr()-.3)*.6,z:z+(vr()-.5)*.6,s0:.08,s1:.35,life:.5,fade:'in-out',rot:vr()*6,spin:2});fxSpawn({tex:'ring',col:c,x,y,z,s0:.1,s1:1.4,life:.3,a:.8});}
   else if(k==='kill'){// 攔死：攔網手上一道閃電般的光柱＋地面大圈
     for(let i=0;i<7;i++)fxSpawn({tex:'glow',col:i%2?'#ffffff':c,x:x+(vr()-.5)*.2,y:y+.9-i*.35,z:z+(vr()-.5)*.2,s0:.5,s1:.1,life:.22+i*.02,a:1});

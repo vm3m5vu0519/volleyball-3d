@@ -1,4 +1,5 @@
 // 發球：拋球、跳發、跳飄、站飄、平飄
+import { SRV_ULT } from '../../data/skilltree.js';
 import { clamp, rnd } from '../../core/math.js';
 import { BR, COL, G, HANDUP, M, NETH } from '../../data/court.js';
 import { TS, pr, skM } from '../../model/loadout.js';
@@ -47,7 +48,8 @@ export function doServe(p,kind,q){p.hit={k:'serve',x:WORLD.ball.x,y:WORLD.ball.y
   }
   // 時機越差，落點散得越開：PERFECT 幾乎打在準星上，BAD 可能偏 1.5 公尺以上
   if(hasT(p,'server'))q=Math.max(q,.85); // 發球怪物：發球時機幾乎都很好
-  const SKa=skTake(p,['ace']),am=SKa?skM(p,'ace'):0;if(SKa){q=Math.max(q,.92);pop(p,'重砲發球！',TS.ace.col);}
+  WORLD.ball.srvUlt=p.skOn==='ace'&&SRV_ULT[kind]?{k:kind,p}:null; /* 要在 skTake 之前設好：畫面特效（HOOKS.skillUse）照這個決定顏色和樣子 */
+  const SKa=skTake(p,['ace']),am=SKa?skM(p,'ace'):0;if(SKa){q=Math.max(q,.92);const U=SRV_ULT[kind];pop(p,(U?U.name:'重砲發球')+'！',U?U.col:TS.ace.col);if(U){WORLD.ball.trailC=U.col;say(`${p.ch.name}：${U.name}！`,U.col,true);}}
   const sc=Math.pow(1-q,1.5)*(kind==='jump'?3:2.4)*(1-.12*pr(p,'s_serve'));d+=(rnd()-.5)*sc;z+=(rnd()-.5)*sc*.8;
   const sv=(1+.02*pr(p,'s_serve'))*(1+.1*am)*(hasT(p,'server')?1.07:1);
   if(kind==='jump'){let spd=jumpServeSpeedBase(p)*(.85+.25*q)*sv;driveTo(so*d,z,spd);if(!p.human)for(let i=0;i<6&&netY()<NETH+.3;i++){spd*=.95;d=Math.min(d+.25,8.6);driveTo(so*d,z,spd);} /* AI 跳發：過網太低就稍微放慢、打深一點 */WORLD.ball.power=servePower(p);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',12,3);doShake(.2);IO.SFX.spike();if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q,'air',0,false);}
@@ -55,7 +57,7 @@ export function doServe(p,kind,q){p.hit={k:'serve',x:WORLD.ball.x,y:WORLD.ball.y
     d=Math.max(d,2.5);driveTo(so*d,z,floatServeSpeedBase(p)*sv);WORLD.ball.drive=false;
     // 弧度至少要高過網子 0.35 公尺：落點很近網時自動把弧線拉高
     // 跳飄：跳起來在高點打，弧線最平、飄得最兇；平飄：站著打，弧度低；一般飄球：弧度高
-    let ap=kind==='jf'?Math.max(WORLD.ball.y+.08,NETH+.75):kind==='jfloat'?Math.max(WORLD.ball.y+.25,3.15):Math.max(WORLD.ball.y+.5,3.7);const fl=((kind==='jf'?jumpFloatBase(p):1)+(SKa?.3*am:0))*(hasT(p,'floater')?1.3:1);
+    let ap=kind==='jf'?Math.max(WORLD.ball.y+.08,NETH+.75):kind==='jfloat'?Math.max(WORLD.ball.y+.25,3.15):Math.max(WORLD.ball.y+.5,3.7);const fl=((kind==='jf'?jumpFloatBase(p):1)+(SKa?.3*am:0))*(hasT(p,'floater')?1.12:1)*(SKa&&kind==='stand'?1.25:SKa&&kind==='jfloat'?1.12:1);
     if(kind==='jf')d=Math.max(d,5.2);
     for(let i=0;i<14;i++){lobTo(so*d,0,z,ap);WORLD.ball.float=fl;if(netY()>NETH+.3)break;ap+=.2;}
     WORLD.ball.float=fl;IO.SFX.hit();if(kind==='jf'){doShake(.08);if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q*.6,'air',0,false);}}
