@@ -41,7 +41,7 @@ export function update0(dt){
   WORLD.stT+=dt;
   if(WORLD.state==='serve'){const s=WORLD.server;
     if(!WORLD.ball.toss)placeHeld();
-    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=rnd()<aiJumpServeChance(s)*(hasT(s,'server')?2.2:1)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand';startToss(s,s.tk);
+    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=hasT(s,'floater')?(rnd()<.6?'jf':'jfloat'):rnd()<aiJumpServeChance(s)*(hasT(s,'server')?2.2:1)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand';startToss(s,s.tk);
       // 跳發：一路跑到拋球的落點下面（以前助跑 0.4 秒後就往回走，擊球時人離球還有 1.3 公尺）
       if(jumpSrv(s.tk)){s.tx=srvContact(s,s.tk).x-tnet(s.team)*.3;}}
     if(WORLD.ball.toss){WORLD.ball.vy-=G*dt;WORLD.ball.y+=WORLD.ball.vy*dt;WORLD.ball.x+=WORLD.ball.vx*dt;WORLD.ball.z+=WORLD.ball.vz*dt;

@@ -1,5 +1,7 @@
 // 接球、一傳品質
 import { tg } from '../../model/tune.js';
+import { syncReady, syncUse } from '../skills/team.js';
+import { COL } from '../../data/court.js';
 import { clamp, rnd } from '../../core/math.js';
 import { BR, BUMPY, HANDUP, M, NETH, OVERY } from '../../data/court.js';
 import { D } from '../../data/difficulty.js';
@@ -67,7 +69,7 @@ export function touch(p,z,intent){
   {const B=WORLD.ball,k=B.hitK; /* 賽後數據：記下這球是誰打過來的（第一下沒接起來就算他的分）、上一個碰球的隊友（助攻） */
     if(fresh){B.prevHit=B.lastP&&B.lastTeam!==null&&(k==='atk'||k==='srv'||k==='blk'&&B.atk)?{p:B.lastP,k:k==='atk'?'kill':k==='srv'?'ace':'blk',a:k==='blk'?B.blkAtk:null,s:k==='atk'?B.prevP:null}:null;B.prevP=null;if(k==='atk'||k==='blk'&&B.atk)ms(p,'dig');}
     else{B.prevHit=null;B.prevP=B.lastP;}B.hitK='oth';B.blkAtk=null;B.blkSet=null;}
-  if(fresh){WORLD.ball.touches=0;WORLD.ball.setInfo=null;WORLD.ball.setter=null;WORLD.ball.quickMB=null;WORLD.ball.setPlan=null;WORLD.ball.bumpSet=false;}
+  if(fresh){WORLD.ball.touches=0;WORLD.ball.setInfo=null;WORLD.ball.setter=null;WORLD.ball.quickMB=null;WORLD.ball.setPlan=null;WORLD.ball.sync=null;WORLD.ball.bumpSet=false;}
   WORLD.ball.touches++;if(WORLD.ball.touches>3){blame(p);fault(1-t,'四次擊球');return;}
   WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.spS=0;WORLD.ball.spT=0;WORLD.ball.trailC=null;WORLD.ball.mark=null;WORLD.ball.trail=[]; /* 拖尾只畫這次碰球之後的軌跡（不然會連到上一段，變成空中一條白線） */WORLD.ball.lastTeam=t;WORLD.ball.lastP=p;WORLD.ball.blockTouch=false;WORLD.ball.cool=.2;WORLD.ball.letGo=null;if(WORLD.ball.touches===1){WORLD.ball.passSer=WORLD.ball.serial;for(const hs of team(t))if(hs.human&&hs.setPick&&hs.setPick.s===-1)hs.setPick.s=WORLD.ball.serial;}
   const flt=fresh?(WORLD.ball.float||0):0; /* 跳飄球：飄得越兇越難接 */
@@ -77,7 +79,9 @@ export function touch(p,z,intent){
   // AI 品質：來球難度（z.q、球速）＋能力＋比較大的隨機起伏（讓一傳有好有壞，後面的節奏才會不同）
   if(!p.human)q=clamp(q*.5+.19+aiTouchSkill(p,z.k)+(rnd()-.5)*.6+D(p).q+(teamLead(p.team)?.03:0),0,1);
   // 接跳發、跳飄：沒站到好位置（球沒到身體正前方）、還在移動、沒擺接球姿勢，接球品質下降得比接一般發球多
-  if(srvK&&z.k!=='air'){const hard=(srvK==='jump'?.2:srvK==='jf'?.24:.08)*(p.human?1:.6)*(pr(srvP,'c_seam')?1.35:1),mv=Math.hypot(p.vx,p.vz); /* AI 站位是自動的，影響打六折 */
+  if(srvK&&z.k!=='air'){const SV=tg('serve'),hard=Math.min(.6,(srvK==='jump'?.2:srvK==='jf'?.24:.08)*(p.human?1:.6)*(pr(srvP,'c_seam')?1.35:1)*SV),mv=Math.hypot(p.vx,p.vz); /* AI 站位是自動的，影響打六折 */
+    // 發球影響力（調整面板，預設 1.4）：超過 1 的部分照「發球時機多準」再扣一傳品質，發得好對方就打不出快攻
+    if(SV>1)q=Math.max(0,q)-(SV-1)*(srvK==='jump'||srvK==='jf'?.3:.18)*clamp((WORLD.ball.srvQ??.6)-.3,0,.7);
     q*=1-hard*(1-clamp(z.q,0,1));if(mv>2.5)q*=1-hard*.35;if(p.human&&!p.ready&&hard>.15)q*=.95;}
   if(flt>1.05)q*=clamp(1.08-(flt-1)*.75*(1-.3*pr(p,'d_float'))+floatResist(p),.5,1);
   if(fresh&&z.k!=='air'){q=Math.min(1,q+.025*pr(p,'d_pass')+(p.skOn==='eye'?(.06+.04*skRk(p,'eye'))*skM(p,'eye'):0));if(z.k==='dig'&&p.skOn==='guard')q=Math.max(q,.5);}
@@ -116,7 +120,7 @@ export function bodyTouch(p,part){const B=WORLD.ball,t=p.team,fresh=B.lastTeam!=
   const blk=fresh&&p.y>.05&&Math.abs(p.x)<1.4&&(B.atk||B.tip)&&B.lastTeam!==null;
   {const k=B.hitK;if(fresh){B.prevHit=B.lastP&&B.lastTeam!==null&&(k==='atk'||k==='srv'||k==='blk'&&B.atk)?{p:B.lastP,k:k==='atk'?'kill':k==='srv'?'ace':'blk',a:k==='blk'?B.blkAtk:null,s:k==='atk'?B.prevP:null}:null;B.prevP=null;}
     else{B.prevHit=null;B.prevP=B.lastP;}B.hitK=blk?'blk':'oth';B.blkAtk=blk?B.lastP:null;B.blkSet=null;}
-  if(fresh){B.touches=0;B.setInfo=null;B.setter=null;B.quickMB=null;B.setPlan=null;B.fastPlan=false;B.bumpSet=false;}
+  if(fresh){B.touches=0;B.setInfo=null;B.setter=null;B.quickMB=null;B.setPlan=null;B.sync=null;B.fastPlan=false;B.bumpSet=false;}
   if(!blk){B.touches++;if(B.touches>3){blame(p);fault(1-t,'四次擊球');return false;}}
   B.serial=++WORLD.SERIAL;B.spS=0;B.spT=0;B.trailC=null;B.mark=null;B.trail=[];B.lastTeam=t;B.lastP=p;B.blockTouch=blk;B.cool=.2;B.letGo=null;
   if(B.touches===1&&!blk){B.passSer=B.serial;B.passQ=.1;B.passG='D';for(const hs of team(t))if(hs.human&&hs.setPick&&hs.setPick.s===-1)hs.setPick.s=B.serial;}
@@ -142,6 +146,8 @@ export function doPass(p,q,wasAtk,z){
   // 一傳太偏：AI 舉球員來不及到球下面，改用低手舉（球站在腰的高度接，見 brain 的站位、zoneOf）；玩家舉球看自己用哪種方式碰球
   WORLD.ball.bumpSet=!(st&&st.human)&&rnd()<BUMP_P['ABCD'.indexOf(g)]+(st?0:.25);
   // 舉球暗號：AI 舉球時，一傳出手就決定托給誰、什麼球路（快攻的中柱先衝、平快的邊攻提早往前站；托給玩家時只有他的畫面會顯示）
+  WORLD.ball.sync=null;
   if(st&&st.human){WORLD.ball.setPlan=null;WORLD.ball.fastPlan=false;const mb=team(t).find(x=>x.role==='mb'&&!x.human&&x!==p&&x.stun<=0&&!backRow(x));if(mb&&q>.6&&rnd()<.35)WORLD.ball.quickMB=mb;}
-  else{const P=planSet(t);WORLD.ball.setPlan=P;WORLD.ball.fastPlan=!!P&&isFastT(P.type);WORLD.ball.quickMB=P&&isQ(P.type)&&!P.h.human&&P.h!==p?P.h:null;}
+  else{const P=planSet(t);WORLD.ball.setPlan=P;WORLD.ball.fastPlan=!!P&&isFastT(P.type);WORLD.ball.quickMB=P&&isQ(P.type)&&!P.h.human&&P.h!==p?P.h:null;
+    if(P&&st&&syncReady(t,q,st,p)){syncUse(t);WORLD.ball.sync={t,s:WORLD.ball.serial};say(`${COL[t].name}：全員進攻！`,'#ff5a7a',true);}}
   if(wasAtk&&q>.6)talk(p,'接到了！');}

@@ -11,7 +11,8 @@ import { say } from '../feedback.js';
 import { MATCH } from './config.js';
 import { settleProf } from './stats.js';
 import { trainEnd } from './training.js';
-import { lastSet } from './tour.js';
+import { addTraits, lastSet } from './tour.js';
+import { ROLE_TRAITS, TRAITS } from '../../data/traits.js';
 import { IO } from '../ports.js';
 import { WORLD, team } from '../world.js';
 
@@ -35,8 +36,11 @@ export function aceCount(t){if(MATCH.mode==='net')return 1;const me=t===WORLD.ME
 export function pickAces(){for(const t of [0,1]){const n=aceCount(t);let pool=team(t).slice();
   for(let i=0;i<n&&pool.length;i++){const c=pool.filter(p=>p.role!=='set'||rnd()<.25||pool.every(q=>q.role==='set')),a=(c.length?c:pool)[Math.floor(rnd()*(c.length||pool.length))];pool=pool.filter(p=>p!==a);a.ace=true;
     const st={};for(const k in a.st)st[k]=Math.min(12,a.st[k]+2);a.st=st;a.jumpH=.62+Math.min(10,st.jmp)*.045+Math.max(0,st.jmp-10)*.03;}}
+  // 自由比賽的對手王牌隨機帶一個特質（困難：其中一位；地獄：每一位，不重複）。2026-11-28 使用者：地獄要再強一檔，但要的是多樣性，不是接球扣球攔網數值再往上加
+  if(MATCH.mode==='free'){const o=1-WORLD.ME,d=MATCH.diff[o],n=d==='hell'?9:d==='hard'?1:0,used=new Set();
+    for(const a of team(o).filter(p=>p.ace).slice(0,n)){const c=(ROLE_TRAITS[a.role]||[]).filter(k=>!used.has(k));if(!c.length)continue;const k=c[Math.floor(rnd()*c.length)];used.add(k);const j0=a.jumpH;addTraits(a,[k]);if(!TRAITS[k].st.jmp)a.jumpH=j0;}}
 }
-export function aceSay(){const A2=WORLD.players.filter(p=>p.ace);if(A2.length)say('本場王牌：'+A2.map(p=>`${COL[p.team].name} ${p.ch.name}`).join('、'),'#ffd23f');}
+export function aceSay(){const A2=WORLD.players.filter(p=>p.ace);if(A2.length)say('本場王牌：'+A2.map(p=>`${COL[p.team].name} ${p.ch.name}${(p.traits||[]).length&&MATCH.mode==='free'?'（'+p.traits.map(k=>TRAITS[k].name).join('、')+'）':''}`).join('、'),'#ffd23f');}
 // 對手能力加成（關卡）：每項 +n，最多 10
 export function applyBonus(){for(const p of WORLD.players){const b=MATCH.bonus[p.team]||0;if(!b)continue;const st={};for(const k in p.st)st[k]=clamp(p.st[k]+b,1,10);p.st=st;p.jumpH=.62+st.jmp*.045;}}
 export function init_sim_modes_match(){}

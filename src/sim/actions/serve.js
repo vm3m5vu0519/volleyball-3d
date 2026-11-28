@@ -31,7 +31,7 @@ export function srvStep(p,dir){const i=Math.max(0,SRV_ORDER.indexOf(p.srvType||'
 // 用真正的飛行模擬（含空氣阻力、飄球晃動）算球過網時的高度
 export function netY(){const b={x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,vx:WORLD.ball.vx,vy:WORLD.ball.vy,vz:WORLD.ball.vz,float:WORLD.ball.float,fseed:WORLD.ball.fseed};let px=b.x;for(let i=0;i<360;i++){px=b.x;stepB(b,1/60);if(Math.sign(px)!==Math.sign(b.x)&&px!==0)return b.y;if(b.y<0)return -1;}return 9;}
 export function doServe(p,kind,q){p.hit={k:'serve',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,t:WORLD.time};
-  const t=p.team,so=sd(1-t);WORLD.ball.toss=false;WORLD.ball.held=null;WORLD.ball.serve=true;WORLD.ball.srvKind=kind;WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.serveTag=null;WORLD.ball.trail=[];
+  const t=p.team,so=sd(1-t);WORLD.ball.toss=false;WORLD.ball.held=null;WORLD.ball.serve=true;WORLD.ball.srvKind=kind;WORLD.ball.srvQ=q;WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.serveTag=null;WORLD.ball.trail=[];
   let d=4.5+rnd()*3.8,z=(rnd()-.5)*2*(M.wid-.6);
   if(p.human){const a=humanAim(t);d=a.d;z=a.z;}
   else{// AI 發球落點策略：深角、短球、兩人中間的縫、指定接球比較差的人、隨便發
@@ -55,7 +55,7 @@ export function doServe(p,kind,q){p.hit={k:'serve',x:WORLD.ball.x,y:WORLD.ball.y
     d=Math.max(d,2.5);driveTo(so*d,z,floatServeSpeedBase(p)*sv);WORLD.ball.drive=false;
     // 弧度至少要高過網子 0.35 公尺：落點很近網時自動把弧線拉高
     // 跳飄：跳起來在高點打，弧線最平、飄得最兇；平飄：站著打，弧度低；一般飄球：弧度高
-    let ap=kind==='jf'?Math.max(WORLD.ball.y+.08,NETH+.75):kind==='jfloat'?Math.max(WORLD.ball.y+.25,3.15):Math.max(WORLD.ball.y+.5,3.7);const fl=(kind==='jf'?jumpFloatBase(p):1)+(SKa?.3*am:0);
+    let ap=kind==='jf'?Math.max(WORLD.ball.y+.08,NETH+.75):kind==='jfloat'?Math.max(WORLD.ball.y+.25,3.15):Math.max(WORLD.ball.y+.5,3.7);const fl=((kind==='jf'?jumpFloatBase(p):1)+(SKa?.3*am:0))*(hasT(p,'floater')?1.3:1);
     if(kind==='jf')d=Math.max(d,5.2);
     for(let i=0;i<14;i++){lobTo(so*d,0,z,ap);WORLD.ball.float=fl;if(netY()>NETH+.3)break;ap+=.2;}
     WORLD.ball.float=fl;IO.SFX.hit();if(kind==='jf'){doShake(.08);if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q*.6,'air',0,false);}}

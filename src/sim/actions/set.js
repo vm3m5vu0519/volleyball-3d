@@ -20,6 +20,7 @@ import { skTake } from '../skills/runtime.js';
 import { backRow } from '../rules/rotation.js';
 import { WORLD, sd, team } from '../world.js';
 import { hasT } from '../traits.js';
+import { syncSetOn } from '../skills/team.js';
 
 // 6 人制後排攻擊（中間 pipe、右邊 D 球）：托在三公尺線後面一點，攻手在線後起跳
 export const BACK_LANE=h=>({d:4.4,z:h.role==='op'?2.6:clamp(h.z,-2,1)});
@@ -60,6 +61,7 @@ export function pickHitter(t,cands,pq){const opp=team(1-t),front=z=>opp.filter(o
   let r=rnd()*w.reduce((a,b)=>a+b.w,0);for(const x of w){r-=x.w;if(r<=0)return x.c;}return cands[0];}
 // AI 舉球員選球路：中間手一傳好打快攻家族（A快 55%、B快 27%、背快 18%）；左右攻一傳好時 25% 平快、15% 半快
 export function aiType(h,pq){if(backRow(h))return'high';const r=rnd();
+  if(hasT(h,'quick')){if(h.role==='mb'){if(pq>.4)return r<.5?'quick':r<.8?'bq':'bkq';}else if(pq>.45)return r<.55?'fast':r<.85?'half':'high';} // 神速：一傳普通也打快的
   if(h.role==='mb')return pq>.55?(r<.55?'quick':r<.82?'bq':'bkq'):'high';
   return pq>.62?(r<.25?'fast':r<.4?'half':'high'):'high';}
 export function planSet(t){const pq0=WORLD.ball.passQ??.7,pq=magicSetter(t)?Math.min(1,pq0+.12):pq0,cands=team(t).filter(x=>x.role!=='set'&&x.stun<=0&&!(backRow(x)&&x.role==='mb'));
@@ -140,8 +142,10 @@ export function doSet(p,q,z){
       if(alt.length&&rnd()<.2+p.st.set*.04){h=alt[Math.floor(rnd()*alt.length)];RSTAT2.setRead++;}}}
   // 已經起跳的攻手（快攻）：直接送到他手上
   const air=cands.filter(x=>x.y>.25&&x.vy>-1&&Math.abs(x.x)<2.6);
-  if(!bump&&!h&&air.length&&(!planOK||air.includes(P.h))){const a=planOK?P.h:air.find(x=>x.human)||air[0],tA=timeToApex(a),tt=airQuickT(a,tA),hy=heightAfter(a,tt)+HANDUP,fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);
-    sendTo(airX(a,tt,fx,0),hy,a.z+a.vz*tt+fz*.3,tt);setMemo[t].push(a.id);if(setMemo[t].length>2)setMemo[t].shift();finishSet(p,a,planOK&&P.h===a&&isQ(P.type)?P.type:'quick');return;}
+  // 全員進攻：好幾個人同時在空中 → 挑面前攔網最少的（對方離網 2 公尺內、左右 1.3 公尺內的人數；已經跳起來的算半個，因為會先掉下去）
+  const SYN=!p.human&&syncSetOn(t)&&air.length>1,oppN=c=>team(1-t).filter(o=>o.stun<=0&&Math.abs(o.x)<2&&Math.abs(o.z-c.z)<1.3).reduce((n,o)=>n+(o.y>.3&&o.vy<0?.5:1),0)+rnd()*.6;
+  if(!bump&&!h&&air.length&&(SYN||!planOK||air.includes(P.h))){const a=SYN?air.map(c=>[oppN(c),c]).sort((x,y)=>x[0]-y[0])[0][1]:planOK?P.h:air.find(x=>x.human)||air[0],tA=timeToApex(a),tt=airQuickT(a,tA),hy=heightAfter(a,tt)+HANDUP,fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);
+    sendTo(airX(a,tt,fx,0),hy,a.z+a.vz*tt+fz*.3,tt);setMemo[t].push(a.id);if(setMemo[t].length>2)setMemo[t].shift();if(SYN)WORLD.ball.syncSet=WORLD.time;finishSet(p,a,planOK&&P.h===a&&isQ(P.type)?P.type:a.role==='mb'||!SYN?'quick':'half');return;}
   if(!h&&planOK){h=P.h;type=P.type;}
   else{if(!h){const pl=planSet(t);h=pl&&cands.includes(pl.h)?pl.h:cands[0];}
     type=aiType(h,WORLD.ball.passQ??.7);}

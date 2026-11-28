@@ -25,6 +25,7 @@ export function aiPlan(p){const B=blockRead(p.team),t=p.team,cross=-Math.sign(p.
   const w=B.up&&B.air&&!B.late?{short:.12,power:.1,deep:.3,tool:aiToolShotWeight(p),tip:.2,line:.05,cut:.08,seam:.08,roll:.1}
     :B.up&&!B.late?{short:.2,power:.3,deep:.25,tool:.1,tip:.15,line:.07,cut:.1,seam:.1,roll:.05}
     :{short:.3,power:.45,deep:.2,tool:0,tip:.05,line:.09,cut:.12,seam:.12,roll:.02};
+  if(hasT(p,'sniper')){w.line*=2.6;w.cut*=2.4;w.deep*=1.6;w.power*=.6;} // 狙擊手：專打邊邊角角
   if(!wing)w.line=0; // 中間打沒有直線可言
   const sm=seamOf(t);if(!sm||sm.w<2.4)w.seam=0;
   // 看對方站位：那個落點離最近的防守者越遠越想打、有人站在那裡就少打（看得準不準看攻手能力）
@@ -37,8 +38,9 @@ export function aiPlan(p){const B=blockRead(p.team),t=p.team,cross=-Math.sign(p.
   let r=rnd()*Object.values(w).reduce((a,b)=>a+b,0);for(const k in w){r-=w[k];if(r<=0)return{k,B};}return{k:'power',B};}
 export function planAim(p,k,B){const t=p.team,cross=-Math.sign(p.z||1),side=Math.sign(p.z||1);
   if(k==='short')return{d:2+rnd()*1.6,z:cross*(1.5+rnd()*2.5)};
-  if(k==='cut')return{d:2.6+rnd()*.9,z:cross*(M.wid-1.3-rnd()*.7)};
-  if(k==='line')return{d:4.4+rnd()*2.6,z:side*(M.wid-1.2-rnd()*.6)};
+  const sn=hasT(p,'sniper')?.45:0; // 狙擊手：落點更貼線
+  if(k==='cut')return{d:2.6+rnd()*.9,z:cross*(M.wid-1.3+sn-rnd()*.7*(sn?.5:1))};
+  if(k==='line')return{d:4.4+rnd()*2.6+sn*2,z:side*(M.wid-1.2+sn-rnd()*.6*(sn?.5:1))};
   if(k==='seam'){const s=seamOf(t);if(s)return{d:clamp(s.d+(rnd()-.5),3.2,7.8),z:clamp(s.z+(rnd()-.5)*.7,-M.wid+.6,M.wid-.6)};}
   if(k==='deep')return is6()?aiAim(t,true):{d:6.6+rnd()*1.4,z:clamp(p.z+(rnd()-.5)*2,-M.wid+.6,M.wid-.6)};
   if(k==='tool'&&B.b)return{d:5+rnd()*2,z:clamp(B.b.z+(rnd()<.5?-1:1)*.45,-M.wid,M.wid)};

@@ -1312,6 +1312,7 @@ var mkAI = () => {
 };
 var GAME_ITEMS = [
   ["move", "球員移動速度", 0.6, 1.2, 0.01, 0.93, "所有球員跑多快（100%＝2026-11-28 以前的速度）"],
+  ["serve", "發球影響力", 0.5, 2.5, 0.05, 1.4, "發球發得好（時機準、跳發、跳飄），對方一傳變差的程度（100%＝2026-11-28 以前）"],
   ["fake", "被假動作騙起攔網", 0, 2.5, 0.05, 1, "快攻手提早起跳時，電腦攔網手跟著跳的機率"],
   ["react", "電腦反應時間", 0, 3, 0.05, 1, "對方扣球出手、球碰到攔網之後，電腦要多久才起步"],
   ["dive", "電腦飛撲距離", 0.5, 1.5, 0.05, 1, "電腦離落點多遠還願意飛撲救球"]
@@ -1550,8 +1551,14 @@ var TRAITS = {
   magic: { name: "魔術舉球", icon: "舉", col: "#ffd23f", st: { set: 3 }, desc: "舉球 +3：一傳普通也敢打快攻、B快、背快；專挑沒人攔的攻手，常跳舉、二次吊", counter: ["c_setread", "c_read"] },
   multi: { name: "百變攻手", icon: "變", col: "#c89bff", st: { pow: 1 }, desc: "吊球、輕打、打手出界、改線路都會，專打防守空檔；空中才決定打哪裡，預判光帶很晚才出現", counter: ["c_read", "c_tip"] },
   server: { name: "發球怪物", icon: "發", col: "#ff9a3c", st: { pow: 2 }, desc: "跳發、跳飄都很兇，專發給一傳最差的人", counter: ["d_pass", "d_float"] },
+  // 2026-11-28 新增四個（暫時：目前只會出現在自由比賽困難／地獄的對手王牌身上，使用者確認後再放進全國大賽的學校）
+  quick: { name: "神速", icon: "速", col: "#5affc8", st: { spd: 2, jmp: 1 }, desc: "什麼球都打快的：中間手一傳普通也打快攻，邊線攻手大多打平快、半快，攔網還沒站好球就過來了", counter: ["c_setread", "c_read"] },
+  sniper: { name: "狙擊手", icon: "狙", col: "#ff5a7a", st: { pow: 1 }, desc: "專打邊邊角角：直線、小斜線、底線長球特別多，落點貼著線", counter: ["c_read", "d_pass"] },
+  floater: { name: "飄球魔術師", icon: "飄", col: "#b0e0ff", st: {}, desc: "只發飄球（跳飄、平飄），球晃得特別厲害，一傳很難接到位", counter: ["d_float", "d_pass"] },
+  reader: { name: "讀心", icon: "讀", col: "#d0b0ff", st: { blk: 1 }, desc: "攔網幾乎不會猜錯邊，也不會被快攻的假動作騙起來；左撇子也騙不到他", counter: ["a_tool", "c_read"] },
   tower: { name: "巨塔", icon: "牆", col: "#9ab0ff", st: { blk: 3, jmp: 1 }, desc: "攔網 +3：攔網手寬又高，扣球很難過去", counter: ["a_tool", "c_read"] }
 };
+var ROLE_TRAITS = { oh: ["power", "multi", "sniper", "quick", "server", "floater"], op: ["lefty", "power", "multi", "sniper", "floater"], mb: ["spring", "tower", "quick", "reader"], set: ["magic", "server", "floater"] };
 var hasT = (p, id) => !!(p && p.traits && p.traits.includes(id));
 
 // src/sim/traits.js
@@ -1774,7 +1781,7 @@ function freeRead(t, h) {
 function commitBlock(t, front) {
   const B = WORLD.ball, o = 1 - t, fk = team(o).find((q) => q !== B.setter && q.role !== "set" && q.y > 0.05 && q.vy > 0 && Math.abs(q.x) < 2.8);
   if (!fk) return;
-  const b = front.filter((b2) => !b2.human && b2.y === 0 && !(b2.jumpAt > 0) && b2.stun <= 0 && Math.abs(b2.x) < 1.4 && b2.commitS !== B.passSer && Math.abs(b2.z - fk.z) < 1.8).sort((a, c) => Math.abs(a.z - fk.z) - Math.abs(c.z - fk.z))[0];
+  const b = front.filter((b2) => !b2.human && !hasT(b2, "reader") && b2.y === 0 && !(b2.jumpAt > 0) && b2.stun <= 0 && Math.abs(b2.x) < 1.4 && b2.commitS !== B.passSer && Math.abs(b2.z - fk.z) < 1.8).sort((a, c) => Math.abs(a.z - fk.z) - Math.abs(c.z - fk.z))[0];
   if (!b) return;
   b.commitS = B.passSer;
   if (rnd() > 0.42 * tg("fake") * D(b).blk * aiBlockJumpMul(b)) return;
@@ -2406,10 +2413,22 @@ function pickAces() {
       a.jumpH = 0.62 + Math.min(10, st.jmp) * 0.045 + Math.max(0, st.jmp - 10) * 0.03;
     }
   }
+  if (MATCH.mode === "free") {
+    const o = 1 - WORLD.ME, d = MATCH.diff[o], n = d === "hell" ? 9 : d === "hard" ? 1 : 0, used = /* @__PURE__ */ new Set();
+    for (const a of team(o).filter((p) => p.ace).slice(0, n)) {
+      const c = (ROLE_TRAITS[a.role] || []).filter((k2) => !used.has(k2));
+      if (!c.length) continue;
+      const k = c[Math.floor(rnd() * c.length)];
+      used.add(k);
+      const j0 = a.jumpH;
+      addTraits(a, [k]);
+      if (!TRAITS[k].st.jmp) a.jumpH = j0;
+    }
+  }
 }
 function aceSay() {
   const A2 = WORLD.players.filter((p) => p.ace);
-  if (A2.length) say("本場王牌：" + A2.map((p) => `${COL[p.team].name} ${p.ch.name}`).join("、"), "#ffd23f");
+  if (A2.length) say("本場王牌：" + A2.map((p) => `${COL[p.team].name} ${p.ch.name}${(p.traits || []).length && MATCH.mode === "free" ? "（" + p.traits.map((k) => TRAITS[k].name).join("、") + "）" : ""}`).join("、"), "#ffd23f");
 }
 function applyBonus() {
   for (const p of WORLD.players) {
@@ -2551,6 +2570,7 @@ function doServe(p, kind, q) {
   WORLD.ball.held = null;
   WORLD.ball.serve = true;
   WORLD.ball.srvKind = kind;
+  WORLD.ball.srvQ = q;
   WORLD.ball.serial = ++WORLD.SERIAL;
   WORLD.ball.serveTag = null;
   WORLD.ball.trail = [];
@@ -2620,7 +2640,7 @@ function doServe(p, kind, q) {
     driveTo(so * d, z, floatServeSpeedBase(p) * sv);
     WORLD.ball.drive = false;
     let ap = kind === "jf" ? Math.max(WORLD.ball.y + 0.08, NETH + 0.75) : kind === "jfloat" ? Math.max(WORLD.ball.y + 0.25, 3.15) : Math.max(WORLD.ball.y + 0.5, 3.7);
-    const fl = (kind === "jf" ? jumpFloatBase(p) : 1) + (SKa ? 0.3 * am : 0);
+    const fl = ((kind === "jf" ? jumpFloatBase(p) : 1) + (SKa ? 0.3 * am : 0)) * (hasT2(p, "floater") ? 1.3 : 1);
     if (kind === "jf") d = Math.max(d, 5.2);
     for (let i = 0; i < 14; i++) {
       lobTo(so * d, 0, z, ap);
@@ -8443,6 +8463,12 @@ function center(p, k, cross) {
 function aiPlan(p) {
   const B = blockRead(p.team), t = p.team, cross = -Math.sign(p.z || 1), wing = Math.abs(p.z) > 1.4;
   const w = B.up && B.air && !B.late ? { short: 0.12, power: 0.1, deep: 0.3, tool: aiToolShotWeight(p), tip: 0.2, line: 0.05, cut: 0.08, seam: 0.08, roll: 0.1 } : B.up && !B.late ? { short: 0.2, power: 0.3, deep: 0.25, tool: 0.1, tip: 0.15, line: 0.07, cut: 0.1, seam: 0.1, roll: 0.05 } : { short: 0.3, power: 0.45, deep: 0.2, tool: 0, tip: 0.05, line: 0.09, cut: 0.12, seam: 0.12, roll: 0.02 };
+  if (hasT2(p, "sniper")) {
+    w.line *= 2.6;
+    w.cut *= 2.4;
+    w.deep *= 1.6;
+    w.power *= 0.6;
+  }
   if (!wing) w.line = 0;
   const sm = seamOf(t);
   if (!sm || sm.w < 2.4) w.seam = 0;
@@ -8474,8 +8500,9 @@ function aiPlan(p) {
 function planAim(p, k, B) {
   const t = p.team, cross = -Math.sign(p.z || 1), side = Math.sign(p.z || 1);
   if (k === "short") return { d: 2 + rnd() * 1.6, z: cross * (1.5 + rnd() * 2.5) };
-  if (k === "cut") return { d: 2.6 + rnd() * 0.9, z: cross * (M.wid - 1.3 - rnd() * 0.7) };
-  if (k === "line") return { d: 4.4 + rnd() * 2.6, z: side * (M.wid - 1.2 - rnd() * 0.6) };
+  const sn = hasT2(p, "sniper") ? 0.45 : 0;
+  if (k === "cut") return { d: 2.6 + rnd() * 0.9, z: cross * (M.wid - 1.3 + sn - rnd() * 0.7 * (sn ? 0.5 : 1)) };
+  if (k === "line") return { d: 4.4 + rnd() * 2.6 + sn * 2, z: side * (M.wid - 1.2 + sn - rnd() * 0.6 * (sn ? 0.5 : 1)) };
   if (k === "seam") {
     const s = seamOf(t);
     if (s) return { d: clamp(s.d + (rnd() - 0.5), 3.2, 7.8), z: clamp(s.z + (rnd() - 0.5) * 0.7, -M.wid + 0.6, M.wid - 0.6) };
@@ -8708,6 +8735,36 @@ var b0read = { s: -1, e: {} };
 var JSTAT = {};
 var MAGNET = 2.4;
 
+// src/sim/skills/team.js
+function syncEvery(t) {
+  if (MATCH.mode === "net" || MATCH.mode === "train" || t === WORLD.ME) return 0;
+  if (MATCH.mode === "tour") return ((SCHOOLS[MATCH.school] || {}).lv || 0) >= 8 ? 5 : 0;
+  const d = MATCH.diff[t];
+  return d === "hell" ? 4 : d === "hard" ? 7 : 0;
+}
+var total = () => WORLD.score[0] + WORLD.score[1];
+function syncReady(t, q, st, passer) {
+  const n = syncEvery(t);
+  if (!n || q <= 0.72 || st.human || st.role !== "set" || WORLD.ball.bumpSet) return false;
+  const at = WORLD.syncAt || (WORLD.syncAt = [-99, -99]);
+  if (total() < at[t]) at[t] = -99;
+  if (total() - at[t] < n) return false;
+  return syncers(t).filter((p) => p !== passer).length >= 2;
+}
+var syncUse = (t) => {
+  WORLD.syncAt[t] = total();
+};
+var syncers = (t) => team(t).filter((p) => p.role !== "set" && !p.human && p.stun <= 0 && !backRow(p));
+var syncSetOn = (t) => {
+  const S2 = WORLD.ball && WORLD.ball.sync;
+  return !!(S2 && S2.t === t);
+};
+var syncOn = (t) => {
+  const b = WORLD.ball, S2 = b && b.sync;
+  return !!(S2 && S2.t === t && b.lastTeam === t && b.touches === 1);
+};
+var SYNC_LATE = 0.12;
+
 // src/sim/actions/set.js
 var BACK_LANE = (h) => ({ d: 4.4, z: h.role === "op" ? 2.6 : clamp(h.z, -2, 1) });
 var passK = (pq) => pq > 0.72 ? 0 : pq > 0.48 ? 1 : pq > 0.24 ? 2 : 3;
@@ -8747,6 +8804,11 @@ function pickHitter(t, cands, pq) {
 function aiType(h, pq) {
   if (backRow(h)) return "high";
   const r = rnd();
+  if (hasT2(h, "quick")) {
+    if (h.role === "mb") {
+      if (pq > 0.4) return r < 0.5 ? "quick" : r < 0.8 ? "bq" : "bkq";
+    } else if (pq > 0.45) return r < 0.55 ? "fast" : r < 0.85 ? "half" : "high";
+  }
   if (h.role === "mb") return pq > 0.55 ? r < 0.55 ? "quick" : r < 0.82 ? "bq" : "bkq" : "high";
   return pq > 0.62 ? r < 0.25 ? "fast" : r < 0.4 ? "half" : "high" : "high";
 }
@@ -8898,12 +8960,14 @@ function doSet(p, q, z) {
     }
   }
   const air = cands.filter((x) => x.y > 0.25 && x.vy > -1 && Math.abs(x.x) < 2.6);
-  if (!bump && !h && air.length && (!planOK || air.includes(P.h))) {
-    const a = planOK ? P.h : air.find((x) => x.human) || air[0], tA = timeToApex(a), tt = airQuickT(a, tA), hy = heightAfter(a, tt) + HANDUP, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+  const SYN = !p.human && syncSetOn(t) && air.length > 1, oppN = (c) => team(1 - t).filter((o) => o.stun <= 0 && Math.abs(o.x) < 2 && Math.abs(o.z - c.z) < 1.3).reduce((n, o) => n + (o.y > 0.3 && o.vy < 0 ? 0.5 : 1), 0) + rnd() * 0.6;
+  if (!bump && !h && air.length && (SYN || !planOK || air.includes(P.h))) {
+    const a = SYN ? air.map((c) => [oppN(c), c]).sort((x, y) => x[0] - y[0])[0][1] : planOK ? P.h : air.find((x) => x.human) || air[0], tA = timeToApex(a), tt = airQuickT(a, tA), hy = heightAfter(a, tt) + HANDUP, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
     sendTo(airX(a, tt, fx, 0), hy, a.z + a.vz * tt + fz * 0.3, tt);
     setMemo[t].push(a.id);
     if (setMemo[t].length > 2) setMemo[t].shift();
-    finishSet(p, a, planOK && P.h === a && isQ(P.type) ? P.type : "quick");
+    if (SYN) WORLD.ball.syncSet = WORLD.time;
+    finishSet(p, a, planOK && P.h === a && isQ(P.type) ? P.type : a.role === "mb" || !SYN ? "quick" : "half");
     return;
   }
   if (!h && planOK) {
@@ -11637,6 +11701,7 @@ function touch(p, z, intent) {
     WORLD.ball.setter = null;
     WORLD.ball.quickMB = null;
     WORLD.ball.setPlan = null;
+    WORLD.ball.sync = null;
     WORLD.ball.bumpSet = false;
   }
   WORLD.ball.touches++;
@@ -11672,7 +11737,8 @@ function touch(p, z, intent) {
   if (wasAtk) q *= clamp(1.15 - (v - 13) / 26 + digAbsorb(p), 0.3, 1);
   if (!p.human) q = clamp(q * 0.5 + 0.19 + aiTouchSkill(p, z.k) + (rnd() - 0.5) * 0.6 + D(p).q + (teamLead(p.team) ? 0.03 : 0), 0, 1);
   if (srvK && z.k !== "air") {
-    const hard = (srvK === "jump" ? 0.2 : srvK === "jf" ? 0.24 : 0.08) * (p.human ? 1 : 0.6) * (pr(srvP, "c_seam") ? 1.35 : 1), mv = Math.hypot(p.vx, p.vz);
+    const SV = tg("serve"), hard = Math.min(0.6, (srvK === "jump" ? 0.2 : srvK === "jf" ? 0.24 : 0.08) * (p.human ? 1 : 0.6) * (pr(srvP, "c_seam") ? 1.35 : 1) * SV), mv = Math.hypot(p.vx, p.vz);
+    if (SV > 1) q = Math.max(0, q) - (SV - 1) * (srvK === "jump" || srvK === "jf" ? 0.3 : 0.18) * clamp((WORLD.ball.srvQ ?? 0.6) - 0.3, 0, 0.7);
     q *= 1 - hard * (1 - clamp(z.q, 0, 1));
     if (mv > 2.5) q *= 1 - hard * 0.35;
     if (p.human && !p.ready && hard > 0.15) q *= 0.95;
@@ -11775,6 +11841,7 @@ function bodyTouch(p, part) {
     B.setter = null;
     B.quickMB = null;
     B.setPlan = null;
+    B.sync = null;
     B.fastPlan = false;
     B.bumpSet = false;
   }
@@ -11839,6 +11906,7 @@ function doPass(p, q, wasAtk, z) {
   HOOKS.cloud(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z);
   if (WORLD.state === "play") pop(p, PASS_G[g][0], PASS_G[g][1]);
   WORLD.ball.bumpSet = !(st && st.human) && rnd() < BUMP_P["ABCD".indexOf(g)] + (st ? 0 : 0.25);
+  WORLD.ball.sync = null;
   if (st && st.human) {
     WORLD.ball.setPlan = null;
     WORLD.ball.fastPlan = false;
@@ -11849,6 +11917,11 @@ function doPass(p, q, wasAtk, z) {
     WORLD.ball.setPlan = P;
     WORLD.ball.fastPlan = !!P && isFastT(P.type);
     WORLD.ball.quickMB = P && isQ(P.type) && !P.h.human && P.h !== p ? P.h : null;
+    if (P && st && syncReady(t, q, st, p)) {
+      syncUse(t);
+      WORLD.ball.sync = { t, s: WORLD.ball.serial };
+      say(`${COL[t].name}：全員進攻！`, "#ff5a7a", true);
+    }
   }
   if (wasAtk && q > 0.6) talk(p, "接到了！");
 }
@@ -12075,7 +12148,7 @@ function brain(t) {
       if (oT === 1) commitBlock(t, front);
       front.forEach((b, i) => {
         if (b.human) return;
-        const e = b0read.e[b.id] ?? (b0read.e[b.id] = (rnd() - 0.5) * aiBlockReadErr(b) * (fool ? 2.4 : 1));
+        const e = b0read.e[b.id] ?? (b0read.e[b.id] = (rnd() - 0.5) * aiBlockReadErr(b) * (hasT2(b, "reader") ? 0.25 : fool ? 2.4 : 1));
         const bz = sh === null ? cz : cz + (sh - cz) * clamp(0.15 + b.st.blk * 0.05, 0, 0.65);
         go(b, free ? 1.9 : 0.5, clamp(bz + e + (fOrd.indexOf(b) - (front.length - 1) / 2) * 0.84, -M.wid + 0.4, M.wid - 0.4));
         if (free) return;
@@ -12170,16 +12243,18 @@ function brain(t) {
           else JSTAT.dump = (JSTAT.dump || 0) + 1;
         }
       }
+      const SY = syncOn(t) ? syncers(t).filter((p) => p !== WORLD.ball.lastP) : null;
       ai.forEach((p) => {
         if (p === st) {
           if (Ls) go(p, Math.max(0.4, Math.abs(Ls.x) + (WORLD.ball.bumpSet ? 0.42 : 0.12)), Ls.z);
-        } else if (p === WORLD.ball.quickMB) {
-          const P = WORLD.ball.setPlan, QL = P && P.h === p ? laneFor(p, P.type) : { d: 0.7, z: 0.25 }, qd = QL.d + 0.1;
+        } else if (p === WORLD.ball.quickMB || SY && SY.includes(p)) {
+          const P = WORLD.ball.setPlan, QL = P && P.h === p && (isQ(P.type) || !SY) ? laneFor(p, P.type) : SY ? laneFor(p, p.role === "mb" ? "quick" : "half") : { d: 0.7, z: 0.25 }, qd = QL.d + 0.1;
+          if (SY) p.approach = true;
           go(p, qd, QL.z);
-          const J = jumpProf(p, 0.4);
-          if (Ls && p.y === 0 && Ls.t < J.tApex - 0.04 && Math.hypot(p.x - sdt * qd, p.z - QL.z) < 1) {
+          const wg = SY && p.role !== "mb", J = jumpProf(p, wg ? 0.6 : 0.4);
+          if (Ls && p.y === 0 && Ls.t < J.tApex - 0.04 - (wg ? SYNC_LATE : 0) && Math.hypot(p.x - sdt * qd, p.z - QL.z) < 1) {
             p.vx = p.vz = 0;
-            doJump(p, false, 0.4);
+            doJump(p, wg, wg ? 0.6 : 0.4);
             planAtk(p);
           }
         } else {
@@ -12900,7 +12975,7 @@ function update0(dt) {
     const s = WORLD.server;
     if (!WORLD.ball.toss) placeHeld();
     if (!s.human && !WORLD.ball.toss && WORLD.stT > 2.6) {
-      s.tk = rnd() < aiJumpServeChance(s) * (hasT2(s, "server") ? 2.2 : 1) ? "jump" : rnd() < 0.35 ? "jf" : rnd() < 0.35 ? "jfloat" : "stand";
+      s.tk = hasT2(s, "floater") ? rnd() < 0.6 ? "jf" : "jfloat" : rnd() < aiJumpServeChance(s) * (hasT2(s, "server") ? 2.2 : 1) ? "jump" : rnd() < 0.35 ? "jf" : rnd() < 0.35 ? "jfloat" : "stand";
       startToss(s, s.tk);
       if (jumpSrv(s.tk)) {
         s.tx = srvContact(s, s.tk).x - tnet(s.team) * 0.3;

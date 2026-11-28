@@ -11,6 +11,7 @@ import { tg } from '../../model/tune.js';
 import { predict } from '../ball/physics.js';
 import { jumpProf } from '../player/motion.js';
 import { WORLD, sd, team } from '../world.js';
+import { hasT } from '../../data/traits.js';
 
 export const RSTAT2={commit:0,free:0,replan:0,setRead:0}; // 測試用：各種反應發生的次數
 // 攻擊習慣（指數平均）：d 離網距離、z 左右、sp 落點分散的程度；n 次數
@@ -29,7 +30,7 @@ export function freeRead(t,h){const B=WORLD.ball;if(!h||h.y>.05||h.jumpAt>0||h.l
   if(!B.freeRd||B.freeRd.s!==B.serial)B.freeRd={s:B.serial};if(B.freeRd[t]===undefined){B.freeRd[t]=rnd()<.8;if(B.freeRd[t])RSTAT2.free++;}return B.freeRd[t];}
 // 提早起跳：一傳還在飛、對方攻手（不是舉球員）已經在網前起跳 → 離他最近的攔網手有時跟著跳（跟錯了就來不及攔真正的攻手）
 export function commitBlock(t,front){const B=WORLD.ball,o=1-t,fk=team(o).find(q=>q!==B.setter&&q.role!=='set'&&q.y>.05&&q.vy>0&&Math.abs(q.x)<2.8);if(!fk)return;
-  const b=front.filter(b=>!b.human&&b.y===0&&!(b.jumpAt>0)&&b.stun<=0&&Math.abs(b.x)<1.4&&b.commitS!==B.passSer&&Math.abs(b.z-fk.z)<1.8).sort((a,c)=>Math.abs(a.z-fk.z)-Math.abs(c.z-fk.z))[0];if(!b)return;
+  const b=front.filter(b=>!b.human&&!hasT(b,'reader')&&b.y===0&&!(b.jumpAt>0)&&b.stun<=0&&Math.abs(b.x)<1.4&&b.commitS!==B.passSer&&Math.abs(b.z-fk.z)<1.8).sort((a,c)=>Math.abs(a.z-fk.z)-Math.abs(c.z-fk.z))[0];if(!b)return;
   b.commitS=B.passSer;if(rnd()>.42*tg('fake')*D(b).blk*aiBlockJumpMul(b))return;RSTAT2.commit++;
   const th=fk.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.2+(rnd()-.5)*aiBlockTimingSpread(b));}
 // 場上某個落點有多空：離最近的防守者幾公尺（站在網前跳起來攔網的人不算）
