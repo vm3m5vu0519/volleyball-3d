@@ -9,7 +9,7 @@ import { HOOKS } from '../hooks.js';
 import { blame, perf } from '../modes/stats.js';
 import { trainEv } from '../modes/training.js';
 import { IO } from '../ports.js';
-import { skTake } from '../skills/runtime.js';
+import { skHas, skTake } from '../skills/runtime.js';
 import { fault } from '../rules/rally.js';
 import { backRow } from '../rules/rotation.js';
 import { WORLD, sd, team } from '../world.js';
@@ -23,11 +23,11 @@ import { WORLD, sd, team } from '../world.js';
 export const BLK={handH:.42,tipH:.08,armK:.55,edge:.55,spinZ:.45};
 export function attackPower(p,q,SK){
   const jf=clamp(p.y/Math.max(.3,p.jumpH||.9),0,1);           // 起跳高度比：越接近最高點越大
-  return attackPowerBase(p)+(p.app||0)*2.5+jf*2+q*3+(SK==='power'?2+skRk(p,'power')*.6*skM(p,'power'):SK==='precise'?1+skM(p,'precise'):0)+pr(p,'a_pow')*.3;}
+  return attackPowerBase(p)+(p.app||0)*2.5+jf*2+q*3+(SK==='power'?2+skRk(p,'power')*.6*skM(p,'power'):SK==='precise'?1+skM(p,'precise'):SK==='pierce'?4*skM(p,'pierce'):SK==='curve'?1:0)+pr(p,'a_pow')*.3;}
 // 攔網牆：回傳每位攔網手的矩形（網面座標：z 橫向、y 高度）
 export function blockRects(defT){const R=[];
   for(const b of team(defT)){if(b.y<.12||Math.abs(b.x)>1.15||b.stun>0)continue;
-    const wall=b.skOn==='wall',apex=1-Math.min(1,Math.abs(b.vy)/3);
+    const wall=skHas(b,'wall'),apex=1-Math.min(1,Math.abs(b.vy)/3);
     const hw=(blockHalfWidth(b)*(1+.04*pr(b,'b_reach'))+(wall?(.08+.03*skRk(b,'wall'))*skM(b,'wall'):0))*(.7+.3*apex),top=b.y+HANDUP+.3+apex*.06+(wall?.05:0)+(pr(b,'c_high')?.15:0);
     R.push({b,cz:b.z,hw,top,hb:top-BLK.handH,aw:hw*BLK.armK,apex,wall,pen:clamp(1-Math.abs(b.x)/1.15,0,1)});}
   return R;}
@@ -54,7 +54,6 @@ export function blockResolve(zc,yc,atkT,defT){
     steep=clamp(-WORLD.ball.vy/v,0,1),hpos=clamp((yc-r.hb)/(r.top-r.hb),0,1);
   const P=WORLD.ball.tip?2:(WORLD.ball.power||6)+clamp((v-22)*.12,-1,1.5);   // 球越快攔網越難控制
   let B=blockStrength(r,R,zc+sh)-(au*au*1.5+hpos*1.2+Math.sin(ang)*3)+1.5;    // 打在手邊、指尖、斜著打到手：攔網比較不穩（+1.5：打在手中間時強度和上一版差不多）
-  if(r.wall)skTake(b,['wall']);
   if(skTake(b,['kill'])){B+=3*skM(b,'kill');pop(b,'攔死！',TS.kill.col);}
   b.swing=.4;b.pose='block';b.touchFx=.8;b.touchN='攔';WORLD.ball.cool=.12;WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.letGo=null;WORLD.ball.spS=0;WORLD.ball.spT=0;WORLD.ball.trail=[];WORLD.PC={};
   const fxAt=(c,n)=>{HOOKS.burst(0,yc,zc,c,n,3);};

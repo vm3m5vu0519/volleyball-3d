@@ -1223,26 +1223,30 @@ var TB = [
   { id: "cnt", name: "對策", stat: "rcv", col: "#c89bff" }
 ];
 var TSK = [
-  { id: "power", sh: "下次扣球必定好球，更快更重", br: "atk", tier: 1, max: 3, act: 1, name: "強力扣球", col: "#ff9a3c", dur: 0, when: "下一次扣球", d: (r, m) => `下一次扣球品質至少 GOOD、球速 +${pc((0.05 + 0.02 * r) * m)}、攻擊力 +${(2 + r * 0.6 * m).toFixed(1)}` },
+  { id: "power", sh: "下次扣球必定好球，更快更重", br: "atk", tier: 1, max: 3, act: 1, name: "強力扣球", col: "#ff9a3c", when: "下一次扣球", d: (r, m) => `下一次扣球品質至少 GOOD、球速 +${pc((0.05 + 0.02 * r) * m)}、攻擊力 +${(2 + r * 0.6 * m).toFixed(1)}` },
   { id: "a_pow", sh: "扣球更快更重", br: "atk", tier: 1, max: 3, name: "重砲", d: (r) => `扣球球速 +${3 * r}%、攻擊力 +${(0.3 * r).toFixed(1)}` },
   { id: "a_aim", sh: "扣球落點更準", br: "atk", tier: 2, max: 2, name: "落點控制", d: (r) => `扣球落點偏差 −${10 * r}%` },
   { id: "a_tool", sh: "打到攔網手更常出界", br: "atk", tier: 2, max: 2, name: "打手出界", d: (r) => `打到攔網手外緣時，打手出界機率 +${6 * r}%` },
-  { id: "precise", sh: "下次扣球照準星打，完全不偏", br: "atk", tier: 3, max: 1, act: 1, name: "精準扣球", col: "#5ad1ff", dur: 0, when: "下一次扣球", d: (r, m) => `下一次扣球照準星落點、完全不偏，品質至少 GOOD、攻擊力 +${(1 + m).toFixed(1)}` },
-  { id: "eye", sh: "8 秒內接球品質大增，抵銷對方的發球大招", br: "def", tier: 1, max: 3, act: 1, name: "鷹眼接球", col: "#3ee0a0", dur: 8, when: "", d: (r, m) => `8 秒內接球、救球品質 +${pc((0.06 + 0.04 * r) * m)}；發動中接到對方的發球大招會把它抵銷（鷹眼跟著用掉）` },
+  { id: "precise", sh: "下次扣球照準星打，完全不偏", br: "atk", tier: 2, max: 1, act: 1, name: "精準扣球", col: "#5ad1ff", when: "下一次扣球", d: (r, m) => `下一次扣球照準星落點、完全不偏，品質至少 GOOD、攻擊力 +${(1 + m).toFixed(1)}` },
+  { id: "pierce", sh: "下次扣球把攔網的手撞開", br: "atk", tier: 3, max: 1, act: 1, name: "破牆扣球", col: "#ff4f6a", when: "下一次扣球", d: (r, m) => `下一次扣球碰到攔網時攻擊力 +${(4 * m).toFixed(1)}（很容易把手撞開或打手出界），品質至少 GOOD` },
+  { id: "curve", sh: "下次扣球帶強烈側旋，繞過攔網手", br: "atk", tier: 3, max: 1, act: 1, name: "迴旋扣球", col: "#c9bde0", when: "下一次扣球", d: () => "下一次扣球自動帶強烈側旋，過網的位置往沒有攔網手的那一邊偏半公尺（繞過攔網），品質至少 GOOD" },
+  { id: "eye", sh: "下次接球一定接得好，抵銷對方的發球大招", br: "def", tier: 1, max: 3, act: 1, name: "鷹眼接球", col: "#3ee0a0", when: "下一次接球", d: (r, m) => `下一次接發球、接扣球品質 +${pc((0.16 + 0.04 * r) * m)}、最差也有 B；接到對方的發球大招會把它抵銷` },
   { id: "d_pass", sh: "一傳、接扣球更穩", br: "def", tier: 1, max: 3, name: "穩定一傳", d: (r) => `接發球、接扣球品質 +${2.5 * r}%` },
   { id: "d_dive", sh: "飛撲範圍更大", br: "def", tier: 2, max: 2, name: "飛撲", d: (r) => `飛撲救球的範圍 +${6 * r}%` },
   { id: "d_float", sh: "不怕飄球", br: "def", tier: 2, max: 2, name: "飄球剋星", d: (r) => `飄球、跳飄球對接球的影響 −${30 * r}%` },
-  { id: "guard", sh: "10 秒內飛撲更遠、救起來更穩", br: "def", tier: 3, max: 1, act: 1, name: "銅牆防守", col: "#7ad7ff", dur: 10, when: "", d: (r, m) => `10 秒內飛撲範圍 +${pc(0.3 * m)}，救起的球品質至少 50%` },
-  { id: "wall", sh: "8 秒內攔網手更寬更強", br: "blk", tier: 1, max: 3, act: 1, name: "鐵壁攔網", col: "#7af0c0", dur: 8, when: "", d: (r, m) => `8 秒內攔網手寬 +${Math.round((8 + 3 * r) * m)} 公分、攔網力量 +${((2 + r) * m).toFixed(1)}` },
+  { id: "guard", sh: "下次飛撲更遠、救起來更穩", br: "def", tier: 2, max: 1, act: 1, name: "魚躍救球", col: "#7ad7ff", when: "下一次飛撲", d: (r, m) => `下一次飛撲範圍 +${pc(0.35 * m)}，救起的球品質至少 55%（留到真的撲到球才用掉）` },
+  { id: "step", sh: "這一球跑得更快、撲得更遠", br: "def", tier: 3, max: 1, act: 1, rally: 1, name: "瞬步", col: "#9ef0ff", when: "到這一球結束", d: (r, m) => `到這一球結束為止：移動速度 +${pc(0.18 * m)}、飛撲範圍 +15%` },
+  { id: "wall", sh: "這一球攔網手更寬更強", br: "blk", tier: 1, max: 3, act: 1, rally: 1, name: "鐵壁攔網", col: "#7af0c0", when: "到這一球結束", d: (r, m) => `到這一球結束為止：攔網手寬 +${Math.round((8 + 3 * r) * m)} 公分、攔網力量 +${((2 + r) * m).toFixed(1)}` },
   { id: "b_reach", sh: "攔網手更寬", br: "blk", tier: 1, max: 3, name: "手長", d: (r) => `攔網手的寬度 +${4 * r}%` },
   { id: "b_str", sh: "攔網更有力", br: "blk", tier: 2, max: 2, name: "壓網", d: (r) => `攔網力量 +${(0.5 * r).toFixed(1)}` },
   { id: "b_soft", sh: "攔網比較不會被打手出界", br: "blk", tier: 2, max: 2, name: "收手", d: (r) => `被打手出界的機率 −${6 * r}%` },
-  { id: "kill", sh: "下次攔網很容易直接得分", br: "blk", tier: 3, max: 1, act: 1, name: "攔死", col: "#b6ff7a", dur: 0, when: "下一次攔網", d: (r, m) => `下一次攔網碰到球時攔網力量 +${(3 * m).toFixed(1)}（很容易直接攔網得分）` },
-  { id: "toss", sh: "下次舉球完全精準，攻手更好打", br: "set", tier: 1, max: 3, act: 1, name: "神準舉球", col: "#ffd23f", dur: 0, when: "下一次舉球", d: (r, m) => `下一次舉球完全不偏、不會被降級，攻手扣球品質 +${pc((0.06 + 0.04 * r) * m)}` },
+  { id: "kill", sh: "下次攔網很容易直接得分", br: "blk", tier: 3, max: 1, act: 1, name: "攔死", col: "#b6ff7a", when: "下一次攔網碰到球", d: (r, m) => `下一次攔網碰到球時攔網力量 +${(3 * m).toFixed(1)}（很容易直接攔網得分）` },
+  { id: "toss", sh: "下次舉球完全精準，攻手更好打", br: "set", tier: 1, max: 3, act: 1, name: "神準舉球", col: "#ffd23f", when: "下一次舉球", d: (r, m) => `下一次舉球完全不偏、不會被降級，攻手扣球品質 +${pc((0.06 + 0.04 * r) * m)}` },
   { id: "s_toss", sh: "舉球更準", br: "set", tier: 1, max: 3, name: "手感", d: (r) => `舉球偏差 −${12 * r}%` },
   { id: "s_serve", sh: "發球更準更快", br: "set", tier: 2, max: 2, name: "發球手", d: (r) => `發球落點偏差 −${12 * r}%、球速 +${2 * r}%` },
   { id: "s_quick", sh: "快攻的舉球更準", br: "set", tier: 2, max: 2, name: "快攻節奏", d: (r) => `平快、快攻的舉球偏差 −${12 * r}%` },
-  { id: "ace", sh: "下次發球變成大招，破壞對方一傳", br: "set", tier: 3, max: 1, act: 1, name: "重砲發球", col: "#ff6b6b", dur: 0, when: "下一次發球", d: (r, m) => `下一次發球品質 PERFECT、球速 +${pc(0.1 * m)}，而且照發球類型變成不同的大招：${Object.values(SRV_ULT).map((u) => "【" + u.name + "】" + u.tip).join("；")}。對方接球的人發動中的「鷹眼接球」可以抵銷` },
+  { id: "ace", sh: "下次發球變成大招，破壞對方一傳", br: "set", tier: 2, max: 1, act: 1, name: "發球大招", col: "#ff6b6b", when: "下一次發球", d: (r, m) => `下一次發球品質 PERFECT、球速 +${pc(0.1 * m)}，而且照發球類型變成不同的大招：${Object.values(SRV_ULT).map((u) => "【" + u.name + "】" + u.tip).join("；")}。對方接球的人發動中的「鷹眼接球」可以抵銷` },
+  { id: "allout", sh: "全隊攻手一起起跳，球給沒人攔的那個", br: "set", tier: 3, max: 1, act: 1, noAI: 1, name: "全員進攻", col: "#ff5a7a", when: "下一次一傳到位", d: () => "隊長技能：發動後，下一次一傳到位（B 以上）時，隊上的電腦攻手全部一起助跑起跳；電腦舉球員會把球送給面前攔網最少的人（你自己舉球時，托給誰由你決定）。只對電腦隊友有效" },
   // 對策技能（被動）：只拉平特殊敵人的優勢
   { id: "c_read", sh: "對方一起跳就看出要打哪裡", br: "cnt", tier: 1, max: 1, name: "看穿", d: () => "對方攻手起跳就看得出要打哪裡：預判光帶一起跳就完整出現、比較亮（百變攻手、左撇子也一樣）" },
   { id: "c_setread", sh: "看得出對方舉球給誰", br: "cnt", tier: 1, max: 1, name: "讀舉球", d: () => "對方舉球一出手，畫面上就告訴你托給誰、什麼球路；魔術舉球騙不了你隊上的攔網" },
@@ -1254,10 +1258,10 @@ var TSK = [
   { id: "c_lead", sh: "全隊量表變快、隊友更穩", br: "cnt", tier: 1, max: 1, name: "指揮", d: () => "全隊技能量表累積快 15%，AI 隊友碰球品質 +3%（多人合作時每個人都算）" }
 ];
 var SRV_ULT = {
-  jump: { name: "隕石跳發", col: "#ff6b3d", q: 0.72, tip: "跳發：接球的人被震開，一傳大幅變差" },
-  stand: { name: "幻影飄球", col: "#b0e0ff", q: 0.78, tip: "飄球：晃得非常厲害，一傳大幅變差" },
-  jf: { name: "急墜平飄", col: "#c89bff", q: 0.9, tip: "平飄：一傳被壓低，對方舉球員只能低手舉，打不出快攻" },
-  jfloat: { name: "蛇行跳飄", col: "#5affc8", q: 0.88, tip: "跳飄：一傳被帶歪到旁邊，舉球員要跑很遠" }
+  jump: { name: "隕石跳發", col: "#ff6b3d", q: 0.82, tip: "跳發：接球的人被震開，一傳大幅變差" },
+  stand: { name: "幻影飄球", col: "#b0e0ff", q: 0.85, tip: "飄球：晃得非常厲害，一傳大幅變差" },
+  jfloat: { name: "急墜平飄", col: "#c89bff", q: 0.9, tip: "平飄：一傳被壓低，對方舉球員只能低手舉，打不出快攻" },
+  jf: { name: "蛇行跳飄", col: "#5affc8", q: 0.93, tip: "跳飄：一傳被帶歪到旁邊，舉球員要跑很遠" }
 };
 var ROLE_ACT = { oh: "power", op: "power", mb: "wall", set: "toss" };
 var ROLE_BR = { oh: ["atk", "def", "blk", "set"], op: ["atk", "blk", "def", "set"], mb: ["blk", "atk", "def", "set"], set: ["set", "def", "blk", "atk"] };
@@ -1272,7 +1276,7 @@ function gateOk(tree, s) {
 function autoPlan(role) {
   const o = [];
   for (const br of ROLE_BR[role]) {
-    const L = TSK.filter((s) => s.br === br).sort((a, b) => a.tier - b.tier || (b.act | 0) - (a.act | 0));
+    const L = TSK.filter((s) => s.br === br && !s.noAI).sort((a, b) => a.tier - b.tier || (b.act | 0) - (a.act | 0));
     for (const s of L) for (let i = 0; i < s.max; i++) o.push(s.id);
   }
   return o;
@@ -1318,7 +1322,7 @@ var mkAI = () => {
 };
 var GAME_ITEMS = [
   ["move", "球員移動速度", 0.6, 1.2, 0.01, 0.93, "所有球員跑多快（100%＝2026-11-28 以前的速度）"],
-  ["serve", "發球影響力", 0.5, 2.5, 0.05, 1.4, "發球發得好（時機準、跳發、跳飄），對方一傳變差的程度（100%＝2026-11-28 以前）"],
+  ["srv", "發球影響力", 0.5, 2.5, 0.05, 1, "對方一傳被發球壓低的程度：跳發、跳飄的壓力，還有飄球最後變向的幅度"],
   ["fake", "被假動作騙起攔網", 0, 2.5, 0.05, 1, "快攻手提早起跳時，電腦攔網手跟著跳的機率"],
   ["react", "電腦反應時間", 0, 3, 0.05, 1, "對方扣球出手、球碰到攔網之後，電腦要多久才起步"],
   ["dive", "電腦飛撲距離", 0.5, 1.5, 0.05, 1, "電腦離落點多遠還願意飛撲救球"]
@@ -1706,7 +1710,7 @@ function predict(yT) {
 }
 
 // src/sim/player/motion.js
-var spd = (p) => runSpeedBase(p) * tg("move") * (p.human ? 1.05 : D(p).spd * p.skill) * (p.approach ? 1.25 : 1);
+var spd = (p) => runSpeedBase(p) * tg("move") * (p.human ? 1.05 : D(p).spd * p.skill) * (p.approach ? 1.25 : 1) * (p.skS && p.skS.step ? 1 + 0.18 * skM(p, "step") : 1);
 var pGravK = (vy, hang, jk) => jk === "blk" ? vy < 0 ? 1.35 : Math.abs(vy) < PHANGV ? 0.9 : 1.05 : hang > 0 ? 0.1 : Math.abs(vy) < PHANGV ? vy < 0 ? 0.7 : PHANGK : 1;
 var _jp = {};
 function jumpProf(p, app = 0, jk = "") {
@@ -2451,27 +2455,34 @@ function init_sim_modes_match() {
 
 // src/sim/skills/runtime.js
 var teamLead = (t) => team(t).some((x) => pr(x, "c_lead") > 0);
-var SK_DUR = {};
-var skRate = () => 25 / clamp(winPts(), 11, 25);
+var SK_DUR = {}, SK_MAX = 300, SK_COST = 100, SK_GAIN = 1.6;
+var skRate = () => 25 / clamp(winPts(), 11, 25) * SK_GAIN;
+var skHas = (p, id) => !!(p && p.skS && p.skS[id]);
+var skStock = (p) => Math.floor((p && p.sk || 0) / SK_COST);
 function skOf(p) {
   return p ? p.skOn && TS[p.skOn] || (p.eq ? TS[p.eq] : null) : null;
 }
 function skGain(p, n) {
-  if (!p || p.skOn || !skOf(p)) return;
+  if (!p || !skOf(p)) return;
   const was = p.sk || 0;
-  p.sk = Math.min(100, was + n * skRate() * (teamLead(p.team) ? 1.15 : 1));
-  if (was < 100 && p.sk >= 100 && p === WORLD.human) {
-    say("技能量表滿了！按 " + IO.k1("skill") + " 發動「" + skOf(p).name + "」" + (p.eq2 && TS[p.eq2] ? "，或按 " + IO.k1("skill2") + "「" + TS[p.eq2].name + "」" : ""), "#ffd23f");
+  p.sk = Math.min(SK_MAX, was + n * skRate() * (teamLead(p.team) ? 1.15 : 1));
+  if (skStock({ sk: was }) < skStock(p) && p === WORLD.human) {
+    say("技能存了 " + skStock(p) + " 格！按 " + IO.k1("skill") + " 發動「" + TS[p.eq].name + "」" + (p.eq2 && TS[p.eq2] ? "，或按 " + IO.k1("skill2") + "「" + TS[p.eq2].name + "」" : ""), "#ffd23f");
     if (IO.SFX.call) IO.SFX.call();
   }
 }
 function skActivate(p, slot) {
-  if (!p || (p.sk || 0) < 100 || p.skOn || WORLD.state === "over") return false;
-  const S2 = slot ? TS[p.eq2] : skOf(p);
+  if (!p || WORLD.state === "over") return false;
+  const S2 = slot ? TS[p.eq2] : TS[p.eq];
   if (!S2) return false;
-  p.sk = 0;
+  if (skHas(p, S2.id)) return "on";
+  if ((p.sk || 0) < SK_COST) return false;
+  p.sk -= SK_COST;
+  (p.skS || (p.skS = {}))[S2.id] = 1;
   p.skOn = S2.id;
-  p.skT = SK_DUR[S2.id] || 0;
+  p.skSeq = (p.skSeq | 0) + 1;
+  p.skT = 0;
+  (p.skN || (p.skN = {}))[S2.id] = (p.skN[S2.id] | 0) + 1;
   pop(p, S2.name, S2.col);
   talk(p, "看我的！");
   HOOKS.burst(p.x, 1.2 + p.y, p.z, S2.col, 12, 2.2);
@@ -2480,9 +2491,11 @@ function skActivate(p, slot) {
   return true;
 }
 function skTake(p, kinds) {
-  if (!p || !p.skOn || !kinds.includes(p.skOn)) return null;
-  const k = p.skOn;
-  p.skOn = null;
+  if (!p || !p.skS) return null;
+  const k = kinds.find((x) => p.skS[x]);
+  if (!k) return null;
+  delete p.skS[k];
+  p.skOn = Object.keys(p.skS)[0] || null;
   p.skT = 0;
   const S2 = TS[k];
   HOOKS.burst(p.x, 1.6 + p.y, p.z, S2 ? S2.col : "#fff", 10, 2.5);
@@ -2490,18 +2503,16 @@ function skTake(p, kinds) {
   return k;
 }
 function skTick(dt) {
-  if (WORLD.state !== "play") return;
+}
+function skRallyEnd() {
   for (const p of WORLD.players) {
-    if (p.skOn && SK_DUR[p.skOn] > 0) {
-      p.skT -= dt;
-      if (p.skT <= 0) {
-        p.skOn = null;
-        p.skT = 0;
-      }
-    }
+    if (!p.skS) continue;
+    for (const k of Object.keys(p.skS)) if (TS[k] && TS[k].rally) delete p.skS[k];
+    p.skOn = Object.keys(p.skS)[0] || null;
   }
 }
 function skPoint(w) {
+  skRallyEnd();
   for (const p of WORLD.players) {
     skGain(p, 2 + (p.team === w ? 3 : 0));
   }
@@ -2513,7 +2524,7 @@ function skTouch(p, act2, q) {
 }
 function init_sim_skills_runtime() {
   TSK.forEach((s) => {
-    if (s.act) SK_DUR[s.id] = s.dur;
+    if (s.act) SK_DUR[s.id] = 0;
   });
 }
 
@@ -2652,7 +2663,7 @@ function doServe(p, kind, q) {
     driveTo(so * d, z, floatServeSpeedBase(p) * sv);
     WORLD.ball.drive = false;
     let ap = kind === "jf" ? Math.max(WORLD.ball.y + 0.08, NETH + 0.75) : kind === "jfloat" ? Math.max(WORLD.ball.y + 0.25, 3.15) : Math.max(WORLD.ball.y + 0.5, 3.7);
-    const fl = ((kind === "jf" ? jumpFloatBase(p) : 1) + (SKa ? 0.3 * am : 0)) * (hasT2(p, "floater") ? 1.12 : 1) * (SKa && kind === "stand" ? 1.25 : SKa && kind === "jfloat" ? 1.12 : 1);
+    const fl = ((kind === "jf" ? jumpFloatBase(p) : 1) + (SKa ? 0.3 * am : 0)) * (hasT2(p, "floater") ? 1.12 : 1) * (SKa && kind === "stand" ? 1.25 : SKa && kind === "jf" ? 1.12 : 1);
     if (kind === "jf") d = Math.max(d, 5.2);
     for (let i = 0; i < 14; i++) {
       lobTo(so * d, 0, z, ap);
@@ -2661,6 +2672,7 @@ function doServe(p, kind, q) {
       ap += 0.2;
     }
     WORLD.ball.float = fl;
+    WORLD.ball.fbk = { s: rnd() < 0.5 ? -1 : 1, drop: rnd() < 0.3 ? 1 : rnd() < 0.5 ? 0.5 : 0 };
     IO.SFX.hit();
     if (kind === "jf") {
       doShake(0.08);
@@ -2737,13 +2749,13 @@ function srvPreview(p, kind) {
 var BLK = { handH: 0.42, tipH: 0.08, armK: 0.55, edge: 0.55, spinZ: 0.45 };
 function attackPower(p, q, SK) {
   const jf = clamp(p.y / Math.max(0.3, p.jumpH || 0.9), 0, 1);
-  return attackPowerBase(p) + (p.app || 0) * 2.5 + jf * 2 + q * 3 + (SK === "power" ? 2 + skRk(p, "power") * 0.6 * skM(p, "power") : SK === "precise" ? 1 + skM(p, "precise") : 0) + pr(p, "a_pow") * 0.3;
+  return attackPowerBase(p) + (p.app || 0) * 2.5 + jf * 2 + q * 3 + (SK === "power" ? 2 + skRk(p, "power") * 0.6 * skM(p, "power") : SK === "precise" ? 1 + skM(p, "precise") : SK === "pierce" ? 4 * skM(p, "pierce") : SK === "curve" ? 1 : 0) + pr(p, "a_pow") * 0.3;
 }
 function blockRects(defT) {
   const R = [];
   for (const b of team(defT)) {
     if (b.y < 0.12 || Math.abs(b.x) > 1.15 || b.stun > 0) continue;
-    const wall = b.skOn === "wall", apex = 1 - Math.min(1, Math.abs(b.vy) / 3);
+    const wall = skHas(b, "wall"), apex = 1 - Math.min(1, Math.abs(b.vy) / 3);
     const hw = (blockHalfWidth(b) * (1 + 0.04 * pr(b, "b_reach")) + (wall ? (0.08 + 0.03 * skRk(b, "wall")) * skM(b, "wall") : 0)) * (0.7 + 0.3 * apex), top = b.y + HANDUP + 0.3 + apex * 0.06 + (wall ? 0.05 : 0) + (pr(b, "c_high") ? 0.15 : 0);
     R.push({ b, cz: b.z, hw, top, hb: top - BLK.handH, aw: hw * BLK.armK, apex, wall, pen: clamp(1 - Math.abs(b.x) / 1.15, 0, 1) });
   }
@@ -2786,7 +2798,6 @@ function blockResolve(zc, yc, atkT, defT) {
   const { r, k, u } = Z, b = r.b, au = Math.abs(u), v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz) || 1, ang = Math.min(1, Math.atan2(Math.abs(WORLD.ball.vz), Math.abs(WORLD.ball.vx))), steep = clamp(-WORLD.ball.vy / v, 0, 1), hpos = clamp((yc - r.hb) / (r.top - r.hb), 0, 1);
   const P = WORLD.ball.tip ? 2 : (WORLD.ball.power || 6) + clamp((v - 22) * 0.12, -1, 1.5);
   let B = blockStrength(r, R, zc + sh) - (au * au * 1.5 + hpos * 1.2 + Math.sin(ang) * 3) + 1.5;
-  if (r.wall) skTake(b, ["wall"]);
   if (skTake(b, ["kill"])) {
     B += 3 * skM(b, "kill");
     pop(b, "攔死！", TS.kill.col);
@@ -8542,8 +8553,8 @@ function readRects(defT) {
   const R = [];
   for (const b of team(defT)) {
     if (b.stun > 0 || Math.abs(b.x) > 1.3 || !(b.y > 0.05 || b.jumpAt > 0)) continue;
-    const top = b.jumpH * 0.78 + HANDUP + 0.36 + (b.skOn === "wall" ? 0.05 : 0), hw = blockHalfWidth(b) + (b.skOn === "wall" ? 0.14 : 0);
-    R.push({ b, cz: b.z, hw, top, hb: top - BLK.handH, aw: hw * BLK.armK, apex: 1, wall: b.skOn === "wall" });
+    const top = b.jumpH * 0.78 + HANDUP + 0.36 + (skHas(b, "wall") ? 0.05 : 0), hw = blockHalfWidth(b) + (skHas(b, "wall") ? 0.14 : 0);
+    R.push({ b, cz: b.z, hw, top, hb: top - BLK.handH, aw: hw * BLK.armK, apex: 1, wall: skHas(b, "wall") });
   }
   return R;
 }
@@ -8576,7 +8587,7 @@ function doSpike(p, q, late = 0) {
   if (p.y > 0.3) pfx(p, "jmp", 1.5);
   const t = p.team, so = sd(1 - t);
   let plan = null;
-  const SK = skTake(p, ["power", "precise"]);
+  const SK = skTake(p, ["power", "precise", "pierce", "curve"]);
   if (SK) q = Math.max(q, SK === "power" ? 0.85 : 0.8);
   if (!p.human && !SK) {
     plan = replan(p, p.plan || aiPlan(p));
@@ -8619,15 +8630,20 @@ function doSpike(p, q, late = 0) {
   WORLD.ball.reactT = WORLD.time + (is6() ? DEF6.react + rnd() * 0.12 : 0.07 + rnd() * 0.08) * tg("react");
   WORLD.ball.toolAim = !!(plan && plan.k === "tool");
   WORLD.ball.power = attackPower(p, q, SK) - 3 * late + 1.5 * open;
-  WORLD.ball.perfect = (p.app || 0) >= 0.8 && q >= 0.85 && late < 0.15;
-  WORLD.ball.skPower = SK === "power";
-  WORLD.ball.trailC = SK === "power" ? "#ff9a3c" : SK === "precise" ? "#5ad1ff" : null;
+  WORLD.ball.perfect = (p.app || 0) >= 0.8 && q >= 0.85 && late < 0.15 || SK === "pierce";
+  WORLD.ball.skPower = SK === "power" || SK === "pierce";
+  WORLD.ball.trailC = SK === "power" ? "#ff9a3c" : SK === "precise" ? "#5ad1ff" : SK === "pierce" ? "#ff4f6a" : SK === "curve" ? "#c9bde0" : null;
   {
     const sp = spinFrom(p, t);
     WORLD.ball.spS = sp.s;
     WORLD.ball.spT = sp.t;
     WORLD.ball.spX = Math.sign(WORLD.ball.x) || sd(t);
     if (p.human && Math.abs(sp.s) > 0.35) pop(p, sp.s > 0 ? "右旋" : "左旋", "#c9bde0");
+    if (SK === "curve") {
+      const nb2 = team(1 - t).filter((b) => b.stun <= 0 && Math.abs(b.x) < 1.6).sort((a2, b) => Math.abs(a2.z - WORLD.ball.z) - Math.abs(b.z - WORLD.ball.z))[0], away = nb2 ? Math.sign(WORLD.ball.z - nb2.z) || 1 : zz > WORLD.ball.z ? 1 : -1;
+      WORLD.ball.spS = away * (Math.sign(WORLD.ball.vx) || 1) * 1.25;
+      pop(p, "迴旋！", "#c9bde0");
+    }
   }
   IO.skillFx(p, SK);
   WORLD.ball.heavy = q > 0.85 && heavySpike(p);
@@ -8824,10 +8840,17 @@ function aiType(h, pq) {
   if (h.role === "mb") return pq > 0.55 ? r < 0.55 ? "quick" : r < 0.82 ? "bq" : "bkq" : "high";
   return pq > 0.62 ? r < 0.25 ? "fast" : r < 0.4 ? "half" : "high" : "high";
 }
+var hitNeed = (h) => {
+  const L = laneFor(h, "high"), J = jumpProf(h, 0.6);
+  return (h.dive > 0 ? h.dive + 0.5 : 0) + (h.rec || 0) + Math.max(0, h.stun || 0) + Math.max(0, Math.hypot(h.x - sd(h.team) * L.d, h.z - L.z) - 1.2) / spd(h) + J.tApex + 0.35;
+};
+var canHit = (h, T) => hitNeed(h) <= T;
 function planSet(t) {
-  const pq0 = WORLD.ball.passQ ?? 0.7, pq = magicSetter(t) ? Math.min(1, pq0 + 0.12) : pq0, cands = team(t).filter((x) => x.role !== "set" && x.stun <= 0 && !(backRow(x) && x.role === "mb"));
-  if (!cands.length) return null;
+  const pq0 = WORLD.ball.passQ ?? 0.7, pq = magicSetter(t) ? Math.min(1, pq0 + 0.12) : pq0, all = team(t).filter((x) => x.role !== "set" && x.stun <= 0 && !(backRow(x) && x.role === "mb"));
+  if (!all.length) return null;
   let h = null;
+  const Lp = predict(OVERY), T = (Lp ? Lp.t : 1) + 1.2, ok = all.filter((x) => canHit(x, T)), cands = ok.length ? ok : all;
+  for (const x of all) if (x.human && !cands.includes(x) && (calling(x) || x === WORLD.ball.lastP)) sayTo(x, "你來不及就位，這球給別人", "#a9b0cc");
   const callers = cands.filter(calling);
   if (callers.length) h = callers.length === 1 ? callers[0] : pickHitter(t, callers, pq);
   else {
@@ -8991,6 +9014,14 @@ function doSet(p, q, z) {
       h = pl && cands.includes(pl.h) ? pl.h : cands[0];
     }
     type = aiType(h, WORLD.ball.passQ ?? 0.7);
+  }
+  if (!p.human && !canHit(h, 1.75)) {
+    const alt = cands.filter((c) => c !== h && canHit(c, 1.75));
+    if (alt.length) {
+      if (h.human) sayTo(h, "你來不及就位，這球給別人", "#a9b0cc");
+      h = alt.length === 1 ? alt[0] : pickHitter(t, alt, WORLD.ball.passQ ?? 0.7);
+      type = "high";
+    }
   }
   setMemo[t].push(h.id);
   if (setMemo[t].length > 2) setMemo[t].shift();
@@ -10538,7 +10569,7 @@ function skillFx(p, SK) {
   }
 }
 var SKB = { t: 0, k: null, col: "#fff" };
-var STYLE = { power: { t: 1.1, n: 4, s: 0.55, col2: "#ffdd55" }, precise: { t: 1, n: 3, s: 0.3, col2: "#ffffff" }, ace: { t: 1.2, n: 4, s: 0.5, col2: "#ffd0d0" }, toss: { t: 1.2, n: 2, s: 0.28, col2: "#fff4b0" } };
+var STYLE = { pierce: { t: 1.1, n: 4, s: 0.6, col2: "#ffffff" }, curve: { t: 1.2, n: 3, s: 0.35, col2: "#ffffff" }, power: { t: 1.1, n: 4, s: 0.55, col2: "#ffdd55" }, precise: { t: 1, n: 3, s: 0.3, col2: "#ffffff" }, ace: { t: 1.2, n: 4, s: 0.5, col2: "#ffd0d0" }, toss: { t: 1.2, n: 2, s: 0.28, col2: "#fff4b0" } };
 function ballTrail(dt) {
   if (SKB.t <= 0) return;
   SKB.t -= dt;
@@ -10557,7 +10588,24 @@ function skillUse$fn(p, k) {
     SKB.k = k;
     SKB.col = c;
   }
-  if (k === "power") {
+  if (k === "pierce") {
+    for (let i = 0; i < 4; i++) fxSpawn({ tex: "ring", col: i % 2 ? "#ffffff" : c, x, y, z, s0: 0.2, s1: 2 + i * 1.2, life: 0.28 + i * 0.1, a: 0.95 - i * 0.15 });
+    fxSpawn({ tex: "star", col: c, x, y, z, s0: 0.8, s1: 3.2, life: 0.25, rot: vr() * 6, spin: 5, depth: false });
+    sparks(x, y, z, c, 28, 7);
+    doShake(0.5);
+  } else if (k === "curve") {
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 4;
+      fxSpawn({ tex: "glow", col: i % 2 ? "#ffffff" : c, x: x + Math.cos(a) * 0.3, y: y + Math.sin(a) * 0.3, z: z + (i - 6) * 0.05, s0: 0.22, s1: 0.04, life: 0.4 + i * 0.02, a: 0.9 });
+    }
+    fxSpawn({ tex: "ring", col: c, x, y, z, s0: 0.2, s1: 1.8, life: 0.3, a: 0.9 });
+  } else if (k === "eye" || k === "guard") {
+    fxSpawn({ tex: "ring", col: c, x, y, z, s0: 0.2, s1: 2.2, life: 0.35, a: 0.9 });
+    fxSpawn({ tex: "ring", flat: true, col: c, x: p.x, y: 0.04, z: p.z, s0: 0.4, s1: 2.6, life: 0.5, a: 0.8 });
+    sparks(x, y, z, c, 14, 4);
+  } else if (k === "allout") {
+    for (const q of WORLD.players) if (q.team === p.team) fxSpawn({ tex: "ring", flat: true, col: c, x: q.x, y: 0.04, z: q.z, s0: 0.4, s1: 3, life: 0.7, a: 0.9 });
+  } else if (k === "power") {
     for (let i = 0; i < 3; i++) fxSpawn({ tex: "ring", col: i ? "#ffffff" : c, x, y, z, s0: 0.2, s1: 2.4 + i * 1.4, life: 0.3 + i * 0.12, a: 0.9 - i * 0.2 });
     fxSpawn({ tex: "star", col: "#ffe27a", x, y, z, s0: 0.6, s1: 2.6, life: 0.22, rot: vr() * 6, spin: 4, depth: false });
     sparks(x, y, z, c, 22, 6);
@@ -10588,10 +10636,10 @@ function skillUse$fn(p, k) {
       doShake(0.6);
     } else if (uk === "stand") {
       for (let i = 0; i < 6; i++) fxSpawn({ tex: "glow", col: i % 2 ? "#ffffff" : c2, x: x + (vr() - 0.5) * 1.2, y: y + (vr() - 0.5) * 0.8, z: z + (vr() - 0.5) * 1.2, s0: 0.5, s1: 0.05, life: 0.5 + vr() * 0.3, fade: "in-out", a: 0.7 });
-    } else if (uk === "jf") {
+    } else if (uk === "jfloat") {
       for (let i = 0; i < 8; i++) fxSpawn({ tex: "glow", col: c2, x, y: y + 0.6 - i * 0.18, z, vy: -3, s0: 0.3, s1: 0.05, life: 0.3 + i * 0.03, a: 0.9 });
       fxSpawn({ tex: "ring", flat: true, col: c2, x, y: y - 0.2, z, s0: 0.3, s1: 2.2, life: 0.4, a: 0.8 });
-    } else if (uk === "jfloat") {
+    } else if (uk === "jf") {
       for (let i = 0; i < 10; i++) {
         const a = i / 10 * Math.PI * 4;
         fxSpawn({ tex: "glow", col: i % 2 ? "#ffffff" : c2, x: x + Math.cos(a) * 0.35 * (1 + i * 0.12), y: y + (i - 5) * 0.07, z: z + Math.sin(a) * 0.35 * (1 + i * 0.12), s0: 0.22, s1: 0.04, life: 0.45 + i * 0.03, a: 0.9 });
@@ -10621,9 +10669,9 @@ var SKA = { t: 0 };
 function skillAura(dt) {
   if (S.gfx < 1 || typeof fxSpawn !== "function") return;
   for (const p of WORLD.players) {
-    const was = WAS.get(p) || null;
-    WAS.set(p, p.skOn || null);
-    if (p.skOn && p.skOn !== was) {
+    const was = WAS.get(p) || 0, now = p.skSeq | 0;
+    WAS.set(p, now);
+    if (p.skOn && now > was) {
       const S2 = TS[p.skOn];
       if (S2) activateFx(p, S2);
     }
@@ -11192,16 +11240,19 @@ function drawHUD$fn() {
       rr(g, x1 - 19 * sc, y0 - 2 * sc, 16 * sc, 14 * sc, 2, full && !WORLD.human.skOn ? SK2.col : "rgba(255,255,255,.18)");
       keyGlyph(g, k1("skill2"), x1 - 11 * sc, y0 + 5 * sc, 1 * sc);
     }
-    const gx = cw - 20 * sc, gy = ch * 0.69, gh = ch * 0.27, fh = TCH.on ? 0 : (gh - 6 * sc) * sk / 100;
+    const gx = cw - 20 * sc, gy = ch * 0.69, gh = ch * 0.27, seg = (gh - 6 * sc) / 3, stock = Math.floor(sk / 100);
     if (!TCH.on) rr(g, gx, gy, 14 * sc, gh, 2, "rgba(8,22,30,.55)");
-    if (fh > 1) {
-      g.globalAlpha = pul;
-      rr(g, gx + 3 * sc, gy + gh - 3 * sc - fh, 8 * sc, fh, 2, skc);
-      g.globalAlpha = 1;
+    if (!TCH.on) for (let i = 0; i < 3; i++) {
+      const f2 = Math.max(0, Math.min(1, sk / 100 - i)), yb = gy + gh - 3 * sc - i * seg;
+      if (f2 > 0) {
+        g.globalAlpha = f2 >= 1 ? pul : 0.75;
+        rr(g, gx + 3 * sc, yb - (seg - 2 * sc) * f2, 8 * sc, (seg - 2 * sc) * f2, 2, skc);
+        g.globalAlpha = 1;
+      }
     }
-    if (!TCH.on) T2(g, full ? "MAX" : String(Math.floor(sk)), gx + 7 * sc, gy - 8 * sc, 11 * sc, full ? skc : "#eef6f7");
+    if (!TCH.on) T2(g, stock >= 3 ? "MAX" : stock ? "×" + stock : String(Math.floor(sk)), gx + 7 * sc, gy - 8 * sc, 11 * sc, full ? skc : "#eef6f7");
     if (SKD) {
-      const tx = WORLD.human.skOn ? `技能中：${SKD.name}（${SK_DUR[WORLD.human.skOn] > 0 ? Math.ceil(WORLD.human.skT) + " 秒" : TS[WORLD.human.skOn] && TS[WORLD.human.skOn].when || ""}）` : full ? `${TCH.on ? "可以" : k1("skill")} 發動：${SKD.name}${SK2 ? `　${k1("skill2")}：${SK2.name}` : ""}` : `技能：${SKD.name}`;
+      const ON = WORLD.human.skS ? Object.keys(WORLD.human.skS).map((k) => TS[k]).filter(Boolean) : [], tx = ON.length ? `發動中：${ON.map((s) => s.name + "（" + s.when + "）").join("、")}` : full ? `${TCH.on ? "可以" : k1("skill")} 發動：${SKD.name}${SK2 ? `　${k1("skill2")}：${SK2.name}` : ""}` : `技能：${SKD.name}`;
       g.font = `700 ${12 * sc}px "Noto Sans TC",sans-serif`;
       const tw = g.measureText(tx).width + 18 * sc;
       rr(g, x1 - tw + 6 * sc, y0 - 30 * sc, tw, 22 * sc, 11, WORLD.human.skOn || full ? "rgba(8,22,30,.78)" : "rgba(8,22,30,.45)");
@@ -11637,12 +11688,13 @@ function netClientFrame(d) {
 }
 
 // src/sim/actions/pass.js
+var SRV_PRESS = { jump: 0.2, jf: 0.12, jfloat: 0.08, stand: 0.05 };
 function zoneOf(p) {
   if (p.stun > 0 || p.rec > 0) return null;
   const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), by = WORLD.ball.y - p.y, hd = Math.hypot(WORLD.ball.x - p.x, WORLD.ball.z - p.z);
   if (p.dive > 0) {
     if ((p.diveT || 0) - p.dive < 0.1) return null;
-    const r = diveReachMul(p) * (1 + 0.06 * pr(p, "d_dive")) * (p.skOn === "guard" ? 1 + 0.3 * skM(p, "guard") : 1), d = Math.hypot(WORLD.ball.x - (p.x + fx * 0.9), WORLD.ball.z - (p.z + fz * 0.9));
+    const r = diveReachMul(p) * (1 + 0.06 * pr(p, "d_dive")) * (skHas(p, "guard") ? 1 + 0.35 * skM(p, "guard") : 1) * (skHas(p, "step") ? 1.15 : 1), d = Math.hypot(WORLD.ball.x - (p.x + fx * 0.9), WORLD.ball.z - (p.z + fz * 0.9));
     if (d < r && WORLD.ball.y < 0.95) {
       const v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz), B = WORLD.ball, dt = 1 / 60, ny = B.y + B.vy * dt, d3 = Math.hypot(d, B.y - p.y - 0.4), dn = Math.hypot(B.x + B.vx * dt - (p.x + p.vx * dt + fx * 0.9), B.z + B.vz * dt - (p.z + p.vz * dt + fz * 0.9), ny - p.y - 0.4);
       return { k: "dig", q: clamp(1 - d / r, 0, 1) * 0.6 * clamp(1.25 - v / 30, 0.45, 1) + 0.04, closer: dn < d3 - 2e-3 && ny > 0.3 };
@@ -11770,9 +11822,10 @@ function touch(p, z, intent) {
   if (wasAtk) q *= clamp(1.15 - (v - 13) / 26 + digAbsorb(p), 0.3, 1);
   if (!p.human) q = clamp(q * 0.5 + 0.19 + aiTouchSkill(p, z.k) + (rnd() - 0.5) * 0.6 + D(p).q + (teamLead(p.team) ? 0.03 : 0), 0, 1);
   if (srvK && z.k !== "air") {
-    const SV = tg("serve"), hard = Math.min(0.6, (srvK === "jump" ? 0.2 : srvK === "jf" ? 0.24 : 0.08) * (p.human ? 1 : 0.6) * (pr(srvP, "c_seam") ? 1.35 : 1) * SV), mv = Math.hypot(p.vx, p.vz);
-    if (SV > 1) q = Math.max(0, q) - (SV - 1) * (srvK === "jump" || srvK === "jf" ? 0.3 : 0.18) * clamp((WORLD.ball.srvQ ?? 0.6) - 0.3, 0, 0.7);
-    q *= 1 - hard * (1 - clamp(z.q, 0, 1));
+    const SV = tg("srv"), hard = Math.min(0.6, (srvK === "jump" ? 0.2 : srvK === "jf" ? 0.24 : 0.08) * (p.human ? 1 : 0.6) * (pr(srvP, "c_seam") ? 1.35 : 1) * SV), mv = Math.hypot(p.vx, p.vz);
+    const zq = clamp(z.q, 0, 1), pos = p.human ? 1.6 - 1.15 * zq : 1.15 - 0.03 * (p.st.rcv - 5) + (mv > 2.5 ? 0.25 : 0), press2 = SRV_PRESS[srvK] * SV * clamp(0.45 + 0.6 * (WORLD.ball.srvQ ?? 0.6), 0.6, 1) * pos * (p.human && mv > 2.5 ? 1.2 : 1) * (pr(srvP, "c_seam") ? 1.2 : 1);
+    q = Math.max(0, q) - press2;
+    q *= 1 - hard * (1 - zq);
     if (mv > 2.5) q *= 1 - hard * 0.35;
     if (p.human && !p.ready && hard > 0.15) q *= 0.95;
   }
@@ -11780,10 +11833,8 @@ function touch(p, z, intent) {
   WORLD.ball.ultHit = null;
   if (srvK && WORLD.ball.srvUlt && z.k !== "air") {
     const U = SRV_ULT[WORLD.ball.srvUlt.k];
-    if (p.skOn === "eye") {
+    if (skHas(p, "eye")) {
       ultCancel = true;
-      p.skOn = null;
-      p.skT = 0;
       pop(p, "鷹眼抵銷！", "#3ee0a0");
       say(`${p.ch.name} 用鷹眼抵銷了${U.name}！`, "#3ee0a0", true);
       HOOKS.burst(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z, "#3ee0a0", 26, 5);
@@ -11802,11 +11853,14 @@ function touch(p, z, intent) {
   }
   if (ultCancel) q = Math.max(q, 0.55);
   if (flt > 1.05 && !ultCancel) q *= clamp(1.08 - (flt - 1) * 0.75 * (1 - 0.3 * pr(p, "d_float")) + floatResist(p), 0.5, 1);
+  let eyeOn = false;
   if (fresh && z.k !== "air") {
-    q = Math.min(1, q + 0.025 * pr(p, "d_pass") + (p.skOn === "eye" ? (0.06 + 0.04 * skRk(p, "eye")) * skM(p, "eye") : 0));
-    if (z.k === "dig" && p.skOn === "guard") q = Math.max(q, 0.5);
+    eyeOn = !z.shank && !!skTake(p, ["eye"]);
+    q = Math.min(1, q + 0.025 * pr(p, "d_pass") + (eyeOn ? (0.16 + 0.04 * skRk(p, "eye")) * skM(p, "eye") : 0));
+    if (eyeOn) q = Math.max(q, 0.52);
+    if (z.k === "dig" && skTake(p, ["guard"])) q = Math.max(q, 0.55);
   }
-  if (p.human && fresh && z.k === "bump" && !z.shank) q = Math.max(q, clamp(0.25 + (z.q - 0.45) * 0.6, 0.1, 0.4));
+  if (p.human && fresh && z.k === "bump" && !z.shank) q = Math.max(q, clamp(0.25 + (z.q - 0.45) * 0.6, 0.1, 0.4) * (srvK === "jump" || srvK === "jf" ? 0.6 : 1));
   if (z.shank) {
     q = 0.03 + rnd() * 0.15;
     pop(p, "接壞了", "#a9b0cc");
@@ -11953,7 +12007,7 @@ function doPass(p, q, wasAtk, z) {
   let tx = sdt * clamp(ss.d + off2 * Math.cos(a), 0.4, M.half + 0.5), tz = clamp(ss.z + off2 * Math.sin(a), -M.wid - (g === "D" ? 0.8 : -0.3), M.wid + (g === "D" ? 0.8 : -0.3));
   const UH = WORLD.ball.ultHit;
   WORLD.ball.ultHit = null;
-  if (UH === "jfloat") {
+  if (UH === "jf") {
     tz = clamp(tz + (tz > 0 ? -1 : 1) * (1.6 + rnd() * 0.8), -M.wid + 0.3, M.wid - 0.3);
     tx = sdt * clamp(Math.abs(tx) + 0.8, 0.4, M.half);
   }
@@ -11973,8 +12027,16 @@ function doPass(p, q, wasAtk, z) {
   IO.SFX.hit();
   HOOKS.cloud(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z);
   if (WORLD.state === "play") pop(p, PASS_G[g][0], PASS_G[g][1]);
-  WORLD.ball.bumpSet = !(st && st.human) && (UH === "jf" || rnd() < BUMP_P["ABCD".indexOf(g)] + (st ? 0 : 0.25));
+  WORLD.ball.bumpSet = !(st && st.human) && (UH === "jfloat" || rnd() < BUMP_P["ABCD".indexOf(g)] + (st ? 0 : 0.25));
   WORLD.ball.sync = null;
+  const AO = q > 0.48 && st && team(t).find((x) => skHas(x, "allout")) || null;
+  if (AO && syncers(t).filter((x) => x !== p).length >= 2) {
+    skTake(AO, ["allout"]);
+    WORLD.ball.bumpSet = false;
+    WORLD.ball.sync = { t, s: WORLD.ball.serial };
+    say(`${COL[t].name}：全員進攻！`, "#ff5a7a", true);
+    for (const h of team(t)) if (h.human && h.role !== "set") sayTo(h, "全員進攻！你也助跑起跳", "#ff5a7a");
+  }
   if (st && st.human) {
     WORLD.ball.setPlan = null;
     WORLD.ball.fastPlan = false;
@@ -11985,7 +12047,7 @@ function doPass(p, q, wasAtk, z) {
     WORLD.ball.setPlan = P;
     WORLD.ball.fastPlan = !!P && isFastT(P.type);
     WORLD.ball.quickMB = P && isQ(P.type) && !P.h.human && P.h !== p ? P.h : null;
-    if (P && st && syncReady(t, q, st, p)) {
+    if (P && st && !WORLD.ball.sync && syncReady(t, q, st, p)) {
       syncUse(t);
       WORLD.ball.sync = { t, s: WORLD.ball.serial };
       say(`${COL[t].name}：全員進攻！`, "#ff5a7a", true);
@@ -12149,7 +12211,7 @@ function tryDive(p) {
   const L = predict(0.45);
   if (!L || Math.sign(L.x) !== sd(p.team)) return false;
   const dd = Math.hypot(L.x - p.x, L.z - p.z);
-  if (dd < 1 || dd > diveRange(p) * (1 + 0.06 * pr(p, "d_dive")) * (p.skOn === "guard" ? 1.25 : 1)) return false;
+  if (dd < 1 || dd > diveRange(p) * (1 + 0.06 * pr(p, "d_dive")) * (skHas(p, "guard") ? 1.35 : 1) * (skHas(p, "step") ? 1.15 : 1)) return false;
   if (L.t > 0.72) {
     p.diveQ = { s: WORLD.ball.serial, until: WORLD.time + 1.6 };
     return true;
@@ -12384,19 +12446,22 @@ function skAI() {
   if (!WORLD.ball || WORLD.state !== "play" && WORLD.state !== "serve") return;
   for (const p of WORLD.players) {
     if (p.human || (p.sk || 0) < 100 || p.skOn) continue;
+    if (WORLD.state === "play" && WORLD.ball.serve && WORLD.ball.lastTeam === p.team) continue;
     const k = p.eq, si = WORLD.ball.setInfo, mine2 = WORLD.ball.lastTeam === p.team, oppAtk = !mine2 && WORLD.ball.lastTeam !== null && WORLD.ball.touches === 2 && si;
-    if (k === "eye" && WORLD.state === "play" && WORLD.ball.serve && WORLD.ball.srvUlt && WORLD.ball.lastTeam !== p.team) {
-      skActivate(p);
+    if (k === "eye" && WORLD.state === "play" && WORLD.ball.serve && WORLD.ball.lastTeam !== p.team) {
+      const L = predict(0.9), hard = WORLD.ball.srvUlt || WORLD.ball.srvKind === "jump" || WORLD.ball.srvKind === "jf";
+      if (L && Math.hypot(L.x - p.x, L.z - p.z) < 2.2 && (hard || (p.sk || 0) >= 200)) skActivate(p);
       continue;
     }
     if (WORLD.state === "serve") {
       if (k === "ace" && WORLD.server === p) skActivate(p);
-      else if ((k === "eye" || k === "guard") && WORLD.server && WORLD.server.team !== p.team && rnd() < 0.01) skActivate(p);
+      else if (k === "step" && WORLD.server && WORLD.server.team !== p.team && (p.sk || 0) >= 200 && rnd() < 0.01) skActivate(p);
       continue;
     }
-    if ((k === "power" || k === "precise") && mine2 && si && si.hitter === p && WORLD.ball.touches === 2) skActivate(p);
+    if ((k === "power" || k === "precise" || k === "pierce" || k === "curve") && mine2 && si && si.hitter === p && WORLD.ball.touches === 2) skActivate(p);
     else if ((k === "wall" || k === "kill") && oppAtk) skActivate(p);
-    else if ((k === "eye" || k === "guard") && oppAtk) skActivate(p);
+    else if ((k === "guard" || k === "step") && oppAtk && Math.abs(p.x) > 2.5) skActivate(p);
+    else if (k === "eye" && oppAtk && Math.abs(p.x) > 3 && (p.sk || 0) >= 200) skActivate(p);
     else if (k === "toss" && mine2 && WORLD.ball.touches === 1 && WORLD.ball.setter === p) skActivate(p);
   }
 }
@@ -12714,11 +12779,11 @@ function humanInput(dt) {
     IO.SFX.call();
   }
   if (p.role !== "set" && INTENT.cur.T("stype") && !(WORLD.state === "serve" && WORLD.server === p)) reqStep(p, 1);
-  if (INTENT.cur.T("skill")) {
-    if (!skActivate(p) && !p.skOn) sayTo(p, "技能量表還沒滿（" + Math.floor(p.sk || 0) + "%）", "#a9b0cc");
-  }
-  if (p.eq2 && INTENT.cur.T("skill2")) {
-    if (!skActivate(p, 1) && !p.skOn) sayTo(p, "技能量表還沒滿（" + Math.floor(p.sk || 0) + "%）", "#a9b0cc");
+  for (const sl of [0, 1]) {
+    if (sl && !p.eq2 || !INTENT.cur.T(sl ? "skill2" : "skill")) continue;
+    const r = skActivate(p, sl);
+    if (r === "on") sayTo(p, "這張技能已經發動了，還沒用掉", "#a9b0cc");
+    else if (!r) sayTo(p, "技能能量還不夠一格（" + Math.floor((p.sk || 0) % 100) + "%）", "#a9b0cc");
   }
   if (WORLD.state === "serve" && WORLD.server === p) {
     if (!WORLD.ball.toss && INTENT.cur.T("stype")) srvStep(p, 1);
@@ -12986,6 +13051,7 @@ function updatePlayer(p, dt) {
 }
 
 // src/sim/step.js
+var FLOAT_BRK = { t: 0.5, side: 0.75, drop: 0.35, stall: 0.6 };
 function update(dt) {
   try {
     update0(dt);
@@ -13100,8 +13166,22 @@ function update0(dt) {
   WORLD.ball.py = py;
   WORLD.ball.pz = pz;
   if (WORLD.ball.float > 0 && WORLD.ball.y > 1) {
-    WORLD.ball.vz += Math.sin(WORLD.time * 7 + WORLD.ball.fseed) * WORLD.ball.float * 1.8 * dt;
-    WORLD.ball.vy += Math.cos(WORLD.time * 5 + WORLD.ball.fseed) * WORLD.ball.float * 0.8 * dt;
+    const B = WORLD.ball, F = B.float;
+    B.vz += Math.sin(WORLD.time * 9 + B.fseed) * F * 4.2 * dt;
+    B.vy += Math.cos(WORLD.time * 6 + B.fseed) * F * 1.2 * dt;
+    if (B.serve && B.fbk && B.lastTeam !== null && Math.sign(B.x) === sd(1 - B.lastTeam)) {
+      const rem = (B.vy + Math.sqrt(Math.max(0, B.vy * B.vy + 2 * G * (B.y - 0.9)))) / G;
+      if (rem < FLOAT_BRK.t) {
+        if (!B.fbk.on) {
+          B.fbk.on = 1;
+          if (Math.abs(B.z + B.vz * rem + B.fbk.s * F * FLOAT_BRK.side) > M.wid - 0.25) B.fbk.s = -B.fbk.s;
+        }
+        const a = 2 * F / (FLOAT_BRK.t * FLOAT_BRK.t) * tg("srv");
+        B.vz += B.fbk.s * FLOAT_BRK.side * (1 - B.fbk.drop) * a * dt;
+        B.vy -= FLOAT_BRK.drop * B.fbk.drop * a * dt;
+        B.vx -= Math.sign(B.vx) * FLOAT_BRK.stall * B.fbk.drop * a * dt;
+      }
+    }
   }
   stepB(WORLD.ball, dt);
   WORLD.PC = {};
@@ -13768,9 +13848,9 @@ function cutinFrame(dt) {
   }
   warm(dt);
   for (const p of WORLD.players) {
-    const was = on.get(p) || null, now = p.skOn || null;
+    const was = on.get(p) || 0, now = p.skSeq | 0;
     on.set(p, now);
-    if (now && now !== was && busyT <= 0) {
+    if (p.skOn && now > was && busyT <= 0) {
       busyT = 0.6;
       cutinFor(p);
     }
@@ -14447,7 +14527,7 @@ function touchFrame() {
   }
   const pct3 = full0(h);
   el2.querySelectorAll(".tcS1,.tcS2").forEach((b) => {
-    const n = b.classList.contains("tcS2") ? "技能2" : "技能", t = h.skOn ? n + "<small>發動中</small>" : pct3 >= 100 ? n + "<small>可以用</small>" : n + "<small>" + pct3 + "%</small>";
+    const n = b.classList.contains("tcS2") ? "技能2" : "技能", id = b.classList.contains("tcS2") ? h.eq2 : h.eq, t = h.skS && h.skS[id] ? n + "<small>發動中</small>" : (h.sk || 0) >= 100 ? n + "<small>可以用 ×" + Math.floor(h.sk / 100) + "</small>" : n + "<small>" + pct3 + "%</small>";
     if (b._t !== t) {
       b._t = t;
       b.innerHTML = t;

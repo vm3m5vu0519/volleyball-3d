@@ -99,7 +99,7 @@ function touchFrame(){touchSt.raf=TCH.on?requestAnimationFrame(touchFrame):0;con
   if(show!==touchSt.shown){touchSt.shown=show;el.hidden=!show;if(!show)touchRelease();}
   if(!show)return;
   if(innerHeight>innerWidth&&!NET.on){togglePause();return;}   // 手機拿直的：單機先暫停（連線不能停，只顯示提示）
-  const pct=full0(h);el.querySelectorAll('.tcS1,.tcS2').forEach(b=>{const n=b.classList.contains('tcS2')?'技能2':'技能',t=h.skOn?n+'<small>發動中</small>':pct>=100?n+'<small>可以用</small>':n+'<small>'+pct+'%</small>';if(b._t!==t){b._t=t;b.innerHTML=t;}});
+  const pct=full0(h);el.querySelectorAll('.tcS1,.tcS2').forEach(b=>{const n=b.classList.contains('tcS2')?'技能2':'技能',id=b.classList.contains('tcS2')?h.eq2:h.eq,t=h.skS&&h.skS[id]?n+'<small>發動中</small>':(h.sk||0)>=100?n+'<small>可以用 ×'+Math.floor(h.sk/100)+'</small>':n+'<small>'+pct+'%</small>';if(b._t!==t){b._t=t;b.innerHTML=t;}});
   const serve=WORLD.state==='serve'&&WORLD.server===h,full=(h.sk||0)>=100&&!h.skOn;
   const on={play:!serve,serve,any:true,sk:!!h.eq,sk2:!!h.eq2,set:h.role==='set'&&!serve,atkr:h.role!=='set'&&!serve};
   el.querySelectorAll('.tcBtn[data-w]').forEach(b=>{const v=!on[b.dataset.w];if(b.hidden!==v){b.hidden=v;if(v)b.classList.remove('dn');}if(b.dataset.w==='sk'||b.dataset.w==='sk2')b.classList.toggle('full',full);});}

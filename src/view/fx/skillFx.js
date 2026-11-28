@@ -25,7 +25,7 @@ export function skillFx(p,SK){if(!SK)return;const S2=TS[SK]||skOf(p);if(!S2)retu
 
 // 球的尾巴：技能用掉之後球拖著技能顏色的光（強力＝火焰、精準＝雷射、發球＝彗星、舉球＝金粉）
 export const SKB={t:0,k:null,col:'#fff'};
-const STYLE={power:{t:1.1,n:4,s:.55,col2:'#ffdd55'},precise:{t:1,n:3,s:.3,col2:'#ffffff'},ace:{t:1.2,n:4,s:.5,col2:'#ffd0d0'},toss:{t:1.2,n:2,s:.28,col2:'#fff4b0'}};
+const STYLE={pierce:{t:1.1,n:4,s:.6,col2:'#ffffff'},curve:{t:1.2,n:3,s:.35,col2:'#ffffff'},power:{t:1.1,n:4,s:.55,col2:'#ffdd55'},precise:{t:1,n:3,s:.3,col2:'#ffffff'},ace:{t:1.2,n:4,s:.5,col2:'#ffd0d0'},toss:{t:1.2,n:2,s:.28,col2:'#fff4b0'}};
 function ballTrail(dt){if(SKB.t<=0)return;SKB.t-=dt;const st=STYLE[SKB.k];if(!st)return;const b=WORLD.ball,bx=lerp(b.ox??b.x,b.x,PRES.ALPHA),by=lerp(b.oy??b.y,b.y,PRES.ALPHA),bz=lerp(b.oz??b.z,b.z,PRES.ALPHA),f=Math.min(1,SKB.t*2);
   for(let i=0;i<st.n;i++)fxSpawn({tex:'glow',col:i%2?st.col2:SKB.col,x:bx+(vr()-.5)*.12,y:by+(vr()-.5)*.12,z:bz+(vr()-.5)*.12,vx:(vr()-.5)*.6,vy:SKB.k==='power'?.8+vr():(vr()-.5)*.4,vz:(vr()-.5)*.6,drag:2,s0:st.s*(.7+vr()*.5)*f,s1:.04,life:.28+vr()*.2,a:.95});
   if(SKB.k==='toss'&&vr()<.5)fxSpawn({tex:'star',col:'#fff1a0',x:bx+(vr()-.5)*.4,y:by+(vr()-.5)*.4,z:bz+(vr()-.5)*.4,s0:.05,s1:.22,life:.35,fade:'in-out',rot:vr()*6,spin:3});}
@@ -33,7 +33,11 @@ function ballTrail(dt){if(SKB.t<=0)return;SKB.t-=dt;const st=STYLE[SKB.k];if(!st
 // 技能用掉的那一刻（sim/skills/runtime.js 的 skTake → HOOKS.skillUse）
 export function skillUse$fn(p,k){const S2=TS[k];if(!S2||S.gfx<0)return;const b=WORLD.ball,x=b.x,y=b.y,z=b.z,c=S2.col;
   if(STYLE[k]){SKB.t=STYLE[k].t;SKB.k=k;SKB.col=c;}
-  if(k==='power'){for(let i=0;i<3;i++)fxSpawn({tex:'ring',col:i?'#ffffff':c,x,y,z,s0:.2,s1:2.4+i*1.4,life:.3+i*.12,a:.9-i*.2});fxSpawn({tex:'star',col:'#ffe27a',x,y,z,s0:.6,s1:2.6,life:.22,rot:vr()*6,spin:4,depth:false});sparks(x,y,z,c,22,6);}
+  if(k==='pierce'){for(let i=0;i<4;i++)fxSpawn({tex:'ring',col:i%2?'#ffffff':c,x,y,z,s0:.2,s1:2+i*1.2,life:.28+i*.1,a:.95-i*.15});fxSpawn({tex:'star',col:c,x,y,z,s0:.8,s1:3.2,life:.25,rot:vr()*6,spin:5,depth:false});sparks(x,y,z,c,28,7);doShake(.5);}
+  else if(k==='curve'){for(let i=0;i<12;i++){const a=i/12*Math.PI*4;fxSpawn({tex:'glow',col:i%2?'#ffffff':c,x:x+Math.cos(a)*.3,y:y+Math.sin(a)*.3,z:z+(i-6)*.05,s0:.22,s1:.04,life:.4+i*.02,a:.9});}fxSpawn({tex:'ring',col:c,x,y,z,s0:.2,s1:1.8,life:.3,a:.9});}
+  else if(k==='eye'||k==='guard'){fxSpawn({tex:'ring',col:c,x,y,z,s0:.2,s1:2.2,life:.35,a:.9});fxSpawn({tex:'ring',flat:true,col:c,x:p.x,y:.04,z:p.z,s0:.4,s1:2.6,life:.5,a:.8});sparks(x,y,z,c,14,4);}
+  else if(k==='allout'){for(const q of WORLD.players)if(q.team===p.team)fxSpawn({tex:'ring',flat:true,col:c,x:q.x,y:.04,z:q.z,s0:.4,s1:3,life:.7,a:.9});}
+  else if(k==='power'){for(let i=0;i<3;i++)fxSpawn({tex:'ring',col:i?'#ffffff':c,x,y,z,s0:.2,s1:2.4+i*1.4,life:.3+i*.12,a:.9-i*.2});fxSpawn({tex:'star',col:'#ffe27a',x,y,z,s0:.6,s1:2.6,life:.22,rot:vr()*6,spin:4,depth:false});sparks(x,y,z,c,22,6);}
   else if(k==='precise'){const L=predict(0);if(L){const n=14;for(let i=1;i<=n;i++){const t=i/n;fxSpawn({tex:'glow',col:c,x:lerp(x,L.x,t),y:lerp(y,.1,t*t),z:lerp(z,L.z,t),s0:.18,s1:.05,life:.45+t*.2,a:.9});}
       for(let i=0;i<2;i++)fxSpawn({tex:'ring',flat:true,col:i?'#ffffff':c,x:L.x,y:.04,z:L.z,s0:1.4-i*.6,s1:.35,life:.7,a:.9});}
     fxSpawn({tex:'ring',col:c,x,y,z,s0:.1,s1:1.6,life:.25,a:.9});}
@@ -41,8 +45,8 @@ export function skillUse$fn(p,k){const S2=TS[k];if(!S2||S.gfx<0)return;const b=W
     fxSpawn({tex:'ring',col:c2,x,y,z,s0:.2,s1:2.6,life:.35,a:.95});fxSpawn({tex:'glow',col:'#fff',x,y,z,s0:1.2,s1:.2,life:.15,a:.8});sparks(x,y,z,c2,16,5);
     if(uk==='jump'){for(let i=0;i<3;i++)fxSpawn({tex:'ring',col:i?'#ffd23f':c2,x,y,z,s0:.3,s1:3+i*1.5,life:.35+i*.1,a:.9-i*.2});fxSpawn({tex:'star',col:'#ffe27a',x,y,z,s0:.8,s1:3.2,life:.25,rot:vr()*6,spin:4,depth:false});sparks(x,y,z,'#ffd23f',26,7);doShake(.6);}   // 隕石：三層衝擊環＋星芒＋火花
     else if(uk==='stand'){for(let i=0;i<6;i++)fxSpawn({tex:'glow',col:i%2?'#ffffff':c2,x:x+(vr()-.5)*1.2,y:y+(vr()-.5)*.8,z:z+(vr()-.5)*1.2,s0:.5,s1:.05,life:.5+vr()*.3,fade:'in-out',a:.7});}   // 幻影：周圍冒出好幾顆殘影
-    else if(uk==='jf'){for(let i=0;i<8;i++)fxSpawn({tex:'glow',col:c2,x,y:y+.6-i*.18,z,vy:-3,s0:.3,s1:.05,life:.3+i*.03,a:.9});fxSpawn({tex:'ring',flat:true,col:c2,x,y:y-.2,z,s0:.3,s1:2.2,life:.4,a:.8});}   // 急墜：往下的光柱
-    else if(uk==='jfloat'){for(let i=0;i<10;i++){const a=i/10*Math.PI*4;fxSpawn({tex:'glow',col:i%2?'#ffffff':c2,x:x+Math.cos(a)*.35*(1+i*.12),y:y+(i-5)*.07,z:z+Math.sin(a)*.35*(1+i*.12),s0:.22,s1:.04,life:.45+i*.03,a:.9});}}}   // 蛇行：螺旋
+    else if(uk==='jfloat'){for(let i=0;i<8;i++)fxSpawn({tex:'glow',col:c2,x,y:y+.6-i*.18,z,vy:-3,s0:.3,s1:.05,life:.3+i*.03,a:.9});fxSpawn({tex:'ring',flat:true,col:c2,x,y:y-.2,z,s0:.3,s1:2.2,life:.4,a:.8});}   // 急墜：往下的光柱
+    else if(uk==='jf'){for(let i=0;i<10;i++){const a=i/10*Math.PI*4;fxSpawn({tex:'glow',col:i%2?'#ffffff':c2,x:x+Math.cos(a)*.35*(1+i*.12),y:y+(i-5)*.07,z:z+Math.sin(a)*.35*(1+i*.12),s0:.22,s1:.04,life:.45+i*.03,a:.9});}}}   // 蛇行：螺旋
   else if(k==='toss'){for(let i=0;i<8;i++)fxSpawn({tex:'star',col:'#ffe27a',x:x+(vr()-.5)*.6,y:y+(vr()-.3)*.6,z:z+(vr()-.5)*.6,s0:.08,s1:.35,life:.5,fade:'in-out',rot:vr()*6,spin:2});fxSpawn({tex:'ring',col:c,x,y,z,s0:.1,s1:1.4,life:.3,a:.8});}
   else if(k==='kill'){// 攔死：攔網手上一道閃電般的光柱＋地面大圈
     for(let i=0;i<7;i++)fxSpawn({tex:'glow',col:i%2?'#ffffff':c,x:x+(vr()-.5)*.2,y:y+.9-i*.35,z:z+(vr()-.5)*.2,s0:.5,s1:.1,life:.22+i*.02,a:1});
@@ -58,7 +62,7 @@ function activateFx(p,S2){const x=p.x,z=p.z,y0=p.y;
 // 持續型技能（鷹眼接球、銅牆防守、鐵壁攔網）身上的效果，加上一般的光環
 export const SKA={t:0};
 export function skillAura(dt){if(S.gfx<1||typeof fxSpawn!=='function')return;
-  for(const p of WORLD.players){const was=WAS.get(p)||null;WAS.set(p,p.skOn||null);if(p.skOn&&p.skOn!==was){const S2=TS[p.skOn];if(S2)activateFx(p,S2);}}
+  for(const p of WORLD.players){const was=WAS.get(p)||0,now=p.skSeq|0;WAS.set(p,now);if(p.skOn&&now>was){const S2=TS[p.skOn];if(S2)activateFx(p,S2);}}
   ballTrail(dt);SKA.t-=dt;if(SKA.t>0)return;SKA.t=.05;
   for(const p of WORLD.players){if(!p.skOn)continue;const S2=TS[p.skOn]||skOf(p);if(!S2)continue;const px=lerp(p.ox,p.x,PRES.ALPHA),pz=lerp(p.oz,p.z,PRES.ALPHA),py=lerp(p.oy,p.y,PRES.ALPHA),k=p.skOn;
     for(let i=0;i<3;i++){const a=rnd()*Math.PI*2,r=.28+rnd()*.18;fxSpawn({tex:'glow',col:S2.col,x:px+Math.cos(a)*r,y:py+.15+rnd()*1.5,z:pz+Math.sin(a)*r,vy:1+rnd()*.8,drag:1,s0:.26+rnd()*.1,s1:.03,life:.7+rnd()*.3,a:.95,depth:true});}

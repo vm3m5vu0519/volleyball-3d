@@ -1,7 +1,7 @@
 // 接球、一傳品質
 import { tg } from '../../model/tune.js';
 import { SRV_ULT } from '../../data/skilltree.js';
-import { syncReady, syncUse } from '../skills/team.js';
+import { syncReady, syncUse, syncers } from '../skills/team.js';
 import { COL } from '../../data/court.js';
 import { clamp, rnd } from '../../core/math.js';
 import { BR, BUMPY, HANDUP, M, NETH, OVERY } from '../../data/court.js';
@@ -13,23 +13,25 @@ import { doOver, doSpike, doTip } from './attack.js';
 import { BUMP_P, doSet, planSet, setPhase } from './set.js';
 import { isFastT, isQ } from '../../data/sets.js';
 import { lobTo } from '../ball/physics.js';
-import { doShake, freeze, pop, say, talk } from '../feedback.js';
+import { doShake, freeze, pop, say, sayTo, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
 import { blame, ms, perf, pfx } from '../modes/stats.js';
 import { trainEv } from '../modes/training.js';
 import { IO } from '../ports.js';
 import { PRES } from '../pres.js';
 import { fault } from '../rules/rally.js';
-import { skTouch, teamLead } from '../skills/runtime.js';
+import { skHas, skTake, skTouch, teamLead } from '../skills/runtime.js';
 import { DEF6, backRow, frontZoneTakeoff, is6 } from '../rules/rotation.js';
 import { WORLD, sd, team, tnet } from '../world.js';
 
 
+// 發球壓力：一傳品質直接扣的量（再乘上發球時機、接球的人的站位和調整面板的「發球影響力」）
+export const SRV_PRESS={jump:.2,jf:.12,jfloat:.08,stand:.05};
 export function zoneOf(p){
   if(p.stun>0||p.rec>0)return null;
   const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),by=WORLD.ball.y-p.y,hd=Math.hypot(WORLD.ball.x-p.x,WORLD.ball.z-p.z);
   // 撲球：判定範圍和品質都下修；來球越快越難撲好（g2 touch 另外依球速再扣）
-  if(p.dive>0){if((p.diveT||0)-p.dive<.1)return null; /* 剛撲出去的前 0.1 秒手還沒伸出去，碰不到球（以前一撲出去、人還在 2 公尺外就算救到） */const r=diveReachMul(p)*(1+.06*pr(p,'d_dive'))*(p.skOn==='guard'?1+.3*skM(p,'guard'):1),d=Math.hypot(WORLD.ball.x-(p.x+fx*.9),WORLD.ball.z-(p.z+fz*.9));if(d<r&&WORLD.ball.y<.95){const v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz),B=WORLD.ball,dt=1/60,ny=B.y+B.vy*dt,
+  if(p.dive>0){if((p.diveT||0)-p.dive<.1)return null; /* 剛撲出去的前 0.1 秒手還沒伸出去，碰不到球（以前一撲出去、人還在 2 公尺外就算救到） */const r=diveReachMul(p)*(1+.06*pr(p,'d_dive'))*(skHas(p,'guard')?1+.35*skM(p,'guard'):1)*(skHas(p,'step')?1.15:1),d=Math.hypot(WORLD.ball.x-(p.x+fx*.9),WORLD.ball.z-(p.z+fz*.9));if(d<r&&WORLD.ball.y<.95){const v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz),B=WORLD.ball,dt=1/60,ny=B.y+B.vy*dt,
       d3=Math.hypot(d,B.y-p.y-.4),dn=Math.hypot(B.x+B.vx*dt-(p.x+p.vx*dt+fx*.9),B.z+B.vz*dt-(p.z+p.vz*dt+fz*.9),ny-p.y-.4);
       // closer：球還在往伸出去的手臂（身體前面 0.9 公尺、離地 0.4 公尺）靠近、而且下一格還不會落地
       return{k:'dig',q:clamp(1-d/r,0,1)*.6*clamp(1.25-v/30,.45,1)+.04,closer:dn<d3-.002&&ny>.3};}return null;}
@@ -80,20 +82,23 @@ export function touch(p,z,intent){
   // AI 品質：來球難度（z.q、球速）＋能力＋比較大的隨機起伏（讓一傳有好有壞，後面的節奏才會不同）
   if(!p.human)q=clamp(q*.5+.19+aiTouchSkill(p,z.k)+(rnd()-.5)*.6+D(p).q+(teamLead(p.team)?.03:0),0,1);
   // 接跳發、跳飄：沒站到好位置（球沒到身體正前方）、還在移動、沒擺接球姿勢，接球品質下降得比接一般發球多
-  if(srvK&&z.k!=='air'){const SV=tg('serve'),hard=Math.min(.6,(srvK==='jump'?.2:srvK==='jf'?.24:.08)*(p.human?1:.6)*(pr(srvP,'c_seam')?1.35:1)*SV),mv=Math.hypot(p.vx,p.vz); /* AI 站位是自動的，影響打六折 */
+  if(srvK&&z.k!=='air'){const SV=tg('srv'),hard=Math.min(.6,(srvK==='jump'?.2:srvK==='jf'?.24:.08)*(p.human?1:.6)*(pr(srvP,'c_seam')?1.35:1)*SV),mv=Math.hypot(p.vx,p.vz); /* AI 站位是自動的，影響打六折 */
     // 發球影響力（調整面板，預設 1.4）：超過 1 的部分照「發球時機多準」再扣一傳品質，發得好對方就打不出快攻
-    if(SV>1)q=Math.max(0,q)-(SV-1)*(srvK==='jump'||srvK==='jf'?.3:.18)*clamp((WORLD.ball.srvQ??.6)-.3,0,.7);
-    q*=1-hard*(1-clamp(z.q,0,1));if(mv>2.5)q*=1-hard*.35;if(p.human&&!p.ready&&hard>.15)q*=.95;}
+    //   2026-11-28 使用者：發球影響力太弱；跳發不是站在完美的位置就很難給到好一傳 → 每種發球有固定的壓力（SRV_PRESS），發得越準越大；
+    //   玩家照站位加減（球到身體正前方 ×0.45，勉強碰到 ×1.6）、還在跑再加；AI 看接球能力和有沒有在跑
+    const zq=clamp(z.q,0,1),pos=p.human?1.6-1.15*zq:1.15-.03*(p.st.rcv-5)+(mv>2.5?.25:0),press=SRV_PRESS[srvK]*SV*clamp(.45+.6*(WORLD.ball.srvQ??.6),.6,1)*pos*(p.human&&mv>2.5?1.2:1)*(pr(srvP,'c_seam')?1.2:1);
+    q=Math.max(0,q)-press;
+    q*=1-hard*(1-zq);if(mv>2.5)q*=1-hard*.35;if(p.human&&!p.ready&&hard>.15)q*=.95;}
   // 發球大招（data/skilltree.js SRV_ULT）：接球的人發動中的鷹眼可以抵銷（鷹眼用掉）；沒抵銷就照發球類型破壞一傳。穩定一傳（被動）每級減輕 12%
   let ultCancel=false;WORLD.ball.ultHit=null;if(srvK&&WORLD.ball.srvUlt&&z.k!=='air'){const U=SRV_ULT[WORLD.ball.srvUlt.k];
-    if(p.skOn==='eye'){ultCancel=true;p.skOn=null;p.skT=0;pop(p,'鷹眼抵銷！','#3ee0a0');say(`${p.ch.name} 用鷹眼抵銷了${U.name}！`,'#3ee0a0',true);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#3ee0a0',26,5);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,U.col,18,4);doShake(.3);}
+    if(skHas(p,'eye')){ultCancel=true;pop(p,'鷹眼抵銷！','#3ee0a0');say(`${p.ch.name} 用鷹眼抵銷了${U.name}！`,'#3ee0a0',true);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#3ee0a0',26,5);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,U.col,18,4);doShake(.3);}
     else{const k=1-(1-U.q)*(1-.12*pr(p,'d_pass'));q*=k;WORLD.ball.ultHit=WORLD.ball.srvUlt.k;pop(p,U.name+'！',U.col);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,U.col,22,5);doShake(.35);}
     WORLD.ball.srvUlt=null;WORLD.ball.trailC=null;}
   if(ultCancel)q=Math.max(q,.55); // 抵銷：飄球的晃動也不算，至少 B
   if(flt>1.05&&!ultCancel)q*=clamp(1.08-(flt-1)*.75*(1-.3*pr(p,'d_float'))+floatResist(p),.5,1);
-  if(fresh&&z.k!=='air'){q=Math.min(1,q+.025*pr(p,'d_pass')+(p.skOn==='eye'?(.06+.04*skRk(p,'eye'))*skM(p,'eye'):0));if(z.k==='dig'&&p.skOn==='guard')q=Math.max(q,.5);}
+  let eyeOn=false;if(fresh&&z.k!=='air'){eyeOn=!z.shank&&!!skTake(p,['eye']);q=Math.min(1,q+.025*pr(p,'d_pass')+(eyeOn?(.16+.04*skRk(p,'eye'))*skM(p,'eye'):0));if(eyeOn)q=Math.max(q,.52);if(z.k==='dig'&&skTake(p,['guard']))q=Math.max(q,.55);}
   // 玩家站對位置（判定品質 z.q 夠好）接一傳：最差也是 C，不會因為球速、跳發等扣分一路掉到接壞過網
-  if(p.human&&fresh&&z.k==='bump'&&!z.shank)q=Math.max(q,clamp(.25+(z.q-.45)*.6,.1,.4));
+  if(p.human&&fresh&&z.k==='bump'&&!z.shank)q=Math.max(q,clamp(.25+(z.q-.45)*.6,.1,.4)*(srvK==='jump'||srvK==='jf'?.6:1));
   if(z.shank){q=.03+rnd()*.15;pop(p,'接壞了','#a9b0cc');}
   if(HOOKS.qlog)HOOKS.qlog(p,z,q,{v,srvK,flt,wasAtk,fresh}); // 測試用：最後的接球品質（tests/node/fuzz/receive.mjs）
   if(z.k==='air'&&WORLD.ball.setInfo&&WORLD.ball.setInfo.boost&&WORLD.ball.setInfo.hitter===p)q=Math.min(1,q+WORLD.ball.setInfo.boost); // 神準舉球：攻手品質加一點
@@ -147,17 +152,19 @@ export function doPass(p,q,wasAtk,z){
   const a=(g==='B'||g==='C')&&rnd()<.2?Math.PI*(.75+rnd()*.5):(rnd()-.5)*Math.PI*1.2; // 0＝往後場、±π/2＝往兩側、π＝貼網
   let tx=sdt*clamp(ss.d+off*Math.cos(a),.4,M.half+.5),tz=clamp(ss.z+off*Math.sin(a),-M.wid-(g==='D'?.8:-.3),M.wid+(g==='D'?.8:-.3));
   const UH=WORLD.ball.ultHit;WORLD.ball.ultHit=null;
-  if(UH==='jfloat'){tz=clamp(tz+(tz>0?-1:1)*(1.6+rnd()*.8),-M.wid+.3,M.wid-.3);tx=sdt*clamp(Math.abs(tx)+.8,.4,M.half);} // 蛇行跳飄：一傳被帶歪
+  if(UH==='jf'){tz=clamp(tz+(tz>0?-1:1)*(1.6+rnd()*.8),-M.wid+.3,M.wid-.3);tx=sdt*clamp(Math.abs(tx)+.8,.4,M.half);} // 蛇行跳飄：一傳被帶歪
   if(UH==='jump'&&!pr(p,'c_absorb')){p.stun=Math.max(p.stun||0,.55);p.vx=-tnet(t)*1.6;} // 隕石跳發：接球的人被震開（卸力可以擋）
   let apex={A:2.85,B:3.05,C:3.4,D:3+rnd()*1.6}[g];if(st&&st.human)apex+=1.9; // 玩家舉球：一傳傳高，多一點判斷時間
   if(g==='D'&&q<.15&&rnd()<(p.human&&z&&z.q>.3?.08:.25)){ /* 接壞才可能直接過網；玩家有站到位幾乎不會 */tx=sd(1-t)*(1+rnd()*2);say('一傳直接過網！','#a9b0cc');}
   lobTo(tx,0,tz,apex);WORLD.ball.passQ=q;WORLD.ball.passG=g;IO.SFX.hit();HOOKS.cloud(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z);
   if(WORLD.state==='play')pop(p,PASS_G[g][0],PASS_G[g][1]);
   // 一傳太偏：AI 舉球員來不及到球下面，改用低手舉（球站在腰的高度接，見 brain 的站位、zoneOf）；玩家舉球看自己用哪種方式碰球
-  WORLD.ball.bumpSet=!(st&&st.human)&&(UH==='jf'||rnd()<BUMP_P['ABCD'.indexOf(g)]+(st?0:.25)); // 急墜平飄：一傳被壓低，只能低手舉
+  WORLD.ball.bumpSet=!(st&&st.human)&&(UH==='jfloat'||rnd()<BUMP_P['ABCD'.indexOf(g)]+(st?0:.25)); // 急墜平飄：一傳被壓低，只能低手舉
   // 舉球暗號：AI 舉球時，一傳出手就決定托給誰、什麼球路（快攻的中柱先衝、平快的邊攻提早往前站；托給玩家時只有他的畫面會顯示）
   WORLD.ball.sync=null;
+  const AO=q>.48&&st&&team(t).find(x=>skHas(x,'allout'))||null; // 全員進攻（主動技能）：一傳 B 以上才用掉
+  if(AO&&syncers(t).filter(x=>x!==p).length>=2){skTake(AO,['allout']);WORLD.ball.bumpSet=false;WORLD.ball.sync={t,s:WORLD.ball.serial};say(`${COL[t].name}：全員進攻！`,'#ff5a7a',true);for(const h of team(t))if(h.human&&h.role!=='set')sayTo(h,'全員進攻！你也助跑起跳','#ff5a7a');}
   if(st&&st.human){WORLD.ball.setPlan=null;WORLD.ball.fastPlan=false;const mb=team(t).find(x=>x.role==='mb'&&!x.human&&x!==p&&x.stun<=0&&!backRow(x));if(mb&&q>.6&&rnd()<.35)WORLD.ball.quickMB=mb;}
   else{const P=planSet(t);WORLD.ball.setPlan=P;WORLD.ball.fastPlan=!!P&&isFastT(P.type);WORLD.ball.quickMB=P&&isQ(P.type)&&!P.h.human&&P.h!==p?P.h:null;
-    if(P&&st&&syncReady(t,q,st,p)){syncUse(t);WORLD.ball.sync={t,s:WORLD.ball.serial};say(`${COL[t].name}：全員進攻！`,'#ff5a7a',true);}}
+    if(P&&st&&!WORLD.ball.sync&&syncReady(t,q,st,p)){syncUse(t);WORLD.ball.sync={t,s:WORLD.ball.serial};say(`${COL[t].name}：全員進攻！`,'#ff5a7a',true);}}
   if(wasAtk&&q>.6)talk(p,'接到了！');}

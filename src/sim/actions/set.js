@@ -64,8 +64,13 @@ export function aiType(h,pq){if(backRow(h))return'high';const r=rnd();
   if(hasT(h,'quick')){if(h.role==='mb'){if(pq>.4)return r<.5?'quick':r<.8?'bq':'bkq';}else if(pq>.45)return r<.55?'fast':r<.85?'half':'high';} // 神速：一傳普通也打快的
   if(h.role==='mb')return pq>.55?(r<.55?'quick':r<.82?'bq':'bkq'):'high';
   return pq>.62?(r<.25?'fast':r<.4?'half':'high'):'high';}
-export function planSet(t){const pq0=WORLD.ball.passQ??.7,pq=magicSetter(t)?Math.min(1,pq0+.12):pq0,cands=team(t).filter(x=>x.role!=='set'&&x.stun<=0&&!(backRow(x)&&x.role==='mb'));
-  if(!cands.length)return null;let h=null;
+// 攻手趕不趕得上（2026-11-28 使用者：我在左邊撲倒接完球，舉球馬上舉到右邊要我扣）：
+//   倒地（飛撲、起身、被打飛）剩下的時間＋跑到助跑點＋起跳，比球到的時間還久的人不當攻手；大家都趕不上才照舊
+export const hitNeed=h=>{const L=laneFor(h,'high'),J=jumpProf(h,.6);return(h.dive>0?h.dive+.5:0)+(h.rec||0)+Math.max(0,h.stun||0)+Math.max(0,Math.hypot(h.x-sd(h.team)*L.d,h.z-L.z)-1.2)/spd(h)+J.tApex+.35;};
+export const canHit=(h,T)=>hitNeed(h)<=T;
+export function planSet(t){const pq0=WORLD.ball.passQ??.7,pq=magicSetter(t)?Math.min(1,pq0+.12):pq0,all=team(t).filter(x=>x.role!=='set'&&x.stun<=0&&!(backRow(x)&&x.role==='mb'));
+  if(!all.length)return null;let h=null;const Lp=predict(OVERY),T=(Lp?Lp.t:1)+1.2,ok=all.filter(x=>canHit(x,T)),cands=ok.length?ok:all;
+  for(const x of all)if(x.human&&!cands.includes(x)&&(calling(x)||x===WORLD.ball.lastP))sayTo(x,'你來不及就位，這球給別人','#a9b0cc');
   const callers=cands.filter(calling);
   if(callers.length)h=callers.length===1?callers[0]:pickHitter(t,callers,pq);
   else{const hs=cands.filter(x=>x.human); // 沒人叫球：有玩家攻手時 35% 先托給玩家（好幾位就照平常判斷挑，不偏名單第一位）
@@ -149,6 +154,8 @@ export function doSet(p,q,z){
   if(!h&&planOK){h=P.h;type=P.type;}
   else{if(!h){const pl=planSet(t);h=pl&&cands.includes(pl.h)?pl.h:cands[0];}
     type=aiType(h,WORLD.ball.passQ??.7);}
+  // 舉的當下再看一次：攻手倒在地上或離太遠（高球也趕不上）→ 改托給趕得上的人
+  if(!p.human&&!canHit(h,1.75)){const alt=cands.filter(c=>c!==h&&canHit(c,1.75));if(alt.length){if(h.human)sayTo(h,'你來不及就位，這球給別人','#a9b0cc');h=alt.length===1?alt[0]:pickHitter(t,alt,WORLD.ball.passQ??.7);type='high';}}
   setMemo[t].push(h.id);if(setMemo[t].length>2)setMemo[t].shift();
   if(backRow(h))type='high';
   if(WORLD.ball.passQ<.4&&!SKs)type='safe';

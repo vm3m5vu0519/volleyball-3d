@@ -25,6 +25,9 @@ import { crossNet, gameOver, setupServe } from './rules/rally.js';
 import { skTick } from './skills/runtime.js';
 import { WORLD, sd, tnet } from './world.js';
 import { hasT } from './traits.js';
+import { tg } from '../model/tune.js';
+// 飄球變向：t＝落到接球高度前幾秒開始；side＝飄度 1 時橫移幾公尺；drop／stall＝下墜型多掉、少飛的量
+export const FLOAT_BRK={t:.5,side:.75,drop:.35,stall:.6};
 
 export function update(dt){try{update0(dt);}finally{INTENT.remoteConsume();}}
 export function update0(dt){
@@ -52,7 +55,12 @@ export function update0(dt){
   if(WORLD.state==='point'){deadBall(dt);if(WORLD.stT>3.0){if(gameOver()&&setOver())endMatch();else{if(WORLD.setNo>1&&WORLD.score[0]+WORLD.score[1]===0)setStart();setupServe(WORLD.serveTeam);}}INTENT.local.consume();return;}
   if(WORLD.ball.cool>0)WORLD.ball.cool-=dt;
   const px=WORLD.ball.x,py=WORLD.ball.y,pz=WORLD.ball.z;WORLD.ball.px=px;WORLD.ball.py=py;WORLD.ball.pz=pz;
-  if(WORLD.ball.float>0&&WORLD.ball.y>1){WORLD.ball.vz+=Math.sin(WORLD.time*7+WORLD.ball.fseed)*WORLD.ball.float*1.8*dt;WORLD.ball.vy+=Math.cos(WORLD.time*5+WORLD.ball.fseed)*WORLD.ball.float*.8*dt;}
+  if(WORLD.ball.float>0&&WORLD.ball.y>1){const B=WORLD.ball,F=B.float;B.vz+=Math.sin(WORLD.time*9+B.fseed)*F*4.2*dt;B.vy+=Math.cos(WORLD.time*6+B.fseed)*F*1.2*dt;
+    // 飄球最後才變向（2026-11-28 使用者：跳飄看起來沒有飄，軌跡和落點應該到最後一刻都看不出來）：
+    //   過網之後、落到接球高度前 FLOAT_BRK.t 秒才開始橫移或下墜；預測落點（predict）不知道這件事，所以落點圈也是最後才跟著跑
+    if(B.serve&&B.fbk&&B.lastTeam!==null&&Math.sign(B.x)===sd(1-B.lastTeam)){const rem=(B.vy+Math.sqrt(Math.max(0,B.vy*B.vy+2*G*(B.y-.9))))/G;
+      if(rem<FLOAT_BRK.t){if(!B.fbk.on){B.fbk.on=1;if(Math.abs(B.z+B.vz*rem+B.fbk.s*F*FLOAT_BRK.side)>M.wid-.25)B.fbk.s=-B.fbk.s;} /* 會飄出邊線就往另一邊 */
+        const a=2*F/(FLOAT_BRK.t*FLOAT_BRK.t)*tg('srv');B.vz+=B.fbk.s*FLOAT_BRK.side*(1-B.fbk.drop)*a*dt;B.vy-=FLOAT_BRK.drop*B.fbk.drop*a*dt;B.vx-=Math.sign(B.vx)*FLOAT_BRK.stall*B.fbk.drop*a*dt;}}}
   stepB(WORLD.ball,dt);WORLD.PC={};
   WORLD.ball.trail.push({x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z});if(WORLD.ball.trail.length>30)WORLD.ball.trail.shift();
   if(px*WORLD.ball.x<=0&&px!==WORLD.ball.x)crossNet(px,py,pz);

@@ -57,10 +57,10 @@ export function doServe(p,kind,q){p.hit={k:'serve',x:WORLD.ball.x,y:WORLD.ball.y
     d=Math.max(d,2.5);driveTo(so*d,z,floatServeSpeedBase(p)*sv);WORLD.ball.drive=false;
     // 弧度至少要高過網子 0.35 公尺：落點很近網時自動把弧線拉高
     // 跳飄：跳起來在高點打，弧線最平、飄得最兇；平飄：站著打，弧度低；一般飄球：弧度高
-    let ap=kind==='jf'?Math.max(WORLD.ball.y+.08,NETH+.75):kind==='jfloat'?Math.max(WORLD.ball.y+.25,3.15):Math.max(WORLD.ball.y+.5,3.7);const fl=((kind==='jf'?jumpFloatBase(p):1)+(SKa?.3*am:0))*(hasT(p,'floater')?1.12:1)*(SKa&&kind==='stand'?1.25:SKa&&kind==='jfloat'?1.12:1);
+    let ap=kind==='jf'?Math.max(WORLD.ball.y+.08,NETH+.75):kind==='jfloat'?Math.max(WORLD.ball.y+.25,3.15):Math.max(WORLD.ball.y+.5,3.7);const fl=((kind==='jf'?jumpFloatBase(p):1)+(SKa?.3*am:0))*(hasT(p,'floater')?1.12:1)*(SKa&&kind==='stand'?1.25:SKa&&kind==='jf'?1.12:1);
     if(kind==='jf')d=Math.max(d,5.2);
     for(let i=0;i<14;i++){lobTo(so*d,0,z,ap);WORLD.ball.float=fl;if(netY()>NETH+.3)break;ap+=.2;}
-    WORLD.ball.float=fl;IO.SFX.hit();if(kind==='jf'){doShake(.08);if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q*.6,'air',0,false);}}
+    WORLD.ball.float=fl;WORLD.ball.fbk={s:rnd()<.5?-1:1,drop:rnd()<.3?1:rnd()<.5?.5:0};IO.SFX.hit();if(kind==='jf'){doShake(.08);if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q*.6,'air',0,false);}}
   WORLD.ball.lastTeam=t;WORLD.ball.lastP=p;WORLD.ball.touches=0;WORLD.ball.cool=.3;WORLD.state='play';WORLD.ball.hitK='srv';WORLD.ball.prevHit=null;WORLD.ball.prevP=null;ms(p,'srv');pfx(p,'pow',1);if(kind==='jump'||kind==='jf')pfx(p,'jmp',1.5);p.swing=jumpSrv(kind)?.35:.5;p.pose=jumpSrv(kind)?'spike':'serve';IO.actKey(p,'serve',.1);
   const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,SERVEN[kind]+' '+lab[0],lab[1]);
   // 6 人制：發球那一刻檢查站位重疊（前後、左右順序），重疊的隊伍失分

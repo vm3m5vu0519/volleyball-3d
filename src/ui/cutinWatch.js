@@ -38,5 +38,5 @@ export function cutinFor(p){const sk=skOf(p);if(!sk)return;custom=custom||load('
 let warmed=false;
 export function cutinFrame(dt){busyT-=dt;const st=WORLD.state;if(st!=='play'&&st!=='serve'&&st!=='point'){on.clear();return;}if(+S.cutin===0)return;
   if(!warmed&&st==='serve'){warmed=true;cutinWarm(TSK.filter(s=>s.act).map(s=>s.name).join(''));}warm(dt);
-  for(const p of WORLD.players){const was=on.get(p)||null,now=p.skOn||null;on.set(p,now);
-    if(now&&now!==was&&busyT<=0){busyT=.6;cutinFor(p);}}}   // 同時好幾個人發動時只播第一個，不疊在一起
+  for(const p of WORLD.players){const was=on.get(p)||0,now=p.skSeq|0;on.set(p,now);
+    if(p.skOn&&now>was&&busyT<=0){busyT=.6;cutinFor(p);}}}   // 同時好幾個人發動時只播第一個，不疊在一起
