@@ -27,8 +27,11 @@ export function matchSetup(){const opp=1-prep.side;MATCH.diff=['normal','normal'
   if(MATCH.mode==='tour'){const sc=SCHOOLS[MATCH.school];MATCH.bonus[opp]=sc?sc.bonus:0;MATCH.sets=sc&&sc.sets>1?sc.sets:1;}
   else{MATCH.diff[opp]=S.diff in DIFF?S.diff:'normal';MATCH.bonus[opp]=DB[MATCH.diff[opp]];}}
 // 每場每隊隨機一位王牌：屬性 +2（可以超過 10，最多 12）
-// 王牌人數：我方 1 人；大賽的對手用學校的特殊敵人（不另外抽）；自由比賽照對手強度（困難 2、地獄 3）
-export function aceCount(t){if(t===WORLD.ME&&MATCH.mode!=='net')return 1;if(MATCH.mode==='tour')return 0;if(MATCH.mode==='free'){const d=MATCH.diff[t];return d==='hell'?3:d==='hard'?2:1;}return 1;}
+// 王牌人數：自由比賽照對手強度（困難 2、地獄 3）；大賽的對手用學校的特殊敵人（不另外抽）
+//   2026-11-28 使用者：我方電腦跟對手電腦強度差太多 → 所有模式我方的王牌跟對手一樣多（大賽＝那所學校有幾位特殊敵人）
+export function aceCount(t){if(MATCH.mode==='net')return 1;const me=t===WORLD.ME;
+  if(MATCH.mode==='tour')return me?Math.min(team(t).length,((SCHOOLS[MATCH.school]||{}).stars||[]).length||1):0;
+  if(MATCH.mode==='free'){const d=MATCH.diff[1-WORLD.ME];return d==='hell'?3:d==='hard'?2:1;}return 1;}
 export function pickAces(){for(const t of [0,1]){const n=aceCount(t);let pool=team(t).slice();
   for(let i=0;i<n&&pool.length;i++){const c=pool.filter(p=>p.role!=='set'||rnd()<.25||pool.every(q=>q.role==='set')),a=(c.length?c:pool)[Math.floor(rnd()*(c.length||pool.length))];pool=pool.filter(p=>p!==a);a.ace=true;
     const st={};for(const k in a.st)st[k]=Math.min(12,a.st[k]+2);a.st=st;a.jumpH=.62+Math.min(10,st.jmp)*.045+Math.max(0,st.jmp-10)*.03;}}

@@ -2367,10 +2367,11 @@ function matchSetup() {
   }
 }
 function aceCount(t) {
-  if (t === WORLD.ME && MATCH.mode !== "net") return 1;
-  if (MATCH.mode === "tour") return 0;
+  if (MATCH.mode === "net") return 1;
+  const me = t === WORLD.ME;
+  if (MATCH.mode === "tour") return me ? Math.min(team(t).length, ((SCHOOLS[MATCH.school] || {}).stars || []).length || 1) : 0;
   if (MATCH.mode === "free") {
-    const d = MATCH.diff[t];
+    const d = MATCH.diff[1 - WORLD.ME];
     return d === "hell" ? 3 : d === "hard" ? 2 : 1;
   }
   return 1;
@@ -7050,7 +7051,7 @@ function renderHelp() {
   ];
   const notes = [
     ["畫面提示", ["球後面的白線是飛行軌跡，前面的點是接下來會飛的路線：黃色會落在我方，藍色落在對方", "球跑出畫面時，畫面邊緣會有黃色箭頭指向球", "地上的光圈是落點；黃色起跳圈出現時，跑過去在「跳！」時起跳"]],
-    ["成長（熟練度）", ["主選單「我的角色」：最多 3 個角色，起始能力全部 5，最高 10", "做什麼動作就漲什麼：扣球漲力量、接球漲接球、攔網漲攔網…不用自己加點；一場每條最多漲 3 級", "自由比賽、訓練、多人連線都會累積，同一個角色每個模式都能用", "每場兩隊各有一位隨機「王牌」（頭上有 ★），屬性 +2"]],
+    ["成長（熟練度）", ["主選單「我的角色」：最多 3 個角色，起始能力全部 5，最高 10", "做什麼動作就漲什麼：扣球漲力量、接球漲接球、攔網漲攔網…不用自己加點；一場每條最多漲 3 級", "自由比賽、訓練、多人連線都會累積，同一個角色每個模式都能用", "每場兩隊有一樣多位「王牌」（頭上有 ★），屬性 +2：普通 1 位、困難 2 位、地獄 3 位；全國大賽對手有幾位特殊敵人，我方就有幾位"]],
     ["全國大賽", ["主選單「全國大賽」：地區預賽 3 所、縣市決賽 3 所、全國大賽 4 所，照順序打，打贏才開下一所；決賽三局兩勝", "每所學校有特殊敵人（左撇子、怪力、彈力、接球鐵壁、魔術舉球、百變攻手、發球怪物、巨塔），出賽前看對手情報，挑對策技能帶上場", "輸了可以換技能重打，進度不會掉；進度記在你的角色上"]],
     ["多人連線", ["主選單「多人連線」：房主建立房間，朋友輸入代碼加入，各自選位置，沒人坐的位置由 AI 打", "需要先執行 server.js（離線包裡有「多人連線伺服器.bat」），再用 cloudflared 分享網址"]],
     ["規則", ["4 對 4，先取設定分數且領先 2 分獲勝", "得分的一方發球；換發時換下一位發球（四個人輪流，舉球員也要發）", "每隊最多碰三次，同一人不能連碰，攔網不算次數"]]
@@ -8800,6 +8801,7 @@ function setTarget(p) {
   return best;
 }
 var qbOf = qbK;
+var airX = (h, tt, fx, e) => sd(h.team) * Math.max(0.45, sd(h.team) * (h.x + h.vx * tt + fx * 0.3 + e));
 var airQuickT = (h, tA) => h.human ? clamp(tA + 0.02, 0.3, 0.75) : clamp(tA + 0.12, 0.42, 0.75);
 function doSet(p, q, z) {
   pfx(p, "set", 0.6 + 2 * q);
@@ -8813,7 +8815,7 @@ function doSet(p, q, z) {
       if (!bump && h2.y > 0.25 && h2.vy > -1 && Math.abs(h2.x) < 2.6) {
         const tA = timeToApex(h2), tt = airQuickT(h2, tA), hy = heightAfter(h2, tt) + HANDUP, fx = Math.sin(h2.yaw), fz = Math.cos(h2.yaw);
         const e = (1 - q) * 0.5;
-        sendTo(h2.x + h2.vx * tt + fx * 0.3 + (rnd() - 0.5) * e, hy, h2.z + h2.vz * tt + fz * 0.3 + (rnd() - 0.5) * e, tt);
+        sendTo(airX(h2, tt, fx, (rnd() - 0.5) * e), hy, h2.z + h2.vz * tt + fz * 0.3 + (rnd() - 0.5) * e, tt);
         {
           const tq = typeFor(h2.role, p.setType);
           finishSet(p, h2, isQ(tq) ? tq : "quick");
@@ -8882,7 +8884,7 @@ function doSet(p, q, z) {
   const air = cands.filter((x) => x.y > 0.25 && x.vy > -1 && Math.abs(x.x) < 2.6);
   if (!bump && !h && air.length && (!planOK || air.includes(P.h))) {
     const a = planOK ? P.h : air.find((x) => x.human) || air[0], tA = timeToApex(a), tt = airQuickT(a, tA), hy = heightAfter(a, tt) + HANDUP, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
-    sendTo(a.x + a.vx * tt + fx * 0.3, hy, a.z + a.vz * tt + fz * 0.3, tt);
+    sendTo(airX(a, tt, fx, 0), hy, a.z + a.vz * tt + fz * 0.3, tt);
     setMemo[t].push(a.id);
     if (setMemo[t].length > 2) setMemo[t].shift();
     finishSet(p, a, planOK && P.h === a && isQ(P.type) ? P.type : "quick");

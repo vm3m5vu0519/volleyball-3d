@@ -99,6 +99,9 @@ export function setTarget(p){const cands=team(p.team).filter(x=>x!==p&&x.stun<=0
 // 托給已經起跳的快攻手：球多久到手上。AI 照舊（最高點後 0.12 秒、至少 0.42 秒；AI 空中擊球不算晚打）
 //   玩家：最高點剛好到（至少 0.3 秒）。玩家過了最高點往下掉才打會算晚打、球速品質被扣，照 AI 的時間送，提早跳的真快攻幾乎打不出來
 const qbOf=qbK;
+// 送到空中攻手手上的位置（離網方向）：人往前飄＋手往前伸 0.3 公尺，但一定留在自己這邊、離網至少 0.45 公尺
+//   2026-11-28 使用者：已經跳到網前，舉球員把球舉過網 → 人貼網還帶著往前的速度時，算出來的位置會越過網子（人會被網子擋住，球不會）
+export const airX=(h,tt,fx,e)=>sd(h.team)*Math.max(.45,sd(h.team)*(h.x+h.vx*tt+fx*.3+e));
 export const airQuickT=(h,tA)=>h.human?clamp(tA+.02,.3,.75):clamp(tA+.12,.42,.75);
 export function doSet(p,q,z){
   pfx(p,'set',.6+2*q);
@@ -107,7 +110,7 @@ export function doSet(p,q,z){
   const t=p.team,sdt=sd(t),cands=team(t).filter(x=>x!==p&&x.stun<=0&&(x.role!=='set'||p.human));
   if(p.human&&cands.length){const h=setTarget(p);if(h){
     if(!bump&&h.y>.25&&h.vy>-1&&Math.abs(h.x)<2.6){const tA=timeToApex(h),tt=airQuickT(h,tA),hy=heightAfter(h,tt)+HANDUP,fx=Math.sin(h.yaw),fz=Math.cos(h.yaw);
-      const e=(1-q)*.5;sendTo(h.x+h.vx*tt+fx*.3+(rnd()-.5)*e,hy,h.z+h.vz*tt+fz*.3+(rnd()-.5)*e,tt);{const tq=typeFor(h.role,p.setType);finishSet(p,h,isQ(tq)?tq:'quick');}return;}
+      const e=(1-q)*.5;sendTo(airX(h,tt,fx,(rnd()-.5)*e),hy,h.z+h.vz*tt+fz*.3+(rnd()-.5)*e,tt);{const tq=typeFor(h.role,p.setType);finishSet(p,h,isQ(tq)?tq:'quick');}return;}
     let type=setTypeFor(p,h);const wantT=p.setType||'auto';if(SKs){if(wantT!=='auto')type=typeFor(h.role,wantT);else if(type==='safe')type='high';}
     if(bump&&!SKs&&tempoT(type)){type='high';if(wantT!=='auto')sayTo(p,'低手舉球，改托高球','#a9b0cc');}
     if(!SKs&&wantT!=='auto'&&type==='safe'&&wantT!=='safe')sayTo(p,'一傳不好，改托修正高球','#a9b0cc');
@@ -138,7 +141,7 @@ export function doSet(p,q,z){
   // 已經起跳的攻手（快攻）：直接送到他手上
   const air=cands.filter(x=>x.y>.25&&x.vy>-1&&Math.abs(x.x)<2.6);
   if(!bump&&!h&&air.length&&(!planOK||air.includes(P.h))){const a=planOK?P.h:air.find(x=>x.human)||air[0],tA=timeToApex(a),tt=airQuickT(a,tA),hy=heightAfter(a,tt)+HANDUP,fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);
-    sendTo(a.x+a.vx*tt+fx*.3,hy,a.z+a.vz*tt+fz*.3,tt);setMemo[t].push(a.id);if(setMemo[t].length>2)setMemo[t].shift();finishSet(p,a,planOK&&P.h===a&&isQ(P.type)?P.type:'quick');return;}
+    sendTo(airX(a,tt,fx,0),hy,a.z+a.vz*tt+fz*.3,tt);setMemo[t].push(a.id);if(setMemo[t].length>2)setMemo[t].shift();finishSet(p,a,planOK&&P.h===a&&isQ(P.type)?P.type:'quick');return;}
   if(!h&&planOK){h=P.h;type=P.type;}
   else{if(!h){const pl=planSet(t);h=pl&&cands.includes(pl.h)?pl.h:cands[0];}
     type=aiType(h,WORLD.ball.passQ??.7);}
