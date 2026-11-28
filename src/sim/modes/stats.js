@@ -1,5 +1,5 @@
 // 比賽表現統計、賽後經驗值結算
-import { pfGains, profCur, profGain } from '../../model/profile.js';
+import { pfGains, profCards, profCur, profGain } from '../../model/profile.js';
 import { MATCH } from './config.js';
 import { WORLD, team } from '../world.js';
 
@@ -30,4 +30,4 @@ export function statPoint(w){const ep=BLAME;BLAME=null;if(WORLD.state!=='play')r
 // 比賽（或訓練）結束：自己操控的球員結算熟練度，存進目前的角色檔案；回傳 {name, gain:{k:{xp,from,to}}}（顯示在結束畫面）
 //   連線時每個人在自己的瀏覽器結算自己的球員（p.pfx、p.ms 都跟著快照同步過來）
 export function settleProf(win){const h=WORLD.human,pf=profCur();if(!h||!pf||WORLD.profDone)return null;WORLD.profDone=true;
-  return{name:pf.name,gain:profGain(pf,pfGains(h.pfx,h.ms,win))};}
+  return{name:pf.name,gain:profGain(pf,pfGains(h.pfx,h.ms,win)),cards:h.pfLo?profCards(pf,h.pfLo,h.skN):[]};}

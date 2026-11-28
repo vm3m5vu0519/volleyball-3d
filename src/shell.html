@@ -158,6 +158,14 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (max-width:560px){.loRow,.loRow.a{grid-template-columns:repeat(2,minmax(0,1fr))}.loRl{display:none}}
 .pfLv{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .pfK{display:grid;grid-template-columns:minmax(0,1.3fr) 48px minmax(0,1fr) 62px;gap:8px;align-items:center;font-size:13px}
+.pfAl{display:flex;flex-direction:column;gap:5px;margin:8px 0 12px}.pfAlH{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--dim)}.pfAlH b{color:#ffd23f;font-size:16px}
+.pfA{display:grid;grid-template-columns:54px 30px minmax(0,1fr) 30px 44px;gap:6px;align-items:center;font-size:13px}.pfA button,.mtS button{width:30px;height:28px;padding:0;font-size:16px;font-weight:900;border:1px solid rgba(255,255,255,.2);background:#26263c;color:#fff;cursor:pointer}.pfA button:disabled,.mtS button:disabled{opacity:.3;cursor:default}
+.pfA .dots{display:flex;gap:3px}.pfA .dots u{flex:1;height:10px;background:rgba(255,255,255,.1);text-decoration:none}.pfA .dots u.on{background:#ffd23f}.pfA b{text-align:right;font-size:15px}
+.pfHand{display:flex;gap:6px;align-items:center}.pfHand .pill{font-size:14px;padding:6px 18px}.pfSave{font-size:12px;color:var(--dim);flex-basis:100%}.pfSave.err{color:#ff6b6b;font-weight:700}
+.mtG{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.mtC{border:1px solid rgba(255,255,255,.12);background:rgba(0,16,28,.45);padding:10px 12px;display:flex;flex-direction:column;gap:6px}.mtC h4{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:baseline}.mtC h4 small{color:var(--dim);font-weight:400;font-size:12px}
+.mtS{display:grid;grid-template-columns:1fr;gap:4px;font-size:13px}.mtS span{display:grid;grid-template-columns:48px 30px 1fr 30px;gap:6px;align-items:center}.mtS span b{text-align:center;white-space:nowrap}.mtS span b em{color:#3ee0a0;font-style:normal;font-size:11px}
+.mtC label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--dim)}.mtC select{flex:1;min-width:0}
+.tcLv{position:absolute;left:4px;top:26px;font-size:11px;font-weight:900;font-style:normal;padding:1px 6px;background:rgba(0,0,0,.7);color:#ffd23f;border:1px solid rgba(255,210,63,.5);z-index:2}
 .pfK small{color:var(--dim);font-size:11px}.pfK i{display:block;height:8px;background:rgba(255,255,255,.08)}.pfK i em{display:block;height:100%;background:#00c8ff}
 .pfH{color:var(--gold)}
 /* radar chart */
@@ -457,9 +465,10 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
   <div class="big2" id="trWho"></div>
   <div class="sec pfEdit" id="pfEdit"></div>
   <div class="trGrid" id="trBody">
-    <div class="sec" style="min-width:0"><h3>技能卡<small>主動卡＋被動卡；練越多開越多格，看對手換</small></h3><div id="trTree"></div><div class="trInfo" id="trInfo"></div></div>
-    <div class="sec" style="min-width:0"><h3>能力・熟練度<small>做什麼就漲什麼</small></h3><div id="trRadar"></div></div>
+    <div class="sec" style="min-width:0"><h3>技能卡<small>主動 2 張＋被動 4 張；常用的卡會升級，看對手換</small></h3><div id="trTree"></div><div class="trInfo" id="trInfo"></div></div>
+    <div class="sec" style="min-width:0"><h3>能力<small>自己配點＋熟練度（做什麼就漲什麼）</small></h3><div id="trRadar"></div></div>
   </div>
+  <div class="sec" style="margin-top:14px"><h3>隊友編成<small>你的電腦隊友：加強哪些能力、帶哪張主動技能、當上王牌時的特質</small></h3><div id="pfMates"></div></div>
 </div></div>
 <div class="page" id="vSkin" hidden><div class="wrap">
   <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>角色外觀（套皮）</h2></div>

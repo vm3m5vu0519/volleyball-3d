@@ -4,6 +4,7 @@ import { COL } from '../data/court.js';
 import { ROLE } from '../data/roles.js';
 import { PF_BASE, PF_STEP, PK, PK_N } from '../data/proficiency.js';
 import { MATCH } from '../sim/modes/config.js';
+import { TS } from '../model/loadout.js';
 import { WORLD, team } from '../sim/world.js';
 import { TU, tourAfter } from './tour.js';
 import { show } from './screens.js';
@@ -33,7 +34,7 @@ export function statsHTML(){if(!WORLD.players.length)return'';
 export function putStats(on){const el=$('resStat');if(!el)return;const h=on?statsHTML():'';el.innerHTML=h;el.hidden=!h;el.closest('.res')?.classList.toggle('wide',!!h);}
 // 熟練度結算（settleProf 的結果）：每條拿到多少經驗、有沒有升級
 export function profHTML(R){if(!R)return'';const L=PK.filter(k=>R.gain[k]&&(R.gain[k].xp>0||R.gain[k].to>R.gain[k].from));
-  return `<span class="pfH">${R.name} 熟練度</span>`+(L.length?L.map(k=>{const g=R.gain[k],up=g.to-g.from;return`<span>${PK_N[k]} <b>+${g.xp}</b>${up?` <em>Lv ${g.to}（能力 ${(PF_BASE+g.to*PF_STEP).toFixed(1)}）</em>`:''}</span>`;}).join(''):'<span>這場沒有累積</span>');}
+  return `<span class="pfH">${R.name} 熟練度</span>`+(L.length?L.map(k=>{const g=R.gain[k],up=g.to-g.from;return`<span>${PK_N[k]} <b>+${g.xp}</b>${up?` <em>Lv ${g.to}（能力 +${(g.to*PF_STEP).toFixed(1)}）</em>`:''}</span>`;}).join(''):'<span>這場沒有累積</span>')+((R.cards||[]).length?'<span class="pfH">卡片升級</span>'+R.cards.map(c=>TS[c.id]?`<span>${TS[c.id].name} <em>Lv ${c.from} → ${c.to}</em></span>`:'').join(''):'');}
 // GR：settleProf 的結果
 export function showResults(win,GR){$('resG').innerHTML=profHTML(GR);
   const tu=MATCH.mode==='tour'?tourAfter(win):null;$('bAgain').hidden=false;$('bAgain').textContent=tu&&!win?'換技能前先再打一次':'再來一場';$('bMenu').textContent=tu?'回全國大賽 ▶':'回主選單';

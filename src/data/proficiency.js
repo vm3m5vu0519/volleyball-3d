@@ -11,3 +11,14 @@ export const pfNeed=L=>40+L*6;
 export const PF_MS={pow:{kill:6,ace:4},set:{ast:4},blk:{blk:12,bj:3},jmp:{bj:1}};
 export const PF_WIN=1.15;   // 贏球每條 ×1.15
 export const PF_SCALE=1;    // 全部經驗值的倍率（調成長速度用）
+
+// 自訂角色（2026-11-28 使用者：要能做出自己的角色，一開始有點數可以自己點屬性、選左右撇子）
+//   能力＝PF_BASE0＋自己配的點數（每項最多 PF_AMAX，一共 PF_PTS 點，隨時可以重配）＋熟練度（級數×PF_STEP），最高 PF_STMAX
+export const PF_BASE0=3,PF_PTS=18,PF_AMAX=6,PF_STMAX=10;
+// 卡片熟練度：常用的卡會升級（1～5 級）。帶上場一場 +CARD_EQ，主動卡每發動一次 +CARD_USE（一場最多 +CARD_CAP）
+//   效果倍率：1 級 85%、3 級 100%、5 級 115%（連線、電腦一律當 3 級）
+export const CARD_NEED=[0,4,12,28,56],CARD_EQ=1,CARD_USE=2,CARD_CAP=9;
+export const cardLv=n=>{let l=1;for(let i=1;i<CARD_NEED.length;i++)if((n|0)>=CARD_NEED[i])l=i+1;return l;};
+export const cardK=l=>.85+.075*(Math.max(1,Math.min(5,l|0||3))-1);
+// 隊友編成：每位電腦隊友在角色模板的能力上再加 MATE_PTS 點（每項最多 +MATE_MAX），可以指定主動技能和王牌特質
+export const MATE_PTS=4,MATE_MAX=3;

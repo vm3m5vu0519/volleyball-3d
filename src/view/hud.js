@@ -160,7 +160,7 @@ export function drawHUD$fn(){
     const gx=cw-20*sc,gy=ch*.69,gh=ch*.27,seg=(gh-6*sc)/3,stock=Math.floor(sk/100);if(!TCH.on)rr(g,gx,gy,14*sc,gh,2,'rgba(8,22,30,.55)');
     // 量表分三格（可以存 3 次）：存滿的格子亮、正在集的那格照比例
     if(!TCH.on)for(let i=0;i<3;i++){const f2=Math.max(0,Math.min(1,sk/100-i)),yb=gy+gh-3*sc-i*seg;if(f2>0){g.globalAlpha=f2>=1?pul:.75;rr(g,gx+3*sc,yb-(seg-2*sc)*f2,8*sc,(seg-2*sc)*f2,2,skc);g.globalAlpha=1;}}
-    if(!TCH.on)T2(g,stock>=3?'MAX':stock?'×'+stock:String(Math.floor(sk)),gx+7*sc,gy-8*sc,11*sc,full?skc:'#eef6f7');
+    if(!TCH.on)T2(g,stock?'×'+stock:String(Math.floor(sk)),gx+7*sc,gy-8*sc,11*sc,full?skc:'#eef6f7');
     if(SKD){const ON=WORLD.human.skS?Object.keys(WORLD.human.skS).map(k=>TS[k]).filter(Boolean):[],tx=ON.length?`發動中：${ON.map(s=>s.name+'（'+s.when+'）').join('、')}`:full?`${TCH.on?'可以':k1('skill')} 發動：${SKD.name}${SK2?`　${k1('skill2')}：${SK2.name}`:''}`:`技能：${SKD.name}`;
       g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,x1-tw+6*sc,y0-30*sc,tw,22*sc,11,WORLD.human.skOn||full?'rgba(8,22,30,.78)':'rgba(8,22,30,.45)');
       T2(g,tx,x1-3*sc,y0-19*sc,12*sc,WORLD.human.skOn||full?skc:'#cfe2ea','right');}drawReq(g,cw,ch,sc,x1,y0);}

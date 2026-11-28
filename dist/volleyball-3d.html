@@ -158,6 +158,14 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (max-width:560px){.loRow,.loRow.a{grid-template-columns:repeat(2,minmax(0,1fr))}.loRl{display:none}}
 .pfLv{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .pfK{display:grid;grid-template-columns:minmax(0,1.3fr) 48px minmax(0,1fr) 62px;gap:8px;align-items:center;font-size:13px}
+.pfAl{display:flex;flex-direction:column;gap:5px;margin:8px 0 12px}.pfAlH{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--dim)}.pfAlH b{color:#ffd23f;font-size:16px}
+.pfA{display:grid;grid-template-columns:54px 30px minmax(0,1fr) 30px 44px;gap:6px;align-items:center;font-size:13px}.pfA button,.mtS button{width:30px;height:28px;padding:0;font-size:16px;font-weight:900;border:1px solid rgba(255,255,255,.2);background:#26263c;color:#fff;cursor:pointer}.pfA button:disabled,.mtS button:disabled{opacity:.3;cursor:default}
+.pfA .dots{display:flex;gap:3px}.pfA .dots u{flex:1;height:10px;background:rgba(255,255,255,.1);text-decoration:none}.pfA .dots u.on{background:#ffd23f}.pfA b{text-align:right;font-size:15px}
+.pfHand{display:flex;gap:6px;align-items:center}.pfHand .pill{font-size:14px;padding:6px 18px}.pfSave{font-size:12px;color:var(--dim);flex-basis:100%}.pfSave.err{color:#ff6b6b;font-weight:700}
+.mtG{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.mtC{border:1px solid rgba(255,255,255,.12);background:rgba(0,16,28,.45);padding:10px 12px;display:flex;flex-direction:column;gap:6px}.mtC h4{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:baseline}.mtC h4 small{color:var(--dim);font-weight:400;font-size:12px}
+.mtS{display:grid;grid-template-columns:1fr;gap:4px;font-size:13px}.mtS span{display:grid;grid-template-columns:48px 30px 1fr 30px;gap:6px;align-items:center}.mtS span b{text-align:center;white-space:nowrap}.mtS span b em{color:#3ee0a0;font-style:normal;font-size:11px}
+.mtC label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--dim)}.mtC select{flex:1;min-width:0}
+.tcLv{position:absolute;left:4px;top:26px;font-size:11px;font-weight:900;font-style:normal;padding:1px 6px;background:rgba(0,0,0,.7);color:#ffd23f;border:1px solid rgba(255,210,63,.5);z-index:2}
 .pfK small{color:var(--dim);font-size:11px}.pfK i{display:block;height:8px;background:rgba(255,255,255,.08)}.pfK i em{display:block;height:100%;background:#00c8ff}
 .pfH{color:var(--gold)}
 /* radar chart */
@@ -457,9 +465,10 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
   <div class="big2" id="trWho"></div>
   <div class="sec pfEdit" id="pfEdit"></div>
   <div class="trGrid" id="trBody">
-    <div class="sec" style="min-width:0"><h3>技能卡<small>主動卡＋被動卡；練越多開越多格，看對手換</small></h3><div id="trTree"></div><div class="trInfo" id="trInfo"></div></div>
-    <div class="sec" style="min-width:0"><h3>能力・熟練度<small>做什麼就漲什麼</small></h3><div id="trRadar"></div></div>
+    <div class="sec" style="min-width:0"><h3>技能卡<small>主動 2 張＋被動 4 張；常用的卡會升級，看對手換</small></h3><div id="trTree"></div><div class="trInfo" id="trInfo"></div></div>
+    <div class="sec" style="min-width:0"><h3>能力<small>自己配點＋熟練度（做什麼就漲什麼）</small></h3><div id="trRadar"></div></div>
   </div>
+  <div class="sec" style="margin-top:14px"><h3>隊友編成<small>你的電腦隊友：加強哪些能力、帶哪張主動技能、當上王牌時的特質</small></h3><div id="pfMates"></div></div>
 </div></div>
 <div class="page" id="vSkin" hidden><div class="wrap">
   <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>角色外觀（套皮）</h2></div>
@@ -1829,12 +1838,21 @@ var pfNeed = (L) => 40 + L * 6;
 var PF_MS = { pow: { kill: 6, ace: 4 }, set: { ast: 4 }, blk: { blk: 12, bj: 3 }, jmp: { bj: 1 } };
 var PF_WIN = 1.15;
 var PF_SCALE = 1;
+var PF_BASE0 = 3, PF_PTS = 18, PF_AMAX = 6, PF_STMAX = 10;
+var CARD_NEED = [0, 4, 12, 28, 56], CARD_EQ = 1, CARD_USE = 2, CARD_CAP = 9;
+var cardLv = (n) => {
+  let l = 1;
+  for (let i = 1; i < CARD_NEED.length; i++) if ((n | 0) >= CARD_NEED[i]) l = i + 1;
+  return l;
+};
+var cardK = (l) => 0.85 + 0.075 * (Math.max(1, Math.min(5, l | 0 || 3)) - 1);
+var MATE_PTS = 4, MATE_MAX = 3;
 
 // src/model/profile.js
 var SLOT_PAS = 3, LO_SETS = 3;
 var SLOT_UNLOCK = { pas4: 30, act2: 60 }, SLOT_MAX = { act: 2, pas: 4 };
 var pfTotal = (pf) => PK.reduce((n, k) => n + pfLv(pf, k), 0);
-var slotsBy = (tot) => ({ act: tot >= SLOT_UNLOCK.act2 ? 2 : 1, pas: tot >= SLOT_UNLOCK.pas4 ? 4 : SLOT_PAS });
+var slotsBy = (tot) => ({ act: SLOT_MAX.act, pas: SLOT_MAX.pas });
 var slotsOf = (pf) => slotsBy(pfTotal(pf));
 var PROF = { slots: [null, null, null], cur: 0 };
 var findChar = (id) => {
@@ -1854,6 +1872,50 @@ function normLo(lo, role, cap) {
   if (C.act > 1 && A.includes(lo.act2) && lo.act2 !== act2) o.act2 = lo.act2;
   return o;
 }
+function normAlloc(a) {
+  const o = {};
+  let sum = 0;
+  const ok = a && typeof a === "object";
+  for (const k of PK) {
+    const v = ok ? Math.max(0, Math.min(PF_AMAX, Math.round(+a[k] || 0))) : PF_PTS / PK.length;
+    o[k] = v;
+    sum += v;
+  }
+  if (sum > PF_PTS) for (const k of PK) o[k] = PF_PTS / PK.length;
+  return o;
+}
+var allocLeft = (pf) => PF_PTS - PK.reduce((n, k) => n + (pf.alloc[k] | 0), 0);
+function allocAdd(pf, k, d) {
+  const v = (pf.alloc[k] | 0) + d;
+  if (v < 0 || v > PF_AMAX || d > 0 && allocLeft(pf) < d) return false;
+  pf.alloc[k] = v;
+  profSave();
+  return true;
+}
+function normMates(m) {
+  const o = {}, A = ACTS2().filter((id) => !(TSK.find((s) => s.id === id) || {}).noAI);
+  m = m && typeof m === "object" ? m : {};
+  for (const r of ROLES) {
+    const x = m[r] && typeof m[r] === "object" ? m[r] : {}, al = {};
+    let sum = 0;
+    for (const k of PK) {
+      const v = Math.max(0, Math.min(MATE_MAX, Math.round(+(x.al && x.al[k]) || 0)));
+      al[k] = v;
+      sum += v;
+    }
+    if (sum > MATE_PTS) for (const k of PK) al[k] = 0;
+    o[r] = { c: CHARS[r].some((c) => c.id === x.c) ? x.c : "", al, act: A.includes(x.act) ? x.act : "", tr: (ROLE_TRAITS[r] || []).includes(x.tr) ? x.tr : "" };
+  }
+  return o;
+}
+var mateLeft = (pf, r) => MATE_PTS - PK.reduce((n, k) => n + (pf.mates[r].al[k] | 0), 0);
+function mateAdd(pf, r, k, d) {
+  const a = pf.mates[r].al, v = (a[k] | 0) + d;
+  if (v < 0 || v > MATE_MAX || d > 0 && mateLeft(pf, r) < d) return false;
+  a[k] = v;
+  profSave();
+  return true;
+}
 function profNew(i, name, look, role) {
   const lv = {}, xp = {};
   PK.forEach((k) => {
@@ -1861,7 +1923,7 @@ function profNew(i, name, look, role) {
     xp[k] = 0;
   });
   const r = role || "oh";
-  PROF.slots[i] = { name: String(name || "").trim().slice(0, 12) || "無名球員", look: look || CHARS[r][0].id, skin: "", lv, xp, sets: Array.from({ length: LO_SETS }, () => defLoadout(r)), set: 0, games: 0 };
+  PROF.slots[i] = { name: String(name || "").trim().slice(0, 12) || "無名球員", look: look || CHARS[r][0].id, skin: "", hand: "R", alloc: normAlloc(null), cards: {}, mates: normMates(null), lv, xp, sets: Array.from({ length: LO_SETS }, () => defLoadout(r)), set: 0, games: 0 };
   PROF.cur = i;
   profSave();
   return PROF.slots[i];
@@ -1874,21 +1936,40 @@ function profDel(i) {
 }
 var profCur = () => PROF.slots[PROF.cur] || null;
 function profSave() {
-  store("vb-profiles", { slots: PROF.slots, cur: PROF.cur });
+  const d = { slots: PROF.slots, cur: PROF.cur, ver: 2, at: Date.now() };
+  store("vb-profiles", d);
+  const b = load("vb-profiles", null);
+  PROF.saveErr = !(b && b.at === d.at);
+  PROF.savedAt = d.at;
+  return !PROF.saveErr;
+}
+var profExport = () => JSON.stringify({ game: "volleyball-3d", kind: "profiles", slots: PROF.slots, cur: PROF.cur, at: Date.now() });
+function profImport(txt) {
+  let d;
+  try {
+    d = JSON.parse(txt);
+  } catch (e) {
+    return false;
+  }
+  if (!d || d.kind !== "profiles" || !Array.isArray(d.slots)) return false;
+  for (let i = 0; i < 3; i++) PROF.slots[i] = d.slots[i] && typeof d.slots[i] === "object" ? d.slots[i] : null;
+  PROF.cur = d.cur >= 0 && d.cur < 3 ? d.cur : 0;
+  profFix();
+  return profSave();
 }
 var pfLv = (pf, k) => Math.max(0, Math.min(PF_MAXL, (pf && pf.lv && pf.lv[k]) | 0));
 function profStats(pf) {
-  const st = {};
+  const st = {}, a = pf && pf.alloc || normAlloc(null);
   PK.forEach((k) => {
-    st[k] = Math.round((PF_BASE + pfLv(pf, k) * PF_STEP) * 10) / 10;
+    st[k] = Math.min(PF_STMAX, Math.round((PF_BASE0 + (a[k] | 0) + pfLv(pf, k) * PF_STEP) * 10) / 10);
   });
   return st;
 }
 var profLo = (pf) => normLo(pf && pf.sets && pf.sets[pf.set | 0], "oh", pf ? slotsOf(pf) : null);
-function loTree(lo) {
+function loTree(lo, cl) {
   const t = {};
   const L = normLo(lo);
-  const m = (id) => (TSK.find((s) => s.id === id) || { max: 1 }).max;
+  const m = (id) => (TSK.find((s) => s.id === id) || { max: 1 }).max * cardK(cl && cl[id] || 3);
   t[L.act] = m(L.act);
   if (L.act2) t[L.act2] = m(L.act2);
   L.pas.forEach((id) => t[id] = m(id));
@@ -1924,21 +2005,41 @@ function profGain(pf, gains) {
   profSave();
   return out2;
 }
-var profNet = (pf) => pf ? { name: pf.name, look: pf.look, skin: pf.skin || "", st: profStats(pf), lo: profLo(pf) } : null;
+var loIds = (lo) => [lo.act, lo.act2, ...lo.pas || []].filter(Boolean);
+var profCl = (pf) => {
+  const o = {};
+  for (const id of loIds(profLo(pf))) o[id] = cardLv(pf.cards && pf.cards[id]);
+  return o;
+};
+var profNet = (pf) => pf ? { name: pf.name, look: pf.look, skin: pf.skin || "", hand: pf.hand === "L" ? "L" : "R", st: profStats(pf), lo: profLo(pf), cl: profCl(pf) } : null;
+function profCards(pf, lo, skN) {
+  const up = [];
+  if (!pf || !lo) return up;
+  pf.cards = pf.cards || {};
+  for (const id of loIds(normLo(lo))) {
+    const was = pf.cards[id] | 0, add = Math.min(CARD_CAP, CARD_EQ + CARD_USE * ((skN && skN[id]) | 0));
+    pf.cards[id] = was + add;
+    const a = cardLv(was), b = cardLv(was + add);
+    if (b > a) up.push({ id, from: a, to: b });
+  }
+  profSave();
+  return up;
+}
 function netPfOk(x) {
   if (!x || typeof x !== "object") return null;
   const st = {};
+  let sum = 0;
   for (const k of PK) {
     const v = +(x.st && x.st[k]);
-    st[k] = Number.isFinite(v) ? Math.max(PF_BASE, Math.min(PF_BASE + PF_MAXL * PF_STEP, v)) : PF_BASE;
+    st[k] = Number.isFinite(v) ? Math.max(PF_BASE0, Math.min(PF_STMAX, v)) : PF_BASE;
+    sum += st[k];
   }
-  const tot = PK.reduce((n, k) => n + Math.round((st[k] - PF_BASE) / PF_STEP), 0);
-  return { name: String(x.name || "").slice(0, 12), look: String(x.look || "").slice(0, 8), skin: String(x.skin || "").slice(0, 64), st, lo: normLo(x.lo, "oh", slotsBy(tot)) };
+  if (sum > PK.length * PF_BASE0 + PF_PTS + PK.length * PF_MAXL * PF_STEP + 0.01) for (const k of PK) st[k] = PF_BASE;
+  const lo = normLo(x.lo, "oh", SLOT_MAX), cl = {};
+  for (const id of loIds(lo)) cl[id] = Math.max(1, Math.min(5, Math.round(+(x.cl && x.cl[id]) || 3)));
+  return { name: String(x.name || "").slice(0, 12), look: String(x.look || "").slice(0, 8), skin: String(x.skin || "").slice(0, 64), hand: x.hand === "L" ? "L" : "R", st, lo, cl };
 }
-function init_model_profile() {
-  const d = load("vb-profiles", null);
-  if (d && Array.isArray(d.slots)) for (let i = 0; i < 3; i++) PROF.slots[i] = d.slots[i] || null;
-  PROF.cur = d && d.cur >= 0 && d.cur < 3 ? d.cur : 0;
+function profFix() {
   for (const pf of PROF.slots) if (pf) {
     pf.lv = pf.lv || {};
     pf.xp = pf.xp || {};
@@ -1950,8 +2051,24 @@ function init_model_profile() {
     while (pf.sets.length < LO_SETS) pf.sets.push(defLoadout("oh"));
     pf.sets = pf.sets.slice(0, LO_SETS).map((s) => normLo(s));
     pf.set = Math.max(0, Math.min(LO_SETS - 1, pf.set | 0));
+    pf.hand = pf.hand === "L" ? "L" : "R";
+    pf.alloc = normAlloc(pf.alloc);
+    pf.mates = normMates(pf.mates);
+    const c = {};
+    if (pf.cards && typeof pf.cards === "object") for (const s of TSK) {
+      const n = pf.cards[s.id] | 0;
+      if (n > 0) c[s.id] = n;
+    }
+    pf.cards = c;
   }
   if (!PROF.slots[PROF.cur]) PROF.cur = Math.max(0, PROF.slots.findIndex(Boolean));
+  if (PROF.cur < 0) PROF.cur = 0;
+}
+function init_model_profile() {
+  const d = load("vb-profiles", null);
+  if (d && Array.isArray(d.slots)) for (let i = 0; i < 3; i++) PROF.slots[i] = d.slots[i] || null;
+  PROF.cur = d && d.cur >= 0 && d.cur < 3 ? d.cur : 0;
+  profFix();
   if (!PROF.slots.some(Boolean)) profNew(0, "我的角色", CHARS.oh[0].id, "oh");
 }
 
@@ -2034,7 +2151,7 @@ function settleProf(win) {
   const h = WORLD.human, pf = profCur();
   if (!h || !pf || WORLD.profDone) return null;
   WORLD.profDone = true;
-  return { name: pf.name, gain: profGain(pf, pfGains(h.pfx, h.ms, win)) };
+  return { name: pf.name, gain: profGain(pf, pfGains(h.pfx, h.ms, win)), cards: h.pfLo ? profCards(pf, h.pfLo, h.skN) : [] };
 }
 
 // src/sim/ports.js
@@ -2422,6 +2539,11 @@ function pickAces() {
       a.st = st;
       a.jumpH = 0.62 + Math.min(10, st.jmp) * 0.045 + Math.max(0, st.jmp - 10) * 0.03;
     }
+  }
+  for (const a of team(WORLD.ME).filter((p) => p.ace && p.mateTr && TRAITS[p.mateTr])) {
+    const j0 = a.jumpH, k = a.mateTr;
+    addTraits(a, [k]);
+    if (!TRAITS[k].st.jmp) a.jumpH = j0;
   }
   if (MATCH.mode === "free") {
     const o = 1 - WORLD.ME, d = MATCH.diff[o], n = d === "hell" ? 9 : d === "hard" ? 1 : 0, used = /* @__PURE__ */ new Set();
@@ -2989,13 +3111,35 @@ function applyPf(p, x) {
   p.st = Object.assign({}, x.st);
   p.jumpH = jumpHeight(p.st);
   p.pfLo = x.lo;
+  p.pfCl = x.cl || null;
+  if (x.hand === "L") {
+    p.lefty = true;
+    p.traits = [.../* @__PURE__ */ new Set([...p.traits || [], "lefty"])];
+  }
   const sk = x.skin || CHAR_SKIN[x.look];
   if (sk && MATCH.mode !== "net") p.skinId = sk;
 }
 function applyProfile() {
   if (MATCH.mode === "net" || MATCH.noProf) return;
   const h = WORLD.human, pf = profCur();
-  if (h && pf) applyPf(h, profNet(pf));
+  if (h && pf) {
+    applyPf(h, profNet(pf));
+    applyMates(pf);
+  }
+}
+function applyMates(pf) {
+  if (!pf || !pf.mates) return;
+  for (const p of WORLD.players) {
+    if (p.human || p.team !== WORLD.ME) continue;
+    const m = pf.mates[p.role];
+    if (!m) continue;
+    const st = Object.assign({}, p.st);
+    for (const k in m.al) if (m.al[k]) st[k] = Math.min(10, (st[k] || 5) + m.al[k]);
+    p.st = st;
+    p.jumpH = jumpHeight(st);
+    p.mateAct = m.act || "";
+    p.mateTr = m.tr || "";
+  }
 }
 function oppLevel() {
   if (MATCH.mode === "tour") return (SCHOOLS[MATCH.school] || { lv: 3 }).lv;
@@ -3006,7 +3150,7 @@ function oppLevel() {
 function treeApply() {
   for (const p of WORLD.players) {
     if (p.pfLo) {
-      const L = loTree(p.pfLo);
+      const L = loTree(p.pfLo, p.pfCl);
       p.tree = L.tree;
       p.eq = L.eq;
       if (L.eq2) p.eq2 = L.eq2;
@@ -3018,6 +3162,10 @@ function treeApply() {
     autoSpend(t, p.role, lv - 1 + (p.ace ? 2 : 0));
     p.tree = t;
     p.eq = bestAct(t);
+    if (p.mateAct) {
+      t[p.mateAct] = Math.max(t[p.mateAct] || 0, 1);
+      p.eq = p.mateAct;
+    }
   }
 }
 
@@ -3454,6 +3602,10 @@ var ART = {
   a_aim: ["spike", "cross"],
   a_tool: ["smash", "shards"],
   precise: ["smash", "target"],
+  pierce: ["smash", "shards"],
+  curve: ["spike", "swap"],
+  step: ["dive", "bolt"],
+  allout: ["spike", "crown"],
   eye: ["dig", "eye"],
   d_pass: ["dig", "moon"],
   d_dive: ["dive", "wings"],
@@ -3554,7 +3706,7 @@ function openProfile(opt) {
   renderProfile();
 }
 function radarSvg(st) {
-  const K = ["pow", "jmp", "spd", "blk", "set", "rcv"], R = 86, c = 110, MX = PF_BASE + PF_MAXL * PF_STEP;
+  const K = ["pow", "jmp", "spd", "blk", "set", "rcv"], R = 86, c = 110, MX = PF_STMAX;
   const pt = (i, v) => {
     const a = -Math.PI / 2 + i * Math.PI / 3, r = R * (0.1 + 0.9 * Math.min(1, v / MX));
     return [c + Math.cos(a) * r, c + Math.sin(a) * r];
@@ -3592,6 +3744,7 @@ function renderProfile() {
   const pf = profCur();
   $("trWho").innerHTML = PROF.slots.map((p, i) => `<button class="pill" data-pslot="${i}" aria-pressed="${i === PROF.cur && !!p}">${p ? esc(p.name) : "＋ 新角色"}<small> ${p ? `第 ${i + 1} 格` : ""}</small></button>`).join("");
   const ed = $("pfEdit");
+  renderMates();
   if (!pf) {
     ed.innerHTML = '<p class="sub">這一格還沒有角色，點上面的「＋ 新角色」建立。</p>';
     $("trTree").innerHTML = "";
@@ -3604,8 +3757,10 @@ function renderProfile() {
   ed.innerHTML = `<label class="pfF">名字 <input id="pfName" maxlength="12" value="${esc(pf.name)}"></label>
     <label class="pfF">外型 <select id="pfLook">${looks}</select></label>
     <label class="pfF">角色模型 <select id="pfSkin"><option value="">跟著外型</option>${sk}</select></label>
-    <button class="tb" id="pfDel">刪除這個角色</button>
-    <p class="sub" style="margin:4px 0 0;font-size:12px">外型只影響長相，能力每個角色起始都一樣（全部 5），靠熟練度成長。打過 ${pf.games | 0} 場。</p>`;
+    <span class="pfF pfHand">慣用手 <button class="pill" data-hand="R" aria-pressed="${pf.hand !== "L"}">右手</button><button class="pill" data-hand="L" aria-pressed="${pf.hand === "L"}">左手</button></span>
+    <button class="tb" id="pfDel">刪除這個角色</button><button class="tb" id="pfExp" title="把三個角色欄位存成一個檔案">備份成檔案</button><button class="tb" id="pfImp" title="從備份檔還原（會蓋掉現在的三個欄位）">從備份還原</button><input type="file" id="pfImpF" accept=".json,application/json" hidden>
+    <p class="sub" style="margin:4px 0 0;font-size:12px">外型只影響長相。左撇子：扣球側旋方向相反、對方攔網容易看錯邊、打右攻比較順手（動作目前還是用右手揮，之後補）。打過 ${pf.games | 0} 場。</p>
+    <p class="pfSave${PROF.saveErr ? " err" : ""}">${PROF.saveErr ? "⚠ 沒有存成功：瀏覽器不讓網頁存資料（無痕視窗或空間滿了）。請按「備份成檔案」自己留一份。" : "✔ 已經存在這台電腦的瀏覽器" + (PROF.savedAt ? "（" + new Date(PROF.savedAt).toLocaleTimeString() + "）" : "") + "；登入帳號會同步到伺服器"}</p>`;
   const C = slotsOf(pf), tot = pfTotal(pf), lo = loOf(pf), R = recoList(), RS2 = new Set(R), sc = recoSchool();
   const tabs = Array.from({ length: LO_SETS }, (_, i) => `<button class="pill" data-pset="${i}" aria-pressed="${i === pf.set}">組合 ${i + 1}</button>`).join("");
   const lock = (k, need) => `<button class="loSlot lock" data-slot="lock" data-why="熟練度加總 ${need} 級開放（現在 ${tot} 級）"><span class="loK">${k}</span><b>🔒 ${need} 級開放</b><small>熟練度加總（現在 ${tot}）</small></button>`;
@@ -3616,11 +3771,11 @@ function renderProfile() {
   };
   const slots = `<div class="loRow a"><span class="loRl">◆<br>主動</span>${slot(lo.act, "a", `主動・${k1("skill")}`)}${C.act > 1 ? slot(lo.act2, "a2", `主動 2・${k1("skill2")}`) : lock("主動 2", SLOT_UNLOCK.act2)}</div><div class="loRow p"><span class="loRl">●<br>被動</span>${Array.from({ length: SLOT_MAX.pas }, (_, i) => i < C.pas ? slot(lo.pas[i], String(i), "被動") : lock("被動 4", SLOT_UNLOCK.pas4)).join("")}</div>`;
   const TABS = [["act", "◆ 主動"], ...TB.map((b) => [b.id, "● " + b.name])], tab = TABS.some((t) => t[0] === TV.tab) ? TV.tab : "act";
-  const inTab = (s, k) => k === "act" ? s.act : !s.act && s.br === k, pool = TSK.filter((s) => inTab(s, tab));
+  const inTab = (s, k) => k === "act" ? s.act : !s.act && s.br === k, pool = TSK.filter((s) => inTab(s, tab)).map((s, i) => [s, i]).sort((a, b) => (pf.cards[b[0].id] | 0) - (pf.cards[a[0].id] | 0) || a[1] - b[1]).map((x) => x[0]);
   const card = (s) => {
     const b = TB.find((x) => x.id === s.br), on2 = isOn(lo, s.id), cn = counters(s.id);
     return `<button class="loCard tc${on2 ? " on" : ""}${s.act ? " act" : ""}" data-sk="${s.id}" aria-pressed="${on2}" aria-label="${s.name}" style="--bc:${cardCol(s)}">
-      ${on2 ? '<em class="loOk tcBadge">✔ 已帶</em>' : RS2.has(s.id) ? '<em class="loRc tcBadge">推薦</em>' : ""}
+      ${on2 ? '<em class="loOk tcBadge">✔ 已帶</em>' : RS2.has(s.id) ? '<em class="loRc tcBadge">推薦</em>' : ""}<em class="tcLv">Lv ${cardLv(pf.cards[s.id])}</em>
       <span class="tcTop"><i>${s.act ? "◆ 主動" : "● 被動"}</i><i class="tcNo">${cardNo(s.id)}</i><i>${b.name}</i></span>
       <span class="tcArt">${cardArt(s, "p")}</span>
       <b class="tcNm">${s.name}</b><small>${s.sh || ""}</small>${cn.length ? `<span class="loCn">${cn.map((t) => `<i style="background:${TRAITS[t].col}">剋${TRAITS[t].name}</i>`).join("")}</span>` : ""}</button>`;
@@ -3637,11 +3792,36 @@ function renderProfile() {
   if (sc) $("trTree").querySelector(".loReco b").textContent = sc.name;
   renderInfo();
   const st = profStats(pf);
-  $("trRadar").innerHTML = radarSvg(st) + `<div class="pfLv">${PK.map((k) => {
-    const L = pfLv(pf, k), need = pfNeed(L), x = pf.xp[k] || 0, mx = L >= PF_MAXL;
-    return `<div class="pfK" title="${PK_HOW[k]}"><span>${PK_N[k]} <small>→ ${STAT[k]} ${st[k].toFixed(1)}</small></span><b>Lv ${L}</b><i><em style="width:${mx ? 100 : Math.round(x * 100 / need)}%"></em></i><small>${mx ? "MAX" : x + " / " + need}</small></div>`;
+  const left = allocLeft(pf);
+  $("trRadar").innerHTML = radarSvg(st) + `<div class="pfAl"><div class="pfAlH"><span>配點：每項基本 ${PF_BASE0}，最多再加 ${PF_AMAX}，隨時可以重配</span><span>剩 <b>${left}</b> ／ ${PF_PTS} 點</span></div>${PK.map((k) => {
+    const a = pf.alloc[k] | 0;
+    return `<div class="pfA"><span>${STAT[k]}</span><button data-al="${k}" data-d="-1" ${a <= 0 ? "disabled" : ""} aria-label="${STAT[k]} 減一點">−</button><span class="dots">${Array.from({ length: PF_AMAX }, (_, i) => `<u class="${i < a ? "on" : ""}"></u>`).join("")}</span><button data-al="${k}" data-d="1" ${a >= PF_AMAX || left <= 0 ? "disabled" : ""} aria-label="${STAT[k]} 加一點">＋</button><b>${st[k].toFixed(1)}</b></div>`;
   }).join("")}</div>
-    <p class="sub" style="font-size:12px;margin:6px 0 0">做什麼動作就漲什麼：${PK.map((k) => `${PK_N[k]}＝${PK_HOW[k]}`).join("；")}。一場每條最多漲 3 級；自由比賽、訓練、多人連線都算。</p>`;
+    <div class="pfAlH"><span>熟練度（做什麼就漲什麼，每級 +${PF_STEP}）</span></div><div class="pfLv">${PK.map((k) => {
+    const L = pfLv(pf, k), need = pfNeed(L), x = pf.xp[k] || 0, mx = L >= PF_MAXL;
+    return `<div class="pfK" title="${PK_HOW[k]}"><span>${PK_N[k]} <small>→ ${STAT[k]} +${(L * PF_STEP).toFixed(1)}</small></span><b>Lv ${L}</b><i><em style="width:${mx ? 100 : Math.round(x * 100 / need)}%"></em></i><small>${mx ? "MAX" : x + " / " + need}</small></div>`;
+  }).join("")}</div>
+    <p class="sub" style="font-size:12px;margin:6px 0 0">能力最高 ${PF_STMAX}。做什麼動作就漲什麼：${PK.map((k) => `${PK_N[k]}＝${PK_HOW[k]}`).join("；")}。一場每條最多漲 3 級；自由比賽、訓練、多人連線都算。</p>`;
+}
+function renderMates() {
+  const box2 = $("pfMates"), pf = profCur();
+  if (!box2) return;
+  if (!pf) {
+    box2.innerHTML = "";
+    return;
+  }
+  const acts = TSK.filter((s) => s.act && !s.noAI);
+  box2.innerHTML = `<p class="sub" style="font-size:12px;margin:0 0 8px">每位隊友在原本的能力上再加 ${MATE_PTS} 點（每項最多 +${MATE_MAX}，最高 10）。隊友用哪個角色在「賽前準備」選；這裡的設定跟著你這個角色檔案存。王牌人數跟對手一樣多、隨機挑人，被挑到的隊友才會帶特質。單機模式才有效（多人連線照房主的電腦隊友）。</p><div class="mtG">` + ROLES.map((r) => {
+    const m = pf.mates[r], c = charOf(r, prep.chars[r]), left = mateLeft(pf, r);
+    return `<div class="mtC"><h4>${ROLE[r].name}・${esc(c.name)}<small>剩 ${left} 點</small></h4>
+      <div class="mtS">${PK.map((k) => {
+      const a = m.al[k] | 0, v = Math.min(10, c.st[k] + a);
+      return `<span>${STAT[k]}<button data-mt="${r}" data-k="${k}" data-d="-1" ${a <= 0 ? "disabled" : ""} aria-label="減">−</button><b>${v}${a ? ` <em>+${a}</em>` : ""}</b><button data-mt="${r}" data-k="${k}" data-d="1" ${a >= MATE_MAX || left <= 0 || c.st[k] + a >= 10 ? "disabled" : ""} aria-label="加">＋</button></span>`;
+    }).join("")}</div>
+      <label>主動技能 <select data-mtact="${r}"><option value="">照位置（${TS[ROLE_ACT[r]].name}）</option>${acts.map((s) => `<option value="${s.id}" ${m.act === s.id ? "selected" : ""}>${s.name}</option>`).join("")}</select></label>
+      <label>王牌特質 <select data-mttr="${r}"><option value="">不帶</option>${(ROLE_TRAITS[r] || []).map((t) => `<option value="${t}" ${m.tr === t ? "selected" : ""}>${TRAITS[t].name}</option>`).join("")}</select></label>
+      <small style="color:var(--dim);font-size:11px;min-height:28px">${m.tr && TRAITS[m.tr] ? esc(TRAITS[m.tr].desc) : ""}</small></div>`;
+  }).join("") + "</div>";
 }
 function renderInfo() {
   const pf = profCur();
@@ -3649,9 +3829,9 @@ function renderInfo() {
   const st = profStats(pf), lo = loOf(pf);
   const sid = TV.hov || TV.sel, s = sid && TS[sid];
   if (s) {
-    const b = TB.find((x) => x.id === s.br), m = skMul(st, s.id), on2 = isOn(lo, s.id), cn = counters(s.id);
+    const b = TB.find((x) => x.id === s.br), m = skMul(st, s.id), on2 = isOn(lo, s.id), cn = counters(s.id), cl = cardLv(pf.cards[s.id]), rd = (t) => t.replace(/\d+\.\d{3,}/g, (x) => String(+(+x).toFixed(1)));
     $("trInfo").innerHTML = `<div class="tiH"><b style="color:${s.col || b.col}">${s.name}</b><span>${s.act ? "主動卡（量表滿了按鍵發動）" : "被動卡（一直有效）"}・${b.name}${on2 ? '・<em class="loOn">已帶上場</em>' : ""}</span></div>
-      <div class="tiE">${s.d(s.max, m)}</div>${cn.length ? `<div class="tiM">剋：${cn.map((t) => TRAITS[t].name).join("、")}</div>` : ""}${s.act ? `<div class="tiM">威力看${STAT[b.stat]}：目前 ${st[b.stat].toFixed(1)} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>` : ""}`;
+      <div class="tiE">${rd(s.d(s.max * cardK(cl), m))}</div><div class="tiM">卡片熟練度 Lv ${cl}（效果 ${Math.round(cardK(cl) * 100)}%）${cl < 5 ? `・再用 ${CARD_NEED[cl] - (pf.cards[s.id] | 0)} 點升級（帶上場一場 +1，${s.act ? "每發動一次 +2" : "被動卡每場 +1"}）` : "・已經最高"}</div>${cn.length ? `<div class="tiM">剋：${cn.map((t) => TRAITS[t].name).join("、")}</div>` : ""}${s.act ? `<div class="tiM">威力看${STAT[b.stat]}：目前 ${st[b.stat].toFixed(1)} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>` : ""}`;
   } else $("trInfo").innerHTML = '<div class="tiE">滑鼠指著（或點）卡片可以看完整說明。點卡片＝帶上場或拿下來；點上面的格子＝拿下來。</div>';
 }
 var loOf = (pf) => normLo(pf.sets[pf.set], "oh", slotsOf(pf));
@@ -3811,6 +3991,46 @@ function init_ui_profile() {
       renderProfile();
       return;
     }
+    const hd = e.target.closest("[data-hand]");
+    if (hd) {
+      const pf = profCur();
+      if (pf) {
+        pf.hand = hd.dataset.hand === "L" ? "L" : "R";
+        profSave();
+        renderProfile();
+      }
+      return;
+    }
+    const al = e.target.closest("[data-al]");
+    if (al) {
+      const pf = profCur();
+      if (pf && allocAdd(pf, al.dataset.al, +al.dataset.d)) {
+        SFX.call && SFX.call();
+        renderProfile();
+      }
+      return;
+    }
+    const mt = e.target.closest("[data-mt]");
+    if (mt) {
+      const pf = profCur();
+      if (pf && mateAdd(pf, mt.dataset.mt, mt.dataset.k, +mt.dataset.d)) {
+        SFX.call && SFX.call();
+        renderMates();
+      }
+      return;
+    }
+    if (e.target.id === "pfExp") {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([profExport()], { type: "application/json" }));
+      a.download = "排球角色備份.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
+      return;
+    }
+    if (e.target.id === "pfImp") {
+      $("pfImpF").click();
+      return;
+    }
     if (e.target.id === "trBack") {
       show(TV.from || "vPrep");
     }
@@ -3819,6 +4039,25 @@ function init_ui_profile() {
     if ($("vTree").hidden) return;
     const pf = profCur();
     if (!pf) return;
+    if (e.target.id === "pfImpF") {
+      const fl = e.target.files[0];
+      if (fl) fl.text().then((t) => {
+        TV.msg = profImport(t) ? "已經從備份還原" : "這個檔案不是角色備份，沒有變更";
+        renderProfile();
+      });
+      return;
+    }
+    if (e.target.dataset && e.target.dataset.mtact) {
+      pf.mates[e.target.dataset.mtact].act = e.target.value;
+      profSave();
+      return;
+    }
+    if (e.target.dataset && e.target.dataset.mttr) {
+      pf.mates[e.target.dataset.mttr].tr = e.target.value;
+      profSave();
+      renderMates();
+      return;
+    }
     if (e.target.id === "pfName") {
       pf.name = e.target.value.trim().slice(0, 12) || pf.name;
       profSave();
@@ -7110,7 +7349,7 @@ function renderHelp() {
   ];
   const notes = [
     ["畫面提示", ["球後面的白線是飛行軌跡，前面的點是接下來會飛的路線：黃色會落在我方，藍色落在對方", "球跑出畫面時，畫面邊緣會有黃色箭頭指向球", "地上的光圈是落點；黃色起跳圈出現時，跑過去在「跳！」時起跳"]],
-    ["成長（熟練度）", ["主選單「我的角色」：最多 3 個角色，起始能力全部 5，最高 10", "做什麼動作就漲什麼：扣球漲力量、接球漲接球、攔網漲攔網…不用自己加點；一場每條最多漲 3 級", "自由比賽、訓練、多人連線都會累積，同一個角色每個模式都能用", "每場兩隊有一樣多位「王牌」（頭上有 ★），屬性 +2：普通 1 位、困難 2 位、地獄 3 位；全國大賽對手有幾位特殊敵人，我方就有幾位"]],
+    ["成長（熟練度）", ["主選單「我的角色」：最多 3 個角色；能力＝基本 3＋自己配的 18 點＋熟練度，最高 10；可以選左右撇子、編成隊友", "做什麼動作就漲什麼：扣球漲力量、接球漲接球、攔網漲攔網…不用自己加點；一場每條最多漲 3 級", "自由比賽、訓練、多人連線都會累積，同一個角色每個模式都能用", "每場兩隊有一樣多位「王牌」（頭上有 ★），屬性 +2：普通 1 位、困難 2 位、地獄 3 位；全國大賽對手有幾位特殊敵人，我方就有幾位"]],
     ["全國大賽", ["主選單「全國大賽」：地區預賽 3 所、縣市決賽 3 所、全國大賽 4 所，照順序打，打贏才開下一所；決賽三局兩勝", "每所學校有特殊敵人（左撇子、怪力、彈力、接球鐵壁、魔術舉球、百變攻手、發球怪物、巨塔），出賽前看對手情報，挑對策技能帶上場", "輸了可以換技能重打，進度不會掉；進度記在你的角色上"]],
     ["多人連線", ["主選單「多人連線」：房主建立房間，朋友輸入代碼加入，各自選位置，沒人坐的位置由 AI 打", "需要先執行 server.js（離線包裡有「多人連線伺服器.bat」），再用 cloudflared 分享網址"]],
     ["規則", ["4 對 4，先取設定分數且領先 2 分獲勝", "得分的一方發球；換發時換下一位發球（四個人輪流，舉球員也要發）", "每隊最多碰三次，同一人不能連碰，攔網不算次數"]]
@@ -7587,8 +7826,8 @@ function profHTML(R) {
   const L = PK.filter((k) => R.gain[k] && (R.gain[k].xp > 0 || R.gain[k].to > R.gain[k].from));
   return `<span class="pfH">${R.name} 熟練度</span>` + (L.length ? L.map((k) => {
     const g = R.gain[k], up = g.to - g.from;
-    return `<span>${PK_N[k]} <b>+${g.xp}</b>${up ? ` <em>Lv ${g.to}（能力 ${(PF_BASE + g.to * PF_STEP).toFixed(1)}）</em>` : ""}</span>`;
-  }).join("") : "<span>這場沒有累積</span>");
+    return `<span>${PK_N[k]} <b>+${g.xp}</b>${up ? ` <em>Lv ${g.to}（能力 +${(g.to * PF_STEP).toFixed(1)}）</em>` : ""}</span>`;
+  }).join("") : "<span>這場沒有累積</span>") + ((R.cards || []).length ? '<span class="pfH">卡片升級</span>' + R.cards.map((c) => TS[c.id] ? `<span>${TS[c.id].name} <em>Lv ${c.from} → ${c.to}</em></span>` : "").join("") : "");
 }
 function showResults(win, GR) {
   $("resG").innerHTML = profHTML(GR);
@@ -11250,7 +11489,7 @@ function drawHUD$fn() {
         g.globalAlpha = 1;
       }
     }
-    if (!TCH.on) T2(g, stock >= 3 ? "MAX" : stock ? "×" + stock : String(Math.floor(sk)), gx + 7 * sc, gy - 8 * sc, 11 * sc, full ? skc : "#eef6f7");
+    if (!TCH.on) T2(g, stock ? "×" + stock : String(Math.floor(sk)), gx + 7 * sc, gy - 8 * sc, 11 * sc, full ? skc : "#eef6f7");
     if (SKD) {
       const ON = WORLD.human.skS ? Object.keys(WORLD.human.skS).map((k) => TS[k]).filter(Boolean) : [], tx = ON.length ? `發動中：${ON.map((s) => s.name + "（" + s.when + "）").join("、")}` : full ? `${TCH.on ? "可以" : k1("skill")} 發動：${SKD.name}${SK2 ? `　${k1("skill2")}：${SK2.name}` : ""}` : `技能：${SKD.name}`;
       g.font = `700 ${12 * sc}px "Noto Sans TC",sans-serif`;

@@ -11,11 +11,17 @@ import { MATCH } from './config.js';
 import { WORLD } from '../world.js';
 // 一位球員套上角色摘要 x＝{name,look,skin,st,lo}
 export function applyPf(p,x){if(!p||!x)return;p.ch=Object.assign({},findChar(x.look),{name:x.name||p.ch.name,mine:true});p.name=p.ch.name;
-  p.st=Object.assign({},x.st);p.jumpH=jumpHeight(p.st);p.pfLo=x.lo;const sk=x.skin||CHAR_SKIN[x.look];if(sk&&MATCH.mode!=='net')p.skinId=sk;}
+  p.st=Object.assign({},x.st);p.jumpH=jumpHeight(p.st);p.pfLo=x.lo;p.pfCl=x.cl||null;
+  if(x.hand==='L'){p.lefty=true;p.traits=[...new Set([...(p.traits||[]),'lefty'])];} /* 左撇子：只有打法（側旋反向、對方攔網容易看錯邊、打右攻順手），不加能力 */const sk=x.skin||CHAR_SKIN[x.look];if(sk&&MATCH.mode!=='net')p.skinId=sk;}
 // MATCH.noProf：測試用（無畫面模擬照舊用角色模板的能力，數據才能跟以前比）
-export function applyProfile(){if(MATCH.mode==='net'||MATCH.noProf)return;const h=WORLD.human,pf=profCur();if(h&&pf)applyPf(h,profNet(pf));}
+export function applyProfile(){if(MATCH.mode==='net'||MATCH.noProf)return;const h=WORLD.human,pf=profCur();if(h&&pf){applyPf(h,profNet(pf));applyMates(pf);}}
+// 隊友編成（單機）：我方電腦隊友照角色檔案的設定加點、帶指定的主動技能；mateTr＝被選成王牌時帶的特質（modes/match.js pickAces）
+//   同一個位置有兩位（6 人制）時兩位都套同一份設定
+export function applyMates(pf){if(!pf||!pf.mates)return;for(const p of WORLD.players){if(p.human||p.team!==WORLD.ME)continue;const m=pf.mates[p.role];if(!m)continue;
+    const st=Object.assign({},p.st);for(const k in m.al)if(m.al[k])st[k]=Math.min(10,(st[k]||5)+m.al[k]);p.st=st;p.jumpH=jumpHeight(st);p.mateAct=m.act||'';p.mateTr=m.tr||'';}}
 // 對手（和多人連線的 AI）的技能等級
 export function oppLevel(){if(MATCH.mode==='tour')return(SCHOOLS[MATCH.school]||{lv:3}).lv;if(MATCH.mode==='net')return 4;const d=MATCH.diff[1-WORLD.ME];return{easy:1,normal:3,hard:6,hell:9}[d]||3;}
 // 技能：真人用自己帶的組合；AI 照強度自動配（隊友固定 Lv 3）
-export function treeApply(){for(const p of WORLD.players){if(p.pfLo){const L=loTree(p.pfLo);p.tree=L.tree;p.eq=L.eq;if(L.eq2)p.eq2=L.eq2;continue;}
-    const t={},a=ROLE_ACT[p.role];t[a]=1;const lv=p.team===WORLD.ME&&MATCH.mode!=='net'?3:oppLevel();autoSpend(t,p.role,lv-1+(p.ace?2:0));p.tree=t;p.eq=bestAct(t);}}
+export function treeApply(){for(const p of WORLD.players){if(p.pfLo){const L=loTree(p.pfLo,p.pfCl);p.tree=L.tree;p.eq=L.eq;if(L.eq2)p.eq2=L.eq2;continue;}
+    const t={},a=ROLE_ACT[p.role];t[a]=1;const lv=p.team===WORLD.ME&&MATCH.mode!=='net'?3:oppLevel();autoSpend(t,p.role,lv-1+(p.ace?2:0));p.tree=t;p.eq=bestAct(t);
+    if(p.mateAct){t[p.mateAct]=Math.max(t[p.mateAct]||0,1);p.eq=p.mateAct;}}}

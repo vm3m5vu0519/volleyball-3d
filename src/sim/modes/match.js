@@ -36,6 +36,7 @@ export function aceCount(t){if(MATCH.mode==='net')return 1;const me=t===WORLD.ME
 export function pickAces(){for(const t of [0,1]){const n=aceCount(t);let pool=team(t).slice();
   for(let i=0;i<n&&pool.length;i++){const c=pool.filter(p=>p.role!=='set'||rnd()<.25||pool.every(q=>q.role==='set')),a=(c.length?c:pool)[Math.floor(rnd()*(c.length||pool.length))];pool=pool.filter(p=>p!==a);a.ace=true;
     const st={};for(const k in a.st)st[k]=Math.min(12,a.st[k]+2);a.st=st;a.jumpH=.62+Math.min(10,st.jmp)*.045+Math.max(0,st.jmp-10)*.03;}}
+  for(const a of team(WORLD.ME).filter(p=>p.ace&&p.mateTr&&TRAITS[p.mateTr])){const j0=a.jumpH,k=a.mateTr;addTraits(a,[k]);if(!TRAITS[k].st.jmp)a.jumpH=j0;} /* 我方王牌：帶隊友編成指定的特質 */
   // 自由比賽的對手王牌隨機帶一個特質（困難：其中一位；地獄：每一位，不重複）。2026-11-28 使用者：地獄要再強一檔，但要的是多樣性，不是接球扣球攔網數值再往上加
   if(MATCH.mode==='free'){const o=1-WORLD.ME,d=MATCH.diff[o],n=d==='hell'?9:d==='hard'?1:0,used=new Set();
     for(const a of team(o).filter(p=>p.ace).slice(0,n)){const c=(ROLE_TRAITS[a.role]||[]).filter(k=>!used.has(k));if(!c.length)continue;const k=c[Math.floor(rnd()*c.length)];used.add(k);const j0=a.jumpH;addTraits(a,[k]);if(!TRAITS[k].st.jmp)a.jumpH=j0;}}
