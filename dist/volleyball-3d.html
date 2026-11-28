@@ -1310,7 +1310,19 @@ var mkAI = () => {
   for (const [k] of AI_ITEMS) o[k] = 0.5;
   return o;
 };
-var TUNE = { ai: [mkAI(), mkAI()], hit: {}, speed: 1, mark: null, open: false };
+var GAME_ITEMS = [
+  ["move", "球員移動速度", 0.6, 1.2, 0.01, 0.93, "所有球員跑多快（100%＝2026-11-28 以前的速度）"],
+  ["fake", "被假動作騙起攔網", 0, 2.5, 0.05, 1, "快攻手提早起跳時，電腦攔網手跟著跳的機率"],
+  ["react", "電腦反應時間", 0, 3, 0.05, 1, "對方扣球出手、球碰到攔網之後，電腦要多久才起步"],
+  ["dive", "電腦飛撲距離", 0.5, 1.5, 0.05, 1, "電腦離落點多遠還願意飛撲救球"]
+];
+var mkG = () => {
+  const o = {};
+  for (const [k, , , , , d] of GAME_ITEMS) o[k] = d;
+  return o;
+};
+var TUNE = { ai: [mkAI(), mkAI()], g: mkG(), hit: {}, speed: 1, mark: null, open: false };
+var tg = (k) => TUNE.g[k];
 function tuneLoad() {
   const d = load("v3d-tune", null);
   if (!d) return;
@@ -1319,13 +1331,17 @@ function tuneLoad() {
       for (const k in TUNE.ai[i]) if (typeof a[k] === "number") TUNE.ai[i][k] = a[k];
     }
   });
+  if (d.g && typeof d.g === "object") {
+    for (const [k, , lo, hi] of GAME_ITEMS) if (typeof d.g[k] === "number") TUNE.g[k] = Math.min(hi, Math.max(lo, d.g[k]));
+  }
   if (d.hit && typeof d.hit === "object") TUNE.hit = d.hit;
 }
 function tuneSave() {
-  store("v3d-tune", { ai: TUNE.ai, hit: TUNE.hit });
+  store("v3d-tune", { ai: TUNE.ai, g: TUNE.g, hit: TUNE.hit });
 }
 function tuneReset() {
   TUNE.ai = [mkAI(), mkAI()];
+  TUNE.g = mkG();
   TUNE.hit = {};
   TUNE.speed = 1;
   tuneSave();
@@ -1363,7 +1379,7 @@ var passMissMul = (p) => 1.3 - p.st.rcv * 0.06;
 var digAbsorb = (p) => p.st.rcv * 0.025;
 var floatResist = (p) => p.st.rcv * 0.02;
 var diveRange = (p) => 4.2 + p.st.rcv * 0.06;
-var aiDiveRange = (p) => 3.6 + p.st.rcv * 0.06;
+var aiDiveRange = (p) => (3.6 + p.st.rcv * 0.06) * tg("dive");
 var diveSpeedCap = (p) => 6.5 + p.st.rcv * 0.15;
 var setErrMul = (p) => 1.3 - p.st.set * 0.05;
 var blockHalfWidth = (p) => 0.3 + p.st.blk * 0.022;
@@ -1677,7 +1693,7 @@ function predict(yT) {
 }
 
 // src/sim/player/motion.js
-var spd = (p) => runSpeedBase(p) * (p.human ? 1.05 : D(p).spd * p.skill) * (p.approach ? 1.25 : 1);
+var spd = (p) => runSpeedBase(p) * tg("move") * (p.human ? 1.05 : D(p).spd * p.skill) * (p.approach ? 1.25 : 1);
 var pGravK = (vy, hang, jk) => jk === "blk" ? vy < 0 ? 1.35 : Math.abs(vy) < PHANGV ? 0.9 : 1.05 : hang > 0 ? 0.1 : Math.abs(vy) < PHANGV ? vy < 0 ? 0.7 : PHANGK : 1;
 var _jp = {};
 function jumpProf(p, app = 0, jk = "") {
@@ -1761,7 +1777,7 @@ function commitBlock(t, front) {
   const b = front.filter((b2) => !b2.human && b2.y === 0 && !(b2.jumpAt > 0) && b2.stun <= 0 && Math.abs(b2.x) < 1.4 && b2.commitS !== B.passSer && Math.abs(b2.z - fk.z) < 1.8).sort((a, c) => Math.abs(a.z - fk.z) - Math.abs(c.z - fk.z))[0];
   if (!b) return;
   b.commitS = B.passSer;
-  if (rnd() > 0.42 * D(b).blk * aiBlockJumpMul(b)) return;
+  if (rnd() > 0.42 * tg("fake") * D(b).blk * aiBlockJumpMul(b)) return;
   RSTAT2.commit++;
   const th = fk.vy / PG, tb = jumpProf(b, 0, "blk").tApex;
   b.jumpAt = WORLD.time + Math.max(0.02, th - tb + 0.2 + (rnd() - 0.5) * aiBlockTimingSpread(b));
@@ -6523,11 +6539,11 @@ function attachGLB(R, p, hair) {
   const J = [], inv = new TH.Matrix4();
   const add = (bone, aim, latL, latR, alt) => {
     if (!B[bone]) return;
-    let tg = B[aim] ? wp(aim) : alt ? alt() : null;
-    if (!tg) return;
+    let tg2 = B[aim] ? wp(aim) : alt ? alt() : null;
+    if (!tg2) return;
     const b = B[bone];
     inv.copy(b.matrixWorld).invert();
-    const a = tg.applyMatrix4(inv).normalize();
+    const a = tg2.applyMatrix4(inv).normalize();
     let l = null;
     if (latL && B[latL] && B[latR]) l = wp(latL).applyMatrix4(inv).sub(wp(latR).applyMatrix4(inv)).normalize();
     J.push({ b, name: bone, a, l, q0: b.quaternion.clone() });
@@ -6906,9 +6922,9 @@ function renderMode() {
   const tu = MATCH.mode === "tour", sc = tu && SCHOOLS[MATCH.school];
   $("pModeSec").hidden = tu;
   {
-    const tg = $("pCareerTag");
-    tg.hidden = !tu;
-    if (sc) tg.textContent = `全國大賽・對手：${sc.name}（${sc.theme}・${sc.sets > 1 ? "三局兩勝" : sc.win + " 分"}）`;
+    const tg2 = $("pCareerTag");
+    tg2.hidden = !tu;
+    if (sc) tg2.textContent = `全國大賽・對手：${sc.name}（${sc.theme}・${sc.sets > 1 ? "三局兩勝" : sc.win + " 分"}）`;
   }
   box2.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === MATCH.mode));
   $("pFree").hidden = MATCH.mode !== "free";
@@ -8561,7 +8577,7 @@ function doSpike(p, q, late = 0) {
   p.hangT = 0.08;
   WORLD.ball.atk = true;
   WORLD.ball.attacker = p;
-  WORLD.ball.reactT = WORLD.time + (is6() ? DEF6.react + rnd() * 0.12 : 0.07 + rnd() * 0.08);
+  WORLD.ball.reactT = WORLD.time + (is6() ? DEF6.react + rnd() * 0.12 : 0.07 + rnd() * 0.08) * tg("react");
   WORLD.ball.toolAim = !!(plan && plan.k === "tool");
   WORLD.ball.power = attackPower(p, q, SK) - 3 * late + 1.5 * open;
   WORLD.ball.perfect = (p.app || 0) >= 0.8 && q >= 0.85 && late < 0.15;
@@ -11787,7 +11803,7 @@ function bodyTouch(p, part) {
     B.passG = "D";
     for (const hs of team(t)) if (hs.human && hs.setPick && hs.setPick.s === -1) hs.setPick.s = B.serial;
   }
-  if (blk) B.reactT = WORLD.time + 0.24;
+  if (blk) B.reactT = WORLD.time + 0.24 * tg("react");
   B.serve = false;
   B.atk = false;
   B.perfect = false;
@@ -11835,6 +11851,139 @@ function doPass(p, q, wasAtk, z) {
     WORLD.ball.quickMB = P && isQ(P.type) && !P.h.human && P.h !== p ? P.h : null;
   }
   if (wasAtk && q > 0.6) talk(p, "接到了！");
+}
+
+// src/sim/ai/defense.js
+var HITX = 0.9, BLKW = 0.5, CLAIM = 2.4;
+function defZones(hz) {
+  const wing = Math.abs(hz) > 1.2, s = Math.sign(hz) || 1, W = M.wid;
+  return wing ? [{ k: "cross", d: 6.3, z: -s * 2.7, w: 1 }, { k: "line", d: 6.4, z: s * (W - 1.1), w: 0.78 }, { k: "tip", d: 3.2, z: hz * 0.45, w: 0.6, soft: 1 }, { k: "cut", d: 3.4, z: -s * (W - 1.2), w: 0.66 }, { k: "mid", d: 7.6, z: -s * 0.3, w: 0.5 }] : [{ k: "L", d: 6.5, z: -2.7, w: 0.95 }, { k: "R", d: 6.5, z: 2.7, w: 0.95 }, { k: "tip", d: 3.2, z: hz, w: 0.6, soft: 1 }, { k: "mid", d: 7.8, z: hz * 0.3, w: 0.5 }];
+}
+function assign(ps, zs, cost) {
+  let best = null, bc = 1e9;
+  const used = zs.map(() => 0), cur = [];
+  (function rec(i, c) {
+    if (c >= bc) return;
+    if (i === ps.length) {
+      bc = c;
+      best = cur.slice();
+      return;
+    }
+    for (let j = 0; j < zs.length; j++) {
+      if (used[j]) continue;
+      used[j] = 1;
+      cur[i] = j;
+      rec(i + 1, c + cost(ps[i], zs[j]));
+      used[j] = 0;
+    }
+  })(0, 0);
+  return best;
+}
+function defPlan(t, hz, blk, def, o = {}) {
+  if (is6()) return defPlan6(t, hz, def, o);
+  const sdt = sd(t), Z = defZones(hz), bz = blk.map((b) => b.human || b.y > 0 ? b.z : b.tz ?? b.z);
+  const cover = (d, z) => {
+    const zn = hz + (z - hz) * HITX / (HITX + d);
+    return bz.some((b) => Math.abs(b - zn) < BLKW);
+  };
+  for (const zn of Z) {
+    zn.sh = !zn.soft && cover(zn.d, zn.z);
+    if (zn.soft) zn.w *= bz.length ? 1.25 : 0.6;
+    else if (zn.sh) zn.w *= 0.55;
+    if (!bz.length && !zn.soft) zn.d -= 0.7;
+    if (o.TD) {
+      const dd = Math.hypot(zn.d - o.TD.d, zn.z - o.TD.z);
+      zn.w *= 1 + o.TD.c * clamp(1 - dd / 3, 0, 1);
+      zn.d += (o.TD.d - zn.d) * o.TD.c * 0.15;
+      zn.z += (o.TD.z - zn.z) * o.TD.c * 0.15;
+    }
+    if (o.free) {
+      zn.d = Math.min(zn.d, 5.6);
+      if (zn.soft) zn.w *= 1.5;
+    }
+    if (o.memo && o.memo.includes(zn.k)) zn.w *= 1.2;
+  }
+  const ln = Z.find((z) => z.k === "line");
+  if (ln && ln.sh) {
+    ln.d = 4.6;
+    ln.z *= 0.8;
+    ln.w = Math.max(ln.w, 0.45);
+  }
+  const hum = def.filter((p) => p.human), ai = def.filter((p) => !p.human && p.stun <= 0);
+  let free = Z.slice();
+  for (const h of hum) {
+    let bi = -1, bd = CLAIM;
+    free.forEach((zn, i) => {
+      const dd = Math.hypot(h.x - sdt * zn.d, h.z - zn.z);
+      if (dd < bd) {
+        bd = dd;
+        bi = i;
+      }
+    });
+    if (bi >= 0) free.splice(bi, 1);
+  }
+  if (!ai.length || !free.length) return [];
+  const held2 = hum.map((h) => ({ d: Math.abs(h.x), z: h.z }));
+  const choose = (n, ok) => {
+    const out3 = [];
+    while (out3.length < n) {
+      let bi = -1, bs = -1;
+      free.forEach((zn2, i) => {
+        if (!ok(zn2)) return;
+        let k = 1;
+        for (const q of held2) k = Math.min(k, Math.hypot(zn2.d - q.d, zn2.z - q.z) / 3);
+        const sc = zn2.w * k;
+        if (sc > bs) {
+          bs = sc;
+          bi = i;
+        }
+      });
+      if (bi < 0) break;
+      const zn = free.splice(bi, 1)[0];
+      out3.push(zn);
+      held2.push(zn);
+    }
+    return out3;
+  };
+  const dist = (p, zn) => Math.hypot(p.x - sdt * zn.d, p.z - zn.z), out2 = [];
+  const put = (ps, zs) => {
+    ps = ps.slice(0, zs.length);
+    const a = assign(ps, zs, dist);
+    if (a) ps.forEach((p, i) => {
+      const zn = zs[a[i]];
+      out2.push({ p, d: zn.d, z: clamp(zn.z, -M.wid + 0.3, M.wid - 0.3), k: zn.k });
+    });
+  };
+  put(ai, choose(ai.length, () => true));
+  return out2;
+}
+function defPlan6(t, hz, def, o) {
+  const sdt = sd(t), Z = [{ k: "L", d: 7.4, z: clamp(-hz * 0.3 - 3, -3.9, -2) }, { k: "mid", d: 8.1, z: clamp(-hz * 0.3, -1.4, 1.4) }, { k: "R", d: 7.4, z: clamp(-hz * 0.3 + 3, 2, 3.9) }];
+  for (const zn of Z) {
+    if (o.TD) {
+      zn.d += (o.TD.d - zn.d) * o.TD.c * 0.12;
+      zn.z += (o.TD.z - zn.z) * o.TD.c * 0.12;
+    }
+    if (o.free) zn.d = Math.min(zn.d, 5.6);
+  }
+  for (const h of def.filter((p) => p.human && backRow(p))) {
+    let bi = -1, bd = CLAIM;
+    Z.forEach((zn, i) => {
+      const dd = Math.hypot(h.x - sdt * zn.d, h.z - zn.z);
+      if (dd < bd) {
+        bd = dd;
+        bi = i;
+      }
+    });
+    if (bi >= 0) Z.splice(bi, 1);
+  }
+  const ai = def.filter((p) => !p.human), bk = ai.filter(backRow).slice(0, Z.length), out2 = [], a = bk.length ? assign(bk, Z, (p, zn) => Math.hypot(p.x - sdt * zn.d, p.z - zn.z)) : null;
+  if (a) bk.forEach((p, i) => {
+    const zn = Z[a[i]];
+    out2.push({ p, d: zn.d, z: zn.z, k: zn.k });
+  });
+  for (const p of ai) if (!backRow(p)) out2.push({ p, d: 3.3, z: clamp(p.z * 0.5 - hz * 0.2, -3, 3), k: "tip" });
+  return out2;
 }
 
 // src/sim/player/dive.js
@@ -11906,7 +12055,15 @@ function brain(t) {
     if (WORLD.ball.lastTeam === o && oT >= 1 && oT <= 2 && onTheirSide) {
       const hh = WORLD.ball.setInfo && WORLD.ball.setInfo.hitter, hz = hh ? hh.z : oT === 1 ? 0 : WORLD.ball.z;
       const byZ = (a, b) => Math.abs(a.z - hz) - Math.abs(b.z - hz), si0 = WORLD.ball.setInfo;
-      const front = is6() ? ((fr) => fr.slice(0, si0 && si0.type === "high" && fr[2] && Math.abs(fr[2].z - hz) < 2.6 ? 3 : 2))(mine2.filter((p) => !backRow(p)).sort(byZ)) : mine2.filter((p) => p.role !== "set" || Math.abs(p.x) < 2).sort(byZ).slice(0, 2);
+      const atNet = (p) => !p.human || Math.abs(p.x) < 2.6;
+      const front = is6() ? ((fr) => fr.slice(0, si0 && si0.type === "high" && fr[2] && Math.abs(fr[2].z - hz) < 2.6 ? 3 : 2))(mine2.filter((p) => !backRow(p) && atNet(p)).sort(byZ)) : (() => {
+        const W = WORLD.ball, hk = mine2.filter((p) => p.human && atNet(p)).map((p) => p.id).join(), M0 = W.frontM && W.frontM.s === W.serial ? W.frontM : W.frontM = { s: W.serial, f: [null, null], k: ["", ""] };
+        if (!M0.f[t] || M0.k[t] !== hk || M0.f[t].some((p) => p.stun > 0)) {
+          M0.f[t] = mine2.filter((p) => (p.role !== "set" || Math.abs(p.x) < 2) && atNet(p)).sort(byZ).slice(0, 2);
+          M0.k[t] = hk;
+        }
+        return M0.f[t];
+      })();
       const fOrd = front.slice().sort((a, b) => a.z - b.z);
       let cz = Math.abs(hz) > 1.2 ? hz * 0.62 : hz;
       if (b0read.s !== WORLD.ball.serial) {
@@ -11930,46 +12087,11 @@ function brain(t) {
           }
         }
       });
-      const xd = Math.abs(hz) > 1.2 ? 6.2 : 7, zones = [{ d: hz > 1.2 ? xd : 7, z: clamp(-hz * 0.35 - 2.6, -3.8, -1.4) }, { d: hz < -1.2 ? xd : 7, z: clamp(-hz * 0.35 + 2.6, 1.4, 3.8) }, { d: 3.6, z: clamp(-hz * 0.6, -3, 3) }];
-      const shift = (zn, k) => {
-        if (TD) {
-          zn.d += (TD.d - zn.d) * TD.c * k;
-          zn.z += (TD.z - zn.z) * TD.c * k;
-        }
-        if (free) zn.d = Math.min(zn.d, 5.6);
-      };
-      zones.forEach((zn, i) => shift(zn, i < 2 ? 0.2 : 0.12));
-      if (is6()) {
-        const rest = ai.filter((p) => !front.includes(p)), Z6 = [{ d: 7.4, z: clamp(-hz * 0.3 - 3, -3.9, -2) }, { d: 8.1, z: clamp(-hz * 0.3, -1.4, 1.4) }, { d: 7.4, z: clamp(-hz * 0.3 + 3, 2, 3.9) }];
-        Z6.forEach((zn) => shift(zn, 0.12));
-        rest.filter((p) => backRow(p)).forEach((p) => {
-          let bi = -1, bd = 99;
-          Z6.forEach((zn, i) => {
-            if (zn.used) return;
-            const dd = Math.hypot(p.x - sdt * zn.d, p.z - zn.z);
-            if (dd < bd) {
-              bd = dd;
-              bi = i;
-            }
-          });
-          if (bi < 0) return;
-          Z6[bi].used = 1;
-          go(p, Z6[bi].d, Z6[bi].z);
-        });
-        rest.filter((p) => !backRow(p)).forEach((p) => go(p, 3.3, clamp(p.z * 0.5 - hz * 0.2, -3, 3)));
-      } else ai.filter((p) => !front.includes(p)).forEach((p) => {
-        let bi = 0, bd = 99;
-        zones.forEach((zn, i) => {
-          if (zn.used || i === 2 && !(zones[0].used && zones[1].used)) return;
-          const dd = Math.hypot(p.x - sdt * zn.d, p.z - zn.z);
-          if (dd < bd) {
-            bd = dd;
-            bi = i;
-          }
-        });
-        zones[bi].used = 1;
-        go(p, zones[bi].d, zones[bi].z);
-      });
+      const B = WORLD.ball;
+      if (!B.defz || B.defz.s !== B.serial) B.defz = { s: B.serial, m: [null, null] };
+      const DP = defPlan(t, hz, front.filter((b) => !b.human || Math.abs(b.x) < 1.6), mine2.filter((p) => !front.includes(p)), { TD, free, memo: B.defz.m[t] });
+      B.defz.m[t] = DP.map((x) => x.k);
+      DP.forEach((x) => go(x.p, x.d, x.z));
     } else ai.forEach((p) => {
       const s = spot(p, "r");
       go(p, s.d, s.z);
@@ -14501,6 +14623,14 @@ function render2() {
     lb.append(cb, el("span", "", "我的角色交給 AI 代打（方便觀察）"));
     s0.append(lb);
   }
+  const sg = sec("玩法數值");
+  sg.append(el("div", "font-size:11px;opacity:.6", "馬上生效，會存起來。連線時用房主的數值。"));
+  GAME_ITEMS.forEach(([k, label, lo, hi, step, def, tip]) => {
+    slider(sg, label, lo, hi, step, TUNE.g[k], (v) => {
+      TUNE.g[k] = v;
+      tuneSave();
+    }, [tip, "預設 " + pct2(def)], pct2);
+  });
   const s1 = sec("AI 行為");
   s1.append(el("div", "font-size:11px;opacity:.6", "中間（50%）是原本的行為"));
   [[myTeam(), "我方隊友"], [1 - myTeam(), "對手"]].forEach(([t, name]) => {
@@ -14576,7 +14706,7 @@ function render2() {
     f.text().then((t) => {
       try {
         const d = JSON.parse(t);
-        localStorage.setItem("v3d-tune", JSON.stringify({ ai: d.ai, hit: d.hit }));
+        localStorage.setItem("v3d-tune", JSON.stringify({ ai: d.ai, g: d.g, hit: d.hit }));
         tuneLoad();
         render2();
       } catch (e) {
@@ -14586,7 +14716,7 @@ function render2() {
   s3.append(
     bt("匯出", () => {
       const a = el("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ ai: TUNE.ai, hit: TUNE.hit }, null, 1)], { type: "application/json" }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ ai: TUNE.ai, g: TUNE.g, hit: TUNE.hit }, null, 1)], { type: "application/json" }));
       a.download = "volleyball-tune.json";
       a.click();
     }),

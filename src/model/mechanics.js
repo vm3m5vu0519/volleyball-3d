@@ -5,7 +5,7 @@
 // p 是場上球員（p.st 是有效屬性：基礎＋成長＋王牌等加成）。
 
 // ── 力量 pow ──
-import { aiMul } from './tune.js';
+import { aiMul, tg } from './tune.js';
 
 export const spikeSpeedBase = p => 14 + p.st.pow * 1.1;           // 扣球球速基礎（之後乘上時機、助跑…）
 export const heavySpike = p => p.st.pow >= 8;                      // 力量 8 以上、時機好的扣球是重球
@@ -31,7 +31,7 @@ export const passMissMul = p => 1.3 - p.st.rcv * .06;              // 接球失�
 export const digAbsorb = p => p.st.rcv * .025;                     // 接扣球的品質加成（化解球速）
 export const floatResist = p => p.st.rcv * .02;                    // 接飄球的品質加成
 export const diveRange = p => 4.2 + p.st.rcv * .06;                // 真人飛撲的最遠距離
-export const aiDiveRange = p => 3.6 + p.st.rcv * .06;              // AI 決定飛撲的距離
+export const aiDiveRange = p => (3.6 + p.st.rcv * .06) * tg('dive');              // AI 決定飛撲的距離
 export const diveSpeedCap = p => 6.5 + p.st.rcv * .15;             // 飛撲最高速度
 
 // ── 舉球 set ──

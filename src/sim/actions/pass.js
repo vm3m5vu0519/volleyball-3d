@@ -1,4 +1,5 @@
 // 接球、一傳品質
+import { tg } from '../../model/tune.js';
 import { clamp, rnd } from '../../core/math.js';
 import { BR, BUMPY, HANDUP, M, NETH, OVERY } from '../../data/court.js';
 import { D } from '../../data/difficulty.js';
@@ -119,7 +120,7 @@ export function bodyTouch(p,part){const B=WORLD.ball,t=p.team,fresh=B.lastTeam!=
   if(!blk){B.touches++;if(B.touches>3){blame(p);fault(1-t,'四次擊球');return false;}}
   B.serial=++WORLD.SERIAL;B.spS=0;B.spT=0;B.trailC=null;B.mark=null;B.trail=[];B.lastTeam=t;B.lastP=p;B.blockTouch=blk;B.cool=.2;B.letGo=null;
   if(B.touches===1&&!blk){B.passSer=B.serial;B.passQ=.1;B.passG='D';for(const hs of team(t))if(hs.human&&hs.setPick&&hs.setPick.s===-1)hs.setPick.s=B.serial;}
-  if(blk)B.reactT=WORLD.time+.24;
+  if(blk)B.reactT=WORLD.time+.24*tg('react');
   B.serve=false;B.atk=false;B.perfect=false;B.heavy=false;B.float=0;B.tip=false;B.drive=false;WORLD.PC={};
   p.touchFx=.8;p.touchN=blk?'攔':String(B.touches);pop(p,part==='head'?'打到頭！':'打到身體','#a9b0cc');
   return true;}

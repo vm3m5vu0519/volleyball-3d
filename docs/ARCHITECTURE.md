@@ -108,6 +108,7 @@ src/
       brain.js       每位 AI 球員產生 Intent（原 g3 brain）
       positioning.js 站位、補位、退防
       planner.js     進攻選擇、讀攔網、發球落點（原 aiPlan/planAim/aiReadBlock）
+      defense.js     防守站位：照攔網的影子、攻手習慣、玩家站位分配誰守哪一塊
       setter.js      舉球決策（原 setMemo/setTypeFor）
       skillAI.js     技能發動時機（原 skAI）
     modes/

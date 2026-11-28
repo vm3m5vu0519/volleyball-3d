@@ -1,6 +1,6 @@
 // 調整面板（按 F2 開關）：比賽速度、AI 行為風格（消極 ↔ 積極）、每個角色的擊球點（只影響畫面）
 // 數值存在 model/tune.js 的 TUNE，寫進瀏覽器（v3d-tune）；可以匯出／匯入成檔案。
-import { AI_ITEMS, HIT_ACTS, TUNE, hitOff, setHitOff, tuneLoad, tuneReset, tuneSave } from '../model/tune.js';
+import { AI_ITEMS, GAME_ITEMS, HIT_ACTS, TUNE, hitOff, setHitOff, tuneLoad, tuneReset, tuneSave } from '../model/tune.js';
 import { WORLD } from '../sim/world.js';
 import { TH, scene } from '../view/renderer.js';
 
@@ -29,6 +29,9 @@ function render(){
   if(WORLD.human){const lb=el('label','display:flex;gap:6px;align-items:center;font-size:12px'),cb=el('input');cb.type='checkbox';cb.checked=!WORLD.human.human;
     cb.onchange=()=>{if(WORLD.human)WORLD.human.human=!cb.checked;};lb.append(cb,el('span','','我的角色交給 AI 代打（方便觀察）'));s0.append(lb);}
 
+  // 玩法數值
+  const sg=sec('玩法數值');sg.append(el('div','font-size:11px;opacity:.6','馬上生效，會存起來。連線時用房主的數值。'));
+  GAME_ITEMS.forEach(([k,label,lo,hi,step,def,tip])=>{slider(sg,label,lo,hi,step,TUNE.g[k],v=>{TUNE.g[k]=v;tuneSave();},[tip,'預設 '+pct(def)],pct);});
   // AI 行為
   const s1=sec('AI 行為');s1.append(el('div','font-size:11px;opacity:.6','中間（50%）是原本的行為'));
   [[myTeam(),'我方隊友'],[1-myTeam(),'對手']].forEach(([t,name])=>{const A=TUNE.ai[t],g=el('div','background:#ffffff0d;border-radius:6px;padding:6px 8px;margin-top:6px');s1.append(g);
@@ -50,8 +53,8 @@ function render(){
   // 存檔
   const s3=sec('設定檔'),bt=(t,on)=>{const b=el('button','margin:4px 4px 0 0;padding:4px 10px;background:#2a2140;color:#fff;border:1px solid #ffffff33;border-radius:4px;cursor:pointer;font:inherit',t);b.onclick=on;return b;};
   const fi=el('input');fi.type='file';fi.accept='.json';fi.hidden=true;
-  fi.onchange=()=>{const f=fi.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);localStorage.setItem('v3d-tune',JSON.stringify({ai:d.ai,hit:d.hit}));tuneLoad();render();}catch(e){}});};
-  s3.append(bt('匯出',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({ai:TUNE.ai,hit:TUNE.hit},null,1)],{type:'application/json'}));a.download='volleyball-tune.json';a.click();}),
+  fi.onchange=()=>{const f=fi.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);localStorage.setItem('v3d-tune',JSON.stringify({ai:d.ai,g:d.g,hit:d.hit}));tuneLoad();render();}catch(e){}});};
+  s3.append(bt('匯出',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({ai:TUNE.ai,g:TUNE.g,hit:TUNE.hit},null,1)],{type:'application/json'}));a.download='volleyball-tune.json';a.click();}),
     bt('匯入',()=>fi.click()),bt('全部還原',()=>{tuneReset();render();}),fi);
 }
 

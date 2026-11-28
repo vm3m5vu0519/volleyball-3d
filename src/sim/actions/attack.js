@@ -1,4 +1,5 @@
 // 扣球、吊球、過網球
+import { tg } from '../../model/tune.js';
 import { clamp, rnd } from '../../core/math.js';
 import { LINES, M, NETH } from '../../data/court.js';
 import { D } from '../../data/difficulty.js';
@@ -41,7 +42,7 @@ export function doSpike(p,q,late=0){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow
   // 左撇子：打右攻（對角）是順手邊，球速 +6%；其他位置 +3%
   const lf=hasT(p,'lefty')?(p.role==='op'?1.06:1.03):1;
   noteAtk(p,d,zz);driveTo(so*d,zz,speed*lf);p.hangT=.08;
-  WORLD.ball.atk=true;WORLD.ball.attacker=p;WORLD.ball.reactT=WORLD.time+(is6()?DEF6.react+rnd()*.12:.07+rnd()*.08); /* 對方 AI 看到扣球出手後要一點反應時間才起步（以前球一出手就知道落點） */WORLD.ball.toolAim=!!(plan&&plan.k==='tool');WORLD.ball.power=attackPower(p,q,SK)-3*late+1.5*open;
+  WORLD.ball.atk=true;WORLD.ball.attacker=p;WORLD.ball.reactT=WORLD.time+(is6()?DEF6.react+rnd()*.12:.07+rnd()*.08)*tg('react'); /* 對方 AI 看到扣球出手後要一點反應時間才起步（以前球一出手就知道落點） */WORLD.ball.toolAim=!!(plan&&plan.k==='tool');WORLD.ball.power=attackPower(p,q,SK)-3*late+1.5*open;
   // 完美擊球：完整助跑＋時機 PERFECT＋接近最高點 → 碰到攔網時有機會把手撞開（見 duel/attackBlock.js）
   WORLD.ball.perfect=(p.app||0)>=.8&&q>=.85&&late<.15;WORLD.ball.skPower=SK==='power';WORLD.ball.trailC=SK==='power'?'#ff9a3c':SK==='precise'?'#5ad1ff':null;
   {const sp=spinFrom(p,t);WORLD.ball.spS=sp.s;WORLD.ball.spT=sp.t;WORLD.ball.spX=Math.sign(WORLD.ball.x)||sd(t);if(p.human&&Math.abs(sp.s)>.35)pop(p,sp.s>0?'右旋':'左旋','#c9bde0');}

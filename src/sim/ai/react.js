@@ -7,6 +7,7 @@ import { clamp, rnd } from '../../core/math.js';
 import { D } from '../../data/difficulty.js';
 import { HANDUP, M, PG } from '../../data/court.js';
 import { aiBlockJumpMul, aiBlockTimingSpread } from '../../model/mechanics.js';
+import { tg } from '../../model/tune.js';
 import { predict } from '../ball/physics.js';
 import { jumpProf } from '../player/motion.js';
 import { WORLD, sd, team } from '../world.js';
@@ -29,7 +30,7 @@ export function freeRead(t,h){const B=WORLD.ball;if(!h||h.y>.05||h.jumpAt>0||h.l
 // 提早起跳：一傳還在飛、對方攻手（不是舉球員）已經在網前起跳 → 離他最近的攔網手有時跟著跳（跟錯了就來不及攔真正的攻手）
 export function commitBlock(t,front){const B=WORLD.ball,o=1-t,fk=team(o).find(q=>q!==B.setter&&q.role!=='set'&&q.y>.05&&q.vy>0&&Math.abs(q.x)<2.8);if(!fk)return;
   const b=front.filter(b=>!b.human&&b.y===0&&!(b.jumpAt>0)&&b.stun<=0&&Math.abs(b.x)<1.4&&b.commitS!==B.passSer&&Math.abs(b.z-fk.z)<1.8).sort((a,c)=>Math.abs(a.z-fk.z)-Math.abs(c.z-fk.z))[0];if(!b)return;
-  b.commitS=B.passSer;if(rnd()>.42*D(b).blk*aiBlockJumpMul(b))return;RSTAT2.commit++;
+  b.commitS=B.passSer;if(rnd()>.42*tg('fake')*D(b).blk*aiBlockJumpMul(b))return;RSTAT2.commit++;
   const th=fk.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.2+(rnd()-.5)*aiBlockTimingSpread(b));}
 // 場上某個落點有多空：離最近的防守者幾公尺（站在網前跳起來攔網的人不算）
 export function openAt(t,d,z){const x=sd(1-t)*d;let m=9;for(const q of team(1-t)){if(q.stun>0||q.y>.3&&Math.abs(q.x)<1.5)continue;m=Math.min(m,Math.hypot(q.x-x,q.z-z));}return m;}

@@ -6,6 +6,7 @@ import { aiBlockJumpMul, aiBlockReadErr, aiBlockTimingSpread, aiDiveRange, diveS
 import { chooseSetter, laneFor, magicSetter } from '../actions/set.js';
 import { isFastT } from '../../data/sets.js';
 import { aiPlan, planAim, softShot } from './planner.js';
+import { defPlan } from './defense.js';
 import { commitBlock, freeRead, shoulderZ, tendCross, tendOf } from './react.js';
 import { predict, stepB } from '../ball/physics.js';
 import { talk } from '../feedback.js';
@@ -33,7 +34,11 @@ export function brain(t){
       const hh=WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter,hz=hh?hh.z:(oT===1?0:WORLD.ball.z);
       const byZ=(a,b)=>Math.abs(a.z-hz)-Math.abs(b.z-hz),si0=WORLD.ball.setInfo;
       // 6 人制：只有前排能攔；高球打邊線、第三個前排離得不遠時三人攔網
-      const front=is6()?(fr=>fr.slice(0,si0&&si0.type==='high'&&fr[2]&&Math.abs(fr[2].z-hz)<2.6?3:2))(mine.filter(p=>!backRow(p)).sort(byZ)):mine.filter(p=>p.role!=='set'||Math.abs(p.x)<2).sort(byZ).slice(0,2);
+      // 玩家要自己走到網前（離網 2.6 公尺內）才算攔網手；玩家留在後面防守，就由電腦補上攔網（2026-11-28）
+      const atNet=p=>!p.human||Math.abs(p.x)<2.6;
+      const front=is6()?(fr=>fr.slice(0,si0&&si0.type==='high'&&fr[2]&&Math.abs(fr[2].z-hz)<2.6?3:2))(mine.filter(p=>!backRow(p)&&atNet(p)).sort(byZ)):(()=>{// 這一球的攔網手選好就不換（防守的人會站到攻手正面的三公尺區，每一格重選會變成他跟攔網手互換，量到兩人攔網從 77% 掉到 54%）；玩家走到網前或離開才重選
+        const W=WORLD.ball,hk=mine.filter(p=>p.human&&atNet(p)).map(p=>p.id).join(),M0=W.frontM&&W.frontM.s===W.serial?W.frontM:(W.frontM={s:W.serial,f:[null,null],k:['','']});
+        if(!M0.f[t]||M0.k[t]!==hk||M0.f[t].some(p=>p.stun>0)){M0.f[t]=mine.filter(p=>(p.role!=='set'||Math.abs(p.x)<2)&&atNet(p)).sort(byZ).slice(0,2);M0.k[t]=hk;}return M0.f[t];})();
       const fOrd=front.slice().sort((a,b)=>a.z-b.z);
       // 攔網站位：對準「球會過網的地方」，邊線攻手大多打斜線，所以往場中間收 25%；判斷誤差看攔網能力
       let cz=Math.abs(hz)>1.2?hz*.62:hz;if(b0read.s!==WORLD.ball.serial){b0read.s=WORLD.ball.serial;b0read.e={};}
@@ -48,18 +53,10 @@ export function brain(t){
         // 起跳時機：讓攔網手的最高點對上攻手的最高點（攔網跳得比較低，要晚一點跳），誤差看攔網能力
         if(hh&&hh.y>.05&&hh.vy>0&&b.blockTried!==WORLD.ball.serial&&b.y===0&&Math.abs(b.x)<1.4){b.blockTried=WORLD.ball.serial;
           if(rnd()<D(b).blk*aiBlockJumpMul(b)){const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*aiBlockTimingSpread(b)/D(b).read);}}});
-      // 後排防守站深一點、靠邊線（扣球大多落在後場兩角）；先補滿兩個深區，人多才站短區
-      // 4 人制只有兩人防守：邊線攻手時，斜線那一側的人站到中場（大量模擬：沒人守時短斜線 59% 直接得分，比其他落點高一倍）
-      const xd=Math.abs(hz)>1.2?6.2:7,zones=[{d:hz>1.2?xd:7,z:clamp(-hz*.35-2.6,-3.8,-1.4)},{d:hz<-1.2?xd:7,z:clamp(-hz*.35+2.6,1.4,3.8)},{d:3.6,z:clamp(-hz*.6,-3,3)}];
-      // 防守也照攻手的習慣和「跳不跳」調整：習慣打哪就往哪收一點；看出是推過來的球就往前站
-      const shift=(zn,k)=>{if(TD){zn.d+=(TD.d-zn.d)*TD.c*k;zn.z+=(TD.z-zn.z)*TD.c*k;}if(free)zn.d=Math.min(zn.d,5.6);};
-      zones.forEach((zn,i)=>shift(zn,i<2?.2:.12));
-      if(is6()){const rest=ai.filter(p=>!front.includes(p)),Z6=[{d:7.4,z:clamp(-hz*.3-3,-3.9,-2)},{d:8.1,z:clamp(-hz*.3,-1.4,1.4)},{d:7.4,z:clamp(-hz*.3+3,2,3.9)}];
-        // 後排三人分守三個深區；沒攔網的前排守短球（吊球）
-        Z6.forEach(zn=>shift(zn,.12));
-        rest.filter(p=>backRow(p)).forEach(p=>{let bi=-1,bd=99;Z6.forEach((zn,i)=>{if(zn.used)return;const dd=Math.hypot(p.x-sdt*zn.d,p.z-zn.z);if(dd<bd){bd=dd;bi=i;}});if(bi<0)return;Z6[bi].used=1;go(p,Z6[bi].d,Z6[bi].z);});
-        rest.filter(p=>!backRow(p)).forEach(p=>go(p,3.3,clamp(p.z*.5-hz*.2,-3,3)));}
-      else ai.filter(p=>!front.includes(p)).forEach(p=>{let bi=0,bd=99;zones.forEach((zn,i)=>{if(zn.used||i===2&&!(zones[0].used&&zones[1].used))return;const dd=Math.hypot(p.x-sdt*zn.d,p.z-zn.z);if(dd<bd){bd=dd;bi=i;}});zones[bi].used=1;go(p,zones[bi].d,zones[bi].z);});}
+      // 沒攔網的人分區防守（ai/defense.js）：照攔網擋住哪裡、攻手習慣、玩家站哪裡，每一格重算
+      const B=WORLD.ball;if(!B.defz||B.defz.s!==B.serial)B.defz={s:B.serial,m:[null,null]};
+      const DP=defPlan(t,hz,front.filter(b=>!b.human||Math.abs(b.x)<1.6),mine.filter(p=>!front.includes(p)),{TD,free,memo:B.defz.m[t]});
+      B.defz.m[t]=DP.map(x=>x.k);DP.forEach(x=>go(x.p,x.d,x.z));}
     else ai.forEach(p=>{const s=spot(p,'r');go(p,s.d,s.z);});
     // 會出界的球：判斷要不要放掉（偶爾判斷錯）
     const L=predict(BUMPY),L0=predict(0);
