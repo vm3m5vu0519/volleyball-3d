@@ -23,7 +23,7 @@ await page.click('#mStart'); await page.waitForTimeout(6000); await shot('2-sele
 await page.click('#pRole button[data-v=set]'); await page.click('#pChars .line:nth-child(2) .cc:nth-child(2)'); await shot('3-select-changed');
 await page.evaluate('toMenu("vMenu")'); await page.click('#mTour'); await shot('4-tour-map');
 await page.click('[data-tu=hedi]'); await shot('5-tour-intel');
-await page.click('#tuGo'); await shot('6-tour-select');
+await page.click('#tuScout'); await page.click('#tuGo'); await shot('6-tour-select');
 // 進比賽：先拍大招演出（直接把技能量表灌滿、發動），再把比分調到快結束讓 AI 打完
 await page.click('#pGo'); await page.waitForTimeout(2500);
 await page.evaluate('human.sk=100;skActivate(human)'); await page.waitForTimeout(420); await page.screenshot({ path: path.join(OUT, '7-cutin.png') }); console.log('截圖 7-cutin');

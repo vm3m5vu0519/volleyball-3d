@@ -485,6 +485,85 @@ input,select{border-radius:8px}
 #pvInfo .tb{margin-top:12px}
 .nForm input{border-radius:8px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:10px 12px;font:inherit}
 #nRefresh{white-space:nowrap}.nrH h3 small{display:block;margin:2px 0 0}
+/* ===== 全國大賽 v2：遠征路線＋球探報告（2026-11-29，暫時版）===== */
+.tuGrid{display:flex;flex-direction:column;gap:16px}
+.crest text{font:900 26px "Noto Sans TC",sans-serif}
+.tuMap{display:grid;grid-template-columns:3fr 3fr 4fr;gap:14px;flex-direction:initial}
+.trBand{border:1px solid var(--line);border-radius:14px;background:rgba(21,29,44,.92);padding:14px 16px 18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.trBand.cur{border-color:var(--dim)}.trBand.fin{border-color:#a87400}
+.trBH b{display:block;font-size:17px;font-weight:900}.trBH span{font-size:13px;color:var(--dim)}.trBH em{color:var(--mint)}
+.trNodes{display:flex;align-items:flex-start;justify-content:space-between;gap:2px;flex-grow:1}
+.trArr{flex:1 1 8px;min-width:6px;height:0;border-top:3px dotted var(--line);margin-top:34px}
+.trNd{position:relative;flex:0 0 auto;width:84px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border:2px solid transparent;border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.trNd:nth-child(4n+3){margin-top:38px}
+.trNd b{font-weight:800;white-space:nowrap}.trNd small{font-size:12px;color:var(--dim)}
+.trNd.next small{color:var(--gold);font-weight:700}
+.trNd.on{background:var(--panel2);border-color:var(--gold)}
+.trNd.lock{opacity:.45;cursor:not-allowed}
+.trNd:not(.lock):hover{background:var(--panel2)}
+.trOk{position:absolute;top:2px;right:10px;width:20px;height:20px;border-radius:50%;background:var(--mint);color:#0e1420;font-size:12px;font-weight:900;display:grid;place-items:center}
+.trSel{display:flex;align-items:center;gap:22px;padding:18px 22px}
+.trSN{flex:0 0 220px;display:flex;flex-direction:column}.trSN small{font-size:13px;color:var(--dim)}.trSN b{font-size:28px;font-weight:900;line-height:1.2}.trSN em{font-size:14px;font-weight:700;color:var(--sc)}
+.trSD{flex:1 1 0;min-width:0;font-size:14px;line-height:1.7}.trSD p{margin:0 0 4px}.trSD div{display:flex;flex-wrap:wrap;gap:2px 18px;color:var(--dim)}.trSD div b{color:var(--ink)}
+.trSB{flex:0 0 200px;display:flex;flex-direction:column;gap:6px;align-items:stretch}.trSB small{font-size:12px;color:var(--dim);text-align:center}.trSB .mb.big{align-items:center;font-size:20px}
+/* 球探報告 */
+.srWrap{display:flex;flex-direction:column;gap:16px}
+.srBan{display:flex;align-items:center;gap:24px;padding:22px 28px;border-radius:14px;background:var(--sc);color:#0e1420}
+.srMe{text-align:right;display:flex;flex-direction:column}.srMe small{font-size:13px;font-weight:700}.srMe b{font-size:22px;font-weight:900}
+.srVs{font:800 54px/1 var(--num)}
+.srNm{flex:1 1 0;min-width:0;display:flex;flex-direction:column}.srNm b{font-size:48px;font-weight:900;line-height:1.1}.srNm span{font-size:16px;font-weight:700}
+.srRec{text-align:right;font-size:14px;font-weight:700;line-height:1.7}
+.srG{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr) minmax(0,3fr);gap:16px;align-items:start}
+.srC{display:flex;flex-direction:column;gap:12px}.srC h4{margin:0;font-size:14px;font-weight:700;color:var(--dim)}
+.srLv{display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:center;font-size:15px}.srLv i{display:flex;gap:4px}.srLv u{flex:1;height:12px;border-radius:3px;background:#2a364c}.srLv u.f{background:var(--sc)}
+.srTac{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px;font-size:14px}.srTac div{display:grid;grid-template-columns:36px 1fr;gap:0 8px}.srTac span{color:var(--dim);grid-row:span 2}.srTac small{font-size:12px;color:var(--dim)}
+.srAce{display:flex;gap:12px;padding:12px;border-radius:10px;background:var(--panel2)}.srAce p{margin:6px 0 0;font-size:13px;line-height:1.6;color:#d5deec}
+.srAv{flex:none;width:44px;height:44px;border-radius:50%;background:var(--sc);color:#0e1420;font-weight:900;display:grid;place-items:center}
+.srAN b{font-size:17px;margin-right:8px}.srAN span{font-size:13px;color:var(--dim)}
+.srTg{margin-top:5px;display:flex;gap:5px;flex-wrap:wrap}.srTg em{padding:1px 8px;border-radius:5px;font-size:12px;font-weight:700;color:#0e1420}
+.srTip{display:flex;gap:10px;font-size:14px;line-height:1.6}.srTip b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#0e1420;font:700 15px var(--num);display:grid;place-items:center}
+.srSk{border-top:1px solid var(--line);padding-top:12px;font-size:14px;display:flex;flex-direction:column;gap:4px}.srSk span{color:var(--dim);font-size:13px}.srSk div{display:flex;justify-content:space-between}.srSk em{color:var(--dim);font-size:13px}.srSk em.got{color:var(--mint)}
+.srR{display:flex;flex-direction:column;gap:12px}.srR .mb.big{align-items:center}.srHist{font-size:12px;color:var(--dim);text-align:center}
+@media (max-width:900px){.tuMap{grid-template-columns:1fr}.trNd:nth-child(4n+3){margin-top:0}.trArr{margin-top:34px}
+  .trSel{flex-wrap:wrap;gap:12px}.trSN{flex:1 1 180px}.trSD{flex:1 1 100%}.trSB{flex:1 1 100%}
+  .srBan{flex-wrap:wrap;gap:10px 16px;padding:16px}.srMe{display:none}.srVs{font-size:34px}.srNm b{font-size:32px}.srRec{text-align:left;flex:1 1 100%}.srG{grid-template-columns:1fr}}
+@media (max-width:520px){.trNd{width:74px;font-size:12px}}
+/* ===== 我的球隊 v3：球員卡＋分頁，一次只看一種；戰術獨立一頁（2026-11-29，暫時版）===== */
+.tuGrid{align-items:stretch}
+.pgTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:700px){.pgTabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mtP{border-top:1px solid var(--line);border-radius:14px;padding:18px 20px;gap:16px}
+.pcH{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.pcO{display:flex;flex-direction:column;align-items:center;min-width:76px}.pcO b{font:800 64px/.9 var(--num);color:var(--gold)}.pcO small{font-size:12px;color:var(--dim);margin-top:4px}
+.pcN{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.pcN em{font-size:12px;font-weight:800;padding:2px 10px;border-radius:5px;background:var(--rc);color:#0e1420}.pcN b{font-size:24px;font-weight:900;line-height:1.2}.pcN small{font-size:13px;color:var(--dim)}
+.pcH .mtLv{grid-template-columns:auto 110px}.mtLv i{border-radius:5px;overflow:hidden}.mtLv i em{background:var(--red)}
+.mtTabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding-bottom:10px;flex-wrap:wrap}
+.mtTab{min-height:40px;padding:6px 16px;border-radius:8px;border:0;background:transparent;color:var(--dim);font:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:none;clip-path:none}
+.mtTab:hover{color:var(--ink);background:var(--panel2)}.mtTab[aria-pressed="true"]{background:var(--gold);color:#0e1420}
+.mtTab em{margin-left:6px;font-size:12px;padding:0 6px;border-radius:9px;background:var(--mint);color:#0e1420}
+.mtSec h4{color:var(--dim);font-size:13px;letter-spacing:0}.mtSec h4 small b{color:var(--gold);font:700 18px var(--num)}
+.mtR{grid-template-columns:44px 40px minmax(0,1fr) 54px 40px;gap:8px;font-size:15px}.mtR button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel2)}
+.mtBar{height:10px;border-radius:5px;overflow:hidden;background:#2a364c}.mtBar em{background:var(--xblue)}.mtBar em.add{background:var(--gold)}.mtR b{font:700 20px var(--num)}.mtR b u{color:var(--gold)}
+.mtTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.mtTile{padding:10px 12px;min-height:60px;justify-content:center}.mtTile b{font-size:15px}.mtTile small{font-size:12px;line-height:1.45}
+.mtChip{border-color:transparent;border-width:2px}.mtChip[aria-pressed="true"]{background:#2b3854;box-shadow:none;border-color:var(--gold)}.mtChip[aria-pressed="true"] b{color:var(--ink)}
+.mtBdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.mtBd{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 2px 8px;border-radius:12px;border:2px solid transparent;background:var(--panel2);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;box-shadow:none;clip-path:none}
+.mtBd i{width:48px;height:48px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#0e1420;outline:3px solid var(--bc)}.mtBd i svg{width:100%;height:100%}
+.mtBd b{font-weight:700;white-space:nowrap}.mtBd[aria-pressed="true"]{border-color:var(--gold);background:#2b3854}
+.mtInfo{margin:0;padding:10px 12px;border-radius:10px;background:var(--panel2);font-size:13px;line-height:1.6;min-height:42px}.mtInfo b{color:var(--gold)}
+.mtSum{display:flex;flex-wrap:wrap;gap:6px 20px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}.mtSum b{color:var(--ink);margin-left:4px}
+.tacTip{margin:0 0 12px}.tacSec{margin-bottom:12px}.tacSec .mtTiles{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+#pgTac{max-width:900px}
+/* 複查後的修正（2026-11-30）：路線改成一直線、連線看得見；只有目前階段的框比較亮；手機把選中的學校放在路線上面、出賽鈕黏在底部；選到自己也是黃框 */
+.trNd:nth-child(4n+3){margin-top:0}.trArr{border-top:3px solid var(--line);margin-top:32px}.trNd.done+.trArr{border-top-color:var(--red)}
+.trBand.fin{border-color:var(--line)}.trBand.cur{border-color:var(--gold)}
+.trNd.lock b{font-weight:500}
+.ctTk.me[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+#pgTac{max-width:none}
+@media (max-width:900px){.tuIntel.trSel{order:-1}.srR .mb.big{position:sticky;bottom:10px;z-index:2}.mtTab{padding:6px 11px}}
+.tuIntel.trSel{flex-direction:row}
+@media (max-width:900px){.cutin.mini{width:min(430px,88vw)!important}}
 </style>
 </head>
 <body>
@@ -573,7 +652,7 @@ input,select{border-radius:8px}
 </div></div>
 
 <div class="page" id="vTour" hidden><div class="wrap">
-  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>全國大賽<small>NATIONALS</small></h2><span class="sub" id="tuWho"></span></div>
+  <div class="head"><button class="tb" id="tuBack">← 主選單</button><h2>全國大賽<small>NATIONALS</small></h2><span class="sub" id="tuWho"></span></div>
   <div class="tuGrid"><div class="tuMap" id="tuMap"></div><div class="sec tuIntel" id="tuIntel"></div></div>
 </div></div>
 
@@ -587,6 +666,7 @@ input,select{border-radius:8px}
   <div class="pgTabs" id="trTabs" role="tablist"></div>
   <div id="trBody">
     <div class="pgP" id="pgTeam"><div id="pfMates"></div></div>
+    <div class="pgP" id="pgTac"></div>
     <div class="pgP meGrid" id="pgMe">
       <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
         <div class="sec"><h3>基本資料<small>名字、長相、慣用手</small></h3><div id="pfEdit"></div></div>
@@ -1003,6 +1083,11 @@ var OVERY = 2.05;
 var PHANGV = 1.6;
 var PHANGK = 0.35;
 var COL = [{ shirt: "#ff5a6a", dark: "#5a1020", band: "#fff6d6", ui: "#ff7a8a", name: "紅隊" }, { shirt: "#4a8cff", dark: "#14306e", band: "#ffe066", ui: "#7ab0ff", name: "藍隊" }];
+var COL0 = COL.map((c) => c.name);
+function teamNames(a, b) {
+  COL[0].name = a || COL0[0];
+  COL[1].name = b || COL0[1];
+}
 var LINES = { call: ["我的！", "我來！", "交給我！"], spike: ["喝！", "看招！"], block: ["擋下來！"], dive: ["嘿呀！"], win: ["好球！", "讚！"], lose: ["抱歉！", "下一球！"] };
 
 // src/core/dom.js
@@ -2508,6 +2593,23 @@ var SCHOOLS = {
 };
 var SCHOOL_ORDER = TIERS.flatMap((t) => t.schools);
 var tierOf = (id) => TIERS.find((t) => t.schools.includes(id));
+var RATE_N = ["進攻", "發球", "攔網", "速度", "防守"];
+var SCOUT = {
+  hedi: { slogan: "一球入魂", rec: "去年地區預賽第一輪", rate: [3, 1, 1, 1, 1], tac: { off: "ace", srv: "bal", def: "bal" }, tips: ["球幾乎都給石原：看到球舉給他就準備接重球", "其他人威脅不大，發球不用怕", "攔網站在他的斜線上"] },
+  nanmen: { slogan: "左手開路", rec: "去年地區預賽 4 強", rate: [2, 2, 2, 2, 2], tac: { off: "ace", srv: "short", def: "bal" }, tips: ["攔左近不要看肩膀：他是左手，往另一邊站", "他們愛發網前短球，接發球站前面一點", "球多半給左近，其他人可以放"] },
+  qingshan: { slogan: "球不落地", rec: "去年地區預賽冠軍", rate: [2, 4, 2, 2, 5], tac: { off: "bal", srv: "hunt", def: "up" }, tips: ["攔網後面有人補：吊球沒用，用力打深", "發球會追一傳最差的人，接發球要穩", "進攻不強：把球接起來就有機會"] },
+  gangdu: { slogan: "制空權", rec: "去年縣市決賽 4 強", rate: [4, 2, 5, 3, 2], tac: { off: "quick", srv: "bal", def: "bal" }, tips: ["一傳好就打中間快攻：攔網先盯中間", "不要硬扣巌剛志那一邊，打手出界或吊球", "發球壓深，他們就打不了快攻"] },
+  beichen: { slogan: "比你快一步", rec: "去年縣市決賽亞軍", rate: [4, 3, 2, 5, 3], tac: { off: "quick", srv: "short", def: "bal" }, tips: ["舉球員會騙攔網：不要太早跳", "發球破壞一傳，快攻就打不出來", "他們攔網普通，放心扣"] },
+  bailu: { slogan: "打你沒站的地方", rec: "去年縣市決賽冠軍", rate: [4, 3, 3, 3, 4], tac: { off: "wide", srv: "deep", def: "up" }, tips: ["吊球、打手很多：後排往前站一步", "球都往兩邊送，中間很少打", "鷺宮是左手，攔網要換邊"] },
+  tiebi: { slogan: "此路不通", rec: "去年全國 16 強", rate: [3, 3, 5, 2, 4], tac: { off: "bal", srv: "deep", def: "deep" }, tips: ["後排站得深：多吊球、打短的", "對著攔網手的外側打，打手出界", "打快一點，攔網來不及站好"] },
+  leiting: { slogan: "全部打碎", rec: "去年全國 4 強", rate: [5, 5, 3, 3, 2], tac: { off: "ace", srv: "bomb", def: "deep" }, tips: ["他們站得深：多吊球、打短的", "攔雷電要往他的左手那一邊站", "跳發很兇但失誤多，一傳穩住就有分"] },
+  cangqiong: { slogan: "天空沒有極限", rec: "去年全國亞軍", rate: [4, 4, 4, 5, 4], tac: { off: "quick", srv: "hunt", def: "bal" }, tips: ["什麼都會，沒有明顯弱點：少失誤最重要", "發球會追一傳最差的人", "一傳到位他們就打快攻，發球要有威脅"] },
+  wangzhe: { slogan: "王者無敵", rec: "衛冕冠軍・三連霸", rate: [5, 5, 5, 4, 4], tac: { off: "ace", srv: "bomb", def: "up" }, tips: ["三局兩勝：技能留到關鍵分", "攔網後面有人補，吊球少用，打深的", "跳發失誤多，穩穩接起來打自己的進攻"] }
+};
+var roundOf = (id) => {
+  const t = tierOf(id), i = t.schools.indexOf(id);
+  return t.rounds ? t.rounds[i] : `第 ${i + 1} 場`;
+};
 
 // src/model/tournament.js
 var tourOf = (pf) => {
@@ -3342,7 +3444,16 @@ function applyStyles() {
   };
   WORLD.tac = [rt2(), rt2()];
   if (pf) WORLD.tac[WORLD.ME] = normTac(pf.tac);
+  const sc = MATCH.mode === "tour" && SCOUT[MATCH.school];
+  if (sc) {
+    WORLD.tac[1 - WORLD.ME] = normTac(sc.tac);
+    for (const p of WORLD.players) if (p.star) {
+      const L = ROLE_PSTYLE[p.role] || [], k = (p.traits || []).map((t) => TRAIT_PS[t]).find((x) => x && L.includes(x));
+      if (k) p.ps = k;
+    }
+  }
 }
+var TRAIT_PS = { power: "power", multi: "tech", server: "hunter", tower: "wall", spring: "tempo", magic: "tech", libero: "safe" };
 function applyPf(p, x) {
   if (!p || !x) return;
   p.ch = Object.assign({}, findChar(x.look), { name: x.name || p.ch.name, mine: true });
@@ -3517,6 +3628,14 @@ function newGame() {
   WORLD.rot = [rnd() * 6 | 0, rnd() * 6 | 0];
   applyBonus();
   applySchool();
+  {
+    const S2 = school(), n = [null, null];
+    if (S2) {
+      n[1 - WORLD.ME] = S2.name;
+      n[WORLD.ME] = "我方";
+    }
+    teamNames(n[0], n[1]);
+  }
   applyProfile();
   pickAces();
   applyStyles();
@@ -3553,10 +3672,10 @@ function setupServe(t) {
     formation6(0);
     formation6(1);
   }
-  const first = !WORLD.players.some((p) => p.placed);
+  const first2 = !WORLD.players.some((p) => p.placed);
   WORLD.players.forEach((p) => {
     const s = spot(p, "r");
-    if (first || p.human) {
+    if (first2 || p.human) {
       p.x = sd(p.team) * s.d;
       p.z = s.z;
     }
@@ -3939,8 +4058,8 @@ function cardArt(s, pre) {
 }
 
 // src/ui/profile.js
-var TV = { sel: null, hov: null, from: "vMenu", tab: "act", msg: "", school: null, undo: null, page: "team", mate: null };
-var PGS = [["team", "隊伍", "點球場上的人：換角色、培養隊友"], ["me", "我的角色", "名字、慣用手、能力配點"], ["cards", "技能卡", "這場帶哪幾張上場"]];
+var TV = { sel: null, hov: null, from: "vMenu", tab: "act", msg: "", school: null, undo: null, page: "team", mate: null, mtab: "st" };
+var PGS = [["team", "隊員", "點球場上的人來培養"], ["tac", "戰術", "全隊怎麼攻、怎麼發、怎麼守"], ["me", "我的角色", "名字、慣用手、能力配點"], ["cards", "我的技能卡", "這場帶哪幾張上場"]];
 var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 var BACK2 = { vMenu: "← 主選單", vTour: "← 全國大賽", vPrep: "← 賽前準備" };
 function openProfile(opt) {
@@ -3998,6 +4117,7 @@ function renderProfile() {
   const ed = $("pfEdit"), pg = PGS.some((x) => x[0] === TV.page) ? TV.page : "team", free = pf ? ROLES.filter((r) => r !== prep.role && mateLeft(pf, r) > 0).length : 0;
   $("trTabs").innerHTML = PGS.map(([k, n, d]) => `<button class="pgTab" role="tab" data-pg="${k}" aria-pressed="${k === pg}"><b>${n}</b><small>${d}</small>${k === "team" && free ? `<em>${free} 位有點數沒配</em>` : ""}</button>`).join("");
   $("pgTeam").hidden = pg !== "team";
+  if ($("pgTac")) $("pgTac").hidden = pg !== "tac";
   $("pgMe").hidden = pg !== "me";
   $("pgCards").hidden = pg !== "cards";
   renderMates();
@@ -4074,32 +4194,49 @@ function renderMates() {
     const me = r === prep.role, m = pf.mates[r], c = charOf(r, prep.chars[r]), left = me ? 0 : mateLeft(pf, r), P = CT_POS[r];
     return `<button class="ctTk${me ? " me" : ""}" data-mtsel="${r}" aria-pressed="${r === sel}" style="left:${P[0]}%;top:${P[1]}%;--hc:${me ? "#ff4f5e" : c.hair}"><i class="ctAv">${ROLE[r].short}</i><b>${esc(me ? pf.name : c.name)}</b><small>${ROLE[r].name}${me ? "" : "・Lv " + (m.lv | 0)}</small>${me ? '<em class="ctMe">你</em>' : ""}${left > 0 ? `<em class="ctPt">＋${left} 點</em>` : ""}</button>`;
   };
+  const ovr = (st) => Math.round(PK.reduce((n, k) => n + st[k], 0) / PK.length * 10);
+  const card = (r, name, sub, st, lv) => `<div class="pcH" style="--rc:${RCOL[r]}"><div class="pcO"><b>${ovr(st)}</b><small>綜合能力</small></div><div class="pcN"><em>${ROLE[r].name}</em><b>${esc(name)}</b><small>${esc(sub)}</small></div>${lv || ""}</div>`;
   let panel;
   if (sel === prep.role) {
     const st = profStats(pf), lo = profLo(pf);
-    panel = `<div class="mtP"><div class="mtH"><div><b>${ROLE[sel].name}</b><span>${esc(pf.name)}（你自己操控）</span></div></div>
-      <div class="mtSec"><h4>能力<small>${pf.hand === "L" ? "左撇子" : "右手"}</small></h4><div class="stats">${statBars(st)}</div></div>
-      <div class="mtSec"><h4>這場帶的技能卡</h4><p class="mtD">◆ ${[lo.act, lo.act2].filter(Boolean).map((id) => TS[id].name).join("、")}<br>● ${lo.pas.map((id) => TS[id].name).join("、") || "（沒帶被動卡）"}</p></div>
-      <div class="mtMe"><button class="tb" data-pg="me">改配點、慣用手 ▶</button><button class="tb" data-pg="cards">換技能卡 ▶</button></div>
-      <p class="mtD">想換位置：點球場上別的位置，再按「改成我來打這個位置」。</p></div>`;
+    panel = `<div class="mtP">${card(sel, pf.name, "你自己操控・" + (pf.hand === "L" ? "左撇子" : "右手"), st)}
+      <div class="mtSec"><div class="stats">${statBars(st)}</div></div>
+      <div class="mtSec"><h4>這場帶的技能卡</h4><p class="mtD">主動　${[lo.act, lo.act2].filter(Boolean).map((id) => TS[id].name).join("、")}<br>被動　${lo.pas.map((id) => TS[id].name).join("、") || "沒帶"}</p></div>
+      <div class="mtMe"><button class="tb" data-pg="me">改配點、慣用手</button><button class="tb" data-pg="cards">換技能卡</button></div>
+      <p class="mtD">想換位置：點球場上別的位置，在「角色」分頁按「改成我來打這個位置」。</p></div>`;
   } else {
-    const r = sel, m = pf.mates[r], c = charOf(r, prep.chars[r]), left = mateLeft(pf, r), tot = matePts(pf, r), L = m.lv | 0, mx = L >= MATE_MAXL, need = mateNeed(L), A = TS[m.act || ROLE_ACT[r]];
-    panel = `<div class="mtP"><div class="mtH"><div><b>${ROLE[r].name}</b><span>${esc(c.name)}（${c.type}）</span></div>
-        <div class="mtLv"><strong>Lv ${L}</strong><i><em style="width:${mx ? 100 : Math.round((m.xp || 0) * 100 / need)}%"></em></i><small>${mx ? "已經最高等級" : `經驗 ${m.xp | 0} / ${need}，升級多 1 點`}</small></div></div>
-      <div class="mtSec"><h4>角色<small>${esc(c.note || "")}</small></h4><div class="mtCh">${CHARS[r].map((x) => `<button class="mtChip" data-mtch="${r}" data-v="${x.id}" aria-pressed="${x.id === c.id}"><b>${esc(x.name)}</b><small>${x.type}</small></button>`).join("")}</div></div>
-      <div class="mtSec"><h4>能力加點<small>剩 <b>${left}</b> ／ ${tot} 點（每項最多 +${MATE_MAX}）</small></h4>${PK.map((k) => {
+    const r = sel, m = pf.mates[r], c = charOf(r, prep.chars[r]), left = mateLeft(pf, r), tot = matePts(pf, r), L = m.lv | 0, mx = L >= MATE_MAXL, need = mateNeed(L), aid = m.act || ROLE_ACT[r], A = TS[aid], psK = m.ps || CHAR_PSTYLE[c.id] || "bal";
+    const st = {};
+    for (const k of PK) st[k] = Math.min(10, c.st[k] + (m.al[k] | 0));
+    const MT = [["st", "能力", left > 0 ? left + " 點" : ""], ["ps", "打法", ""], ["sk", "技能", ""], ["tr", "特質", ""], ["ch", "角色", ""]], tab = MT.some((x) => x[0] === TV.mtab) ? TV.mtab : "st";
+    const tile = (attr, v, on2, name, desc) => `<button class="mtChip mtTile" ${attr}="${r}" data-v="${v}" aria-pressed="${on2}"><b>${name}</b><small>${esc(desc || "")}</small></button>`;
+    let sec;
+    if (tab === "st") sec = `<div class="mtSec"><h4>能力加點<small>剩 <b>${left}</b> ／ ${tot} 點（每項最多 +${MATE_MAX}，升一級多 1 點）</small></h4>${PK.map((k) => {
       const a = m.al[k] | 0, b02 = c.st[k], v = Math.min(10, b02 + a);
       return `<div class="mtR"><span>${STAT[k]}</span><button data-mt="${r}" data-k="${k}" data-d="-1" ${a <= 0 ? "disabled" : ""} aria-label="${STAT[k]} 減一點">−</button><i class="mtBar"><em style="width:${b02 * 10}%"></em><em class="add" style="width:${(v - b02) * 10}%"></em></i><b>${v}${a ? `<u>+${a}</u>` : ""}</b><button data-mt="${r}" data-k="${k}" data-d="1" ${a >= MATE_MAX || left <= 0 || b02 + a >= 10 ? "disabled" : ""} aria-label="${STAT[k]} 加一點">＋</button></div>`;
+    }).join("")}</div>`;
+    else if (tab === "ps") sec = `<div class="mtSec"><h4>打法<small>他整場的習慣：打什麼球路、怎麼發球、多愛攔網</small></h4><div class="mtTiles">${tile("data-mtps", "", !m.ps, "照角色", PSTYLE[CHAR_PSTYLE[c.id] || "bal"].name + "為主，有時會換")}${(ROLE_PSTYLE[r] || []).map((k) => tile("data-mtps", k, m.ps === k, PSTYLE[k].name, PSTYLE[k].desc)).join("")}</div></div>`;
+    else if (tab === "sk") sec = `<div class="mtSec"><h4>主動技能<small>技能等級 ${mateSkLv(L)}（隊友每升 2 級 +1）</small></h4><div class="mtBdg">${acts.map((x) => {
+      const on2 = aid === x.id;
+      return `<button class="mtBd" data-mtact="${r}" data-v="${x.id}" aria-pressed="${on2}" style="--bc:${cardCol(x)}"><i>${cardArt(x, "s")}</i><b>${x.name}</b></button>`;
     }).join("")}</div>
-      <div class="mtSec"><h4>打法<small>他整場的習慣：打什麼球路、怎麼發球、多愛攔網</small></h4><div class="mtAct"><button class="mtChip" data-mtps="${r}" data-v="" aria-pressed="${!m.ps}"><b>照角色</b><small>${PSTYLE[CHAR_PSTYLE[c.id] || "bal"].name}（有時會換）</small></button>${(ROLE_PSTYLE[r] || []).map((k) => `<button class="mtChip" data-mtps="${r}" data-v="${k}" aria-pressed="${m.ps === k}"><b>${PSTYLE[k].name}</b></button>`).join("")}</div><p class="mtD">${esc(PSTYLE[m.ps || CHAR_PSTYLE[c.id] || "bal"].desc)}</p></div>
-      <div class="mtSec"><h4>主動技能<small>技能等級 ${mateSkLv(L)}（隊友每升 2 級 +1）</small></h4><div class="mtAct"><button class="mtChip" data-mtact="${r}" data-v="" aria-pressed="${!m.act}"><b>預設</b><small>照位置：${TS[ROLE_ACT[r]].name}</small></button>${acts.map((s) => `<button class="mtChip" data-mtact="${r}" data-v="${s.id}" aria-pressed="${m.act === s.id}"><b>${s.name}</b></button>`).join("")}</div><p class="mtD">${A ? esc(A.name + "：" + (A.sh || "")) : ""}</p></div>
-      <div class="mtSec"><h4>王牌特質<small>他被抽成王牌時才帶（王牌人數跟對手一樣、隨機挑人）</small></h4><div class="mtAct"><button class="mtChip" data-mttr="${r}" data-v="" aria-pressed="${!m.tr}"><b>不帶</b></button>${(ROLE_TRAITS[r] || []).map((t) => `<button class="mtChip" data-mttr="${r}" data-v="${t}" aria-pressed="${m.tr === t}"><b>${TRAITS[t].name}</b></button>`).join("")}</div><p class="mtD">${m.tr && TRAITS[m.tr] ? esc(TRAITS[m.tr].desc) : ""}</p></div>
-      <div class="mtMe"><button class="tb" data-mtrole="${r}">改成我來打這個位置</button></div></div>`;
+        <p class="mtInfo"><b>${A ? A.name : ""}</b>${aid === ROLE_ACT[r] ? "（這個位置的預設）" : ""}　${A ? esc(A.sh || "") : ""}</p></div>`;
+    else if (tab === "tr") sec = `<div class="mtSec"><h4>王牌特質<small>他被抽成王牌時才帶（王牌人數跟對手一樣、隨機挑人）</small></h4><div class="mtTiles">${tile("data-mttr", "", !m.tr, "不帶", "")}${(ROLE_TRAITS[r] || []).map((t) => tile("data-mttr", t, m.tr === t, TRAITS[t].name, TRAITS[t].desc.split(/[；：]/)[0])).join("")}</div></div>`;
+    else sec = `<div class="mtSec"><h4>角色<small>${esc(c.note || "")}</small></h4><div class="mtCh">${CHARS[r].map((x) => `<button class="mtChip" data-mtch="${r}" data-v="${x.id}" aria-pressed="${x.id === c.id}"><b>${esc(x.name)}</b><small>${x.type}</small></button>`).join("")}</div>
+        <div class="mtMe"><button class="tb" data-mtrole="${r}">改成我來打這個位置</button></div></div>`;
+    panel = `<div class="mtP">${card(r, c.name, c.type + "・打法：" + PSTYLE[psK].name, st, `<div class="mtLv"><strong>Lv ${L}</strong><i><em style="width:${mx ? 100 : Math.round((m.xp || 0) * 100 / need)}%"></em></i><small>${mx ? "已經最高等級" : `再 ${need - (m.xp | 0)} 經驗升級`}</small></div>`)}
+      <div class="mtTabs" role="tablist">${MT.map(([k, n, x]) => `<button class="mtTab" role="tab" data-mtab="${k}" aria-pressed="${k === tab}">${n}${x ? `<em>${x}</em>` : ""}</button>`).join("")}</div>${sec}
+      <div class="mtSum"><span>打法 <b>${PSTYLE[psK].name}</b></span><span>技能 <b>${A ? A.name : ""}</b></span><span>特質 <b>${m.tr && TRAITS[m.tr] ? TRAITS[m.tr].name : "不帶"}</b></span></div></div>`;
   }
   box2.innerHTML = `<div class="tmG"><div class="tmL"><div class="ct" aria-label="我方半場"><div class="ctNet"></div>${ROLES.map(tok).join("")}</div>
-    <div class="tac"><h4>球隊戰術<small>你這一隊的電腦隊友照這個打</small></h4>${((T) => TAC_KEYS.map((k) => `<div class="tacR"><span>${TACTICS[k].name}</span><div class="tacO">${Object.keys(TACTICS[k].opts).map((v) => `<button class="mtChip" data-tac="${k}" data-v="${v}" aria-pressed="${T[k] === v}"><b>${TACTICS[k].opts[v][0]}</b></button>`).join("")}</div><small>${TACTICS[k].opts[T[k]][1]}</small></div>`).join(""))(normTac(pf.tac))}</div>
-    <p class="tmTip">點球場上的人就能編輯。隊友跟著你打比賽會拿經驗升級，每升一級多 1 點可以配、每 2 級技能變強一級。設定跟著「${esc(pf.name)}」這個角色檔案存；單機模式才有效（多人連線照房主的電腦隊友）。</p></div>${panel}</div>`;
+    <p class="tmTip">點球場上的人來培養。隊友跟著你打比賽會拿經驗升級。設定跟著「${esc(pf.name)}」這個角色檔案存；單機模式才有效。</p></div>${panel}</div>`;
+  const tb = $("pgTac");
+  if (tb) {
+    const T = normTac(pf.tac);
+    tb.innerHTML = `<p class="sub tacTip">你這一隊的電腦隊友照這個打。對手也有自己的戰術，開賽時會報出來；全國大賽的對手在球探報告裡看得到。</p>` + TAC_KEYS.map((k) => `<div class="sec tacSec"><h3>${TACTICS[k].name}</h3><div class="mtTiles">${Object.keys(TACTICS[k].opts).map((v) => `<button class="mtChip mtTile" data-tac="${k}" data-v="${v}" aria-pressed="${T[k] === v}"><b>${TACTICS[k].opts[v][0]}</b><small>${TACTICS[k].opts[v][1]}</small></button>`).join("")}</div></div>`).join("");
+  }
 }
+var RCOL = { oh: "#ff7a2f", op: "#ffd23f", mb: "#9ab0ff", set: "#ff8fc0" };
 function renderInfo() {
   const pf = profCur();
   if (!pf) return;
@@ -4308,6 +4445,16 @@ function init_ui_profile() {
     if (ms2) {
       TV.mate = ms2.dataset.mtsel;
       renderMates();
+      if (innerWidth < 900) {
+        const el2 = $("pfMates").querySelector(".mtP");
+        if (el2) el2.scrollIntoView({ block: "start", behavior: "smooth" });
+      }
+      return;
+    }
+    const mb = e.target.closest("[data-mtab]");
+    if (mb) {
+      TV.mtab = mb.dataset.mtab;
+      renderMates();
       return;
     }
     const mc = e.target.closest("[data-mtch]");
@@ -4433,26 +4580,33 @@ function init_ui_profile() {
 
 // src/ui/tour.js
 var esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-var TU = { sel: null };
+var TU = { sel: null, view: "map" };
+var VENUE = { local: "市立體育館", city: "縣立體育館", nation: "中央球場" };
 function openTour() {
   const pf = profCur();
-  TU.sel = TU.sel && tourOpen(pf, TU.sel) ? TU.sel : tourNext(pf) || SCHOOL_ORDER[SCHOOL_ORDER.length - 1];
+  TU.sel = tourNext(pf) || SCHOOL_ORDER[SCHOOL_ORDER.length - 1];
+  TU.view = "map";
   show("vTour");
 }
-var fmt = (s) => s.sets > 1 ? `${s.win} 分・三局兩勝（決勝局 15 分）` : `${s.win} 分一局`;
-var roundOf = (id) => {
-  const t = tierOf(id), i = t.schools.indexOf(id);
-  return t.rounds ? t.rounds[i] : `第 ${i + 1} 場`;
-};
+var fmt = (s) => s.sets > 1 ? `${s.win} 分・三局兩勝` : `${s.win} 分一局`;
+var crest = (s, w, bg, ink) => `<svg class="crest" width="${w}" height="${Math.round(w * 60 / 52)}" viewBox="0 0 52 60" aria-hidden="true"><path d="M2 2h48v34c0 12-10 18-24 22C12 54 2 48 2 36z" fill="${bg || s.col}"/><text x="26" y="36" text-anchor="middle" fill="${ink || "#0e1420"}">${esc2(s.name[0])}</text></svg>`;
+var first = (t) => String(t).split(/[；。]/)[0];
 function renderTour() {
   const pf = profCur(), box2 = $("tuMap");
   if (!box2) return;
-  $("tuWho").innerHTML = pf ? `<b></b>・已經打過 ${SCHOOL_ORDER.filter((id) => tourCleared(pf, id)).length} / ${SCHOOL_ORDER.length} 所${tourDone(pf) ? "・<em>全國冠軍！</em>" : ""}` : "先到「我的角色」建立角色";
+  const n = SCHOOL_ORDER.filter((id) => tourCleared(pf, id)).length, nx = tourNext(pf);
+  $("tuWho").innerHTML = pf ? `<b></b>・打贏 ${n} / ${SCHOOL_ORDER.length} 所${tourDone(pf) ? "・<em>全國冠軍！</em>" : ""}` : "先到「我的球隊」建立角色";
   if (pf) $("tuWho").querySelector("b").textContent = pf.name;
-  box2.innerHTML = TIERS.map((t) => `<div class="tuTier"><h4>${t.name}</h4>${t.schools.map((id) => {
-    const s = SCHOOLS[id], open = tourOpen(pf, id), done = tourCleared(pf, id);
-    return `<button class="stg${TU.sel === id ? " on" : ""}${open ? "" : " lock"}${done ? " done" : ""}" data-tu="${id}" ${open ? "" : "disabled"} style="--sc:${s.col}"><b>${roundOf(id)}</b><span class="sn">${esc2(s.name)}</span><span class="so">${esc2(s.theme)}・${fmt(s)}</span><span class="sd">${done ? "✓ 打過了（可以再打）" : open ? "▶ 可以挑戰" : "🔒 先打贏前一場"}</span></button>`;
-  }).join("")}</div>`).join("");
+  const sc = TU.view === "scout" && SCHOOLS[TU.sel];
+  box2.hidden = !!sc;
+  $("tuBack").textContent = sc ? "← 路線圖" : "← 主選單";
+  if (!sc) box2.innerHTML = TIERS.map((t) => {
+    const cur = t.schools.includes(nx), all = t.schools.every((id) => tourCleared(pf, id));
+    return `<div class="trBand${cur ? " cur" : ""}${t.id === "nation" ? " fin" : ""}"><div class="trBH"><b>${t.name}</b><span>${VENUE[t.id]}・${fmt(SCHOOLS[t.schools[0]])}${all ? "・<em>通過</em>" : ""}</span></div><div class="trNodes">${t.schools.map((id) => {
+      const s = SCHOOLS[id], open = tourOpen(pf, id), done = tourCleared(pf, id);
+      return `<button class="trNd${TU.sel === id ? " on" : ""}${open ? "" : " lock"}${done ? " done" : ""}${id === nx ? " next" : ""}${id === "wangzhe" ? " boss" : ""}" data-tu="${id}" ${open ? "" : "disabled"} style="--sc:${s.col}" aria-pressed="${TU.sel === id}">${done ? '<i class="trOk">✓</i>' : ""}${crest(s, id === "wangzhe" ? 60 : 48)}<b>${esc2(s.name)}</b><small>${id === nx ? "下一場" : esc2(s.theme)}</small></button>`;
+    }).join('<i class="trArr" aria-hidden="true"></i>')}</div></div>`;
+  }).join("");
   renderIntel();
 }
 function renderIntel() {
@@ -4462,28 +4616,38 @@ function renderIntel() {
     el2.innerHTML = "";
     return;
   }
-  const T = tourOf(pf), tries = T.tries[id] | 0, clr = T.clear[id], lo = pf ? normLo(pf.sets[pf.set], "oh") : null, have = new Set(lo ? [lo.act, ...lo.pas] : []);
-  const star = (x) => `<div class="tuStar" style="--sc:${s.col}"><div class="tuSH"><b></b><span>${ROLE[x.role].name}</span></div><div class="tuST"></div>
-      <div class="tuTr">${x.traits.map((t) => {
-    const T22 = TRAITS[t];
-    return `<div class="tuTrait"><span class="tuIc" style="background:${T22.col}">${T22.icon}</span><b>${T22.name}</b><small>${T22.desc}</small>
-        <small class="tuCn">對策：${T22.counter.map((c) => TS[c] ? `<em class="${have.has(c) ? "got" : ""}">${TS[c].name}${have.has(c) ? " ✓" : ""}</em>` : "").join("、")}</small></div>`;
-  }).join("")}</div></div>`;
-  el2.innerHTML = `<div class="tuHd" style="--sc:${s.col}"><h3></h3><span>${tierOf(id).name}・${roundOf(id)}・主題：${esc2(s.theme)}・${fmt(s)}・強度 ${((n) => "★".repeat(n) + "☆".repeat(5 - n))(1 + Math.floor(SCHOOL_ORDER.indexOf(id) / 2))}</span></div>
-    <p class="sub tuNote"></p><div class="tuStars">${s.stars.map(star).join("")}</div>
-    <div class="tuLo">這場帶的技能：${lo ? `<b>${TS[lo.act].name}</b>（Q）＋${lo.pas.map((x) => TS[x].name).join("、") || "沒有被動"}` : "—"}　<button class="tb" id="tuSkill">換技能卡 ▶</button></div>
-    <div class="tuGo"><span class="sub">${clr ? `已經打贏（${clr.score}）` : tries ? `挑戰過 ${tries} 次` : "第一次挑戰"}</span><button class="mb big" id="tuGo" ${pf && tourOpen(pf, id) ? "" : "disabled"}>出賽：對 ${esc2(s.name)} ▶</button></div>`;
-  el2.querySelector("h3").textContent = s.name;
-  el2.querySelector(".tuNote").textContent = s.note || "";
-  el2.querySelectorAll(".tuStar").forEach((d, i) => {
-    const x = s.stars[i];
-    d.querySelector(".tuSH b").textContent = x.name;
-    d.querySelector(".tuST").textContent = `「${x.title}」${x.quote ? "— " + x.quote : ""}`;
-  });
+  const T = tourOf(pf), tries = T.tries[id] | 0, clr = T.clear[id], open = !!pf && tourOpen(pf, id), K = SCOUT[id] || { rate: [], tac: {}, tips: [] };
+  const hist = clr ? `已經打贏（${clr.score}）` : tries ? `挑戰過 ${tries} 次` : "第一次挑戰";
+  el2.className = TU.view === "scout" ? "tuIntel srWrap" : "sec tuIntel trSel";
+  el2.style.setProperty("--sc", s.col);
+  if (TU.view !== "scout") {
+    el2.innerHTML = `${crest(s, 72)}<div class="trSN"><small>${tierOf(id).name}・${roundOf(id)}</small><b></b><em>${esc2(s.theme)}的球隊</em></div>
+      <div class="trSD"><p></p><div>${s.stars.map((x) => `<span><b>${esc2(x.name)}</b> ${ROLE[x.role].name}・${x.traits.map((t) => TRAITS[t].name).join("、")}</span>`).join("")}</div></div>
+      <div class="trSB"><button class="mb big" id="tuScout" ${open ? "" : "disabled"}>看對手 ▶</button><small>${hist}</small></div>`;
+    el2.querySelector(".trSN b").textContent = s.name;
+    el2.querySelector(".trSD p").textContent = s.note || "";
+    return;
+  }
+  const lo = pf ? normLo(pf.sets[pf.set], "oh", slotsOf(pf)) : null, have = new Set(lo ? [lo.act, lo.act2, ...lo.pas] : []), reco = tourReco(id).filter((c) => TS[c]).slice(0, 4);
+  const star = (x) => `<div class="srAce"><i class="srAv">${ROLE[x.role].short}</i><div><div class="srAN"><b>${esc2(x.name)}</b><span>${ROLE[x.role].name}・${esc2(x.title)}</span></div>
+      <div class="srTg">${x.traits.map((t) => `<em style="background:${TRAITS[t].col}">${TRAITS[t].name}</em>`).join("")}</div><p>${x.traits.map((t) => esc2(first(TRAITS[t].desc))).join("。")}。</p></div></div>`;
+  el2.innerHTML = `<div class="srBan"><div class="srMe"><small>${tierOf(id).name}・${roundOf(id)}</small><b>${pf ? esc2(pf.name) : "我方"}</b></div><span class="srVs">VS</span>${crest(s, 88, "#0e1420", s.col)}
+      <div class="srNm"><b></b><span>${esc2(s.theme)}的球隊　「${esc2(K.slogan || "")}」</span></div><div class="srRec">${esc2(K.rec || "")}<br>${fmt(s)}${s.sets > 1 ? "（決勝局 15 分）" : ""}</div></div>
+    <div class="srG"><div class="sec srC"><h4>這一隊怎麼打</h4>${RATE_N.map((n2, i) => `<div class="srLv"><span>${n2}</span><i>${[1, 2, 3, 4, 5].map((v) => `<u class="${v <= (K.rate[i] | 0) ? "f" : ""}"></u>`).join("")}</i></div>`).join("")}
+        <div class="srTac">${TAC_KEYS.map((k) => {
+    const o = TACTICS[k].opts[K.tac[k] || "bal"];
+    return `<div><span>${TACTICS[k].name.slice(0, 2)}</span><b>${o[0]}</b><small>${o[1]}</small></div>`;
+  }).join("")}</div></div>
+      <div class="sec srC"><h4>要注意的人</h4>${s.stars.map(star).join("")}</div>
+      <div class="srR"><div class="sec srC"><h4>怎麼贏</h4>${(K.tips || []).map((t, i) => `<div class="srTip"><b>${i + 1}</b><span>${esc2(t)}</span></div>`).join("")}
+          <div class="srSk"><span>建議帶的技能</span>${reco.map((c) => `<div>${TS[c].name}<em class="${have.has(c) ? "got" : ""}">${have.has(c) ? "已經帶了" : "沒帶"}</em></div>`).join("")}</div>
+          <button class="tb" id="tuSkill">換技能卡</button></div>
+        <button class="mb big" id="tuGo" ${open ? "" : "disabled"}>出賽</button><small class="srHist">${hist}</small></div></div>`;
+  el2.querySelector(".srNm b").textContent = s.name;
 }
 function tourAfter(win) {
   const id = MATCH.school, s = SCHOOLS[id], pf = profCur(), nx = tourNext(pf);
-  if (!win) return { msg: `輸給 ${s.name}……換一套技能再挑戰一次！`, next: null };
+  if (!win) return { msg: `輸給 ${s.name}……看一下球探報告，換一套技能再挑戰！`, next: null };
   if (tourDone(pf) && !nx && id === SCHOOL_ORDER[SCHOOL_ORDER.length - 1]) return { msg: `打贏 ${s.name}！全國冠軍！`, next: null };
   return { msg: `打贏 ${s.name}！${nx ? `下一場：${SCHOOLS[nx].name}` : ""}`, next: nx };
 }
@@ -4493,7 +4657,21 @@ function init_ui_tour() {
     const b = e.target.closest("[data-tu]");
     if (b) {
       TU.sel = b.dataset.tu;
+      TU.view = "map";
       renderTour();
+      return;
+    }
+    if (e.target.closest("#tuScout")) {
+      TU.view = "scout";
+      renderTour();
+      $("vTour").scrollTop = 0;
+      return;
+    }
+    if (e.target.closest("#tuBack")) {
+      if (TU.view === "scout") {
+        TU.view = "map";
+        renderTour();
+      } else toMenu("vMenu");
       return;
     }
     if (e.target.id === "tuSkill") {
@@ -8111,8 +8289,8 @@ async function loadExtras() {
     for (const x of L) if (!SKINS[x.id]) SKINS[x.id] = { id: x.id, name: x.name, credit: x.credit, gltf: null, remote: x.url, size: x.size, miss: [], builtin: 1 };
     XIDS = L.map((x) => x.id);
     applyRoster(true);
-    const first = [.../* @__PURE__ */ new Set([...Object.values(prep.skins || {}), ...Object.values(OPP_SKIN)])].filter((id) => SKINS[id] && SKINS[id].remote && !(+S.roster === 0 && /^b-x-/.test(id)));
-    for (const id of first) await loadRemote(id);
+    const first2 = [.../* @__PURE__ */ new Set([...Object.values(prep.skins || {}), ...Object.values(OPP_SKIN)])].filter((id) => SKINS[id] && SKINS[id].remote && !(+S.roster === 0 && /^b-x-/.test(id)));
+    for (const id of first2) await loadRemote(id);
     if (+S.roster !== 0) for (const id of XIDS) await loadRemote(id);
     if (!$("vSkin").hidden) skRender();
   } catch (e) {
@@ -8185,6 +8363,7 @@ function showResults(win, GR) {
     nx.hidden = !(tu && tu.next);
     nx.textContent = "下一場 ▶";
     if (tu && tu.next) TU.sel = tu.next;
+    if (tu && win) TU.view = "map";
   }
   $("resT").textContent = win ? "勝利！" : "落敗…";
   $("resS").textContent = WORLD.setLog && WORLD.setLog.length ? WORLD.setLog.concat([WORLD.score]).map((x) => x[0] + "-" + x[1]).join("　") : `${WORLD.score[0]} - ${WORLD.score[1]}`;
@@ -9009,6 +9188,7 @@ function netStartLocal(serveT, rot) {
   });
   WORLD.players.forEach((p, i) => p.num = NUMS[N][i % N] + (p.team ? N === 6 ? 12 : 8 : 0));
   WORLD.rot = rot || [0, 0];
+  teamNames();
   if (NET.host) {
     pickAces();
     applyStyles();
@@ -11849,9 +12029,17 @@ function drawHUD$fn() {
     panel(cx + 1, 1, COL[1].shirt, String(WORLD.score[1]));
     g.fillStyle = "rgba(255,255,255,.8)";
     g.fillRect(cx - 1, y, 2, h);
+    const tu = MATCH.mode === "tour" && SCHOOLS[MATCH.school];
+    if (tu) {
+      const tx = `${tierOf(MATCH.school).name}・${roundOf(MATCH.school)}　對 ${tu.name}`;
+      g.font = `700 ${12 * sc}px "Noto Sans TC",sans-serif`;
+      const tw = g.measureText(tx).width + 18 * sc;
+      rr(g, cx - tw / 2, y + h + 3 * sc, tw, 19 * sc, 9, "rgba(8,22,30,.78)");
+      T2(g, tx, cx, y + h + 13 * sc, 12 * sc, tu.col);
+    }
     if ((MATCH.sets || 1) > 1) {
       const s = WORLD.sets || [0, 0];
-      T2(g, `第 ${WORLD.setNo || 1} 局・局數 ${s[0]}：${s[1]}`, cx, y + h + 11 * sc, 11 * sc, "#ffd23f");
+      T2(g, `第 ${WORLD.setNo || 1} 局・局數 ${s[0]}：${s[1]}`, cx, y + h + (tu ? 33 : 11) * sc, 11 * sc, "#ffd23f");
     }
   }
   if (is6() && WORLD.human && WORLD.human.pos && (WORLD.state === "play" || WORLD.state === "serve")) {
@@ -14531,6 +14719,22 @@ function cutinFor(p) {
   playCutin({ name: `${COL[p.team].name}　${p.ch.name}`, skill: c.text || sk.name, col: c.col || sk.col, col2: c.col2, tag: c.tag, style: c.style, dur, img: ((r) => r && r.g && shots.get(r.g) || null)(rigs[WORLD.players.indexOf(p)]), right: p.team !== WORLD.ME, mini: !full });
 }
 var warmed = false;
+var intro = /* @__PURE__ */ new WeakSet();
+var introAny = null;
+function starIntro() {
+  if (MATCH.mode !== "tour" || WORLD.state !== "serve" || busyT > 0) return;
+  const S2 = WORLD.players.filter((p2) => p2.star && !intro.has(p2));
+  if (!S2.length) return;
+  const first2 = introAny !== WORLD.players, p = S2.includes(WORLD.server) ? WORLD.server : first2 ? S2[0] : null;
+  if (!p) return;
+  const R = rigs[WORLD.players.indexOf(p)];
+  if (R && R.g && !shots.has(R.g)) return;
+  intro.add(p);
+  introAny = WORLD.players;
+  busyT = 2.2;
+  const sc = SCHOOLS[MATCH.school] || {};
+  playCutin({ name: `${p.star.school}　${p.ch.name}${p.star.quote && innerWidth > 700 ? "「" + p.star.quote + "」" : ""}`, skill: p.star.title || p.ch.name, col: sc.col || "#ffd23f", tag: "王牌　" + (p.traits || []).map((t) => TRAITS[t] ? TRAITS[t].name : "").filter(Boolean).join("・"), dur: 2.2, img: R && R.g && shots.get(R.g) || null, right: true, mini: true });
+}
 function cutinFrame(dt) {
   busyT -= dt;
   const st = WORLD.state;
@@ -14544,6 +14748,7 @@ function cutinFrame(dt) {
     cutinWarm(TSK.filter((s) => s.act).map((s) => s.name).join(""));
   }
   warm(dt);
+  starIntro();
   for (const p of WORLD.players) {
     const was = on.get(p) || 0, now = p.skSeq | 0;
     on.set(p, now);

@@ -1,47 +1,69 @@
-// 全國大賽畫面：三層學校路線、對手情報（特殊敵人、特質、建議對策技能）、出賽；結算後的訊息
-//   資料在 data/tournament.js（之後關卡編輯器讀寫同樣的格式），進度記在角色檔案（model/tournament.js）
+// 全國大賽畫面：遠征路線（十所學校一路排到中央球場）→ 賽前球探報告（這一隊怎麼打、要注意的人、怎麼贏）→ 出賽；結算後的訊息
+//   2026-11-29 重做（暫時版）：使用者說關卡看不出對面特色、沒有打全國賽的感覺。版面照實際看過的大賽類遊戲的共通做法：
+//   路線圖當入口（一路往上、終點是大場館）、每場出賽前固定過一張球探報告（對手校色的橫幅＋三欄）、一個畫面只有一顆主按鈕
+//   資料在 data/tournament.js（SCHOOLS 學校和王牌、SCOUT 球探資料），進度記在角色檔案（model/tournament.js）
 import { $ } from '../core/dom.js';
 import { ROLE } from '../data/roles.js';
 import { TS } from '../model/loadout.js';
-import { SCHOOLS, SCHOOL_ORDER, TIERS, tierOf } from '../data/tournament.js';
+import { TACTICS, TAC_KEYS } from '../data/playstyles.js';
+import { RATE_N, SCHOOLS, SCHOOL_ORDER, SCOUT, TIERS, roundOf, tierOf } from '../data/tournament.js';
 import { TRAITS } from '../data/traits.js';
-import { normLo, profCur } from '../model/profile.js';
-import { tourCleared, tourDone, tourNext, tourOf, tourOpen } from '../model/tournament.js';
+import { normLo, profCur, slotsOf } from '../model/profile.js';
+import { tourCleared, tourDone, tourNext, tourOf, tourOpen, tourReco } from '../model/tournament.js';
 import { MATCH } from '../sim/modes/config.js';
 import { openProfile } from './profile.js';
-import { show } from './screens.js';
+import { show, toMenu } from './screens.js';
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-export const TU={sel:null};
-export function openTour(){const pf=profCur();TU.sel=TU.sel&&tourOpen(pf,TU.sel)?TU.sel:tourNext(pf)||SCHOOL_ORDER[SCHOOL_ORDER.length-1];show('vTour');}
-const fmt=s=>s.sets>1?`${s.win} 分・三局兩勝（決勝局 15 分）`:`${s.win} 分一局`;
-const roundOf=id=>{const t=tierOf(id),i=t.schools.indexOf(id);return t.rounds?t.rounds[i]:`第 ${i+1} 場`;};
-export function renderTour(){const pf=profCur(),box=$('tuMap');if(!box)return;
-  $('tuWho').innerHTML=pf?`<b></b>・已經打過 ${SCHOOL_ORDER.filter(id=>tourCleared(pf,id)).length} / ${SCHOOL_ORDER.length} 所${tourDone(pf)?'・<em>全國冠軍！</em>':''}`:'先到「我的角色」建立角色';
+export const TU={sel:null,view:'map'};
+const VENUE={local:'市立體育館',city:'縣立體育館',nation:'中央球場'};
+export function openTour(){const pf=profCur();TU.sel=tourNext(pf)||SCHOOL_ORDER[SCHOOL_ORDER.length-1];TU.view='map';show('vTour');}
+const fmt=s=>s.sets>1?`${s.win} 分・三局兩勝`:`${s.win} 分一局`;
+// 校徽：盾牌＋校名第一個字，用學校的代表色（ink＝字的顏色）
+export const crest=(s,w,bg,ink)=>`<svg class="crest" width="${w}" height="${Math.round(w*60/52)}" viewBox="0 0 52 60" aria-hidden="true"><path d="M2 2h48v34c0 12-10 18-24 22C12 54 2 48 2 36z" fill="${bg||s.col}"/><text x="26" y="36" text-anchor="middle" fill="${ink||'#0e1420'}">${esc(s.name[0])}</text></svg>`;
+const first=t=>String(t).split(/[；。]/)[0];
+export function renderTour(){const pf=profCur(),box=$('tuMap');if(!box)return;const n=SCHOOL_ORDER.filter(id=>tourCleared(pf,id)).length,nx=tourNext(pf);
+  $('tuWho').innerHTML=pf?`<b></b>・打贏 ${n} / ${SCHOOL_ORDER.length} 所${tourDone(pf)?'・<em>全國冠軍！</em>':''}`:'先到「我的球隊」建立角色';
   if(pf)$('tuWho').querySelector('b').textContent=pf.name;
-  box.innerHTML=TIERS.map(t=>`<div class="tuTier"><h4>${t.name}</h4>${t.schools.map(id=>{const s=SCHOOLS[id],open=tourOpen(pf,id),done=tourCleared(pf,id);
-      return`<button class="stg${TU.sel===id?' on':''}${open?'':' lock'}${done?' done':''}" data-tu="${id}" ${open?'':'disabled'} style="--sc:${s.col}"><b>${roundOf(id)}</b><span class="sn">${esc(s.name)}</span><span class="so">${esc(s.theme)}・${fmt(s)}</span><span class="sd">${done?'✓ 打過了（可以再打）':open?'▶ 可以挑戰':'🔒 先打贏前一場'}</span></button>`;}).join('')}</div>`).join('');
+  const sc=TU.view==='scout'&&SCHOOLS[TU.sel];box.hidden=!!sc;$('tuBack').textContent=sc?'← 路線圖':'← 主選單';
+  if(!sc)box.innerHTML=TIERS.map(t=>{const cur=t.schools.includes(nx),all=t.schools.every(id=>tourCleared(pf,id));
+    return`<div class="trBand${cur?' cur':''}${t.id==='nation'?' fin':''}"><div class="trBH"><b>${t.name}</b><span>${VENUE[t.id]}・${fmt(SCHOOLS[t.schools[0]])}${all?'・<em>通過</em>':''}</span></div><div class="trNodes">${t.schools.map(id=>{const s=SCHOOLS[id],open=tourOpen(pf,id),done=tourCleared(pf,id);
+      return`<button class="trNd${TU.sel===id?' on':''}${open?'':' lock'}${done?' done':''}${id===nx?' next':''}${id==='wangzhe'?' boss':''}" data-tu="${id}" ${open?'':'disabled'} style="--sc:${s.col}" aria-pressed="${TU.sel===id}">${done?'<i class="trOk">✓</i>':''}${crest(s,id==='wangzhe'?60:48)}<b>${esc(s.name)}</b><small>${id===nx?'下一場':esc(s.theme)}</small></button>`;}).join('<i class="trArr" aria-hidden="true"></i>')}</div></div>`;}).join('');
   renderIntel();}
 export function renderIntel(){const pf=profCur(),id=TU.sel,s=SCHOOLS[id],el=$('tuIntel');if(!el)return;if(!s){el.innerHTML='';return;}
-  const T=tourOf(pf),tries=T.tries[id]|0,clr=T.clear[id],lo=pf?normLo(pf.sets[pf.set],'oh'):null,have=new Set(lo?[lo.act,...lo.pas]:[]);
-  const star=x=>`<div class="tuStar" style="--sc:${s.col}"><div class="tuSH"><b></b><span>${ROLE[x.role].name}</span></div><div class="tuST"></div>
-      <div class="tuTr">${x.traits.map(t=>{const T2=TRAITS[t];return`<div class="tuTrait"><span class="tuIc" style="background:${T2.col}">${T2.icon}</span><b>${T2.name}</b><small>${T2.desc}</small>
-        <small class="tuCn">對策：${T2.counter.map(c=>TS[c]?`<em class="${have.has(c)?'got':''}">${TS[c].name}${have.has(c)?' ✓':''}</em>`:'').join('、')}</small></div>`;}).join('')}</div></div>`;
-  el.innerHTML=`<div class="tuHd" style="--sc:${s.col}"><h3></h3><span>${tierOf(id).name}・${roundOf(id)}・主題：${esc(s.theme)}・${fmt(s)}・強度 ${(n=>'★'.repeat(n)+'☆'.repeat(5-n))(1+Math.floor(SCHOOL_ORDER.indexOf(id)/2))}</span></div>
-    <p class="sub tuNote"></p><div class="tuStars">${s.stars.map(star).join('')}</div>
-    <div class="tuLo">這場帶的技能：${lo?`<b>${TS[lo.act].name}</b>（Q）＋${lo.pas.map(x=>TS[x].name).join('、')||'沒有被動'}`:'—'}　<button class="tb" id="tuSkill">換技能卡 ▶</button></div>
-    <div class="tuGo"><span class="sub">${clr?`已經打贏（${clr.score}）`:tries?`挑戰過 ${tries} 次`:'第一次挑戰'}</span><button class="mb big" id="tuGo" ${pf&&tourOpen(pf,id)?'':'disabled'}>出賽：對 ${esc(s.name)} ▶</button></div>`;
-  el.querySelector('h3').textContent=s.name;el.querySelector('.tuNote').textContent=s.note||'';
-  el.querySelectorAll('.tuStar').forEach((d,i)=>{const x=s.stars[i];d.querySelector('.tuSH b').textContent=x.name;d.querySelector('.tuST').textContent=`「${x.title}」${x.quote?'— '+x.quote:''}`;});}
+  const T=tourOf(pf),tries=T.tries[id]|0,clr=T.clear[id],open=!!pf&&tourOpen(pf,id),K=SCOUT[id]||{rate:[],tac:{},tips:[]};
+  const hist=clr?`已經打贏（${clr.score}）`:tries?`挑戰過 ${tries} 次`:'第一次挑戰';
+  el.className=TU.view==='scout'?'tuIntel srWrap':'sec tuIntel trSel';el.style.setProperty('--sc',s.col);
+  // 路線圖下面：選中的學校一條，只有一顆主按鈕
+  if(TU.view!=='scout'){el.innerHTML=`${crest(s,72)}<div class="trSN"><small>${tierOf(id).name}・${roundOf(id)}</small><b></b><em>${esc(s.theme)}的球隊</em></div>
+      <div class="trSD"><p></p><div>${s.stars.map(x=>`<span><b>${esc(x.name)}</b> ${ROLE[x.role].name}・${x.traits.map(t=>TRAITS[t].name).join('、')}</span>`).join('')}</div></div>
+      <div class="trSB"><button class="mb big" id="tuScout" ${open?'':'disabled'}>看對手 ▶</button><small>${hist}</small></div>`;
+    el.querySelector('.trSN b').textContent=s.name;el.querySelector('.trSD p').textContent=s.note||'';return;}
+  // 球探報告
+  const lo=pf?normLo(pf.sets[pf.set],'oh',slotsOf(pf)):null,have=new Set(lo?[lo.act,lo.act2,...lo.pas]:[]),reco=tourReco(id).filter(c=>TS[c]).slice(0,4);
+  const star=x=>`<div class="srAce"><i class="srAv">${ROLE[x.role].short}</i><div><div class="srAN"><b>${esc(x.name)}</b><span>${ROLE[x.role].name}・${esc(x.title)}</span></div>
+      <div class="srTg">${x.traits.map(t=>`<em style="background:${TRAITS[t].col}">${TRAITS[t].name}</em>`).join('')}</div><p>${x.traits.map(t=>esc(first(TRAITS[t].desc))).join('。')}。</p></div></div>`;
+  el.innerHTML=`<div class="srBan"><div class="srMe"><small>${tierOf(id).name}・${roundOf(id)}</small><b>${pf?esc(pf.name):'我方'}</b></div><span class="srVs">VS</span>${crest(s,88,'#0e1420',s.col)}
+      <div class="srNm"><b></b><span>${esc(s.theme)}的球隊　「${esc(K.slogan||'')}」</span></div><div class="srRec">${esc(K.rec||'')}<br>${fmt(s)}${s.sets>1?'（決勝局 15 分）':''}</div></div>
+    <div class="srG"><div class="sec srC"><h4>這一隊怎麼打</h4>${RATE_N.map((n2,i)=>`<div class="srLv"><span>${n2}</span><i>${[1,2,3,4,5].map(v=>`<u class="${v<=(K.rate[i]|0)?'f':''}"></u>`).join('')}</i></div>`).join('')}
+        <div class="srTac">${TAC_KEYS.map(k=>{const o=TACTICS[k].opts[K.tac[k]||'bal'];return`<div><span>${TACTICS[k].name.slice(0,2)}</span><b>${o[0]}</b><small>${o[1]}</small></div>`;}).join('')}</div></div>
+      <div class="sec srC"><h4>要注意的人</h4>${s.stars.map(star).join('')}</div>
+      <div class="srR"><div class="sec srC"><h4>怎麼贏</h4>${(K.tips||[]).map((t,i)=>`<div class="srTip"><b>${i+1}</b><span>${esc(t)}</span></div>`).join('')}
+          <div class="srSk"><span>建議帶的技能</span>${reco.map(c=>`<div>${TS[c].name}<em class="${have.has(c)?'got':''}">${have.has(c)?'已經帶了':'沒帶'}</em></div>`).join('')}</div>
+          <button class="tb" id="tuSkill">換技能卡</button></div>
+        <button class="mb big" id="tuGo" ${open?'':'disabled'}>出賽</button><small class="srHist">${hist}</small></div></div>`;
+  el.querySelector('.srNm b').textContent=s.name;}
 // 結算畫面的訊息（ui/results.js 用）
 export function tourAfter(win){const id=MATCH.school,s=SCHOOLS[id],pf=profCur(),nx=tourNext(pf);
-  if(!win)return{msg:`輸給 ${s.name}……換一套技能再挑戰一次！`,next:null};
+  if(!win)return{msg:`輸給 ${s.name}……看一下球探報告，換一套技能再挑戰！`,next:null};
   if(tourDone(pf)&&!nx&&id===SCHOOL_ORDER[SCHOOL_ORDER.length-1])return{msg:`打贏 ${s.name}！全國冠軍！`,next:null};
   return{msg:`打贏 ${s.name}！${nx?`下一場：${SCHOOLS[nx].name}`:''}`,next:nx};}
 
 export function init_ui_tour(){
 document.addEventListener('click',e=>{if($('vTour').hidden)return;
-  const b=e.target.closest('[data-tu]');if(b){TU.sel=b.dataset.tu;renderTour();return;}
+  const b=e.target.closest('[data-tu]');if(b){TU.sel=b.dataset.tu;TU.view='map';renderTour();return;}
+  if(e.target.closest('#tuScout')){TU.view='scout';renderTour();$('vTour').scrollTop=0;return;}
+  if(e.target.closest('#tuBack')){if(TU.view==='scout'){TU.view='map';renderTour();}else toMenu('vMenu');return;}
   if(e.target.id==='tuSkill'){openProfile({school:TU.sel});return;}
   if(e.target.id==='tuGo'){MATCH.mode='tour';MATCH.school=TU.sel;show('vPrep');}});
 }

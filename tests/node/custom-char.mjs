@@ -24,9 +24,9 @@ await page.click('#trTabs [data-pg=cards]'); await page.click('#trTree [data-lot
 ok(await ev('profCur().sets[profCur().set].act2') === 'allout', '第 2 張主動卡一開始就能帶（全員進攻）');
 // 隊友：舉球員 速度 +3、接球 +1；左攻帶破牆扣球＋狙擊手
 await page.click('#trTabs [data-pg=team]'); await page.click('.ctTk[data-mtsel=set]');
-for (let i = 0; i < 3; i++) await page.click('[data-mt=set][data-k=spd][data-d="1"]'); await page.click('[data-mt=set][data-k=rcv][data-d="1"]');
-ok(await page.isDisabled(`[data-mt=set][data-k=pow][data-d="1"]`), `隊友 4 點用完不能再加`);
-await page.click('.ctTk[data-mtsel=op]'); await page.click('[data-mtrole=op]'); await page.click('.ctTk[data-mtsel=oh]'); await page.click('[data-mtact=oh][data-v=pierce]'); await page.click('[data-mttr=oh][data-v=sniper]');
+await page.click('[data-mtab=st]'); for (let i = 0; i < 3; i++) await page.click('[data-mt=set][data-k=spd][data-d="1"]'); await page.click('[data-mtab=st]'); await page.click('[data-mt=set][data-k=rcv][data-d="1"]');
+ok((await page.click('[data-mtab=st]'), true) && await page.isDisabled(`[data-mt=set][data-k=pow][data-d="1"]`), `隊友 4 點用完不能再加`);
+await page.click('.ctTk[data-mtsel=op]'); await page.click('[data-mtab=ch]'); await page.click('[data-mtrole=op]'); await page.click('.ctTk[data-mtsel=oh]'); await page.click('[data-mtab=sk]'); await page.click('[data-mtact=oh][data-v=pierce]'); await page.click('[data-mtab=tr]'); await page.click('[data-mttr=oh][data-v=sniper]');
 await shot('cc-1-profile');
 // 重新整理：資料還在
 await page.reload(); await page.waitForTimeout(2500);
@@ -37,8 +37,8 @@ ok(await page.evaluate(t => profImport(t) && profCur().alloc.pow === 6, bk), '�
 ok(await ev('profImport("{}")') === false, '不是備份的檔案不會蓋掉資料');
 // 上場（玩家打左攻以外的位置，才看得到左攻隊友的設定）
 await ev('prep.role="op";savePrep()'); await page.click('#mStart'); await page.waitForTimeout(3000); await page.click('#pGo'); await page.waitForFunction(() => inMatch() && WORLD.human, null, { timeout: 30000 }); await page.waitForTimeout(1500);
-const H = await ev('JSON.stringify({st:human.st,tr:human.traits,eq:human.eq,eq2:human.eq2,lefty:human.lefty})'); console.log('  場上的我：' + H);
-ok(await ev('human.st.pow===9&&human.lefty&&human.traits.includes("lefty")&&human.eq2==="allout"'), '場上：能力照配點、左撇子、帶兩張主動卡');
+const H = await ev('JSON.stringify({st:human.st,tr:human.traits,eq:human.eq,eq2:human.eq2,lefty:human.lefty,ace:human.ace})'); console.log('  場上的我：' + H);
+ok(await ev('human.st.pow===9+(human.ace?2:0)&&human.lefty&&human.traits.includes("lefty")&&human.eq2==="allout"'), '場上：能力照配點、左撇子、帶兩張主動卡');
 const M = await ev('JSON.stringify(WORLD.players.filter(p=>p.team===ME&&!p.human).map(p=>({r:p.role,st:p.st,eq:p.eq,ace:!!p.ace,tr:p.traits||[]})))'); console.log('  隊友：' + M);
 ok(await ev('(()=>{const s=WORLD.players.find(p=>p.team===ME&&p.role==="set"),o=WORLD.players.find(p=>p.team===ME&&p.role==="oh");return s.mateAct===""&&o.eq==="pierce"&&o.mateTr==="sniper"&&(!o.ace||o.traits.includes("sniper"));})()'), '隊友：左攻帶破牆扣球，當上王牌才帶狙擊手');
 // 技能能量存三格、連開兩張

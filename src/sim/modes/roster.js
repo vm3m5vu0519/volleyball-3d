@@ -7,7 +7,7 @@ import { CHAR_SKIN } from '../../data/skins.js';
 import { jumpHeight } from '../../model/mechanics.js';
 import { autoSpend, bestAct } from '../../model/loadout.js';
 import { findChar, loTree, profCur, profNet } from '../../model/profile.js';
-import { SCHOOLS } from '../../data/tournament.js';
+import { SCHOOLS, SCOUT } from '../../data/tournament.js';
 import { MATCH } from './config.js';
 import { WORLD } from '../world.js';
 import { rnd } from '../../core/math.js';
@@ -18,7 +18,11 @@ export function applyStyles(){const pf=MATCH.mode==='net'||MATCH.noProf?null:pro
   for(const p of WORLD.players){const L=ROLE_PSTYLE[p.role]||['bal'],base=CHAR_PSTYLE[p.ch&&p.ch.id]||'bal';let ps=rnd()<.7&&L.includes(base)?base:L[Math.floor(rnd()*L.length)];
     const m=pf&&p.team===WORLD.ME&&pf.mates&&pf.mates[p.role];if(m&&PSTYLE[m.ps])ps=m.ps;p.ps=ps;}
   const rt=()=>{const o={};for(const k of TAC_KEYS){const ids=Object.keys(TACTICS[k].opts);o[k]=rnd()<.35?'bal':ids[Math.floor(rnd()*ids.length)];}return o;};
-  WORLD.tac=[rt(),rt()];if(pf)WORLD.tac[WORLD.ME]=normTac(pf.tac);}
+  WORLD.tac=[rt(),rt()];if(pf)WORLD.tac[WORLD.ME]=normTac(pf.tac);
+  // 全國大賽：對手照學校固定的戰術（球探報告寫的就是這個）；王牌的打法照他的特質
+  const sc=MATCH.mode==='tour'&&SCOUT[MATCH.school];if(sc){WORLD.tac[1-WORLD.ME]=normTac(sc.tac);
+    for(const p of WORLD.players)if(p.star){const L=ROLE_PSTYLE[p.role]||[],k=(p.traits||[]).map(t=>TRAIT_PS[t]).find(x=>x&&L.includes(x));if(k)p.ps=k;}}}
+const TRAIT_PS={power:'power',multi:'tech',server:'hunter',tower:'wall',spring:'tempo',magic:'tech',libero:'safe'};
 // 一位球員套上角色摘要 x＝{name,look,skin,st,lo}
 export function applyPf(p,x){if(!p||!x)return;p.ch=Object.assign({},findChar(x.look),{name:x.name||p.ch.name,mine:true});p.name=p.ch.name;
   p.st=Object.assign({},x.st);p.jumpH=jumpHeight(p.st);p.pfLo=x.lo;p.pfCl=x.cl||null;

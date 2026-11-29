@@ -10,6 +10,9 @@ import { WORLD } from '../sim/world.js';
 import { rigs } from '../view/character/rig.js';
 import { cutinWarm, playCutin } from '../view/cutin.js';
 import { TSK } from '../data/skilltree.js';
+import { SCHOOLS } from '../data/tournament.js';
+import { TRAITS } from '../data/traits.js';
+import { MATCH } from '../sim/modes/config.js';
 import { TH, renderer, scene } from '../view/renderer.js';
 
 const on=new Map();let rt=null,pc=null,custom=null,busyT=0,warmT=0;
@@ -36,7 +39,13 @@ export function cutinFor(p){const sk=skOf(p);if(!sk)return;custom=custom||load('
   const full=+S.cutin===1&&p===WORLD.human&&!NET.on,dur=full?Math.min(+c.dur||1.25,1.1):1.6;
   playCutin({name:`${COL[p.team].name}　${p.ch.name}`,skill:c.text||sk.name,col:c.col||sk.col,col2:c.col2,tag:c.tag,style:c.style,dur,img:(r=>r&&r.g&&shots.get(r.g)||null)(rigs[WORLD.players.indexOf(p)]),right:p.team!==WORLD.ME,mini:!full});}
 let warmed=false;
+// 全國大賽：對手王牌第一次輪到發球時（還沒有人介紹過就先介紹第一位）跳一張登場字卡：學校、名字、稱號、特質、台詞
+const intro=new WeakSet();let introAny=null;
+function starIntro(){if(MATCH.mode!=='tour'||WORLD.state!=='serve'||busyT>0)return;const S=WORLD.players.filter(p=>p.star&&!intro.has(p));if(!S.length)return;
+  const first=introAny!==WORLD.players,p=S.includes(WORLD.server)?WORLD.server:first?S[0]:null;if(!p)return;const R=rigs[WORLD.players.indexOf(p)];if(R&&R.g&&!shots.has(R.g))return;
+  intro.add(p);introAny=WORLD.players;busyT=2.2;const sc=SCHOOLS[MATCH.school]||{};
+  playCutin({name:`${p.star.school}　${p.ch.name}${p.star.quote&&innerWidth>700?'「'+p.star.quote+'」':''}`,skill:p.star.title||p.ch.name,col:sc.col||'#ffd23f',tag:'王牌　'+(p.traits||[]).map(t=>TRAITS[t]?TRAITS[t].name:'').filter(Boolean).join('・'),dur:2.2,img:R&&R.g&&shots.get(R.g)||null,right:true,mini:true});}
 export function cutinFrame(dt){busyT-=dt;const st=WORLD.state;if(st!=='play'&&st!=='serve'&&st!=='point'){on.clear();return;}if(+S.cutin===0)return;
-  if(!warmed&&st==='serve'){warmed=true;cutinWarm(TSK.filter(s=>s.act).map(s=>s.name).join(''));}warm(dt);
+  if(!warmed&&st==='serve'){warmed=true;cutinWarm(TSK.filter(s=>s.act).map(s=>s.name).join(''));}warm(dt);starIntro();
   for(const p of WORLD.players){const was=on.get(p)||0,now=p.skSeq|0;on.set(p,now);
     if(p.skOn&&now>was&&busyT<=0){busyT=.6;cutinFor(p);}}}   // 同時好幾個人發動時只播第一個，不疊在一起

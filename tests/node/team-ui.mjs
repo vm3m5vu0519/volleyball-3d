@@ -30,15 +30,15 @@ ok(await page.locator('.ctTk .ctMe').count() === 1, '其中一個標「你」');
 await shot('team-1-first'); await layout('電腦版隊伍頁');
 // 點舉球手：換角色、加點
 await page.click('.ctTk[data-mtsel=set]');
-ok((await page.textContent('.mtP .mtH')).includes('舉球手'), '點舉球手，右邊換成舉球手的面板');
-await page.click('[data-mtch=set][data-v=s3]'); ok(await ev('prep.chars.set') === 's3', '換角色：舉球三');
-for (let i = 0; i < 3; i++) await page.click('[data-mt=set][data-k=rcv][data-d="1"]'); await page.click('[data-mt=set][data-k=blk][data-d="1"]');
-ok(await ev('profCur().mates.set.al.rcv===3&&profCur().mates.set.al.blk===1') && await page.isDisabled('[data-mt=set][data-k=pow][data-d="1"]'), '加 4 點（接球 +3、攔網 +1），用完不能再加');
-ok(await page.isDisabled('[data-mt=set][data-k=rcv][data-d="1"]'), '單項加到 +3 就不能再加');
+ok((await page.textContent('.mtP .pcH')).includes('舉球手'), '點舉球手，右邊換成舉球手的面板');
+await page.click('[data-mtab=ch]'); await page.click('[data-mtch=set][data-v=s3]'); ok(await ev('prep.chars.set') === 's3', '換角色：舉球三');
+await page.click('[data-mtab=st]'); for (let i = 0; i < 3; i++) await page.click('[data-mt=set][data-k=rcv][data-d="1"]'); await page.click('[data-mtab=st]'); await page.click('[data-mt=set][data-k=blk][data-d="1"]');
+ok(await ev('profCur().mates.set.al.rcv===3&&profCur().mates.set.al.blk===1') && (await page.click('[data-mtab=st]'), true) && await page.isDisabled('[data-mt=set][data-k=pow][data-d="1"]'), '加 4 點（接球 +3、攔網 +1），用完不能再加');
+ok((await page.click('[data-mtab=st]'), true) && await page.isDisabled('[data-mt=set][data-k=rcv][data-d="1"]'), '單項加到 +3 就不能再加');
 // 點左攻以外的攻手（玩家預設打左攻）：選主動技能、王牌特質
-await page.click('.ctTk[data-mtsel=op]'); await page.click('[data-mtact=op][data-v=pierce]'); await page.click('[data-mttr=op][data-v=sniper]');
+await page.click('.ctTk[data-mtsel=op]'); await page.click('[data-mtab=sk]'); await page.click('[data-mtact=op][data-v=pierce]'); await page.click('[data-mtab=tr]'); await page.click('[data-mttr=op][data-v=sniper]');
 ok(await ev('profCur().mates.op.act==="pierce"&&profCur().mates.op.tr==="sniper"'), '右攻：帶破牆扣球、王牌特質狙擊手');
-ok((await page.textContent('.mtP')).includes('破牆扣球：'), '選了技能，下面有一句說明');
+ok((await page.textContent('.mtSum')).includes('破牆扣球'), '選了技能，卡片下面的摘要有寫');
 await shot('team-2-mate');
 // 點自己
 await page.click('.ctTk[data-mtsel=oh]'); ok((await page.textContent('.mtP')).includes('你自己操控'), '點自己：面板說明這是自己');
@@ -49,9 +49,9 @@ await shot('team-4-me'); await layout('電腦版我的角色頁');
 await page.click('#trTabs [data-pg=cards]'); ok(await page.isVisible('#pgCards .loCards'), '技能卡分頁');
 await shot('team-5-cards'); await layout('電腦版技能卡頁');
 // 換位置：改成我打中間，再換回來
-await page.click('#trTabs [data-pg=team]'); await page.click('.ctTk[data-mtsel=mb]'); await page.click('[data-mtrole=mb]');
+await page.click('#trTabs [data-pg=team]'); await page.click('.ctTk[data-mtsel=mb]'); await page.click('[data-mtab=ch]'); await page.click('[data-mtrole=mb]');
 ok(await ev('prep.role') === 'mb' && (await page.textContent('.ctTk[data-mtsel=mb]')).includes('你'), '改成我來打中間：球場上的「你」跟著換');
-await page.click('.ctTk[data-mtsel=oh]'); await page.click('[data-mtrole=oh]'); ok(await ev('prep.role') === 'oh', '換回左攻');
+await page.click('.ctTk[data-mtsel=oh]'); await page.click('[data-mtab=ch]'); await page.click('[data-mtrole=oh]'); ok(await ev('prep.role') === 'oh', '換回左攻');
 // 重新整理：都還在
 await page.reload(); await page.waitForTimeout(2500);
 ok(await ev('prep.chars.set==="s3"&&profCur().mates.set.al.rcv===3&&profCur().mates.op.act==="pierce"&&profCur().mates.op.tr==="sniper"&&!PROF.saveErr'), '重新整理後隊友設定都還在');
@@ -73,7 +73,7 @@ await ev('profMates(profCur(),[{r:"set",ms:{ast:30}},{r:"set",ms:{}}],true);prof
 ok(await ev('profCur().mates.set.lv>=2&&mateLeft(profCur(),"set")===profCur().mates.set.lv'), '隊友升級：等級 ' + await ev('profCur().mates.set.lv') + '，多出同樣數量的點可以配');
 await page.reload(); await page.waitForTimeout(2500); await page.click('#mTree');
 ok((await page.textContent('#trTabs')).includes('有點數沒配') && (await page.textContent('.ctTk[data-mtsel=set]')).includes('＋'), '回到球隊畫面：分頁和球員卡都提示有點數沒配');
-await page.click('.ctTk[data-mtsel=set]'); await page.click('[data-mt=set][data-k=spd][data-d="1"]'); ok(await ev('profCur().mates.set.al.spd===1'), '多出來的點可以加');
+await page.click('.ctTk[data-mtsel=set]'); await page.click('[data-mtab=st]'); await page.click('[data-mt=set][data-k=spd][data-d="1"]'); ok(await ev('profCur().mates.set.al.spd===1'), '多出來的點可以加');
 await shot('team-8-leveled');
 // 手機直向
 await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(400);

@@ -42,3 +42,18 @@ export const SCHOOLS={
            {role:'set',name:'帝 司',look:'s3',traits:['magic','server'],title:'王的指揮',quote:'我的球，就是勝利。'}]}};
 export const SCHOOL_ORDER=TIERS.flatMap(t=>t.schools);
 export const tierOf=id=>TIERS.find(t=>t.schools.includes(id));
+// 球探報告（2026-11-29 使用者：關卡完全看不出對面特色、沒有打全國賽的感覺）
+//   slogan 看台布條和口號、rec 去年成績、rate 五項強弱 1～5（照 RATE_N 的順序）、tac 這一隊固定的戰術（data/playstyles.js，比賽真的照這個打）、tips 怎麼贏
+export const RATE_N=['進攻','發球','攔網','速度','防守'];
+export const SCOUT={
+  hedi:{slogan:'一球入魂',rec:'去年地區預賽第一輪',rate:[3,1,1,1,1],tac:{off:'ace',srv:'bal',def:'bal'},tips:['球幾乎都給石原：看到球舉給他就準備接重球','其他人威脅不大，發球不用怕','攔網站在他的斜線上']},
+  nanmen:{slogan:'左手開路',rec:'去年地區預賽 4 強',rate:[2,2,2,2,2],tac:{off:'ace',srv:'short',def:'bal'},tips:['攔左近不要看肩膀：他是左手，往另一邊站','他們愛發網前短球，接發球站前面一點','球多半給左近，其他人可以放']},
+  qingshan:{slogan:'球不落地',rec:'去年地區預賽冠軍',rate:[2,4,2,2,5],tac:{off:'bal',srv:'hunt',def:'up'},tips:['攔網後面有人補：吊球沒用，用力打深','發球會追一傳最差的人，接發球要穩','進攻不強：把球接起來就有機會']},
+  gangdu:{slogan:'制空權',rec:'去年縣市決賽 4 強',rate:[4,2,5,3,2],tac:{off:'quick',srv:'bal',def:'bal'},tips:['一傳好就打中間快攻：攔網先盯中間','不要硬扣巌剛志那一邊，打手出界或吊球','發球壓深，他們就打不了快攻']},
+  beichen:{slogan:'比你快一步',rec:'去年縣市決賽亞軍',rate:[4,3,2,5,3],tac:{off:'quick',srv:'short',def:'bal'},tips:['舉球員會騙攔網：不要太早跳','發球破壞一傳，快攻就打不出來','他們攔網普通，放心扣']},
+  bailu:{slogan:'打你沒站的地方',rec:'去年縣市決賽冠軍',rate:[4,3,3,3,4],tac:{off:'wide',srv:'deep',def:'up'},tips:['吊球、打手很多：後排往前站一步','球都往兩邊送，中間很少打','鷺宮是左手，攔網要換邊']},
+  tiebi:{slogan:'此路不通',rec:'去年全國 16 強',rate:[3,3,5,2,4],tac:{off:'bal',srv:'deep',def:'deep'},tips:['後排站得深：多吊球、打短的','對著攔網手的外側打，打手出界','打快一點，攔網來不及站好']},
+  leiting:{slogan:'全部打碎',rec:'去年全國 4 強',rate:[5,5,3,3,2],tac:{off:'ace',srv:'bomb',def:'deep'},tips:['他們站得深：多吊球、打短的','攔雷電要往他的左手那一邊站','跳發很兇但失誤多，一傳穩住就有分']},
+  cangqiong:{slogan:'天空沒有極限',rec:'去年全國亞軍',rate:[4,4,4,5,4],tac:{off:'quick',srv:'hunt',def:'bal'},tips:['什麼都會，沒有明顯弱點：少失誤最重要','發球會追一傳最差的人','一傳到位他們就打快攻，發球要有威脅']},
+  wangzhe:{slogan:'王者無敵',rec:'衛冕冠軍・三連霸',rate:[5,5,5,4,4],tac:{off:'ace',srv:'bomb',def:'up'},tips:['三局兩勝：技能留到關鍵分','攔網後面有人補，吊球少用，打深的','跳發失誤多，穩穩接起來打自己的進攻']}};
+export const roundOf=id=>{const t=tierOf(id),i=t.schools.indexOf(id);return t.rounds?t.rounds[i]:`第 ${i+1} 場`;};
