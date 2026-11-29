@@ -16,6 +16,9 @@ const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 // ---------- 靜態檔案 ----------
 const server=http.createServer((req,res)=>{
   if((req.url||'').startsWith('/api/'))return SAVE.handle(req,res);
+  // 目前開著的房間（大廳直接列出來讓大家加入，不用輸入代碼）
+  if((req.url||'').split('?')[0]==='/rooms'){res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','access-control-allow-origin':'*'});
+    return res.end(JSON.stringify([...rooms.values()].map(r=>({code:r.code,name:r.host.name,n:1+r.peers.size,max:8,playing:!!r.locked,team:r.meta&&r.meta.team||4,seats:r.meta&&r.meta.seats||1,at:r.at}))));}
   let u=decodeURIComponent((req.url||'/').split('?')[0]);if(u==='/')u='/index.html';else if(u==='/studio'||u==='/studio/')u='/studio.html';
   const f=path.normalize(path.join(ROOT,u));
   if(!f.startsWith(ROOT+path.sep)&&f!==ROOT){res.writeHead(403);return res.end();}
@@ -64,7 +67,7 @@ server.on('upgrade',(req,sock)=>{
   const ka=setInterval(()=>c.raw(9,Buffer.alloc(0)),20000); // 保持連線（cloudflared 閒置會斷）
   c.onmsg=s=>{let m;try{m=JSON.parse(s);}catch(e){return;}
     if(!c.room){
-      if(m.t==='create'){const code=code4(),r={code,host:c,peers:new Map()};rooms.set(code,r);c.room=r;c.name=String(m.name||'房主').slice(0,16);
+      if(m.t==='create'){const code=code4(),r={code,host:c,peers:new Map(),at:Date.now()};rooms.set(code,r);c.room=r;c.name=String(m.name||'房主').slice(0,16);
         c.send(JSON.stringify({t:'room',code,id:c.id,host:true}));log('建立房間',code,c.name);}
       else if(m.t==='join'){const r=rooms.get(String(m.code||'').toUpperCase());
         if(!r){c.send(JSON.stringify({t:'err',msg:'找不到這個房間代碼'}));return;}
@@ -77,6 +80,7 @@ server.on('upgrade',(req,sock)=>{
     const r=c.room;
     if(c===r.host){
       if(m.t==='lock'){r.locked=!!m.v;return;}
+      if(m.t==='meta'){r.meta={team:m.team===6?6:4,seats:Math.max(1,Math.min(12,m.seats|0))};return;} /* 房間列表顯示用：幾人制、幾個位置有真人 */
       if(m.to!==undefined){const p=r.peers.get(m.to);if(p)p.send(s);}
       else for(const p of r.peers.values())p.send(s);}
     else{m.from=c.id;r.host.send(JSON.stringify(m));}};

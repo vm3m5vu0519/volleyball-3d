@@ -8,7 +8,7 @@ import { prep } from '../model/lineup.js';
 import { netWrapFx } from '../net/host.js';
 import { NET, netInitSlots, netLeave, netLobby, netN, netSeat, netSkin, netSkinOk, netStart, slotRoles } from '../net/session.js';
 import { SKINS } from '../view/character/skins.js';
-import { netConnect, netDefaultURL, netSend } from '../net/transport.js';
+import { netConnect, netDefaultURL, netRooms, netSend } from '../net/transport.js';
 import { WORLD } from '../sim/world.js';
 import { profCur, profNet } from '../model/profile.js';
 import { settleProf } from '../sim/modes/stats.js';
@@ -24,7 +24,8 @@ export function netOver(){putStats(true);if(document.pointerLockElement)document
 export function renderNet(){const conn=$('nConn'),room=$('nRoom');if(!conn)return;conn.hidden=NET.on;room.hidden=!NET.on;
   if(!$('nUrl').value)$('nUrl').value=netDefaultURL();if(!$('nName').value)$('nName').value=load('vb-netname','')||'';
   $('nWarn').hidden=!!netDefaultURL();
-  if(!NET.on)return;
+  if(!NET.on){roomsTick(true);return;}
+  if(NET.host){const seats=NET.slots.filter(s=>s&&s.owner).length,k=NET.code+':'+netN()+':'+seats;if(k!==NET.metaK){NET.metaK=k;netSend({t:'meta',team:netN(),seats});}}
   $('nCodeShow').textContent=NET.code;$('nLink').textContent=location.protocol.startsWith('http')&&netDefaultURL()?location.origin+'/':'(伺服器網址)';
   const g=$('nSlots');g.innerHTML='';
   for(const t of [0,1]){const col=document.createElement('div');col.className='nTeam';col.innerHTML=`<h4 style="color:${COL[t].ui}">${COL[t].name}</h4>`;
@@ -44,10 +45,23 @@ export function renderNet(){const conn=$('nConn'),room=$('nRoom');if(!conn)retur
   $('nHostOpt').hidden=!NET.host;$('nWait').hidden=NET.host;$('nGo').hidden=!NET.host;
   if(NET.host){press($('nWin'),String(NET.win));press($('nDiff'),NET.diff);if($('nTeam'))press($('nTeam'),String(netN()));}}
 
+// 房間列表：在大廳（還沒進房間）時每 3 秒問一次伺服器；點「加入」直接進去
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let RT=0,RBUSY=false;
+export function roomsHTML(L){if(!L)return'<p class="sub nrEmpty">連不上伺服器，看不到房間列表。確認是從伺服器的網址打開遊戲。</p>';
+  if(!L.length)return'<p class="sub nrEmpty">現在沒有人開房間。按上面的「建立房間」開一間，其他人打開遊戲就會在這裡看到。</p>';
+  return L.slice().sort((a,b)=>(a.playing-b.playing)||(b.at-a.at)).map(r=>{const full=r.n>=r.max,st=r.playing?'比賽中':full?'滿了':'等人加入';
+    return`<div class="nrRow${r.playing||full?' off':''}"><div class="nrN"><b>${esc(r.name||'房主')} 的房間</b><small>${r.team} 人制・${r.n} ／ ${r.max} 人・代碼 ${esc(r.code)}</small></div><span class="nrS">${st}</span><button class="mb" data-nrjoin="${esc(r.code)}" ${r.playing||full?'disabled':''}>加入</button></div>`;}).join('');}
+async function roomsTick(now){const box=$('nRooms');if(!box)return;clearTimeout(RT);if($('vNet').hidden||NET.on)return;
+  if(!RBUSY){RBUSY=true;const L=await netRooms();RBUSY=false;if(!$('vNet').hidden&&!NET.on){const h=roomsHTML(L);if(box.dataset.h!==h){box.dataset.h=h;box.innerHTML=h;}}}
+  RT=setTimeout(roomsTick,3000);}
+
 export function init_ui_lobby(){
 (function netUI(){if(!$('vNet'))return;
   $('mNet').onclick=()=>{show('vNet');renderNet();};
-  $('nCreate').onclick=()=>netConnect(true);$('nJoin').onclick=()=>netConnect(false);$('nLeave').onclick=netLeave;
+  $('nCreate').onclick=()=>netConnect(true);$('nJoin').onclick=()=>netConnect(false);
+  $('nRooms').onclick=e=>{const b=e.target.closest('[data-nrjoin]');if(b&&!b.disabled)netConnect(false,b.dataset.nrjoin);};
+  $('nRefresh').onclick=()=>roomsTick(true);$('nLeave').onclick=netLeave;
   $('nGo').onclick=netStart;
   $('nWin').onclick=e=>{const b=e.target.closest('button');if(!b)return;NET.win=+b.dataset.v;netLobby();};
   $('nDiff').onclick=e=>{const b=e.target.closest('button');if(!b)return;NET.diff=b.dataset.v;netLobby();};

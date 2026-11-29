@@ -38,19 +38,22 @@ export function rtcMsg(m){
   else if(m.ice){const r=NET.rtc.get(0);if(r)r.pc.addIceCandidate(m.ice).catch(()=>{});}}
 export function netSend(o){
   if(NET.client){const r=NET.rtc.get(0);if(o.t==='in'&&dcOk(r)){r.dc.send(JSON.stringify(o));return;}wsSend(o);return;}
-  if(!NET.host||o.t==='lock'||o.to!==undefined||!NET.rtc.size){wsSend(o);return;}
+  if(!NET.host||o.t==='lock'||o.t==='meta'||o.to!==undefined||!NET.rtc.size){wsSend(o);return;}
   // 房主廣播：直連的人走直連，其他人經伺服器個別送
   let s=null,any=false;for(const r of NET.rtc.values()){if(dcOk(r)&&!r.use&&!NET.started)r.use=true;if(r.use&&dcOk(r))any=true;}
   if(!any){wsSend(o);return;}
   for(const k in NET.peers){const id=+k;if(id===NET.id)continue;const r=NET.rtc.get(id);
     if(r&&r.use&&dcOk(r)){if(r.dc.bufferedAmount>2e6){try{r.dc.close();}catch(e){}rtcLost(r);}else{try{r.dc.send(s||(s=JSON.stringify(o)));continue;}catch(e){rtcLost(r);}}}
     wsSend({...o,to:id});}}
-export function netConnect(create){
+// 目前開著的房間（伺服器的 /rooms）；連不上回傳 null
+export async function netRooms(){const u=($('nUrl').value||'').trim()||netDefaultURL();if(!u)return null;
+  try{const r=await fetch(u.replace(/^ws/,'http').replace(/\/ws\/?$/,'').replace(/\/$/,'')+'/rooms',{cache:'no-store'});if(!r.ok)return null;const a=await r.json();return Array.isArray(a)?a:null;}catch(e){return null;}}
+export function netConnect(create,code){
   const url=($('nUrl').value||'').trim();if(!url){netStatus('請先填伺服器網址（用 server.js 開的網頁會自動填好）',true);return;}
   const name=($('nName').value||'').trim()||'玩家';NET.name=name;store('vb-netname',name);
   let ws;try{ws=new WebSocket(url.replace(/^http/,'ws').replace(/\/?$/,url.endsWith('/ws')?'':'/ws'));}catch(e){netStatus('網址格式不對：'+e.message,true);return;}
   netStatus('連線中…');NET.ws=ws;
-  ws.onopen=()=>{netSend(create?{t:'create',name}:{t:'join',name,code:($('nCode').value||'').trim().toUpperCase()});};
+  ws.onopen=()=>{netSend(create?{t:'create',name}:{t:'join',name,code:(code||$('nCode').value||'').trim().toUpperCase()});};
   ws.onerror=()=>netStatus('連不上伺服器。確認 server.js 有在跑、網址正確（trycloudflare 網址要用 https 開頭）',true);
   ws.onclose=()=>{if(NET.on){const was=NET.started;netReset();netStatus('連線中斷',true);if(was){toMenu('vNet');say('連線中斷','#ff8a7a');}renderNet();}};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}netMsg(m);};}

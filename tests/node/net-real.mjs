@@ -12,7 +12,7 @@ const H = await open('房主'), C = await open('成員');
 await H.p.click('#mNet'); await H.p.click('#nCreate');
 await H.p.waitForFunction(() => NET.on && NET.code, null, { timeout: 15000 });
 const code = await H.p.evaluate(() => NET.code);
-await C.p.click('#mNet'); await C.p.fill('#nCode', code); await C.p.click('#nJoin');
+await C.p.click('#mNet'); await C.p.waitForSelector('[data-nrjoin="' + code + '"]', { timeout: 10000 }); ok((await C.p.textContent('#nRooms')).includes('的房間'), '成員在大廳直接看到房間列表：' + (await C.p.textContent('#nRooms')).trim().slice(0, 60)); await C.p.screenshot({ path: 'out/ui/net-rooms.png' }); await C.p.click('[data-nrjoin="' + code + '"]');
 await C.p.waitForFunction(() => NET.on && NET.client, null, { timeout: 15000 });
 ok(true, '開房 ' + code + '，成員加入');
 // 成員選位置（紅隊外攻以外的一格），房主開賽
