@@ -1273,72 +1273,35 @@ var CHARS = {
   ]
 };
 
-// src/data/roles.js
-var ROLES = ["oh", "mb", "op", "set"];
-var PLAYABLE = ["oh", "mb", "op", "set"];
-var ROLE = {
-  oh: { name: "左攻", short: "左", desc: "左邊網前的主力攻手，舉球手最常托給你" },
-  mb: { name: "中間快攻", short: "中", desc: "網中央的快攻和攔網。舉球前先起跳，舉球手就會托快攻給你" },
-  op: { name: "右攻", short: "右", desc: "右邊網前的攻手，也負責攔對方的左攻" },
-  set: { name: "舉球手", short: "舉", desc: "負責第二球：準星對準要托給的攻手，按擊球鍵舉球；吊球鍵二次吊球" }
+// src/data/playstyles.js
+var PSTYLE = {
+  bal: { name: "均衡", icon: "均", col: "#b8c4d8", desc: "什麼球都打，沒有明顯的習慣" },
+  power: { name: "重砲", icon: "砲", col: "#ff6b3d", desc: "幾乎都用力扣、打長球，很少吊球；發球愛用跳發", shot: { power: 1.9, deep: 1.4, tip: 0.3, roll: 0.3, short: 0.7, cut: 0.7 }, jsrv: 1.8 },
+  tech: { name: "技巧", icon: "巧", col: "#c89bff", desc: "吊球、長吊、打手出界、小斜線特別多，專打沒人的地方；發球多飄球", shot: { tip: 2, roll: 2, tool: 1.8, cut: 1.6, power: 0.45 }, add: { tip: 0.16, roll: 0.1, tool: 0.05 }, jsrv: 0.5 },
+  angle: { name: "角度", icon: "角", col: "#ff5a7a", desc: "專打直線和小斜線，落點貼著邊線", shot: { line: 2.4, cut: 2.2, short: 1.3, power: 0.6, seam: 0.6 }, add: { line: 0.22, cut: 0.06 } },
+  tempo: { name: "快節奏", icon: "快", col: "#5affc8", desc: "愛打快攻、平快，一傳普通也搶快，攔網還沒站好球就過來了", tempo: 1, shot: { power: 1.2, short: 1.3 } },
+  safe: { name: "穩健", icon: "穩", col: "#3ee0a0", desc: "不冒險：多打長球和兩人中間，發球求穩不失誤", shot: { deep: 1.6, seam: 1.5, line: 0.6, cut: 0.6, tool: 0.7 }, jsrv: 0.3 },
+  wall: { name: "攔網狂", icon: "牆", col: "#9ab0ff", desc: "什麼球都跳起來攔，攔網起跳比別人積極", blk: 1.3, shot: { power: 1.2, tool: 1.2 } },
+  hunter: { name: "發球獵人", icon: "獵", col: "#ffb020", desc: "發球專找一傳最差的人和兩人中間的縫", hunt: 1, jsrv: 1.2 }
 };
-var SPOT = {
-  oh: { r: { d: 5.2, z: -3 }, a: { d: 3.8, z: -3.3 }, c: { d: 4.8, z: -2.2 }, g: { d: 6.6, z: -2.8 } },
-  mb: { r: { d: 6, z: -0.4 }, a: { d: 3.2, z: 0.2 }, c: { d: 3.2, z: 0 }, g: { d: 6.8, z: 0 } },
-  op: { r: { d: 5.2, z: 3 }, a: { d: 3.8, z: 3.3 }, c: { d: 4.8, z: 2.2 }, g: { d: 6.6, z: 2.8 } },
-  set: { r: { d: 1, z: 2.4 }, a: { d: 0.9, z: 0.9 }, c: { d: 2.4, z: 1 }, g: { d: 4.6, z: 1.2 } }
+var PSTYLE_IDS = Object.keys(PSTYLE);
+var ROLE_PSTYLE = { oh: ["bal", "power", "tech", "angle", "tempo", "safe", "hunter"], op: ["bal", "power", "tech", "angle", "safe", "wall", "hunter"], mb: ["bal", "tempo", "wall", "power", "safe"], set: ["bal", "tech", "safe", "hunter", "wall"] };
+var CHAR_PSTYLE = { oh1: "power", oh2: "angle", oh3: "safe", mb1: "wall", mb2: "tempo", mb3: "bal", op1: "tempo", op2: "power", op3: "safe", s1: "safe", s2: "tech", s3: "hunter" };
+var psOf = (p) => PSTYLE[p && p.ps] || PSTYLE.bal;
+var TACTICS = {
+  off: { name: "進攻分配", opts: { bal: ["均衡", "三個攻擊點都用"], ace: ["王牌主義", "球多給最強的攻手，關鍵分更明顯"], quick: ["快攻優先", "一傳好就先打中間快攻"], wide: ["兩翼拉開", "多給左右兩邊，少打中間"] } },
+  srv: { name: "發球策略", opts: { bal: ["均衡", "深角、短球、追人都會"], hunt: ["追著弱點", "專找一傳最差的人"], deep: ["壓深", "多發底線兩角，讓一傳離網遠"], short: ["短球搶攻", "對方站得深就發網前"], bomb: ["強攻發球", "多用跳發，失誤也多"] } },
+  def: { name: "防守站位", opts: { bal: ["均衡", "照攔網和攻手的位置分配"], deep: ["守重扣", "後排站深，專接重扣和長球；怕吊球"], up: ["防吊球", "多一個人上提補攔網後面；怕重扣打深"] } }
 };
-
-// src/data/skins.js
-var SK_ROLES = ["oh", "mb", "op", "set"];
-var BUILTIN = [
-  { id: "b-girl", name: "三葉（pixiv 範例）", url: "skins/girl.vrm.wasm", credit: "three-vrm-girl © pixiv Inc." },
-  { id: "b-twist", name: "藍葉（pixiv 範例）", url: "skins/twist.vrm.wasm", credit: "VRM1_Constraint_Twist_Sample © pixiv Inc." },
-  { id: "b-seed", name: "Seed-san", url: "skins/seed.vrm.wasm", credit: "Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）" },
-  { id: "b-fumi", name: "櫻田文莉也", url: "skins/Sakurada_Fumiriya.vrm.wasm", credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0）" },
-  { id: "b-shino", name: "千駄谷篠", url: "skins/Sendagaya_Shino.vrm.wasm", credit: "Sendagaya Shino © pixiv（VRoid 範例，CC0）" },
-  { id: "b-shibu", name: "千駄谷澀", url: "skins/Sendagaya_Shibu.vrm.wasm", credit: "Sendagaya Shibu © pixiv（VRoid 範例，CC0）" },
-  { id: "b-vita", name: "Vita", url: "skins/Vita.vrm.wasm", credit: "Vita © pixiv（VRoid 範例，CC0）" },
-  { id: "b-vivi", name: "Vivi", url: "skins/Vivi.vrm.wasm", credit: "Vivi © pixiv（VRoid 範例，CC0）" },
-  { id: "b-vic", name: "Victoria", url: "skins/Victoria_Rubin.vrm.wasm", credit: "Victoria Rubin © pixiv（VRoid 範例，CC0）" },
-  { id: "b-hair", name: "髮型範例", url: "skins/HairSample_Female.vrm.wasm", credit: "HairSample_Female © pixiv（VRoid 範例，CC0）" },
-  { id: "b-dshibu", name: "暗黑澀", url: "skins/Darkness_Shibu.vrm.wasm", credit: "Darkness Shibu © pixiv（VRoid 範例，CC0）" }
-];
-var SKIN_DEFAULT = { oh: "b-shino", mb: "b-girl", op: "b-hair", set: "b-vivi" };
-var OPP_SKIN = { oh: "b-shibu", mb: "b-twist", op: "b-fumi", set: "b-vic" };
-var CHAR_SKIN = { oh1: "b-shino", oh2: "b-dshibu", oh3: "b-shibu", mb1: "b-girl", mb2: "b-vita", mb3: "b-twist", op1: "b-hair", op2: "b-seed", op3: "b-fumi", s1: "b-vivi", s2: "b-vic", s3: "b-girl" };
-
-// src/model/lineup.js
-var prep;
-function savePrep() {
-  store("fb-prep", prep);
-}
-var charOf = (r, id) => CHARS[r].find((c) => c.id === id) || CHARS[r][0];
-function init_model_lineup() {
-  prep = Object.assign({ side: 0, role: "oh", chars: {} }, load("fb-prep", {}));
-  ROLES.forEach((r) => {
-    if (!prep.chars[r] || !CHARS[r].some((c) => c.id === prep.chars[r])) prep.chars[r] = CHARS[r][0].id;
-  });
-  if (!PLAYABLE.includes(prep.role)) prep.role = "oh";
-}
-function init_model_lineup_2() {
-  if (!prep.skins) prep.skins = {};
-  if ((prep.skinInit | 0) < 3) {
-    prep.skins = Object.assign({}, SKIN_DEFAULT);
-    prep.skinInit = 3;
-    savePrep();
-  }
-}
-function init_model_lineup_3() {
-  if ((prep.skinInit | 0) < 4) {
-    ROLES.forEach((r) => {
-      const s = CHAR_SKIN[prep.chars[r]];
-      if (s) prep.skins[r] = s;
-    });
-    prep.skinInit = 4;
-    savePrep();
-  }
-}
+var TAC_KEYS = Object.keys(TACTICS);
+var normTac = (t) => {
+  const o = {};
+  for (const k of TAC_KEYS) o[k] = t && TACTICS[k].opts[t[k]] ? t[k] : "bal";
+  return o;
+};
+var tacText = (t) => TAC_KEYS.map((k) => TACTICS[k].opts[t && t[k] || "bal"][0]).join("・");
+var PERS = { rash: { name: "衝動", risk: 0.25, blk: 1.15, want: 1.1 }, calm: { name: "冷靜", risk: -0.2, blk: 0.92, want: 0.95 }, star: { name: "愛現", risk: 0.05, clutch: 1, want: 1.25 }, grit: { name: "不服輸", grit: 1 } };
+var PERS_IDS = Object.keys(PERS);
 
 // src/data/spec.js
 var SPEC = [
@@ -1435,81 +1398,237 @@ function freeze(t) {
   PRES.hitstop = Math.max(PRES.hitstop, t);
 }
 
-// src/net/snapshot.js
-var NET_SKIP;
-var NET_DT = 1 / 60;
-var NET_BUF = 90;
-function ser(v, d) {
-  if (v === null || v === void 0) return v === null ? null : void 0;
-  const ty = typeof v;
-  if (ty === "number") return Number.isInteger(v) ? v : Math.round(v * 1e3) / 1e3;
-  if (ty === "string" || ty === "boolean") return v;
-  if (ty !== "object") return void 0;
-  if (v.id !== void 0 && v.role && v.team !== void 0 && v.st) return { __p: v.id };
-  if (d > 4) return void 0;
-  if (Array.isArray(v)) return v.map((x) => {
-    const s = ser(x, d + 1);
-    return s === void 0 ? null : s;
-  });
-  const pr2 = Object.getPrototypeOf(v);
-  if (pr2 !== Object.prototype && pr2 !== null) return void 0;
-  const o = {};
-  for (const k in v) {
-    const s = ser(v[k], d + 1);
-    if (s !== void 0) o[k] = s;
+// src/sim/modes/config.js
+var MATCH = { mode: "free", stage: 0, diff: ["normal", "normal"], bonus: [0, 0], teamSize: 4 };
+
+// src/data/difficulty.js
+var DIFF = { easy: { miss: 1.7, blk: 0.4, spd: 0.88, q: -0.15, read: 0.5, err: 1.6 }, normal: { miss: 1, blk: 0.75, spd: 1, q: 0, read: 1, err: 1 }, hard: { miss: 0.55, blk: 1, spd: 1.08, q: 0.1, read: 1.6, err: 0.6 }, hell: { miss: 0.3, blk: 1.2, spd: 1.15, q: 0.2, read: 2.2, err: 0.35 } };
+var DIFF_N = { easy: "簡單", normal: "普通", hard: "困難", hell: "地獄" };
+var D = (p) => DIFF.normal;
+
+// src/data/tournament.js
+var TIERS = [
+  { id: "local", name: "地區預賽", schools: ["hedi", "nanmen", "qingshan"] },
+  { id: "city", name: "縣市決賽", schools: ["gangdu", "beichen", "bailu"] },
+  { id: "nation", name: "全國大賽", schools: ["tiebi", "leiting", "cangqiong", "wangzhe"], rounds: ["16 強", "8 強", "4 強", "決賽"] }
+];
+var SCHOOLS = {
+  hedi: {
+    name: "河堤高中",
+    theme: "新手教學",
+    col: "#6ac46a",
+    bonus: -1,
+    lv: 1,
+    win: 15,
+    sets: 1,
+    note: "第一場。只有一位力氣很大的左攻，先熟悉怎麼接重球。",
+    stars: [{ role: "oh", name: "石原 大吾", look: "oh1", traits: ["power"], title: "河堤的大砲", quote: "接得住就接接看啊！" }]
+  },
+  nanmen: {
+    name: "南門商工",
+    theme: "左撇子",
+    col: "#ff7ad9",
+    bonus: -1.1,
+    lv: 2,
+    win: 15,
+    sets: 1,
+    note: "右攻是左撇子，攔網看他的肩膀會猜錯邊。",
+    stars: [{ role: "op", name: "左近 透", look: "op2", traits: ["lefty"], title: "左手的死神", quote: "你攔的方向，一直都是錯的。" }]
+  },
+  qingshan: {
+    name: "青山高中",
+    theme: "防守",
+    col: "#3ee0a0",
+    bonus: -1.4,
+    lv: 3,
+    win: 15,
+    sets: 1,
+    note: "怎麼打都被救起來，發球又專挑一傳差的人。",
+    stars: [
+      { role: "op", name: "守谷 結", look: "op3", traits: ["libero"], title: "不落地的守護神", quote: "這球，不會讓它落地。" },
+      { role: "oh", name: "早瀨 凜", look: "oh3", traits: ["server"], title: "發球機器", quote: "一傳最差的是誰呢？" }
+    ]
+  },
+  gangdu: {
+    name: "港都海事",
+    theme: "高度",
+    col: "#5ad1ff",
+    bonus: -0.7,
+    lv: 4,
+    win: 21,
+    sets: 1,
+    note: "中間跳得超高，攔網又是一座牆。",
+    stars: [
+      { role: "mb", name: "鳶沢 翔", look: "mb2", traits: ["spring"], title: "海港之鷹", quote: "網子？那是我腳下的東西。" },
+      { role: "op", name: "巌 剛志", look: "op2", traits: ["tower"], title: "防波堤", quote: "一球都過不去。" }
+    ]
+  },
+  beichen: {
+    name: "北辰學園",
+    theme: "速攻",
+    col: "#ffd23f",
+    bonus: 0.7,
+    lv: 5,
+    win: 21,
+    sets: 1,
+    note: "舉球員什麼球路都會，配上會飛的中間手。",
+    stars: [
+      { role: "set", name: "北斗 七海", look: "s3", traits: ["magic"], title: "星之指揮家", quote: "下一球給誰，你猜得到嗎？" },
+      { role: "mb", name: "疾風 隼", look: "mb2", traits: ["spring"], title: "閃電快攻", quote: "你還沒跳，我已經打完了。" }
+    ]
+  },
+  bailu: {
+    name: "白鷺高中",
+    theme: "技巧",
+    col: "#c89bff",
+    bonus: 0.9,
+    lv: 6,
+    win: 21,
+    sets: 1,
+    note: "兩位攻手都會吊、會打手、會改線路，專打你的空檔。",
+    stars: [
+      { role: "oh", name: "白鳥 雅", look: "oh2", traits: ["multi"], title: "千變的白鷺", quote: "你站哪裡，我就不打哪裡。" },
+      { role: "op", name: "鷺宮 千里", look: "op1", traits: ["multi", "lefty"], title: "鏡之舞者", quote: "看清楚了嗎？看反了喔。" }
+    ]
+  },
+  tiebi: {
+    name: "鐵壁工專",
+    theme: "攔網",
+    col: "#9ab0ff",
+    bonus: -0.2,
+    lv: 7,
+    win: 25,
+    sets: 1,
+    note: "網前兩座塔，後面還有接球鐵壁。要打手出界、要打快。",
+    stars: [
+      { role: "mb", name: "鋼田 城", look: "mb1", traits: ["tower"], title: "鋼鐵城牆", quote: "這裡是死路。" },
+      { role: "op", name: "鐵谷 剛", look: "op2", traits: ["tower", "power"], title: "重機", quote: "攔下來，再打回去。" },
+      { role: "oh", name: "護國 守", look: "oh3", traits: ["libero"], title: "後衛之盾", quote: "攔不到的，我來。" }
+    ]
+  },
+  leiting: {
+    name: "雷霆學院",
+    theme: "火力",
+    col: "#ff6b3d",
+    bonus: -0.3,
+    lv: 8,
+    win: 25,
+    sets: 1,
+    note: "全隊火力，左手的怪力右攻最危險，發球也很兇。",
+    stars: [
+      { role: "op", name: "雷電 豪", look: "op2", traits: ["power", "lefty"], title: "左手的雷神", quote: "這一球，會很痛。" },
+      { role: "oh", name: "轟 烈", look: "oh1", traits: ["power"], title: "轟炸機", quote: "全部打碎！" },
+      { role: "set", name: "霹靂 光", look: "s2", traits: ["server"], title: "雷擊發球", quote: "第一球就讓你接不起來。" }
+    ]
+  },
+  cangqiong: {
+    name: "蒼穹大附",
+    theme: "全能",
+    col: "#7ad7ff",
+    bonus: 2.6,
+    lv: 9,
+    win: 25,
+    sets: 1,
+    note: "魔術舉球配上百變攻手和會飛的中間，什麼都會。",
+    stars: [
+      { role: "set", name: "天野 蒼", look: "s1", traits: ["magic"], title: "蒼穹的大腦", quote: "這場比賽，我已經看完了。" },
+      { role: "oh", name: "空閑 遥", look: "oh2", traits: ["multi"], title: "雲上的魔術師", quote: "接下來要打哪裡呢？" },
+      { role: "mb", name: "翼 飛鳥", look: "mb3", traits: ["spring"], title: "蒼穹之翼", quote: "再高一點也沒問題。" }
+    ]
+  },
+  wangzhe: {
+    name: "王者學園",
+    theme: "魔王",
+    col: "#ffb000",
+    bonus: 1.3,
+    lv: 10,
+    win: 25,
+    sets: 3,
+    note: "衛冕冠軍。每個位置都是王牌，三局兩勝。",
+    stars: [
+      { role: "oh", name: "皇 獅王", look: "oh1", traits: ["power", "spring"], title: "百獸之王", quote: "冠軍只有一個。" },
+      { role: "op", name: "左京 院", look: "op1", traits: ["lefty", "multi"], title: "左手的魔王", quote: "你們的努力，到此為止。" },
+      { role: "mb", name: "城之內 塔", look: "mb1", traits: ["tower", "spring"], title: "王座的城牆", quote: "從這裡過去？不可能。" },
+      { role: "set", name: "帝 司", look: "s3", traits: ["magic", "server"], title: "王的指揮", quote: "我的球，就是勝利。" }
+    ]
   }
-  return o;
-}
-function deser(v) {
-  if (v === null || typeof v !== "object") return v;
-  if (v.__p !== void 0) return WORLD.players[v.__p] || null;
-  if (Array.isArray(v)) return v.map(deser);
-  const o = {};
-  for (const k in v) o[k] = deser(v[k]);
-  return o;
-}
-var NET_G = ["state", "score", "serveTeam", "server", "stT", "time", "slowT", "hitstop", "shake", "flash", "msgs", "SERIAL", "lastLand", "ballPop"];
-function netSnap() {
-  const P = [];
-  WORLD.players.forEach((p, i) => {
-    const L = NET.last[i] || (NET.last[i] = {}), d = {};
-    for (const k in p) {
-      if (NET_SKIP.has(k)) continue;
-      const s = ser(p[k], 1);
-      if (s === void 0) continue;
-      const js = typeof s === "object" && s !== null ? JSON.stringify(s) : s;
-      if (L[k] !== js) {
-        L[k] = js;
-        d[k] = s;
-      }
-    }
-    P.push(d);
-  });
-  const B = {};
-  if (WORLD.ball) for (const k in WORLD.ball) {
-    if (k === "trail" || k === "ox" || k === "oy" || k === "oz") continue;
-    const s = ser(WORLD.ball[k], 1);
-    if (s !== void 0) B[k] = s;
-  }
-  const G2 = {};
-  for (const k of NET_G) {
-    let v;
-    try {
-      v = (0, eval)(k);
-    } catch (e) {
-      continue;
-    }
-    G2[k] = ser(v, 1);
-  }
-  const now = performance.now() - (NET.lagMs || 0), ak = {};
-  for (const p of WORLD.players) if (p.rc && p.rc.n !== void 0) ak[p.owner] = [p.rc.n, Math.round(now - p.rc.at)];
-  const ev = NET.ev;
-  NET.ev = [];
-  return { t: "s", ht: Math.round(now * 10) / 10, P, B, G: G2, ev, ak };
-}
-function init_net_snapshot() {
-  NET_SKIP = /* @__PURE__ */ new Set(["ch", "st", "ox", "oy", "oz", "oyaw", "holdP", "hitS", "rc", "owner", "pname", "rolls", "diveAim"]);
-}
+};
+var SCHOOL_ORDER = TIERS.flatMap((t) => t.schools);
+var tierOf = (id) => TIERS.find((t) => t.schools.includes(id));
+var RATE_N = ["進攻", "發球", "攔網", "速度", "防守"];
+var SCOUT = {
+  hedi: { slogan: "一球入魂", rec: "去年地區預賽第一輪", rate: [3, 1, 1, 1, 1], tac: { off: "ace", srv: "bal", def: "bal" }, tips: ["球幾乎都給石原：看到球舉給他就準備接重球", "其他人威脅不大，發球不用怕", "攔網站在他的斜線上"] },
+  nanmen: { slogan: "左手開路", rec: "去年地區預賽 4 強", rate: [2, 2, 2, 2, 2], tac: { off: "ace", srv: "short", def: "bal" }, tips: ["攔左近不要看肩膀：他是左手，往另一邊站", "他們愛發網前短球，接發球站前面一點", "球多半給左近，其他人可以放"] },
+  qingshan: { slogan: "球不落地", rec: "去年地區預賽冠軍", rate: [2, 4, 2, 2, 5], tac: { off: "bal", srv: "hunt", def: "up" }, tips: ["攔網後面有人補：吊球沒用，用力打深", "發球會追一傳最差的人，接發球要穩", "進攻不強：把球接起來就有機會"] },
+  gangdu: { slogan: "制空權", rec: "去年縣市決賽 4 強", rate: [4, 2, 5, 3, 2], tac: { off: "quick", srv: "bal", def: "bal" }, tips: ["一傳好就打中間快攻：攔網先盯中間", "不要硬扣巌剛志那一邊，打手出界或吊球", "發球壓深，他們就打不了快攻"] },
+  beichen: { slogan: "比你快一步", rec: "去年縣市決賽亞軍", rate: [4, 3, 2, 5, 3], tac: { off: "quick", srv: "short", def: "bal" }, tips: ["舉球員會騙攔網：不要太早跳", "發球破壞一傳，快攻就打不出來", "他們攔網普通，放心扣"] },
+  bailu: { slogan: "打你沒站的地方", rec: "去年縣市決賽冠軍", rate: [4, 3, 3, 3, 4], tac: { off: "wide", srv: "deep", def: "up" }, tips: ["吊球、打手很多：後排往前站一步", "球都往兩邊送，中間很少打", "鷺宮是左手，攔網要換邊"] },
+  tiebi: { slogan: "此路不通", rec: "去年全國 16 強", rate: [3, 3, 5, 2, 4], tac: { off: "bal", srv: "deep", def: "deep" }, tips: ["後排站得深：多吊球、打短的", "對著攔網手的外側打，打手出界", "打快一點，攔網來不及站好"] },
+  leiting: { slogan: "全部打碎", rec: "去年全國 4 強", rate: [5, 5, 3, 3, 2], tac: { off: "ace", srv: "bomb", def: "deep" }, tips: ["他們站得深：多吊球、打短的", "攔雷電要往他的左手那一邊站", "跳發很兇但失誤多，一傳穩住就有分"] },
+  cangqiong: { slogan: "天空沒有極限", rec: "去年全國亞軍", rate: [4, 4, 4, 5, 4], tac: { off: "quick", srv: "hunt", def: "bal" }, tips: ["什麼都會，沒有明顯弱點：少失誤最重要", "發球會追一傳最差的人", "一傳到位他們就打快攻，發球要有威脅"] },
+  wangzhe: { slogan: "王者無敵", rec: "衛冕冠軍・三連霸", rate: [5, 5, 5, 4, 4], tac: { off: "ace", srv: "bomb", def: "up" }, tips: ["三局兩勝：技能留到關鍵分", "攔網後面有人補，吊球少用，打深的", "跳發失誤多，穩穩接起來打自己的進攻"] }
+};
+var roundOf = (id) => {
+  const t = tierOf(id), i = t.schools.indexOf(id);
+  return t.rounds ? t.rounds[i] : `第 ${i + 1} 場`;
+};
+
+// src/data/proficiency.js
+var PK = ["pow", "jmp", "spd", "rcv", "set", "blk"];
+var PK_N = { pow: "扣球", jmp: "彈跳", spd: "移動", rcv: "接球", set: "舉球", blk: "攔網" };
+var PK_HOW = { pow: "扣球、吊球、發球（得分加倍）", jmp: "起跳扣球、攔網、跳發", spd: "跑動、飛撲", rcv: "一傳、防守（品質越好越多）", set: "舉球（好球、助攻加倍）", blk: "攔網起跳、攔網得分" };
+var PF_BASE = 5, PF_MAXL = 50, PF_STEP = 0.1, PF_CAP = 3;
+var pfNeed = (L) => 40 + L * 6;
+var PF_MS = { pow: { kill: 6, ace: 4 }, set: { ast: 4 }, blk: { blk: 12, bj: 3 }, jmp: { bj: 1 } };
+var PF_WIN = 1.15;
+var PF_SCALE = 1;
+var PF_BASE0 = 3, PF_PTS = 18, PF_AMAX = 6, PF_STMAX = 10;
+var CARD_NEED = [0, 4, 12, 28, 56], CARD_EQ = 1, CARD_USE = 2, CARD_CAP = 9;
+var cardLv = (n) => {
+  let l = 1;
+  for (let i = 1; i < CARD_NEED.length; i++) if ((n | 0) >= CARD_NEED[i]) l = i + 1;
+  return l;
+};
+var cardK = (l) => 0.85 + 0.075 * (Math.max(1, Math.min(5, l | 0 || 3)) - 1);
+var MATE_PTS = 4, MATE_MAX = 3;
+var MATE_MAXL = 10, mateNeed = (L) => 30 + L * 15, MATE_XP = { base: 10, kill: 3, blk: 4, ace: 3, ast: 2, dig: 1 }, MATE_XPCAP = 60;
+var mateSkLv = (L) => 3 + Math.floor((L | 0) / 2);
+
+// src/data/traits.js
+var TRAIT_CAP = 12;
+var TRAITS = {
+  lefty: { name: "左撇子", icon: "左", col: "#ff7ad9", st: { pow: 1 }, desc: "用左手扣球：身體朝向跟一般人相反，攔網看肩膀會猜錯邊；扣球側旋方向相反，預判光帶也比較晚才看得出來", counter: ["c_lefty", "c_read"] },
+  power: { name: "怪力", icon: "力", col: "#ff6b3d", st: { pow: 3 }, desc: "力量 +3：球速快、打手出界多，接到也常被打飛", counter: ["c_absorb", "wall"] },
+  spring: { name: "彈力", icon: "跳", col: "#7ad7ff", st: { jmp: 3 }, desc: "彈跳 +3：打點很高，常從攔網上面打；快攻也更快", counter: ["c_high", "guard"] },
+  libero: { name: "接球鐵壁", icon: "守", col: "#3ee0a0", st: { rcv: 3, spd: 1 }, desc: "接球 +3：飛撲範圍大，防起來的球品質高，一傳幾乎都是 A", counter: ["c_seam", "a_tool"] },
+  magic: { name: "魔術舉球", icon: "舉", col: "#ffd23f", st: { set: 3 }, desc: "舉球 +3：一傳普通也敢打快攻、B快、背快；專挑沒人攔的攻手，常跳舉、二次吊", counter: ["c_setread", "c_read"] },
+  multi: { name: "百變攻手", icon: "變", col: "#c89bff", st: { pow: 1 }, desc: "吊球、輕打、打手出界、改線路都會，專打防守空檔；空中才決定打哪裡，預判光帶很晚才出現", counter: ["c_read", "c_tip"] },
+  server: { name: "發球怪物", icon: "發", col: "#ff9a3c", st: { pow: 2 }, desc: "跳發、跳飄都很兇，專發給一傳最差的人", counter: ["d_pass", "d_float"] },
+  // 2026-11-28 新增四個（暫時：目前只會出現在自由比賽困難／地獄的對手王牌身上，使用者確認後再放進全國大賽的學校）
+  quick: { name: "神速", icon: "速", col: "#5affc8", st: { spd: 2, jmp: 1 }, desc: "什麼球都打快的：中間手一傳普通也打快攻，邊線攻手大多打平快、半快，攔網還沒站好球就過來了", counter: ["c_setread", "c_read"] },
+  sniper: { name: "狙擊手", icon: "狙", col: "#ff5a7a", st: { pow: 1 }, desc: "專打邊邊角角：直線、小斜線、底線長球特別多，落點貼著線", counter: ["c_read", "d_pass"] },
+  floater: { name: "飄球魔術師", icon: "飄", col: "#b0e0ff", st: {}, desc: "只發飄球（跳飄、平飄），球晃得比較厲害，一傳很難接到位", counter: ["d_float", "d_pass"] },
+  reader: { name: "讀心", icon: "讀", col: "#d0b0ff", st: { blk: 1 }, desc: "攔網幾乎不會猜錯邊，也不會被快攻的假動作騙起來；左撇子也騙不到他", counter: ["a_tool", "c_read"] },
+  tower: { name: "巨塔", icon: "牆", col: "#9ab0ff", st: { blk: 3, jmp: 1 }, desc: "攔網 +3：攔網手寬又高，扣球很難過去", counter: ["a_tool", "c_read"] }
+};
+var ROLE_TRAITS = { oh: ["power", "multi", "sniper", "quick", "server", "floater"], op: ["lefty", "power", "multi", "sniper", "floater"], mb: ["spring", "tower", "quick", "reader"], set: ["magic", "server", "floater"] };
+var hasT = (p, id) => !!(p && p.traits && p.traits.includes(id));
+
+// src/data/roles.js
+var ROLES = ["oh", "mb", "op", "set"];
+var PLAYABLE = ["oh", "mb", "op", "set"];
+var ROLE = {
+  oh: { name: "左攻", short: "左", desc: "左邊網前的主力攻手，舉球手最常托給你" },
+  mb: { name: "中間快攻", short: "中", desc: "網中央的快攻和攔網。舉球前先起跳，舉球手就會托快攻給你" },
+  op: { name: "右攻", short: "右", desc: "右邊網前的攻手，也負責攔對方的左攻" },
+  set: { name: "舉球手", short: "舉", desc: "負責第二球：準星對準要托給的攻手，按擊球鍵舉球；吊球鍵二次吊球" }
+};
+var SPOT = {
+  oh: { r: { d: 5.2, z: -3 }, a: { d: 3.8, z: -3.3 }, c: { d: 4.8, z: -2.2 }, g: { d: 6.6, z: -2.8 } },
+  mb: { r: { d: 6, z: -0.4 }, a: { d: 3.2, z: 0.2 }, c: { d: 3.2, z: 0 }, g: { d: 6.8, z: 0 } },
+  op: { r: { d: 5.2, z: 3 }, a: { d: 3.8, z: 3.3 }, c: { d: 4.8, z: 2.2 }, g: { d: 6.6, z: 2.8 } },
+  set: { r: { d: 1, z: 2.4 }, a: { d: 0.9, z: 0.9 }, c: { d: 2.4, z: 1 }, g: { d: 4.6, z: 1.2 } }
+};
 
 // src/data/skilltree.js
 var TIER_REQ = { 1: 0, 2: 3, 3: 6 };
@@ -1571,610 +1690,6 @@ var SRV_ULT = {
 var ROLE_ACT = { oh: "power", op: "power", mb: "wall", set: "toss" };
 var ROLE_BR = { oh: ["atk", "def", "blk", "set"], op: ["atk", "blk", "def", "set"], mb: ["blk", "atk", "def", "set"], set: ["set", "def", "blk", "atk"] };
 var pc = (v) => Math.round(v * 100) + "%";
-
-// src/model/loadout.js
-var TS = {};
-var brPts = (tree, br, below) => TSK.filter((s) => s.br === br && (!below || s.tier < below)).reduce((n, s) => n + (tree[s.id] || 0), 0);
-function gateOk(tree, s) {
-  return s.tier <= 1 || brPts(tree, s.br, s.tier) >= TIER_REQ[s.tier];
-}
-function autoPlan(role) {
-  const o = [];
-  for (const br of ROLE_BR[role]) {
-    const L = TSK.filter((s) => s.br === br && !s.noAI).sort((a, b) => a.tier - b.tier || (b.act | 0) - (a.act | 0));
-    for (const s of L) for (let i = 0; i < s.max; i++) o.push(s.id);
-  }
-  return o;
-}
-function autoSpend(tree, role, n) {
-  const plan = autoPlan(role);
-  let left = n;
-  for (let pass = 0; pass < 3 && left > 0; pass++) for (const sid of plan) {
-    if (left <= 0) break;
-    const s = TS[sid];
-    if ((tree[sid] || 0) < s.max && gateOk(tree, s)) {
-      tree[sid] = (tree[sid] || 0) + 1;
-      left--;
-    }
-  }
-  return left;
-}
-function bestAct(tree) {
-  const L = TSK.filter((s) => s.act && tree[s.id]).sort((a, b) => b.tier - a.tier || tree[b.id] - tree[a.id]);
-  return L.length ? L[0].id : null;
-}
-var pr = (p, id) => p && p.tree ? p.tree[id] || 0 : 0;
-var pStat = (p, k) => p && p.st ? p.st[k] : 5;
-var skMul = (st, sid) => {
-  const s = TS[sid], b = s && TB.find((x) => x.id === s.br);
-  return 0.7 + (st && st[b ? b.stat : "pow"] || 5) * 0.06;
-};
-function skM(p, sid) {
-  return skMul(p && p.st, sid);
-}
-var skRk = (p, sid) => Math.max(1, pr(p, sid));
-function init_model_loadout() {
-  TSK.forEach((s) => TS[s.id] = s);
-}
-
-// src/model/tune.js
-var AI_ITEMS = [["blk", "攔網起跳", "少跳", "每球都跳"], ["atk", "進攻方式", "吊球、輕打", "重扣、打手"], ["srv", "發球", "穩穩發進", "大力跳發"]];
-var HIT_ACTS = [["spike", "扣球／跳發"], ["bump", "墊球"], ["over", "托球"]];
-var mkAI = () => {
-  const o = { all: 0.5 };
-  for (const [k] of AI_ITEMS) o[k] = 0.5;
-  return o;
-};
-var GAME_ITEMS = [
-  ["move", "球員移動速度", 0.6, 1.2, 0.01, 0.93, "所有球員跑多快（100%＝2026-11-28 以前的速度）"],
-  ["srv", "發球影響力", 0.5, 2.5, 0.05, 1, "對方一傳被發球壓低的程度：跳發、跳飄的壓力，還有飄球最後變向的幅度"],
-  ["fake", "被假動作騙起攔網", 0, 2.5, 0.05, 1, "快攻手提早起跳時，電腦攔網手跟著跳的機率"],
-  ["react", "電腦反應時間", 0, 3, 0.05, 1, "對方扣球出手、球碰到攔網之後，電腦要多久才起步"],
-  ["dive", "電腦飛撲距離", 0.5, 1.5, 0.05, 1, "電腦離落點多遠還願意飛撲救球"]
-];
-var mkG = () => {
-  const o = {};
-  for (const [k, , , , , d] of GAME_ITEMS) o[k] = d;
-  return o;
-};
-var TUNE = { ai: [mkAI(), mkAI()], g: mkG(), hit: {}, speed: 1, mark: null, open: false };
-var tg = (k) => TUNE.g[k];
-function tuneLoad() {
-  const d = load("v3d-tune", null);
-  if (!d) return;
-  if (Array.isArray(d.ai)) d.ai.forEach((a, i) => {
-    if (TUNE.ai[i] && a) {
-      for (const k in TUNE.ai[i]) if (typeof a[k] === "number") TUNE.ai[i][k] = a[k];
-    }
-  });
-  if (d.g && typeof d.g === "object") {
-    for (const [k, , lo, hi] of GAME_ITEMS) if (typeof d.g[k] === "number") TUNE.g[k] = Math.min(hi, Math.max(lo, d.g[k]));
-  }
-  if (d.hit && typeof d.hit === "object") TUNE.hit = d.hit;
-}
-function tuneSave() {
-  store("v3d-tune", { ai: TUNE.ai, g: TUNE.g, hit: TUNE.hit });
-}
-function tuneReset() {
-  TUNE.ai = [mkAI(), mkAI()];
-  TUNE.g = mkG();
-  TUNE.hit = {};
-  TUNE.speed = 1;
-  tuneSave();
-}
-var aiMul = (p, k, lo, hi) => {
-  const v = TUNE.ai[p.team ? 1 : 0][k];
-  return v === 0.5 || v === void 0 ? 1 : v < 0.5 ? lo + (1 - lo) * v * 2 : 1 + (hi - 1) * (v - 0.5) * 2;
-};
-var ZERO = [0, 0, 0];
-var hitOff = (name, act2) => {
-  const c = TUNE.hit[name];
-  return c && c[act2] || ZERO;
-};
-function setHitOff(name, act2, i, v) {
-  const c = TUNE.hit[name] || (TUNE.hit[name] = {}), a = c[act2] || (c[act2] = [0, 0, 0]);
-  a[i] = v;
-}
-
-// src/model/mechanics.js
-var X = (p, k) => p.sp && p.sp[k] || 0;
-var SP_JUMP = 0.045;
-var spikeSpeedBase = (p) => 14 + (p.st.pow + X(p, "spk")) * 1.1;
-var heavySpike = (p) => p.st.pow + X(p, "spk") >= 8;
-var attackPowerBase = (p) => (p.st.pow + X(p, "pen")) * 0.5;
-var jumpServeSpeedBase = (p) => 13 + (p.st.pow + X(p, "srv")) * 0.7;
-var servePower = (p) => (p.st.pow + X(p, "srv")) * 0.5;
-var floatServeSpeedBase = (p) => 12.5 + (p.st.pow + X(p, "srv")) * 0.3;
-var jumpFloatBase = (p) => 1.35 + (p.st.pow + X(p, "srv")) * 0.02;
-var aiToolShotWeight = (p) => (0.25 + (p.st.pow + X(p, "pen")) * 0.01) * aiMul(p, "atk", 0.4, 1.8);
-var aiJumpServeChance = (p) => (0.15 + p.st.pow * 0.04) * aiMul(p, "srv", 0.1, 2.4);
-var jumpHeight = (st) => 0.62 + st.jmp * 0.045;
-var passReachUp = (p) => 0.65 + (p.st.jmp + X(p, "air")) * 0.02;
-var runSpeedBase = (p) => 5.2 + (p.st.spd + X(p, "run")) * 0.34;
-var diveReachMul = (p) => 1.05 + (p.st.rcv + X(p, "reach")) * 0.025;
-var passReach = (p) => 0.9 + (p.st.rcv + X(p, "reach")) * 0.035;
-var passMissMul = (p) => 1.3 - (p.st.rcv + X(p, "pass")) * 0.06;
-var digAbsorb = (p) => (p.st.rcv + X(p, "dig")) * 0.025;
-var floatResist = (p) => (p.st.rcv + X(p, "pass")) * 0.02;
-var diveRange = (p) => 4.2 + (p.st.rcv + X(p, "dive")) * 0.06;
-var aiDiveRange = (p) => (3.6 + (p.st.rcv + X(p, "dive")) * 0.06) * tg("dive");
-var diveSpeedCap = (p) => 6.5 + (p.st.rcv + X(p, "dive")) * 0.15;
-var setErrMul = (p) => 1.3 - (p.st.set + X(p, "acc")) * 0.05;
-var blockHalfWidth = (p) => 0.3 + (p.st.blk + X(p, "wall")) * 0.022;
-var blockReach = (p) => 0.04 + (p.st.blk + X(p, "wall")) * 0.015;
-var blockStrengthBase = (p) => (p.st.blk + X(p, "stuff")) * 0.8;
-var aiBlockReadErr = (p) => 0.9 - (p.st.blk + X(p, "read")) * 0.05;
-var aiBlockJumpMul = (p) => (1.12 + p.st.blk * 0.025) * aiMul(p, "blk", 0.35, 1.35);
-var aiBlockTimingSpread = (p) => 0.34 - (p.st.blk + X(p, "read")) * 0.022;
-var aiTouchSkill = (p, k) => (k === "air" ? p.st.pow : k === "over" ? p.st.set : p.st.rcv) * 0.035;
-var attackIQ = (p) => (p.st.pow + p.st.jmp) / 20;
-
-// src/sim/intent.js
-var INTENT = { cur: null, local: null, eachRemote: null, remoteOf: null, remoteConsume: null };
-function withIntent(p, it, fn) {
-  const sh = WORLD.human, sc = INTENT.cur;
-  WORLD.human = p;
-  INTENT.cur = it;
-  try {
-    return fn();
-  } finally {
-    WORLD.human = sh;
-    INTENT.cur = sc;
-  }
-}
-function moveOf(it) {
-  const f = (it.A("fwd") ? 1 : 0) - (it.A("back") ? 1 : 0), r = (it.A("right") ? 1 : 0) - (it.A("left") ? 1 : 0), bf = it.fwd, rx = -bf.z, rz = bf.x;
-  let x = bf.x * f + rx * r, z = bf.z * f + rz * r;
-  const l = Math.hypot(x, z);
-  if (l > 1) {
-    x /= l;
-    z /= l;
-  }
-  return { x, z, mag: Math.min(1, l) };
-}
-
-// src/sim/rules/rotation.js
-var LINEUP6 = ["set", "oh", "mb", "op", "oh", "mb"];
-var DEF6 = { dive: 1.5, react: 0.18, miss: 1.8, spk: 1.15 };
-var is6 = () => WORLD.players.length > 8;
-var POS_N = { 1: "1 號位（右後）", 2: "2 號位（右前）", 3: "3 號位（中前）", 4: "4 號位（左前）", 5: "5 號位（左後）", 6: "6 號位（中後）" };
-var backRow = (p) => is6() && (p.pos === 1 || p.pos === 5 || p.pos === 6);
-var atPos = (t, n) => team(t).find((p) => p.pos === n);
-var COLZ = { 1: 3, 2: 3, 3: 0, 4: -3, 5: -3, 6: 0 };
-var COLS = [[2, 1], [3, 6], [4, 5]], ROWS = [[4, 3, 2], [5, 6, 1]];
-function rotate(t) {
-  WORLD.rot[t] = (WORLD.rot[t] + 1) % 6;
-}
-function assignPos() {
-  for (const p of WORLD.players) if (p.slot !== void 0) p.pos = ((p.slot - WORLD.rot[p.team]) % 6 + 6) % 6 + 1;
-}
-function formation6(t) {
-  const serving = WORLD.serveTeam === t, F = {};
-  for (const p of team(t)) {
-    const n = p.pos, front = n >= 2 && n <= 4;
-    let d, z = COLZ[n] * 0.95;
-    if (serving) d = front ? 1.4 : 6.6;
-    else if (p.role === "set") {
-      d = front ? 1 : 3.2;
-      z = front ? Math.max(z, 1.6) : z * 0.5 + 1.2;
-    } else if (front) d = p.role === "oh" ? 4.8 : 1.5;
-    else {
-      d = p.role === "op" ? 7.6 : 6.3;
-      if (p.role !== "op") z = COLZ[n] * 0.85;
-    }
-    F[n] = { p, d, z };
-  }
-  if (!serving) {
-    const rc = Object.values(F).filter((f) => f.p.role !== "set" && f.p.role !== "op" && (f.p.role === "oh" || f.p.pos === 1 || f.p.pos === 5 || f.p.pos === 6)).sort((a, b) => COLZ[a.p.pos] - COLZ[b.p.pos] || a.d - b.d);
-    const L = rc.length >= 3 ? [-2.9, 0, 2.9] : rc.length === 2 ? [-1.8, 1.8] : [0];
-    rc.slice(0, 3).forEach((f, i) => {
-      f.z = L[i];
-    });
-  }
-  const skip = serving ? 1 : 0;
-  for (let it = 0; it < 8; it++) {
-    for (const [f, b] of COLS) {
-      const A = F[f], B = F[b];
-      if (!A || !B || b === skip) continue;
-      if (B.d < A.d + 0.6) {
-        const m = (A.d + B.d) / 2;
-        A.d = m - 0.3;
-        B.d = m + 0.3;
-      }
-    }
-    for (const row of ROWS) for (let i = 0; i < 2; i++) {
-      const a = row[i], b = row[i + 1], A = F[a], B = F[b];
-      if (!A || !B || a === skip || b === skip) continue;
-      if (B.z < A.z + 0.7) {
-        const m = (A.z + B.z) / 2;
-        A.z = m - 0.35;
-        B.z = m + 0.35;
-      }
-    }
-  }
-  for (const n in F) {
-    const f = F[n];
-    f.p.fd = clamp(f.d, 0.5, 8.5);
-    f.p.fz = clamp(f.z, -4.2, 4.2);
-  }
-}
-function overlapTeam() {
-  for (const t of [0, 1]) if (overlapOf(t)) return t;
-  return null;
-}
-function overlapOf(t) {
-  const F = {};
-  for (const p of team(t)) {
-    if (p === WORLD.server) continue;
-    F[p.pos] = p.human ? { d: Math.abs(p.x), z: p.z, h: 1 } : { d: p.fd, z: p.fz };
-  }
-  const e = (A, B) => A.h || B.h ? 0.15 : 0;
-  for (const [f, b] of COLS) {
-    const A = F[f], B = F[b];
-    if (A && B && B.d <= A.d - e(A, B)) return [f, b];
-  }
-  for (const row of ROWS) for (let i = 0; i < 2; i++) {
-    const A = F[row[i]], B = F[row[i + 1]];
-    if (A && B && B.z <= A.z - e(A, B)) return [row[i], row[i + 1]];
-  }
-  return null;
-}
-var A6 = { oh: { d: 3.8, z: -3.3 }, mb: { d: 3.2, z: 0.2 }, op: { d: 3.8, z: 3.3 }, set: { d: 0.9, z: 0.9 } };
-var A6B = { oh: { d: 6.8, z: -0.8 }, op: { d: 6.8, z: 2.6 }, mb: { d: 6.8, z: 0 }, set: { d: 0.9, z: 0.9 } };
-var C6 = { oh: { d: 4.8, z: -2.2 }, mb: { d: 3.2, z: 0 }, op: { d: 4.8, z: 2.2 }, set: { d: 2.4, z: 1 } };
-function spot6(p, k) {
-  const b = backRow(p), col = COLZ[p.pos] || 0;
-  if (k === "r") return { d: p.fd ?? 5, z: p.fz ?? 0 };
-  if (k === "a") return (b ? A6B : A6)[p.role];
-  if (k === "c") return p.role === "set" ? C6.set : b ? { d: 6.4, z: col * 0.85 } : C6[p.role];
-  return b ? { d: 7.2, z: col * 0.9 } : { d: 3, z: col * 0.8 };
-}
-var frontZoneTakeoff = (p) => Math.abs(p.jx ?? p.x) < 3;
-
-// src/sim/actions/aim.js
-function humanAim(t) {
-  const so = sd(1 - t);
-  let x = INTENT.cur.aim.ok ? INTENT.cur.aim.x : so * 5, z = INTENT.cur.aim.ok ? INTENT.cur.aim.z : 0;
-  if (Math.sign(x) !== so || Math.abs(x) < 1) x = so * Math.max(1.2, Math.abs(x));
-  return { d: clamp(Math.abs(x), 1.2, M.half - 0.4), z: clamp(z, -M.wid + 0.4, M.wid - 0.4) };
-}
-function aiAim(t, deep) {
-  const o = 1 - t, opp = team(o);
-  let best = null, bs = -1;
-  const n = is6() ? 7 : 3, d0 = deep ? 5.5 : 2.2;
-  for (let i = 0; i < n; i++) {
-    const d = d0 + rnd() * (M.half - 1 - d0), z = (rnd() - 0.5) * 2 * (M.wid - 0.9), x = sd(o) * d;
-    const s = Math.min(...opp.map((q) => Math.hypot(q.x - x, q.z - z))) + rnd() * 0.8;
-    if (s > bs) {
-      bs = s;
-      best = { d, z };
-    }
-  }
-  return best;
-}
-
-// src/data/difficulty.js
-var DIFF = { easy: { miss: 1.7, blk: 0.4, spd: 0.88, q: -0.15, read: 0.5, err: 1.6 }, normal: { miss: 1, blk: 0.75, spd: 1, q: 0, read: 1, err: 1 }, hard: { miss: 0.55, blk: 1, spd: 1.08, q: 0.1, read: 1.6, err: 0.6 }, hell: { miss: 0.3, blk: 1.2, spd: 1.15, q: 0.2, read: 2.2, err: 0.35 } };
-var DIFF_N = { easy: "簡單", normal: "普通", hard: "困難", hell: "地獄" };
-var D = (p) => DIFF.normal;
-
-// src/data/traits.js
-var TRAIT_CAP = 12;
-var TRAITS = {
-  lefty: { name: "左撇子", icon: "左", col: "#ff7ad9", st: { pow: 1 }, desc: "用左手扣球：身體朝向跟一般人相反，攔網看肩膀會猜錯邊；扣球側旋方向相反，預判光帶也比較晚才看得出來", counter: ["c_lefty", "c_read"] },
-  power: { name: "怪力", icon: "力", col: "#ff6b3d", st: { pow: 3 }, desc: "力量 +3：球速快、打手出界多，接到也常被打飛", counter: ["c_absorb", "wall"] },
-  spring: { name: "彈力", icon: "跳", col: "#7ad7ff", st: { jmp: 3 }, desc: "彈跳 +3：打點很高，常從攔網上面打；快攻也更快", counter: ["c_high", "guard"] },
-  libero: { name: "接球鐵壁", icon: "守", col: "#3ee0a0", st: { rcv: 3, spd: 1 }, desc: "接球 +3：飛撲範圍大，防起來的球品質高，一傳幾乎都是 A", counter: ["c_seam", "a_tool"] },
-  magic: { name: "魔術舉球", icon: "舉", col: "#ffd23f", st: { set: 3 }, desc: "舉球 +3：一傳普通也敢打快攻、B快、背快；專挑沒人攔的攻手，常跳舉、二次吊", counter: ["c_setread", "c_read"] },
-  multi: { name: "百變攻手", icon: "變", col: "#c89bff", st: { pow: 1 }, desc: "吊球、輕打、打手出界、改線路都會，專打防守空檔；空中才決定打哪裡，預判光帶很晚才出現", counter: ["c_read", "c_tip"] },
-  server: { name: "發球怪物", icon: "發", col: "#ff9a3c", st: { pow: 2 }, desc: "跳發、跳飄都很兇，專發給一傳最差的人", counter: ["d_pass", "d_float"] },
-  // 2026-11-28 新增四個（暫時：目前只會出現在自由比賽困難／地獄的對手王牌身上，使用者確認後再放進全國大賽的學校）
-  quick: { name: "神速", icon: "速", col: "#5affc8", st: { spd: 2, jmp: 1 }, desc: "什麼球都打快的：中間手一傳普通也打快攻，邊線攻手大多打平快、半快，攔網還沒站好球就過來了", counter: ["c_setread", "c_read"] },
-  sniper: { name: "狙擊手", icon: "狙", col: "#ff5a7a", st: { pow: 1 }, desc: "專打邊邊角角：直線、小斜線、底線長球特別多，落點貼著線", counter: ["c_read", "d_pass"] },
-  floater: { name: "飄球魔術師", icon: "飄", col: "#b0e0ff", st: {}, desc: "只發飄球（跳飄、平飄），球晃得比較厲害，一傳很難接到位", counter: ["d_float", "d_pass"] },
-  reader: { name: "讀心", icon: "讀", col: "#d0b0ff", st: { blk: 1 }, desc: "攔網幾乎不會猜錯邊，也不會被快攻的假動作騙起來；左撇子也騙不到他", counter: ["a_tool", "c_read"] },
-  tower: { name: "巨塔", icon: "牆", col: "#9ab0ff", st: { blk: 3, jmp: 1 }, desc: "攔網 +3：攔網手寬又高，扣球很難過去", counter: ["a_tool", "c_read"] }
-};
-var ROLE_TRAITS = { oh: ["power", "multi", "sniper", "quick", "server", "floater"], op: ["lefty", "power", "multi", "sniper", "floater"], mb: ["spring", "tower", "quick", "reader"], set: ["magic", "server", "floater"] };
-var hasT = (p, id) => !!(p && p.traits && p.traits.includes(id));
-
-// src/sim/traits.js
-var hasT2 = hasT;
-var teamPr = (t, id) => team(t).some((p) => pr(p, id) > 0);
-var leftyFools = (h, defT) => hasT2(h, "lefty") && !teamPr(defT, "c_lefty");
-
-// src/sim/actions/spin.js
-function spinFrom(p, t) {
-  if (p.human) {
-    const [dx, dy] = INTENT.cur.spinNow();
-    const s = clamp((p.spinReq || 0) * 0.85 + dx / 220, -1, 1), tp = clamp(0.35 + dy / 260, 0, 1);
-    p.spinReq = 0;
-    return { s, t: tp };
-  }
-  if (hasT2(p, "lefty")) return { s: -(0.25 + rnd() * 0.35), t: 0.25 + rnd() * 0.35 };
-  return { s: (rnd() - 0.5) * 0.5, t: 0.25 + rnd() * 0.35 };
-}
-function applySpin(b, dt) {
-  if (!b.spS && !b.spT) return;
-  const vh = Math.hypot(b.vx, b.vz);
-  if (vh < 1) return;
-  const v = Math.hypot(vh, b.vy), a = b.spS * 0.35 * v;
-  b.vx += -b.vz / vh * a * dt;
-  b.vz += b.vx / vh * a * dt;
-  if (Math.sign(b.x) !== b.spX) b.vy -= b.spT * 0.18 * v * dt;
-}
-
-// src/sim/ball/physics.js
-function newBall() {
-  return {
-    x: 0,
-    y: 1,
-    z: 0,
-    vx: 0,
-    vy: 0,
-    vz: 0,
-    ox: 0,
-    oy: 1,
-    oz: 0,
-    held: null,
-    toss: false,
-    lastTeam: null,
-    lastP: null,
-    touches: 0,
-    cool: 0,
-    atk: false,
-    heavy: false,
-    float: 0,
-    fseed: rnd() * 9,
-    call: [null, null],
-    setInfo: null,
-    setter: null,
-    passQ: 1,
-    serve: false,
-    power: 0,
-    tip: false,
-    trail: [],
-    serial: ++WORLD.SERIAL,
-    blockTouch: false,
-    drive: false,
-    quickMB: null,
-    letGo: null
-  };
-}
-function stepB(b, dt) {
-  if (b.spS || b.spT) applySpin(b, dt);
-  b.vy -= G * dt;
-  b.x += b.vx * dt;
-  b.y += b.vy * dt;
-  b.z += b.vz * dt;
-}
-function flight(y0, vy, ty) {
-  const b = { x: 0, z: 0, vx: 0, vz: 0, y: y0, vy };
-  let t = 0, top = y0;
-  const dt = 1 / 120;
-  while (t < 10) {
-    stepB(b, dt);
-    t += dt;
-    if (b.y > top) top = b.y;
-    if (b.vy < 0 && b.y <= ty) break;
-  }
-  return { t, top };
-}
-function lobTo(tx, ty, tz, apex) {
-  const y0 = WORLD.ball.y;
-  apex = Math.max(apex, y0 + 0.2, ty + 0.2);
-  const vy = Math.sqrt(2 * G * (apex - y0)), t = flight(y0, vy, ty).t;
-  WORLD.ball.vy = vy;
-  WORLD.ball.vx = (tx - WORLD.ball.x) / t;
-  WORLD.ball.vz = (tz - WORLD.ball.z) / t;
-  WORLD.ball.drive = false;
-  WORLD.PC = {};
-}
-function driveTo(tx, tz, speed) {
-  const dx = tx - WORLD.ball.x, dz = tz - WORLD.ball.z, dist = Math.hypot(dx, dz);
-  let t = Math.max(0.2, dist / speed);
-  for (let i = 0; i < 30; i++) {
-    const vy = (-WORLD.ball.y + 0.5 * G * t * t) / t;
-    WORLD.ball.vx = dx / t;
-    WORLD.ball.vz = dz / t;
-    WORLD.ball.vy = vy;
-    if (Math.sign(WORLD.ball.x) !== Math.sign(tx) && WORLD.ball.x !== 0) {
-      const tn2 = -WORLD.ball.x / WORLD.ball.vx, yn = WORLD.ball.y + vy * tn2 - 0.5 * G * tn2 * tn2;
-      if (yn < NETH + 0.15) {
-        t *= 1.06;
-        continue;
-      }
-    }
-    break;
-  }
-  WORLD.ball.drive = true;
-  WORLD.PC = {};
-}
-function sendTo(tx, ty, tz, t) {
-  WORLD.ball.vx = (tx - WORLD.ball.x) / t;
-  WORLD.ball.vz = (tz - WORLD.ball.z) / t;
-  WORLD.ball.vy = (ty - WORLD.ball.y + 0.5 * G * t * t) / t;
-  WORLD.ball.drive = true;
-  WORLD.PC = {};
-}
-function predict(yT) {
-  if (!WORLD.ball) return null;
-  const k = yT.toFixed(2);
-  if (k in WORLD.PC) return WORLD.PC[k];
-  const b = { x: WORLD.ball.x, y: WORLD.ball.y, z: WORLD.ball.z, vx: WORLD.ball.vx, vy: WORLD.ball.vy, vz: WORLD.ball.vz, spS: WORLD.ball.spS || 0, spT: WORLD.ball.spT || 0, spX: WORLD.ball.spX || 0 }, dt = 1 / 60;
-  let t = 0, r = null;
-  for (let i = 0; i < 600; i++) {
-    const py = b.y;
-    stepB(b, dt);
-    t += dt;
-    if (b.vy < 0 && b.y <= yT) {
-      const f = Math.min(1, Math.max(0, (py - yT) / (py - b.y || 1)));
-      r = { x: b.x - b.vx * dt * (1 - f), z: b.z - b.vz * dt * (1 - f), t: t - dt * (1 - f) };
-      break;
-    }
-  }
-  return WORLD.PC[k] = r;
-}
-
-// src/sim/player/motion.js
-var spd = (p) => runSpeedBase(p) * tg("move") * (p.human ? 1.05 : D(p).spd * p.skill) * (p.approach ? 1.25 : 1) * (p.skS && p.skS.step ? 1 + 0.18 * skM(p, "step") : 1);
-var pGravK = (vy, hang, jk) => jk === "blk" ? vy < 0 ? 1.35 : Math.abs(vy) < PHANGV ? 0.9 : 1.05 : hang > 0 ? 0.1 : Math.abs(vy) < PHANGV ? vy < 0 ? 0.7 : PHANGK : 1;
-var _jp = {};
-function jumpProf(p, app = 0, jk = "") {
-  const v = jk === "blk" ? Math.sqrt(2 * PG * p.jumpH * 0.78) : Math.sqrt(2 * PG * p.jumpH) * (1 + 0.12 * app), k = jk + v.toFixed(3);
-  if (_jp[k]) return _jp[k];
-  let vy = v, y = 0, t = 0, top = 0, tt = 0;
-  const dt = 1 / 120;
-  while (t < 3) {
-    vy -= PG * pGravK(vy, 0, jk) * dt;
-    y += vy * dt;
-    t += dt;
-    if (y > top) {
-      top = y;
-      tt = t;
-    }
-    if (y <= 0) break;
-  }
-  return _jp[k] = { v, tApex: tt, hApex: top, air: t };
-}
-function timeToApex(p) {
-  let vy = p.vy, t = 0;
-  const dt = 1 / 120;
-  while (vy > 0 && t < 2) {
-    vy -= PG * pGravK(vy, 0, p.jk) * dt;
-    t += dt;
-  }
-  return t;
-}
-function heightAfter(p, tt) {
-  let vy = p.vy, y = p.y, t = 0;
-  const dt = 1 / 120;
-  while (t < tt) {
-    vy -= PG * pGravK(vy, 0, p.jk) * dt;
-    y += vy * dt;
-    t += dt;
-  }
-  return Math.max(0, y);
-}
-
-// src/sim/ai/react.js
-var RSTAT2 = { commit: 0, free: 0, replan: 0, setRead: 0 };
-function noteAtk(p, d, z) {
-  const T = p.tend || (p.tend = { n: 0, d, z, sp: 3 });
-  if (T.n > 0) {
-    T.sp += (Math.hypot(d - T.d, z - T.z) - T.sp) * 0.35;
-    T.d += (d - T.d) * 0.35;
-    T.z += (z - T.z) * 0.35;
-  }
-  T.n++;
-}
-function tendOf(h) {
-  const T = h && h.tend;
-  if (!T || T.n < 3) return null;
-  const c = clamp((T.n - 2) / 3, 0, 1) * clamp(1.15 - T.sp / 2.2, 0, 1);
-  return c > 0.05 ? { c, d: T.d, z: T.z } : null;
-}
-var tendCross = (h, T) => {
-  const hx = Math.max(0.6, Math.abs(h.x));
-  return h.z + (T.z - h.z) * hx / (hx + T.d);
-};
-function shoulderZ(h) {
-  const sx = Math.sin(h.yaw), cz = Math.cos(h.yaw);
-  if (sx * -sd(h.team) < 0.25) return null;
-  return clamp(h.z + cz / Math.abs(sx) * Math.abs(h.x), h.z - 1.3, h.z + 1.3);
-}
-function freeRead(t, h) {
-  const B = WORLD.ball;
-  if (!h || h.y > 0.05 || h.jumpAt > 0 || h.loadT > 0 || B.vy >= 0) return false;
-  const L = predict(HANDUP + 0.2);
-  if (L && L.t > jumpProf(h, 0.6).tApex * 0.55) return false;
-  if (!B.freeRd || B.freeRd.s !== B.serial) B.freeRd = { s: B.serial };
-  if (B.freeRd[t] === void 0) {
-    B.freeRd[t] = rnd() < 0.8;
-    if (B.freeRd[t]) RSTAT2.free++;
-  }
-  return B.freeRd[t];
-}
-function commitBlock(t, front) {
-  const B = WORLD.ball, o = 1 - t, fk = team(o).find((q) => q !== B.setter && q.role !== "set" && q.y > 0.05 && q.vy > 0 && Math.abs(q.x) < 2.8);
-  if (!fk) return;
-  const b = front.filter((b2) => !b2.human && !hasT(b2, "reader") && b2.y === 0 && !(b2.jumpAt > 0) && b2.stun <= 0 && Math.abs(b2.x) < 1.4 && b2.commitS !== B.passSer && Math.abs(b2.z - fk.z) < 1.8).sort((a, c) => Math.abs(a.z - fk.z) - Math.abs(c.z - fk.z))[0];
-  if (!b) return;
-  b.commitS = B.passSer;
-  if (rnd() > 0.42 * tg("fake") * D(b).blk * aiBlockJumpMul(b)) return;
-  RSTAT2.commit++;
-  const th = fk.vy / PG, tb = jumpProf(b, 0, "blk").tApex;
-  b.jumpAt = WORLD.time + Math.max(0.02, th - tb + 0.2 + (rnd() - 0.5) * aiBlockTimingSpread(b));
-}
-function openAt(t, d, z) {
-  const x = sd(1 - t) * d;
-  let m = 9;
-  for (const q of team(1 - t)) {
-    if (q.stun > 0 || q.y > 0.3 && Math.abs(q.x) < 1.5) continue;
-    m = Math.min(m, Math.hypot(q.x - x, q.z - z));
-  }
-  return m;
-}
-function openSpot(t, d0, d1, n = 4, zw = M.wid - 0.8) {
-  let best = null, bs = -1;
-  for (let i = 0; i < n; i++) {
-    const d = d0 + rnd() * (d1 - d0), z = (rnd() - 0.5) * 2 * zw, s = openAt(t, d, z) + rnd() * 0.6;
-    if (s > bs) {
-      bs = s;
-      best = { d, z };
-    }
-  }
-  return best;
-}
-
-// src/data/proficiency.js
-var PK = ["pow", "jmp", "spd", "rcv", "set", "blk"];
-var PK_N = { pow: "扣球", jmp: "彈跳", spd: "移動", rcv: "接球", set: "舉球", blk: "攔網" };
-var PK_HOW = { pow: "扣球、吊球、發球（得分加倍）", jmp: "起跳扣球、攔網、跳發", spd: "跑動、飛撲", rcv: "一傳、防守（品質越好越多）", set: "舉球（好球、助攻加倍）", blk: "攔網起跳、攔網得分" };
-var PF_BASE = 5, PF_MAXL = 50, PF_STEP = 0.1, PF_CAP = 3;
-var pfNeed = (L) => 40 + L * 6;
-var PF_MS = { pow: { kill: 6, ace: 4 }, set: { ast: 4 }, blk: { blk: 12, bj: 3 }, jmp: { bj: 1 } };
-var PF_WIN = 1.15;
-var PF_SCALE = 1;
-var PF_BASE0 = 3, PF_PTS = 18, PF_AMAX = 6, PF_STMAX = 10;
-var CARD_NEED = [0, 4, 12, 28, 56], CARD_EQ = 1, CARD_USE = 2, CARD_CAP = 9;
-var cardLv = (n) => {
-  let l = 1;
-  for (let i = 1; i < CARD_NEED.length; i++) if ((n | 0) >= CARD_NEED[i]) l = i + 1;
-  return l;
-};
-var cardK = (l) => 0.85 + 0.075 * (Math.max(1, Math.min(5, l | 0 || 3)) - 1);
-var MATE_PTS = 4, MATE_MAX = 3;
-var MATE_MAXL = 10, mateNeed = (L) => 30 + L * 15, MATE_XP = { base: 10, kill: 3, blk: 4, ace: 3, ast: 2, dig: 1 }, MATE_XPCAP = 60;
-var mateSkLv = (L) => 3 + Math.floor((L | 0) / 2);
-
-// src/data/playstyles.js
-var PSTYLE = {
-  bal: { name: "均衡", icon: "均", col: "#b8c4d8", desc: "什麼球都打，沒有明顯的習慣" },
-  power: { name: "重砲", icon: "砲", col: "#ff6b3d", desc: "幾乎都用力扣、打長球，很少吊球；發球愛用跳發", shot: { power: 1.9, deep: 1.4, tip: 0.3, roll: 0.3, short: 0.7, cut: 0.7 }, jsrv: 1.8 },
-  tech: { name: "技巧", icon: "巧", col: "#c89bff", desc: "吊球、長吊、打手出界、小斜線特別多，專打沒人的地方；發球多飄球", shot: { tip: 2, roll: 2, tool: 1.8, cut: 1.6, power: 0.45 }, add: { tip: 0.16, roll: 0.1, tool: 0.05 }, jsrv: 0.5 },
-  angle: { name: "角度", icon: "角", col: "#ff5a7a", desc: "專打直線和小斜線，落點貼著邊線", shot: { line: 2.4, cut: 2.2, short: 1.3, power: 0.6, seam: 0.6 }, add: { line: 0.22, cut: 0.06 } },
-  tempo: { name: "快節奏", icon: "快", col: "#5affc8", desc: "愛打快攻、平快，一傳普通也搶快，攔網還沒站好球就過來了", tempo: 1, shot: { power: 1.2, short: 1.3 } },
-  safe: { name: "穩健", icon: "穩", col: "#3ee0a0", desc: "不冒險：多打長球和兩人中間，發球求穩不失誤", shot: { deep: 1.6, seam: 1.5, line: 0.6, cut: 0.6, tool: 0.7 }, jsrv: 0.3 },
-  wall: { name: "攔網狂", icon: "牆", col: "#9ab0ff", desc: "什麼球都跳起來攔，攔網起跳比別人積極", blk: 1.3, shot: { power: 1.2, tool: 1.2 } },
-  hunter: { name: "發球獵人", icon: "獵", col: "#ffb020", desc: "發球專找一傳最差的人和兩人中間的縫", hunt: 1, jsrv: 1.2 }
-};
-var PSTYLE_IDS = Object.keys(PSTYLE);
-var ROLE_PSTYLE = { oh: ["bal", "power", "tech", "angle", "tempo", "safe", "hunter"], op: ["bal", "power", "tech", "angle", "safe", "wall", "hunter"], mb: ["bal", "tempo", "wall", "power", "safe"], set: ["bal", "tech", "safe", "hunter", "wall"] };
-var CHAR_PSTYLE = { oh1: "power", oh2: "angle", oh3: "safe", mb1: "wall", mb2: "tempo", mb3: "bal", op1: "tempo", op2: "power", op3: "safe", s1: "safe", s2: "tech", s3: "hunter" };
-var psOf = (p) => PSTYLE[p && p.ps] || PSTYLE.bal;
-var TACTICS = {
-  off: { name: "進攻分配", opts: { bal: ["均衡", "三個攻擊點都用"], ace: ["王牌主義", "球多給最強的攻手，關鍵分更明顯"], quick: ["快攻優先", "一傳好就先打中間快攻"], wide: ["兩翼拉開", "多給左右兩邊，少打中間"] } },
-  srv: { name: "發球策略", opts: { bal: ["均衡", "深角、短球、追人都會"], hunt: ["追著弱點", "專找一傳最差的人"], deep: ["壓深", "多發底線兩角，讓一傳離網遠"], short: ["短球搶攻", "對方站得深就發網前"], bomb: ["強攻發球", "多用跳發，失誤也多"] } },
-  def: { name: "防守站位", opts: { bal: ["均衡", "照攔網和攻手的位置分配"], deep: ["守重扣", "後排站深，專接重扣和長球；怕吊球"], up: ["防吊球", "多一個人上提補攔網後面；怕重扣打深"] } }
-};
-var TAC_KEYS = Object.keys(TACTICS);
-var normTac = (t) => {
-  const o = {};
-  for (const k of TAC_KEYS) o[k] = t && TACTICS[k].opts[t[k]] ? t[k] : "bal";
-  return o;
-};
-var tacText = (t) => TAC_KEYS.map((k) => TACTICS[k].opts[t && t[k] || "bal"][0]).join("・");
 
 // src/model/profile.js
 var SLOT_PAS = 3, LO_SETS = 3;
@@ -2476,8 +1991,88 @@ function init_model_profile() {
   if (!PROF.slots.some(Boolean)) profNew(0, "我的角色", CHARS.oh[0].id, "oh");
 }
 
-// src/sim/modes/config.js
-var MATCH = { mode: "free", stage: 0, diff: ["normal", "normal"], bonus: [0, 0], teamSize: 4 };
+// src/model/tournament.js
+var tourOf = (pf) => {
+  if (!pf) return { clear: {}, tries: {} };
+  if (!pf.tour) pf.tour = { clear: {}, tries: {} };
+  pf.tour.clear = pf.tour.clear || {};
+  pf.tour.tries = pf.tour.tries || {};
+  return pf.tour;
+};
+var tourCleared = (pf, id) => !!tourOf(pf).clear[id];
+function tourOpen(pf, id) {
+  const i = SCHOOL_ORDER.indexOf(id);
+  if (i < 0) return false;
+  for (let k = 0; k < i; k++) if (!tourCleared(pf, SCHOOL_ORDER[k])) return false;
+  return true;
+}
+var tourNext = (pf) => SCHOOL_ORDER.find((id) => !tourCleared(pf, id)) || null;
+var tourDone = (pf) => SCHOOL_ORDER.every((id) => tourCleared(pf, id));
+function tourRecord(pf, id, win, score) {
+  if (!pf) return;
+  const T = tourOf(pf);
+  T.tries[id] = (T.tries[id] | 0) + 1;
+  if (win && !T.clear[id]) T.clear[id] = { score, tries: T.tries[id] };
+  profSave();
+}
+function tourReco(id) {
+  const S2 = SCHOOLS[id];
+  if (!S2) return [];
+  const n = /* @__PURE__ */ new Map();
+  for (const x of S2.stars || []) for (const t of x.traits || []) (TRAITS[t] ? TRAITS[t].counter : []).forEach((c, i) => n.set(c, (n.get(c) || 0) + (i ? 1 : 1.5)));
+  return [...n.entries()].sort((a, b) => b[1] - a[1]).map((e) => e[0]);
+}
+
+// src/data/skins.js
+var SK_ROLES = ["oh", "mb", "op", "set"];
+var BUILTIN = [
+  { id: "b-girl", name: "三葉（pixiv 範例）", url: "skins/girl.vrm.wasm", credit: "three-vrm-girl © pixiv Inc." },
+  { id: "b-twist", name: "藍葉（pixiv 範例）", url: "skins/twist.vrm.wasm", credit: "VRM1_Constraint_Twist_Sample © pixiv Inc." },
+  { id: "b-seed", name: "Seed-san", url: "skins/seed.vrm.wasm", credit: "Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）" },
+  { id: "b-fumi", name: "櫻田文莉也", url: "skins/Sakurada_Fumiriya.vrm.wasm", credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0）" },
+  { id: "b-shino", name: "千駄谷篠", url: "skins/Sendagaya_Shino.vrm.wasm", credit: "Sendagaya Shino © pixiv（VRoid 範例，CC0）" },
+  { id: "b-shibu", name: "千駄谷澀", url: "skins/Sendagaya_Shibu.vrm.wasm", credit: "Sendagaya Shibu © pixiv（VRoid 範例，CC0）" },
+  { id: "b-vita", name: "Vita", url: "skins/Vita.vrm.wasm", credit: "Vita © pixiv（VRoid 範例，CC0）" },
+  { id: "b-vivi", name: "Vivi", url: "skins/Vivi.vrm.wasm", credit: "Vivi © pixiv（VRoid 範例，CC0）" },
+  { id: "b-vic", name: "Victoria", url: "skins/Victoria_Rubin.vrm.wasm", credit: "Victoria Rubin © pixiv（VRoid 範例，CC0）" },
+  { id: "b-hair", name: "髮型範例", url: "skins/HairSample_Female.vrm.wasm", credit: "HairSample_Female © pixiv（VRoid 範例，CC0）" },
+  { id: "b-dshibu", name: "暗黑澀", url: "skins/Darkness_Shibu.vrm.wasm", credit: "Darkness Shibu © pixiv（VRoid 範例，CC0）" }
+];
+var SKIN_DEFAULT = { oh: "b-shino", mb: "b-girl", op: "b-hair", set: "b-vivi" };
+var OPP_SKIN = { oh: "b-shibu", mb: "b-twist", op: "b-fumi", set: "b-vic" };
+var CHAR_SKIN = { oh1: "b-shino", oh2: "b-dshibu", oh3: "b-shibu", mb1: "b-girl", mb2: "b-vita", mb3: "b-twist", op1: "b-hair", op2: "b-seed", op3: "b-fumi", s1: "b-vivi", s2: "b-vic", s3: "b-girl" };
+
+// src/model/lineup.js
+var prep;
+function savePrep() {
+  store("fb-prep", prep);
+}
+var charOf = (r, id) => CHARS[r].find((c) => c.id === id) || CHARS[r][0];
+function init_model_lineup() {
+  prep = Object.assign({ side: 0, role: "oh", chars: {} }, load("fb-prep", {}));
+  ROLES.forEach((r) => {
+    if (!prep.chars[r] || !CHARS[r].some((c) => c.id === prep.chars[r])) prep.chars[r] = CHARS[r][0].id;
+  });
+  if (!PLAYABLE.includes(prep.role)) prep.role = "oh";
+}
+function init_model_lineup_2() {
+  if (!prep.skins) prep.skins = {};
+  if ((prep.skinInit | 0) < 3) {
+    prep.skins = Object.assign({}, SKIN_DEFAULT);
+    prep.skinInit = 3;
+    savePrep();
+  }
+}
+function init_model_lineup_3() {
+  if ((prep.skinInit | 0) < 4) {
+    ROLES.forEach((r) => {
+      const s = CHAR_SKIN[prep.chars[r]];
+      if (s) prep.skins[r] = s;
+    });
+    prep.skinInit = 4;
+    savePrep();
+  }
+}
 
 // src/sim/modes/stats.js
 var PERF = {};
@@ -2565,208 +2160,6 @@ function settleProf(win) {
   };
 }
 
-// src/sim/ports.js
-var IO = {};
-
-// src/data/tournament.js
-var TIERS = [
-  { id: "local", name: "地區預賽", schools: ["hedi", "nanmen", "qingshan"] },
-  { id: "city", name: "縣市決賽", schools: ["gangdu", "beichen", "bailu"] },
-  { id: "nation", name: "全國大賽", schools: ["tiebi", "leiting", "cangqiong", "wangzhe"], rounds: ["16 強", "8 強", "4 強", "決賽"] }
-];
-var SCHOOLS = {
-  hedi: {
-    name: "河堤高中",
-    theme: "新手教學",
-    col: "#6ac46a",
-    bonus: -1,
-    lv: 1,
-    win: 15,
-    sets: 1,
-    note: "第一場。只有一位力氣很大的左攻，先熟悉怎麼接重球。",
-    stars: [{ role: "oh", name: "石原 大吾", look: "oh1", traits: ["power"], title: "河堤的大砲", quote: "接得住就接接看啊！" }]
-  },
-  nanmen: {
-    name: "南門商工",
-    theme: "左撇子",
-    col: "#ff7ad9",
-    bonus: -1.1,
-    lv: 2,
-    win: 15,
-    sets: 1,
-    note: "右攻是左撇子，攔網看他的肩膀會猜錯邊。",
-    stars: [{ role: "op", name: "左近 透", look: "op2", traits: ["lefty"], title: "左手的死神", quote: "你攔的方向，一直都是錯的。" }]
-  },
-  qingshan: {
-    name: "青山高中",
-    theme: "防守",
-    col: "#3ee0a0",
-    bonus: -1.4,
-    lv: 3,
-    win: 15,
-    sets: 1,
-    note: "怎麼打都被救起來，發球又專挑一傳差的人。",
-    stars: [
-      { role: "op", name: "守谷 結", look: "op3", traits: ["libero"], title: "不落地的守護神", quote: "這球，不會讓它落地。" },
-      { role: "oh", name: "早瀨 凜", look: "oh3", traits: ["server"], title: "發球機器", quote: "一傳最差的是誰呢？" }
-    ]
-  },
-  gangdu: {
-    name: "港都海事",
-    theme: "高度",
-    col: "#5ad1ff",
-    bonus: -0.7,
-    lv: 4,
-    win: 21,
-    sets: 1,
-    note: "中間跳得超高，攔網又是一座牆。",
-    stars: [
-      { role: "mb", name: "鳶沢 翔", look: "mb2", traits: ["spring"], title: "海港之鷹", quote: "網子？那是我腳下的東西。" },
-      { role: "op", name: "巌 剛志", look: "op2", traits: ["tower"], title: "防波堤", quote: "一球都過不去。" }
-    ]
-  },
-  beichen: {
-    name: "北辰學園",
-    theme: "速攻",
-    col: "#ffd23f",
-    bonus: 0.7,
-    lv: 5,
-    win: 21,
-    sets: 1,
-    note: "舉球員什麼球路都會，配上會飛的中間手。",
-    stars: [
-      { role: "set", name: "北斗 七海", look: "s3", traits: ["magic"], title: "星之指揮家", quote: "下一球給誰，你猜得到嗎？" },
-      { role: "mb", name: "疾風 隼", look: "mb2", traits: ["spring"], title: "閃電快攻", quote: "你還沒跳，我已經打完了。" }
-    ]
-  },
-  bailu: {
-    name: "白鷺高中",
-    theme: "技巧",
-    col: "#c89bff",
-    bonus: 0.9,
-    lv: 6,
-    win: 21,
-    sets: 1,
-    note: "兩位攻手都會吊、會打手、會改線路，專打你的空檔。",
-    stars: [
-      { role: "oh", name: "白鳥 雅", look: "oh2", traits: ["multi"], title: "千變的白鷺", quote: "你站哪裡，我就不打哪裡。" },
-      { role: "op", name: "鷺宮 千里", look: "op1", traits: ["multi", "lefty"], title: "鏡之舞者", quote: "看清楚了嗎？看反了喔。" }
-    ]
-  },
-  tiebi: {
-    name: "鐵壁工專",
-    theme: "攔網",
-    col: "#9ab0ff",
-    bonus: -0.2,
-    lv: 7,
-    win: 25,
-    sets: 1,
-    note: "網前兩座塔，後面還有接球鐵壁。要打手出界、要打快。",
-    stars: [
-      { role: "mb", name: "鋼田 城", look: "mb1", traits: ["tower"], title: "鋼鐵城牆", quote: "這裡是死路。" },
-      { role: "op", name: "鐵谷 剛", look: "op2", traits: ["tower", "power"], title: "重機", quote: "攔下來，再打回去。" },
-      { role: "oh", name: "護國 守", look: "oh3", traits: ["libero"], title: "後衛之盾", quote: "攔不到的，我來。" }
-    ]
-  },
-  leiting: {
-    name: "雷霆學院",
-    theme: "火力",
-    col: "#ff6b3d",
-    bonus: -0.3,
-    lv: 8,
-    win: 25,
-    sets: 1,
-    note: "全隊火力，左手的怪力右攻最危險，發球也很兇。",
-    stars: [
-      { role: "op", name: "雷電 豪", look: "op2", traits: ["power", "lefty"], title: "左手的雷神", quote: "這一球，會很痛。" },
-      { role: "oh", name: "轟 烈", look: "oh1", traits: ["power"], title: "轟炸機", quote: "全部打碎！" },
-      { role: "set", name: "霹靂 光", look: "s2", traits: ["server"], title: "雷擊發球", quote: "第一球就讓你接不起來。" }
-    ]
-  },
-  cangqiong: {
-    name: "蒼穹大附",
-    theme: "全能",
-    col: "#7ad7ff",
-    bonus: 2.6,
-    lv: 9,
-    win: 25,
-    sets: 1,
-    note: "魔術舉球配上百變攻手和會飛的中間，什麼都會。",
-    stars: [
-      { role: "set", name: "天野 蒼", look: "s1", traits: ["magic"], title: "蒼穹的大腦", quote: "這場比賽，我已經看完了。" },
-      { role: "oh", name: "空閑 遥", look: "oh2", traits: ["multi"], title: "雲上的魔術師", quote: "接下來要打哪裡呢？" },
-      { role: "mb", name: "翼 飛鳥", look: "mb3", traits: ["spring"], title: "蒼穹之翼", quote: "再高一點也沒問題。" }
-    ]
-  },
-  wangzhe: {
-    name: "王者學園",
-    theme: "魔王",
-    col: "#ffb000",
-    bonus: 1.3,
-    lv: 10,
-    win: 25,
-    sets: 3,
-    note: "衛冕冠軍。每個位置都是王牌，三局兩勝。",
-    stars: [
-      { role: "oh", name: "皇 獅王", look: "oh1", traits: ["power", "spring"], title: "百獸之王", quote: "冠軍只有一個。" },
-      { role: "op", name: "左京 院", look: "op1", traits: ["lefty", "multi"], title: "左手的魔王", quote: "你們的努力，到此為止。" },
-      { role: "mb", name: "城之內 塔", look: "mb1", traits: ["tower", "spring"], title: "王座的城牆", quote: "從這裡過去？不可能。" },
-      { role: "set", name: "帝 司", look: "s3", traits: ["magic", "server"], title: "王的指揮", quote: "我的球，就是勝利。" }
-    ]
-  }
-};
-var SCHOOL_ORDER = TIERS.flatMap((t) => t.schools);
-var tierOf = (id) => TIERS.find((t) => t.schools.includes(id));
-var RATE_N = ["進攻", "發球", "攔網", "速度", "防守"];
-var SCOUT = {
-  hedi: { slogan: "一球入魂", rec: "去年地區預賽第一輪", rate: [3, 1, 1, 1, 1], tac: { off: "ace", srv: "bal", def: "bal" }, tips: ["球幾乎都給石原：看到球舉給他就準備接重球", "其他人威脅不大，發球不用怕", "攔網站在他的斜線上"] },
-  nanmen: { slogan: "左手開路", rec: "去年地區預賽 4 強", rate: [2, 2, 2, 2, 2], tac: { off: "ace", srv: "short", def: "bal" }, tips: ["攔左近不要看肩膀：他是左手，往另一邊站", "他們愛發網前短球，接發球站前面一點", "球多半給左近，其他人可以放"] },
-  qingshan: { slogan: "球不落地", rec: "去年地區預賽冠軍", rate: [2, 4, 2, 2, 5], tac: { off: "bal", srv: "hunt", def: "up" }, tips: ["攔網後面有人補：吊球沒用，用力打深", "發球會追一傳最差的人，接發球要穩", "進攻不強：把球接起來就有機會"] },
-  gangdu: { slogan: "制空權", rec: "去年縣市決賽 4 強", rate: [4, 2, 5, 3, 2], tac: { off: "quick", srv: "bal", def: "bal" }, tips: ["一傳好就打中間快攻：攔網先盯中間", "不要硬扣巌剛志那一邊，打手出界或吊球", "發球壓深，他們就打不了快攻"] },
-  beichen: { slogan: "比你快一步", rec: "去年縣市決賽亞軍", rate: [4, 3, 2, 5, 3], tac: { off: "quick", srv: "short", def: "bal" }, tips: ["舉球員會騙攔網：不要太早跳", "發球破壞一傳，快攻就打不出來", "他們攔網普通，放心扣"] },
-  bailu: { slogan: "打你沒站的地方", rec: "去年縣市決賽冠軍", rate: [4, 3, 3, 3, 4], tac: { off: "wide", srv: "deep", def: "up" }, tips: ["吊球、打手很多：後排往前站一步", "球都往兩邊送，中間很少打", "鷺宮是左手，攔網要換邊"] },
-  tiebi: { slogan: "此路不通", rec: "去年全國 16 強", rate: [3, 3, 5, 2, 4], tac: { off: "bal", srv: "deep", def: "deep" }, tips: ["後排站得深：多吊球、打短的", "對著攔網手的外側打，打手出界", "打快一點，攔網來不及站好"] },
-  leiting: { slogan: "全部打碎", rec: "去年全國 4 強", rate: [5, 5, 3, 3, 2], tac: { off: "ace", srv: "bomb", def: "deep" }, tips: ["他們站得深：多吊球、打短的", "攔雷電要往他的左手那一邊站", "跳發很兇但失誤多，一傳穩住就有分"] },
-  cangqiong: { slogan: "天空沒有極限", rec: "去年全國亞軍", rate: [4, 4, 4, 5, 4], tac: { off: "quick", srv: "hunt", def: "bal" }, tips: ["什麼都會，沒有明顯弱點：少失誤最重要", "發球會追一傳最差的人", "一傳到位他們就打快攻，發球要有威脅"] },
-  wangzhe: { slogan: "王者無敵", rec: "衛冕冠軍・三連霸", rate: [5, 5, 5, 4, 4], tac: { off: "ace", srv: "bomb", def: "up" }, tips: ["三局兩勝：技能留到關鍵分", "攔網後面有人補，吊球少用，打深的", "跳發失誤多，穩穩接起來打自己的進攻"] }
-};
-var roundOf = (id) => {
-  const t = tierOf(id), i = t.schools.indexOf(id);
-  return t.rounds ? t.rounds[i] : `第 ${i + 1} 場`;
-};
-
-// src/model/tournament.js
-var tourOf = (pf) => {
-  if (!pf) return { clear: {}, tries: {} };
-  if (!pf.tour) pf.tour = { clear: {}, tries: {} };
-  pf.tour.clear = pf.tour.clear || {};
-  pf.tour.tries = pf.tour.tries || {};
-  return pf.tour;
-};
-var tourCleared = (pf, id) => !!tourOf(pf).clear[id];
-function tourOpen(pf, id) {
-  const i = SCHOOL_ORDER.indexOf(id);
-  if (i < 0) return false;
-  for (let k = 0; k < i; k++) if (!tourCleared(pf, SCHOOL_ORDER[k])) return false;
-  return true;
-}
-var tourNext = (pf) => SCHOOL_ORDER.find((id) => !tourCleared(pf, id)) || null;
-var tourDone = (pf) => SCHOOL_ORDER.every((id) => tourCleared(pf, id));
-function tourRecord(pf, id, win, score) {
-  if (!pf) return;
-  const T = tourOf(pf);
-  T.tries[id] = (T.tries[id] | 0) + 1;
-  if (win && !T.clear[id]) T.clear[id] = { score, tries: T.tries[id] };
-  profSave();
-}
-function tourReco(id) {
-  const S2 = SCHOOLS[id];
-  if (!S2) return [];
-  const n = /* @__PURE__ */ new Map();
-  for (const x of S2.stars || []) for (const t of x.traits || []) (TRAITS[t] ? TRAITS[t].counter : []).forEach((c, i) => n.set(c, (n.get(c) || 0) + (i ? 1 : 1.5)));
-  return [...n.entries()].sort((a, b) => b[1] - a[1]).map((e) => e[0]);
-}
-
 // src/data/drills.js
 var DRILLS = {
   spike: { name: "扣球練習", stat: "pow", stat2: "jmp", role: (r) => r === "set" ? "oh" : r, desc: "舉球一定托給你，扣進對方場內算成功。對面有攔網，練習看攔網牆找縫、打手出界和旋球。", unit: "扣球得分" },
@@ -2775,241 +2168,542 @@ var DRILLS = {
 };
 var TRAIN_T = 60;
 
-// src/sim/modes/training.js
-function trainStart(k) {
-  const D2 = DRILLS[k];
-  MATCH.mode = "train";
-  MATCH.drill = k;
-  MATCH.trainT = TRAIN_T;
-  MATCH.trainN = 0;
-  MATCH.trainTry = 0;
-  const keep = prep.role;
-  prep.role = D2.role(prep.role);
-  MATCH.trainRole = prep.role;
-  IO.show(null);
-  newGame();
-  prep.role = keep;
-  IO.g3.focus();
+// src/sim/intent.js
+var INTENT = { cur: null, local: null, eachRemote: null, remoteOf: null, remoteConsume: null };
+function withIntent(p, it, fn) {
+  const sh = WORLD.human, sc = INTENT.cur;
+  WORLD.human = p;
+  INTENT.cur = it;
   try {
-    const r = IO.g3.requestPointerLock();
-    if (r && r.catch) r.catch(() => {
-    });
-  } catch (e) {
+    return fn();
+  } finally {
+    WORLD.human = sh;
+    INTENT.cur = sc;
   }
 }
-function trainSetup(t) {
-  if (MATCH.drill === "recv") {
-    WORLD.serveTeam = 1 - WORLD.ME;
-    return false;
+function moveOf(it) {
+  const f = (it.A("fwd") ? 1 : 0) - (it.A("back") ? 1 : 0), r = (it.A("right") ? 1 : 0) - (it.A("left") ? 1 : 0), bf = it.fwd, rx = -bf.z, rz = bf.x;
+  let x = bf.x * f + rx * r, z = bf.z * f + rz * r;
+  const l = Math.hypot(x, z);
+  if (l > 1) {
+    x /= l;
+    z /= l;
   }
-  const atk = MATCH.drill === "spike" ? WORLD.ME : 1 - WORLD.ME, from = 1 - atk;
-  WORLD.ball = newBall();
-  WORLD.ball.x = sd(from) * 5;
-  WORLD.ball.y = 2.6;
-  WORLD.ball.z = (rnd() - 0.5) * 4;
-  WORLD.ball.lastTeam = from;
-  WORLD.ball.touches = 0;
-  WORLD.ball.free = true;
-  WORLD.ball.serial = ++WORLD.SERIAL;
-  WORLD.players.forEach((p) => {
-    const s = spot(p, "r");
-    p.x = p.ox = sd(p.team) * s.d;
-    p.z = p.oz = s.z;
-    p.y = p.vy = p.vx = p.vz = 0;
-    p.dive = p.rec = p.stun = 0;
-    p.jumpAt = 0;
-  });
-  lobTo(sd(atk) * (4.5 + rnd() * 1.5), 0, (rnd() - 0.5) * 4, 5);
-  WORLD.state = "play";
-  WORLD.stT = 0;
-  WORLD.server = null;
+  return { x, z, mag: Math.min(1, l) };
+}
+
+// src/model/loadout.js
+var TS = {};
+var brPts = (tree, br, below) => TSK.filter((s) => s.br === br && (!below || s.tier < below)).reduce((n, s) => n + (tree[s.id] || 0), 0);
+function gateOk(tree, s) {
+  return s.tier <= 1 || brPts(tree, s.br, s.tier) >= TIER_REQ[s.tier];
+}
+function autoPlan(role) {
+  const o = [];
+  for (const br of ROLE_BR[role]) {
+    const L = TSK.filter((s) => s.br === br && !s.noAI).sort((a, b) => a.tier - b.tier || (b.act | 0) - (a.act | 0));
+    for (const s of L) for (let i = 0; i < s.max; i++) o.push(s.id);
+  }
+  return o;
+}
+function autoSpend(tree, role, n) {
+  const plan = autoPlan(role);
+  let left = n;
+  for (let pass = 0; pass < 3 && left > 0; pass++) for (const sid of plan) {
+    if (left <= 0) break;
+    const s = TS[sid];
+    if ((tree[sid] || 0) < s.max && gateOk(tree, s)) {
+      tree[sid] = (tree[sid] || 0) + 1;
+      left--;
+    }
+  }
+  return left;
+}
+function bestAct(tree) {
+  const L = TSK.filter((s) => s.act && tree[s.id]).sort((a, b) => b.tier - a.tier || tree[b.id] - tree[a.id]);
+  return L.length ? L[0].id : null;
+}
+var pr = (p, id) => p && p.tree ? p.tree[id] || 0 : 0;
+var pStat = (p, k) => p && p.st ? p.st[k] : 5;
+var skMul = (st, sid) => {
+  const s = TS[sid], b = s && TB.find((x) => x.id === s.br);
+  return 0.7 + (st && st[b ? b.stat : "pow"] || 5) * 0.06;
+};
+function skM(p, sid) {
+  return skMul(p && p.st, sid);
+}
+var skRk = (p, sid) => Math.max(1, pr(p, sid));
+function init_model_loadout() {
+  TSK.forEach((s) => TS[s.id] = s);
+}
+
+// src/sim/traits.js
+var hasT2 = hasT;
+var teamPr = (t, id) => team(t).some((p) => pr(p, id) > 0);
+var leftyFools = (h, defT) => hasT2(h, "lefty") && !teamPr(defT, "c_lefty");
+
+// src/sim/actions/spin.js
+function spinFrom(p, t) {
+  if (p.human) {
+    const [dx, dy] = INTENT.cur.spinNow();
+    const s = clamp((p.spinReq || 0) * 0.85 + dx / 220, -1, 1), tp = clamp(0.35 + dy / 260, 0, 1);
+    p.spinReq = 0;
+    return { s, t: tp };
+  }
+  if (hasT2(p, "lefty")) return { s: -(0.25 + rnd() * 0.35), t: 0.25 + rnd() * 0.35 };
+  return { s: (rnd() - 0.5) * 0.5, t: 0.25 + rnd() * 0.35 };
+}
+function applySpin(b, dt) {
+  if (!b.spS && !b.spT) return;
+  const vh = Math.hypot(b.vx, b.vz);
+  if (vh < 1) return;
+  const v = Math.hypot(vh, b.vy), a = b.spS * 0.35 * v;
+  b.vx += -b.vz / vh * a * dt;
+  b.vz += b.vx / vh * a * dt;
+  if (Math.sign(b.x) !== b.spX) b.vy -= b.spT * 0.18 * v * dt;
+}
+
+// src/sim/ball/physics.js
+function newBall() {
+  return {
+    x: 0,
+    y: 1,
+    z: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    ox: 0,
+    oy: 1,
+    oz: 0,
+    held: null,
+    toss: false,
+    lastTeam: null,
+    lastP: null,
+    touches: 0,
+    cool: 0,
+    atk: false,
+    heavy: false,
+    float: 0,
+    fseed: rnd() * 9,
+    call: [null, null],
+    setInfo: null,
+    setter: null,
+    passQ: 1,
+    serve: false,
+    power: 0,
+    tip: false,
+    trail: [],
+    serial: ++WORLD.SERIAL,
+    blockTouch: false,
+    drive: false,
+    quickMB: null,
+    letGo: null
+  };
+}
+function stepB(b, dt) {
+  if (b.spS || b.spT) applySpin(b, dt);
+  b.vy -= G * dt;
+  b.x += b.vx * dt;
+  b.y += b.vy * dt;
+  b.z += b.vz * dt;
+}
+function flight(y0, vy, ty) {
+  const b = { x: 0, z: 0, vx: 0, vz: 0, y: y0, vy };
+  let t = 0, top = y0;
+  const dt = 1 / 120;
+  while (t < 10) {
+    stepB(b, dt);
+    t += dt;
+    if (b.y > top) top = b.y;
+    if (b.vy < 0 && b.y <= ty) break;
+  }
+  return { t, top };
+}
+function lobTo(tx, ty, tz, apex) {
+  const y0 = WORLD.ball.y;
+  apex = Math.max(apex, y0 + 0.2, ty + 0.2);
+  const vy = Math.sqrt(2 * G * (apex - y0)), t = flight(y0, vy, ty).t;
+  WORLD.ball.vy = vy;
+  WORLD.ball.vx = (tx - WORLD.ball.x) / t;
+  WORLD.ball.vz = (tz - WORLD.ball.z) / t;
+  WORLD.ball.drive = false;
   WORLD.PC = {};
-  MATCH.trainTry++;
-  return true;
 }
-function trainEv(k, p, v) {
-  if (MATCH.mode !== "train" || !WORLD.human) return;
-  const d = MATCH.drill;
-  if (d === "spike" && k === "kill" && p === WORLD.human) MATCH.trainN++;
-  else if (d === "recv" && k === "pass" && p === WORLD.human && v > 0.6) MATCH.trainN++;
-  else if (d === "block" && k === "block" && p === WORLD.human) MATCH.trainN += v === "stuff" ? 2 : 1;
-  if (d === "recv" && k === "serve") MATCH.trainTry++;
-}
-function trainTick(dt) {
-  if (MATCH.mode !== "train" || WORLD.state === "over" || WORLD.state === "menu") return;
-  MATCH.trainT -= dt;
-  if (MATCH.trainT <= 0) {
-    MATCH.trainT = 0;
-    WORLD.state = "over";
-    endMatch();
+function driveTo(tx, tz, speed) {
+  const dx = tx - WORLD.ball.x, dz = tz - WORLD.ball.z, dist = Math.hypot(dx, dz);
+  let t = Math.max(0.2, dist / speed);
+  for (let i = 0; i < 30; i++) {
+    const vy = (-WORLD.ball.y + 0.5 * G * t * t) / t;
+    WORLD.ball.vx = dx / t;
+    WORLD.ball.vz = dz / t;
+    WORLD.ball.vy = vy;
+    if (Math.sign(WORLD.ball.x) !== Math.sign(tx) && WORLD.ball.x !== 0) {
+      const tn2 = -WORLD.ball.x / WORLD.ball.vx, yn = WORLD.ball.y + vy * tn2 - 0.5 * G * tn2 * tn2;
+      if (yn < NETH + 0.15) {
+        t *= 1.06;
+        continue;
+      }
+    }
+    break;
   }
+  WORLD.ball.drive = true;
+  WORLD.PC = {};
 }
-function trainEnd() {
-  const D2 = DRILLS[MATCH.drill];
-  pfx(WORLD.human, D2.stat, MATCH.trainN * 3);
-  const R = settleProf(false);
-  $("resT").textContent = D2.name + " 結束";
-  $("resS").textContent = `${MATCH.trainN} 次${D2.unit}`;
-  $("resN").textContent = R ? `${R.name} 的熟練度` : "";
-  {
-    const rs = $("resStat");
-    if (rs) {
-      rs.innerHTML = "";
-      rs.hidden = true;
-      rs.closest(".res")?.classList.remove("wide");
+function sendTo(tx, ty, tz, t) {
+  WORLD.ball.vx = (tx - WORLD.ball.x) / t;
+  WORLD.ball.vz = (tz - WORLD.ball.z) / t;
+  WORLD.ball.vy = (ty - WORLD.ball.y + 0.5 * G * t * t) / t;
+  WORLD.ball.drive = true;
+  WORLD.PC = {};
+}
+function predict(yT) {
+  if (!WORLD.ball) return null;
+  const k = yT.toFixed(2);
+  if (k in WORLD.PC) return WORLD.PC[k];
+  const b = { x: WORLD.ball.x, y: WORLD.ball.y, z: WORLD.ball.z, vx: WORLD.ball.vx, vy: WORLD.ball.vy, vz: WORLD.ball.vz, spS: WORLD.ball.spS || 0, spT: WORLD.ball.spT || 0, spX: WORLD.ball.spX || 0 }, dt = 1 / 60;
+  let t = 0, r = null;
+  for (let i = 0; i < 600; i++) {
+    const py = b.y;
+    stepB(b, dt);
+    t += dt;
+    if (b.vy < 0 && b.y <= yT) {
+      const f = Math.min(1, Math.max(0, (py - yT) / (py - b.y || 1)));
+      r = { x: b.x - b.vx * dt * (1 - f), z: b.z - b.vz * dt * (1 - f), t: t - dt * (1 - f) };
+      break;
     }
   }
-  IO.profHTML && ($("resG").innerHTML = IO.profHTML(R));
-  $("bNext").hidden = true;
-  $("bAgain").textContent = "再練一次";
-  IO.show("vOver");
+  return WORLD.PC[k] = r;
 }
 
-// src/sim/modes/tour.js
-var school = () => MATCH.mode === "tour" ? SCHOOLS[MATCH.school] || null : null;
-function addTraits(p, ids) {
-  p.traits = (ids || []).filter((id) => TRAITS[id]);
-  const st = Object.assign({}, p.st);
-  for (const id of p.traits) for (const k in TRAITS[id].st) st[k] = Math.min(TRAIT_CAP, (st[k] || 5) + TRAITS[id].st[k]);
-  p.st = st;
-  p.jumpH = jumpHeight(st);
-}
-function applySchool() {
-  const S2 = school();
-  if (!S2) return;
-  const opp = team(1 - WORLD.ME), used = /* @__PURE__ */ new Set();
-  for (const s of S2.stars || []) {
-    const p = opp.find((x) => x.role === s.role && !used.has(x));
-    if (!p) continue;
-    used.add(p);
-    p.ch = Object.assign({}, findChar(s.look), { name: s.name });
-    p.name = s.name;
-    p.ace = true;
-    p.star = { title: s.title || "", quote: s.quote || "", school: S2.name };
-    const sk = CHAR_SKIN[s.look];
-    if (sk) p.skinId = sk;
-    addTraits(p, s.traits);
+// src/sim/ports.js
+var IO = {};
+
+// src/model/tune.js
+var AI_ITEMS = [["blk", "攔網起跳", "少跳", "每球都跳"], ["atk", "進攻方式", "吊球、輕打", "重扣、打手"], ["srv", "發球", "穩穩發進", "大力跳發"]];
+var HIT_ACTS = [["spike", "扣球／跳發"], ["bump", "墊球"], ["over", "托球"]];
+var mkAI = () => {
+  const o = { all: 0.5 };
+  for (const [k] of AI_ITEMS) o[k] = 0.5;
+  return o;
+};
+var GAME_ITEMS = [
+  ["move", "球員移動速度", 0.6, 1.2, 0.01, 0.93, "所有球員跑多快（100%＝2026-11-28 以前的速度）"],
+  ["srv", "發球影響力", 0.5, 2.5, 0.05, 1, "對方一傳被發球壓低的程度：跳發、跳飄的壓力，還有飄球最後變向的幅度"],
+  ["fake", "被假動作騙起攔網", 0, 2.5, 0.05, 1, "快攻手提早起跳時，電腦攔網手跟著跳的機率"],
+  ["react", "電腦反應時間", 0, 3, 0.05, 1, "對方扣球出手、球碰到攔網之後，電腦要多久才起步"],
+  ["dive", "電腦飛撲距離", 0.5, 1.5, 0.05, 1, "電腦離落點多遠還願意飛撲救球"]
+];
+var mkG = () => {
+  const o = {};
+  for (const [k, , , , , d] of GAME_ITEMS) o[k] = d;
+  return o;
+};
+var TUNE = { ai: [mkAI(), mkAI()], g: mkG(), hit: {}, speed: 1, mark: null, open: false };
+var tg = (k) => TUNE.g[k];
+function tuneLoad() {
+  const d = load("v3d-tune", null);
+  if (!d) return;
+  if (Array.isArray(d.ai)) d.ai.forEach((a, i) => {
+    if (TUNE.ai[i] && a) {
+      for (const k in TUNE.ai[i]) if (typeof a[k] === "number") TUNE.ai[i][k] = a[k];
+    }
+  });
+  if (d.g && typeof d.g === "object") {
+    for (const [k, , lo, hi] of GAME_ITEMS) if (typeof d.g[k] === "number") TUNE.g[k] = Math.min(hi, Math.max(lo, d.g[k]));
   }
+  if (d.hit && typeof d.hit === "object") TUNE.hit = d.hit;
 }
-function setOver() {
-  const n = MATCH.sets || 1;
-  if (n <= 1) return true;
-  const w = WORLD.score[0] > WORLD.score[1] ? 0 : 1;
-  WORLD.sets = WORLD.sets || [0, 0];
-  WORLD.sets[w]++;
-  if (WORLD.sets[w] >= Math.ceil(n / 2)) return true;
-  WORLD.setNo = (WORLD.setNo || 1) + 1;
-  WORLD.setLog = (WORLD.setLog || []).concat([WORLD.score.slice()]);
-  WORLD.score = [0, 0];
-  WORLD.serveTeam = 1 - w;
-  return false;
+function tuneSave() {
+  store("v3d-tune", { ai: TUNE.ai, g: TUNE.g, hit: TUNE.hit });
 }
-var lastSet = () => (MATCH.sets || 1) > 1 && (WORLD.setNo || 1) >= MATCH.sets;
-function setStart() {
-  const s = WORLD.sets || [0, 0], L = WORLD.setLog || [], ls = L[L.length - 1] || [0, 0];
-  say(`第 ${WORLD.setNo - 1} 局 ${ls[0]}：${ls[1]}　局數 ${s[0]}：${s[1]}・第 ${WORLD.setNo} 局${lastSet() ? "（決勝局 15 分）" : ""}開始`, "#ffd23f", true);
+function tuneReset() {
+  TUNE.ai = [mkAI(), mkAI()];
+  TUNE.g = mkG();
+  TUNE.hit = {};
+  TUNE.speed = 1;
+  tuneSave();
+}
+var aiMul = (p, k, lo, hi) => {
+  const v = TUNE.ai[p.team ? 1 : 0][k];
+  return v === 0.5 || v === void 0 ? 1 : v < 0.5 ? lo + (1 - lo) * v * 2 : 1 + (hi - 1) * (v - 0.5) * 2;
+};
+var ZERO = [0, 0, 0];
+var hitOff = (name, act2) => {
+  const c = TUNE.hit[name];
+  return c && c[act2] || ZERO;
+};
+function setHitOff(name, act2, i, v) {
+  const c = TUNE.hit[name] || (TUNE.hit[name] = {}), a = c[act2] || (c[act2] = [0, 0, 0]);
+  a[i] = v;
 }
 
-// src/sim/modes/match.js
-function endMatch() {
-  WORLD.state = "over";
-  if (IO.NET.on) {
-    IO.netOver();
-    return;
-  }
-  IO.releasePointer();
-  const win = WORLD.score[WORLD.ME] > WORLD.score[1 - WORLD.ME];
-  if (MATCH.mode === "tour") tourRecord(profCur(), MATCH.school, win, (WORLD.setLog || []).concat([WORLD.score.slice()]).map((s) => s.join("-")).join("、"));
-  if (MATCH.mode === "train") {
-    trainEnd();
-    return;
-  }
-  const GR = settleProf(win);
-  IO.showResults(win, GR);
+// src/model/mechanics.js
+var X = (p, k) => p.sp && p.sp[k] || 0;
+var SP_JUMP = 0.045;
+var spikeSpeedBase = (p) => 14 + (p.st.pow + X(p, "spk")) * 1.1;
+var heavySpike = (p) => p.st.pow + X(p, "spk") >= 8;
+var attackPowerBase = (p) => (p.st.pow + X(p, "pen")) * 0.5;
+var jumpServeSpeedBase = (p) => 13 + (p.st.pow + X(p, "srv")) * 0.7;
+var servePower = (p) => (p.st.pow + X(p, "srv")) * 0.5;
+var floatServeSpeedBase = (p) => 12.5 + (p.st.pow + X(p, "srv")) * 0.3;
+var jumpFloatBase = (p) => 1.35 + (p.st.pow + X(p, "srv")) * 0.02;
+var aiToolShotWeight = (p) => (0.25 + (p.st.pow + X(p, "pen")) * 0.01) * aiMul(p, "atk", 0.4, 1.8);
+var aiJumpServeChance = (p) => (0.15 + p.st.pow * 0.04) * aiMul(p, "srv", 0.1, 2.4);
+var jumpHeight = (st) => 0.62 + st.jmp * 0.045;
+var passReachUp = (p) => 0.65 + (p.st.jmp + X(p, "air")) * 0.02;
+var runSpeedBase = (p) => 5.2 + (p.st.spd + X(p, "run")) * 0.34;
+var diveReachMul = (p) => 1.05 + (p.st.rcv + X(p, "reach")) * 0.025;
+var passReach = (p) => 0.9 + (p.st.rcv + X(p, "reach")) * 0.035;
+var passMissMul = (p) => 1.3 - (p.st.rcv + X(p, "pass")) * 0.06;
+var digAbsorb = (p) => (p.st.rcv + X(p, "dig")) * 0.025;
+var floatResist = (p) => (p.st.rcv + X(p, "pass")) * 0.02;
+var diveRange = (p) => 4.2 + (p.st.rcv + X(p, "dive")) * 0.06;
+var aiDiveRange = (p) => (3.6 + (p.st.rcv + X(p, "dive")) * 0.06) * tg("dive");
+var diveSpeedCap = (p) => 6.5 + (p.st.rcv + X(p, "dive")) * 0.15;
+var setErrMul = (p) => 1.3 - (p.st.set + X(p, "acc")) * 0.05;
+var blockHalfWidth = (p) => 0.3 + (p.st.blk + X(p, "wall")) * 0.022;
+var blockReach = (p) => 0.04 + (p.st.blk + X(p, "wall")) * 0.015;
+var blockStrengthBase = (p) => (p.st.blk + X(p, "stuff")) * 0.8;
+var aiBlockReadErr = (p) => 0.9 - (p.st.blk + X(p, "read")) * 0.05;
+var aiBlockJumpMul = (p) => (1.12 + p.st.blk * 0.025) * aiMul(p, "blk", 0.35, 1.35);
+var aiBlockTimingSpread = (p) => 0.34 - (p.st.blk + X(p, "read")) * 0.022;
+var aiTouchSkill = (p, k) => (k === "air" ? p.st.pow : k === "over" ? p.st.set : p.st.rcv) * 0.035;
+var attackIQ = (p) => (p.st.pow + p.st.jmp) / 20;
+
+// src/sim/rules/rotation.js
+var LINEUP6 = ["set", "oh", "mb", "op", "oh", "mb"];
+var DEF6 = { dive: 1.5, react: 0.18, miss: 1.8, spk: 1.15 };
+var is6 = () => WORLD.players.length > 8;
+var POS_N = { 1: "1 號位（右後）", 2: "2 號位（右前）", 3: "3 號位（中前）", 4: "4 號位（左前）", 5: "5 號位（左後）", 6: "6 號位（中後）" };
+var backRow = (p) => is6() && (p.pos === 1 || p.pos === 5 || p.pos === 6);
+var atPos = (t, n) => team(t).find((p) => p.pos === n);
+var COLZ = { 1: 3, 2: 3, 3: 0, 4: -3, 5: -3, 6: 0 };
+var COLS = [[2, 1], [3, 6], [4, 5]], ROWS = [[4, 3, 2], [5, 6, 1]];
+function rotate(t) {
+  WORLD.rot[t] = (WORLD.rot[t] + 1) % 6;
 }
-var winPts = () => MATCH.mode === "tour" ? lastSet() ? 15 : (SCHOOLS[MATCH.school] || { win: 21 }).win : MATCH.mode === "net" ? MATCH.win : MATCH.mode === "train" ? 999 : +S.win;
-function matchSetup() {
-  const opp = 1 - prep.side;
-  MATCH.diff = ["normal", "normal"];
-  MATCH.teamSize = +S.team === 6 ? 6 : 4;
-  const DB = { easy: -1, normal: 0, hard: 1, hell: 2 };
-  MATCH.bonus = [0, 0];
-  MATCH.sets = 1;
-  if (MATCH.mode === "tour") {
-    const sc = SCHOOLS[MATCH.school];
-    MATCH.bonus[opp] = sc ? sc.bonus : 0;
-    MATCH.sets = sc && sc.sets > 1 ? sc.sets : 1;
-  } else {
-    MATCH.diff[opp] = S.diff in DIFF ? S.diff : "normal";
-    MATCH.bonus[opp] = DB[MATCH.diff[opp]];
-  }
+function assignPos() {
+  for (const p of WORLD.players) if (p.slot !== void 0) p.pos = ((p.slot - WORLD.rot[p.team]) % 6 + 6) % 6 + 1;
 }
-function aceCount(t) {
-  if (MATCH.mode === "net") return 1;
-  const me = t === WORLD.ME;
-  if (MATCH.mode === "tour") return me ? Math.min(team(t).length, ((SCHOOLS[MATCH.school] || {}).stars || []).length || 1) : 0;
-  if (MATCH.mode === "free") {
-    const d = MATCH.diff[1 - WORLD.ME];
-    return d === "hell" ? 3 : d === "hard" ? 2 : 1;
+function formation6(t) {
+  const serving = WORLD.serveTeam === t, F = {};
+  for (const p of team(t)) {
+    const n = p.pos, front = n >= 2 && n <= 4;
+    let d, z = COLZ[n] * 0.95;
+    if (serving) d = front ? 1.4 : 6.6;
+    else if (p.role === "set") {
+      d = front ? 1 : 3.2;
+      z = front ? Math.max(z, 1.6) : z * 0.5 + 1.2;
+    } else if (front) d = p.role === "oh" ? 4.8 : 1.5;
+    else {
+      d = p.role === "op" ? 7.6 : 6.3;
+      if (p.role !== "op") z = COLZ[n] * 0.85;
+    }
+    F[n] = { p, d, z };
   }
-  return 1;
-}
-function pickAces() {
-  for (const t of [0, 1]) {
-    const n = aceCount(t);
-    let pool = team(t).slice();
-    for (let i = 0; i < n && pool.length; i++) {
-      const c = pool.filter((p) => p.role !== "set" || rnd() < 0.25 || pool.every((q) => q.role === "set")), a = (c.length ? c : pool)[Math.floor(rnd() * (c.length || pool.length))];
-      pool = pool.filter((p) => p !== a);
-      a.ace = true;
-      const st = {};
-      for (const k in a.st) st[k] = Math.min(12, a.st[k] + 2);
-      a.st = st;
-      a.jumpH = 0.62 + Math.min(10, st.jmp) * 0.045 + Math.max(0, st.jmp - 10) * 0.03;
+  if (!serving) {
+    const rc = Object.values(F).filter((f) => f.p.role !== "set" && f.p.role !== "op" && (f.p.role === "oh" || f.p.pos === 1 || f.p.pos === 5 || f.p.pos === 6)).sort((a, b) => COLZ[a.p.pos] - COLZ[b.p.pos] || a.d - b.d);
+    const L = rc.length >= 3 ? [-2.9, 0, 2.9] : rc.length === 2 ? [-1.8, 1.8] : [0];
+    rc.slice(0, 3).forEach((f, i) => {
+      f.z = L[i];
+    });
+  }
+  const skip = serving ? 1 : 0;
+  for (let it = 0; it < 8; it++) {
+    for (const [f, b] of COLS) {
+      const A = F[f], B = F[b];
+      if (!A || !B || b === skip) continue;
+      if (B.d < A.d + 0.6) {
+        const m = (A.d + B.d) / 2;
+        A.d = m - 0.3;
+        B.d = m + 0.3;
+      }
+    }
+    for (const row of ROWS) for (let i = 0; i < 2; i++) {
+      const a = row[i], b = row[i + 1], A = F[a], B = F[b];
+      if (!A || !B || a === skip || b === skip) continue;
+      if (B.z < A.z + 0.7) {
+        const m = (A.z + B.z) / 2;
+        A.z = m - 0.35;
+        B.z = m + 0.35;
+      }
     }
   }
-  for (const a of team(WORLD.ME).filter((p) => p.ace && p.mateTr && TRAITS[p.mateTr])) {
-    const j0 = a.jumpH, k = a.mateTr;
-    addTraits(a, [k]);
-    if (!TRAITS[k].st.jmp) a.jumpH = j0;
+  for (const n in F) {
+    const f = F[n];
+    f.p.fd = clamp(f.d, 0.5, 8.5);
+    f.p.fz = clamp(f.z, -4.2, 4.2);
   }
-  if (MATCH.mode === "free") {
-    const o = 1 - WORLD.ME, d = MATCH.diff[o], n = d === "hell" ? 9 : d === "hard" ? 1 : 0, used = /* @__PURE__ */ new Set();
-    for (const a of team(o).filter((p) => p.ace).slice(0, n)) {
-      const c = (ROLE_TRAITS[a.role] || []).filter((k2) => !used.has(k2));
-      if (!c.length) continue;
-      const k = c[Math.floor(rnd() * c.length)];
-      used.add(k);
-      const j0 = a.jumpH;
-      addTraits(a, [k]);
-      if (!TRAITS[k].st.jmp) a.jumpH = j0;
+}
+function overlapTeam() {
+  for (const t of [0, 1]) if (overlapOf(t)) return t;
+  return null;
+}
+function overlapOf(t) {
+  const F = {};
+  for (const p of team(t)) {
+    if (p === WORLD.server) continue;
+    F[p.pos] = p.human ? { d: Math.abs(p.x), z: p.z, h: 1 } : { d: p.fd, z: p.fz };
+  }
+  const e = (A, B) => A.h || B.h ? 0.15 : 0;
+  for (const [f, b] of COLS) {
+    const A = F[f], B = F[b];
+    if (A && B && B.d <= A.d - e(A, B)) return [f, b];
+  }
+  for (const row of ROWS) for (let i = 0; i < 2; i++) {
+    const A = F[row[i]], B = F[row[i + 1]];
+    if (A && B && B.z <= A.z - e(A, B)) return [row[i], row[i + 1]];
+  }
+  return null;
+}
+var A6 = { oh: { d: 3.8, z: -3.3 }, mb: { d: 3.2, z: 0.2 }, op: { d: 3.8, z: 3.3 }, set: { d: 0.9, z: 0.9 } };
+var A6B = { oh: { d: 6.8, z: -0.8 }, op: { d: 6.8, z: 2.6 }, mb: { d: 6.8, z: 0 }, set: { d: 0.9, z: 0.9 } };
+var C6 = { oh: { d: 4.8, z: -2.2 }, mb: { d: 3.2, z: 0 }, op: { d: 4.8, z: 2.2 }, set: { d: 2.4, z: 1 } };
+function spot6(p, k) {
+  const b = backRow(p), col = COLZ[p.pos] || 0;
+  if (k === "r") return { d: p.fd ?? 5, z: p.fz ?? 0 };
+  if (k === "a") return (b ? A6B : A6)[p.role];
+  if (k === "c") return p.role === "set" ? C6.set : b ? { d: 6.4, z: col * 0.85 } : C6[p.role];
+  return b ? { d: 7.2, z: col * 0.9 } : { d: 3, z: col * 0.8 };
+}
+var frontZoneTakeoff = (p) => Math.abs(p.jx ?? p.x) < 3;
+
+// src/sim/actions/aim.js
+function humanAim(t) {
+  const so = sd(1 - t);
+  let x = INTENT.cur.aim.ok ? INTENT.cur.aim.x : so * 5, z = INTENT.cur.aim.ok ? INTENT.cur.aim.z : 0;
+  if (Math.sign(x) !== so || Math.abs(x) < 1) x = so * Math.max(1.2, Math.abs(x));
+  return { d: clamp(Math.abs(x), 1.2, M.half - 0.4), z: clamp(z, -M.wid + 0.4, M.wid - 0.4) };
+}
+function aiAim(t, deep) {
+  const o = 1 - t, opp = team(o);
+  let best = null, bs = -1;
+  const n = is6() ? 7 : 3, d0 = deep ? 5.5 : 2.2;
+  for (let i = 0; i < n; i++) {
+    const d = d0 + rnd() * (M.half - 1 - d0), z = (rnd() - 0.5) * 2 * (M.wid - 0.9), x = sd(o) * d;
+    const s = Math.min(...opp.map((q) => Math.hypot(q.x - x, q.z - z))) + rnd() * 0.8;
+    if (s > bs) {
+      bs = s;
+      best = { d, z };
     }
   }
+  return best;
 }
-function tacSay() {
-  const o = 1 - WORLD.ME;
-  if (!WORLD.tac) return;
-  say("對手戰術：" + tacText(WORLD.tac[o]), "#9fd0ff");
-  const L = team(o).filter((p) => p.ps && p.ps !== "bal").map((p) => p.ch.name + "＝" + PSTYLE[p.ps].name);
-  if (L.length) say("對手打法：" + L.join("、"), "#9fd0ff");
-}
-function aceSay() {
-  tacSay();
-  const A2 = WORLD.players.filter((p) => p.ace);
-  if (A2.length) say("本場王牌：" + A2.map((p) => `${COL[p.team].name} ${p.ch.name}${(p.traits || []).length && MATCH.mode === "free" ? "（" + p.traits.map((k) => TRAITS[k].name).join("、") + "）" : ""}`).join("、"), "#ffd23f");
-}
-function applyBonus() {
-  for (const p of WORLD.players) {
-    const b = MATCH.bonus[p.team] || 0;
-    if (!b) continue;
-    const st = {};
-    for (const k in p.st) st[k] = clamp(p.st[k] + b, 1, 10);
-    p.st = st;
-    p.jumpH = 0.62 + st.jmp * 0.045;
+
+// src/sim/player/motion.js
+var spd = (p) => runSpeedBase(p) * tg("move") * (p.human ? 1.05 : D(p).spd * p.skill) * (p.approach ? 1.25 : 1) * (p.skS && p.skS.step ? 1 + 0.18 * skM(p, "step") : 1);
+var pGravK = (vy, hang, jk) => jk === "blk" ? vy < 0 ? 1.35 : Math.abs(vy) < PHANGV ? 0.9 : 1.05 : hang > 0 ? 0.1 : Math.abs(vy) < PHANGV ? vy < 0 ? 0.7 : PHANGK : 1;
+var _jp = {};
+function jumpProf(p, app = 0, jk = "") {
+  const v = jk === "blk" ? Math.sqrt(2 * PG * p.jumpH * 0.78) : Math.sqrt(2 * PG * p.jumpH) * (1 + 0.12 * app), k = jk + v.toFixed(3);
+  if (_jp[k]) return _jp[k];
+  let vy = v, y = 0, t = 0, top = 0, tt = 0;
+  const dt = 1 / 120;
+  while (t < 3) {
+    vy -= PG * pGravK(vy, 0, jk) * dt;
+    y += vy * dt;
+    t += dt;
+    if (y > top) {
+      top = y;
+      tt = t;
+    }
+    if (y <= 0) break;
   }
+  return _jp[k] = { v, tApex: tt, hApex: top, air: t };
 }
-function init_sim_modes_match() {
+function timeToApex(p) {
+  let vy = p.vy, t = 0;
+  const dt = 1 / 120;
+  while (vy > 0 && t < 2) {
+    vy -= PG * pGravK(vy, 0, p.jk) * dt;
+    t += dt;
+  }
+  return t;
 }
+function heightAfter(p, tt) {
+  let vy = p.vy, y = p.y, t = 0;
+  const dt = 1 / 120;
+  while (t < tt) {
+    vy -= PG * pGravK(vy, 0, p.jk) * dt;
+    y += vy * dt;
+    t += dt;
+  }
+  return Math.max(0, y);
+}
+
+// src/sim/ai/react.js
+var RSTAT2 = { commit: 0, free: 0, replan: 0, setRead: 0 };
+function noteAtk(p, d, z) {
+  const T = p.tend || (p.tend = { n: 0, d, z, sp: 3 });
+  if (T.n > 0) {
+    T.sp += (Math.hypot(d - T.d, z - T.z) - T.sp) * 0.35;
+    T.d += (d - T.d) * 0.35;
+    T.z += (z - T.z) * 0.35;
+  }
+  T.n++;
+}
+function tendOf(h) {
+  const T = h && h.tend;
+  if (!T || T.n < 3) return null;
+  const c = clamp((T.n - 2) / 3, 0, 1) * clamp(1.15 - T.sp / 2.2, 0, 1);
+  return c > 0.05 ? { c, d: T.d, z: T.z } : null;
+}
+var tendCross = (h, T) => {
+  const hx = Math.max(0.6, Math.abs(h.x));
+  return h.z + (T.z - h.z) * hx / (hx + T.d);
+};
+function shoulderZ(h) {
+  const sx = Math.sin(h.yaw), cz = Math.cos(h.yaw);
+  if (sx * -sd(h.team) < 0.25) return null;
+  return clamp(h.z + cz / Math.abs(sx) * Math.abs(h.x), h.z - 1.3, h.z + 1.3);
+}
+function freeRead(t, h) {
+  const B = WORLD.ball;
+  if (!h || h.y > 0.05 || h.jumpAt > 0 || h.loadT > 0 || B.vy >= 0) return false;
+  const L = predict(HANDUP + 0.2);
+  if (L && L.t > jumpProf(h, 0.6).tApex * 0.55) return false;
+  if (!B.freeRd || B.freeRd.s !== B.serial) B.freeRd = { s: B.serial };
+  if (B.freeRd[t] === void 0) {
+    B.freeRd[t] = rnd() < 0.8;
+    if (B.freeRd[t]) RSTAT2.free++;
+  }
+  return B.freeRd[t];
+}
+function commitBlock(t, front) {
+  const B = WORLD.ball, o = 1 - t, fk = team(o).find((q) => q !== B.setter && q.role !== "set" && q.y > 0.05 && q.vy > 0 && Math.abs(q.x) < 2.8);
+  if (!fk) return;
+  const b = front.filter((b2) => !b2.human && !hasT(b2, "reader") && b2.y === 0 && !(b2.jumpAt > 0) && b2.stun <= 0 && Math.abs(b2.x) < 1.4 && b2.commitS !== B.passSer && Math.abs(b2.z - fk.z) < 1.8).sort((a, c) => Math.abs(a.z - fk.z) - Math.abs(c.z - fk.z))[0];
+  if (!b) return;
+  b.commitS = B.passSer;
+  if (rnd() > 0.42 * tg("fake") * D(b).blk * aiBlockJumpMul(b)) return;
+  RSTAT2.commit++;
+  const th = fk.vy / PG, tb = jumpProf(b, 0, "blk").tApex;
+  b.jumpAt = WORLD.time + Math.max(0.02, th - tb + 0.2 + (rnd() - 0.5) * aiBlockTimingSpread(b));
+}
+function openAt(t, d, z) {
+  const x = sd(1 - t) * d;
+  let m = 9;
+  for (const q of team(1 - t)) {
+    if (q.stun > 0 || q.y > 0.3 && Math.abs(q.x) < 1.5) continue;
+    m = Math.min(m, Math.hypot(q.x - x, q.z - z));
+  }
+  return m;
+}
+function openSpot(t, d0, d1, n = 4, zw = M.wid - 0.8) {
+  let best = null, bs = -1;
+  for (let i = 0; i < n; i++) {
+    const d = d0 + rnd() * (d1 - d0), z = (rnd() - 0.5) * 2 * zw, s = openAt(t, d, z) + rnd() * 0.6;
+    if (s > bs) {
+      bs = s;
+      best = { d, z };
+    }
+  }
+  return best;
+}
+
+// src/sim/hooks.js
+var HOOKS = { burst: burst$fn, cloud: cloud$fn, point: point$fn, skillUse: () => {
+} };
 
 // src/sim/skills/runtime.js
 var teamLead = (t) => team(t).some((x) => pr(x, "c_lead") > 0);
@@ -3024,7 +2718,7 @@ function skGain(p, n) {
   if (!p || !skOf(p)) return;
   const was = p.sk || 0;
   const sc = WORLD.score, beh = sc[1 - p.team] - sc[p.team] >= 3, bonus = (sc[0] + sc[1] < 8 ? 0.25 * pr(p, "p_hot") : 0) + (beh ? 0.2 * pr(p, "p_comeback") : 0);
-  p.sk = Math.min(SK_MAX, was + n * skRate() * (teamLead(p.team) ? 1.15 : 1) * (1 + bonus));
+  p.sk = Math.min(SK_MAX, was + n * skRate() * (teamLead(p.team) ? 1.15 : 1) * (1 + bonus) * (WORLD.surge && WORLD.surge[p.team] > 0 ? 1.5 : 1));
   if (skStock({ sk: was }) < skStock(p) && p === WORLD.human) {
     say("技能存了 " + skStock(p) + " 格！按 " + IO.k1("skill") + " 發動「" + TS[p.eq].name + "」" + (p.eq2 && TS[p.eq2] ? "，或按 " + IO.k1("skill2") + "「" + TS[p.eq2].name + "」" : ""), "#ffd23f");
     if (IO.SFX.call) IO.SFX.call();
@@ -3052,6 +2746,14 @@ function skActivate(p, slot) {
     p.skOn = Object.keys(p.skS)[0] || null;
     for (const q of WORLD.players) if (q.team !== p.team) q.sk = Math.max(0, (q.sk || 0) - 40);
     WORLD.tmo = { t: p.team };
+    if (WORLD.mom) {
+      const o = 1 - p.team;
+      WORLD.mom[o] = Math.max(0, WORLD.mom[o] - 35);
+      if (WORLD.surge[o] > 0) {
+        WORLD.surge[o] = 0;
+        WORLD.mom[o] = Math.min(WORLD.mom[o], 40);
+      }
+    }
     say(`${p.ch.name} 喊暫停：對方的技能能量被打斷！`, S2.col, true);
     HOOKS.skillUse(p, "timeout");
   }
@@ -3577,15 +3279,33 @@ function applyStyles() {
       if (k) p.ps = k;
     }
   }
+  starSpec();
   spJump();
 }
 function spJump() {
-  for (const p of WORLD.players) if (p.sp && p.sp.vert) p.jumpH = jumpHeight(p.st) + p.sp.vert * SP_JUMP;
+  for (const p of WORLD.players) if (p.sp && p.sp.vert) p.jumpH += p.sp.vert * SP_JUMP;
+}
+var TRAIT_SP = { power: ["spk", "pen"], lefty: ["pen", "spk"], spring: ["vert", "air"], libero: ["dig", "reach"], magic: ["acc", "pass"], multi: ["pen", "air"], server: ["srv", "spk"], tower: ["wall", "stuff"], quick: ["run", "vert"], sniper: ["spk", "pen"], floater: ["srv", "pass"], reader: ["read", "wall"] };
+function starSpec() {
+  const o = 1 - WORLD.ME, sc = MATCH.mode === "tour" && SCHOOLS[MATCH.school], d = MATCH.diff && MATCH.diff[o], k = sc ? 0.15 + 0.05 * sc.lv : MATCH.mode === "free" ? d === "hell" ? 0.55 : d === "hard" ? 0.35 : 0 : 0;
+  if (!k) return;
+  for (const p of WORLD.players) {
+    if (p.team !== o || !p.ace || !(p.traits || []).length) continue;
+    const sp = {};
+    p.traits.forEach((t, i) => {
+      const L = TRAIT_SP[t];
+      if (!L) return;
+      sp[L[0]] = Math.max(sp[L[0]] | 0, i ? 5 : 8);
+      sp[L[1]] = Math.max(sp[L[1]] | 0, i ? 3 : 5);
+    });
+    spApply(p, sp, k);
+  }
 }
 var TRAIT_PS = { power: "power", multi: "tech", server: "hunter", tower: "wall", spring: "tempo", magic: "tech", libero: "safe" };
-function spApply(p, sp) {
+function spApply(p, sp, k = 1) {
   sp = normSp(sp);
   p.sp = spBonus(sp);
+  if (k !== 1) for (const i in p.sp) p.sp[i] = Math.round(p.sp[i] * k * 100) / 100;
   p.sig = spSigs(sp);
   const t = spTitle(sp);
   p.title = t ? t.name : "";
@@ -3657,6 +3377,51 @@ function treeApply() {
       p.eq = p.mateAct;
     }
   }
+}
+
+// src/sim/modes/tour.js
+var school = () => MATCH.mode === "tour" ? SCHOOLS[MATCH.school] || null : null;
+function addTraits(p, ids) {
+  p.traits = (ids || []).filter((id) => TRAITS[id]);
+  const st = Object.assign({}, p.st);
+  for (const id of p.traits) for (const k in TRAITS[id].st) st[k] = Math.min(TRAIT_CAP, (st[k] || 5) + TRAITS[id].st[k]);
+  p.st = st;
+  p.jumpH = jumpHeight(st);
+}
+function applySchool() {
+  const S2 = school();
+  if (!S2) return;
+  const opp = team(1 - WORLD.ME), used = /* @__PURE__ */ new Set();
+  for (const s of S2.stars || []) {
+    const p = opp.find((x) => x.role === s.role && !used.has(x));
+    if (!p) continue;
+    used.add(p);
+    p.ch = Object.assign({}, findChar(s.look), { name: s.name });
+    p.name = s.name;
+    p.ace = true;
+    p.star = { title: s.title || "", quote: s.quote || "", school: S2.name };
+    const sk = CHAR_SKIN[s.look];
+    if (sk) p.skinId = sk;
+    addTraits(p, s.traits);
+  }
+}
+function setOver() {
+  const n = MATCH.sets || 1;
+  if (n <= 1) return true;
+  const w = WORLD.score[0] > WORLD.score[1] ? 0 : 1;
+  WORLD.sets = WORLD.sets || [0, 0];
+  WORLD.sets[w]++;
+  if (WORLD.sets[w] >= Math.ceil(n / 2)) return true;
+  WORLD.setNo = (WORLD.setNo || 1) + 1;
+  WORLD.setLog = (WORLD.setLog || []).concat([WORLD.score.slice()]);
+  WORLD.score = [0, 0];
+  WORLD.serveTeam = 1 - w;
+  return false;
+}
+var lastSet = () => (MATCH.sets || 1) > 1 && (WORLD.setNo || 1) >= MATCH.sets;
+function setStart() {
+  const s = WORLD.sets || [0, 0], L = WORLD.setLog || [], ls = L[L.length - 1] || [0, 0];
+  say(`第 ${WORLD.setNo - 1} 局 ${ls[0]}：${ls[1]}　局數 ${s[0]}：${s[1]}・第 ${WORLD.setNo} 局${lastSet() ? "（決勝局 15 分）" : ""}開始`, "#ffd23f", true);
 }
 
 // src/sim/player/factory.js
@@ -3778,6 +3543,7 @@ function newGame() {
   applyProfile();
   pickAces();
   applyStyles();
+  initMood();
   treeApply();
   WORLD.profDone = false;
   WORLD.sets = [0, 0];
@@ -3865,6 +3631,7 @@ function point$fn(w, why) {
   WORLD.stT = 0;
   WORLD.score[w]++;
   skPoint(w);
+  moodPoint(w);
   if (WORLD.ball.lastTeam === w && !WORLD.ball.blockTouch) {
     if (WORLD.ball.atk && WORLD.ball.attacker) {
       perf(WORLD.ball.attacker, "kill");
@@ -3911,9 +3678,349 @@ function crossNet(px, py, pz) {
   }
 }
 
-// src/sim/hooks.js
-var HOOKS = { burst: burst$fn, cloud: cloud$fn, point: point$fn, skillUse: () => {
-} };
+// src/sim/modes/training.js
+function trainStart(k) {
+  const D2 = DRILLS[k];
+  MATCH.mode = "train";
+  MATCH.drill = k;
+  MATCH.trainT = TRAIN_T;
+  MATCH.trainN = 0;
+  MATCH.trainTry = 0;
+  const keep = prep.role;
+  prep.role = D2.role(prep.role);
+  MATCH.trainRole = prep.role;
+  IO.show(null);
+  newGame();
+  prep.role = keep;
+  IO.g3.focus();
+  try {
+    const r = IO.g3.requestPointerLock();
+    if (r && r.catch) r.catch(() => {
+    });
+  } catch (e) {
+  }
+}
+function trainSetup(t) {
+  if (MATCH.drill === "recv") {
+    WORLD.serveTeam = 1 - WORLD.ME;
+    return false;
+  }
+  const atk = MATCH.drill === "spike" ? WORLD.ME : 1 - WORLD.ME, from = 1 - atk;
+  WORLD.ball = newBall();
+  WORLD.ball.x = sd(from) * 5;
+  WORLD.ball.y = 2.6;
+  WORLD.ball.z = (rnd() - 0.5) * 4;
+  WORLD.ball.lastTeam = from;
+  WORLD.ball.touches = 0;
+  WORLD.ball.free = true;
+  WORLD.ball.serial = ++WORLD.SERIAL;
+  WORLD.players.forEach((p) => {
+    const s = spot(p, "r");
+    p.x = p.ox = sd(p.team) * s.d;
+    p.z = p.oz = s.z;
+    p.y = p.vy = p.vx = p.vz = 0;
+    p.dive = p.rec = p.stun = 0;
+    p.jumpAt = 0;
+  });
+  lobTo(sd(atk) * (4.5 + rnd() * 1.5), 0, (rnd() - 0.5) * 4, 5);
+  WORLD.state = "play";
+  WORLD.stT = 0;
+  WORLD.server = null;
+  WORLD.PC = {};
+  MATCH.trainTry++;
+  return true;
+}
+function trainEv(k, p, v) {
+  if (MATCH.mode !== "train" || !WORLD.human) return;
+  const d = MATCH.drill;
+  if (d === "spike" && k === "kill" && p === WORLD.human) MATCH.trainN++;
+  else if (d === "recv" && k === "pass" && p === WORLD.human && v > 0.6) MATCH.trainN++;
+  else if (d === "block" && k === "block" && p === WORLD.human) MATCH.trainN += v === "stuff" ? 2 : 1;
+  if (d === "recv" && k === "serve") MATCH.trainTry++;
+}
+function trainTick(dt) {
+  if (MATCH.mode !== "train" || WORLD.state === "over" || WORLD.state === "menu") return;
+  MATCH.trainT -= dt;
+  if (MATCH.trainT <= 0) {
+    MATCH.trainT = 0;
+    WORLD.state = "over";
+    endMatch();
+  }
+}
+function trainEnd() {
+  const D2 = DRILLS[MATCH.drill];
+  pfx(WORLD.human, D2.stat, MATCH.trainN * 3);
+  const R = settleProf(false);
+  $("resT").textContent = D2.name + " 結束";
+  $("resS").textContent = `${MATCH.trainN} 次${D2.unit}`;
+  $("resN").textContent = R ? `${R.name} 的熟練度` : "";
+  {
+    const rs = $("resStat");
+    if (rs) {
+      rs.innerHTML = "";
+      rs.hidden = true;
+      rs.closest(".res")?.classList.remove("wide");
+    }
+  }
+  IO.profHTML && ($("resG").innerHTML = IO.profHTML(R));
+  $("bNext").hidden = true;
+  $("bAgain").textContent = "再練一次";
+  IO.show("vOver");
+}
+
+// src/sim/modes/match.js
+function endMatch() {
+  WORLD.state = "over";
+  if (IO.NET.on) {
+    IO.netOver();
+    return;
+  }
+  IO.releasePointer();
+  const win = WORLD.score[WORLD.ME] > WORLD.score[1 - WORLD.ME];
+  if (MATCH.mode === "tour") tourRecord(profCur(), MATCH.school, win, (WORLD.setLog || []).concat([WORLD.score.slice()]).map((s) => s.join("-")).join("、"));
+  if (MATCH.mode === "train") {
+    trainEnd();
+    return;
+  }
+  const GR = settleProf(win);
+  IO.showResults(win, GR);
+}
+var winPts = () => MATCH.mode === "tour" ? lastSet() ? 15 : (SCHOOLS[MATCH.school] || { win: 21 }).win : MATCH.mode === "net" ? MATCH.win : MATCH.mode === "train" ? 999 : +S.win;
+function matchSetup() {
+  const opp = 1 - prep.side;
+  MATCH.diff = ["normal", "normal"];
+  MATCH.teamSize = +S.team === 6 ? 6 : 4;
+  const DB = { easy: -1, normal: 0, hard: 1, hell: 2 };
+  MATCH.bonus = [0, 0];
+  MATCH.sets = 1;
+  if (MATCH.mode === "tour") {
+    const sc = SCHOOLS[MATCH.school];
+    MATCH.bonus[opp] = sc ? sc.bonus : 0;
+    MATCH.sets = sc && sc.sets > 1 ? sc.sets : 1;
+  } else {
+    MATCH.diff[opp] = S.diff in DIFF ? S.diff : "normal";
+    MATCH.bonus[opp] = DB[MATCH.diff[opp]];
+  }
+}
+function aceCount(t) {
+  if (MATCH.mode === "net") return 1;
+  const me = t === WORLD.ME;
+  if (MATCH.mode === "tour") return me ? Math.min(team(t).length, ((SCHOOLS[MATCH.school] || {}).stars || []).length || 1) : 0;
+  if (MATCH.mode === "free") {
+    const d = MATCH.diff[1 - WORLD.ME];
+    return d === "hell" ? 3 : d === "hard" ? 2 : 1;
+  }
+  return 1;
+}
+function pickAces() {
+  for (const t of [0, 1]) {
+    const n = aceCount(t);
+    let pool = team(t).slice();
+    for (let i = 0; i < n && pool.length; i++) {
+      const c = pool.filter((p) => p.role !== "set" || rnd() < 0.25 || pool.every((q) => q.role === "set")), a = (c.length ? c : pool)[Math.floor(rnd() * (c.length || pool.length))];
+      pool = pool.filter((p) => p !== a);
+      a.ace = true;
+      const st = {};
+      for (const k in a.st) st[k] = Math.min(12, a.st[k] + 2);
+      a.st = st;
+      a.jumpH = 0.62 + Math.min(10, st.jmp) * 0.045 + Math.max(0, st.jmp - 10) * 0.03;
+    }
+  }
+  for (const a of team(WORLD.ME).filter((p) => p.ace && p.mateTr && TRAITS[p.mateTr])) {
+    const j0 = a.jumpH, k = a.mateTr;
+    addTraits(a, [k]);
+    if (!TRAITS[k].st.jmp) a.jumpH = j0;
+  }
+  if (MATCH.mode === "free") {
+    const o = 1 - WORLD.ME, d = MATCH.diff[o], n = d === "hell" ? 9 : d === "hard" ? 1 : 0, used = /* @__PURE__ */ new Set();
+    for (const a of team(o).filter((p) => p.ace).slice(0, n)) {
+      const c = (ROLE_TRAITS[a.role] || []).filter((k2) => !used.has(k2));
+      if (!c.length) continue;
+      const k = c[Math.floor(rnd() * c.length)];
+      used.add(k);
+      const j0 = a.jumpH;
+      addTraits(a, [k]);
+      if (!TRAITS[k].st.jmp) a.jumpH = j0;
+    }
+  }
+}
+function tacSay() {
+  const o = 1 - WORLD.ME;
+  if (!WORLD.tac) return;
+  say("對手戰術：" + tacText(WORLD.tac[o]), "#9fd0ff");
+  const L = team(o).filter((p) => p.ps && p.ps !== "bal").map((p) => p.ch.name + "＝" + PSTYLE[p.ps].name);
+  if (L.length) say("對手打法：" + L.join("、"), "#9fd0ff");
+}
+function aceSay() {
+  tacSay();
+  const A2 = WORLD.players.filter((p) => p.ace);
+  if (A2.length) say("本場王牌：" + A2.map((p) => `${COL[p.team].name} ${p.ch.name}${(p.traits || []).length && MATCH.mode === "free" ? "（" + p.traits.map((k) => TRAITS[k].name).join("、") + "）" : ""}`).join("、"), "#ffd23f");
+}
+function applyBonus() {
+  for (const p of WORLD.players) {
+    const b = MATCH.bonus[p.team] || 0;
+    if (!b) continue;
+    const st = {};
+    for (const k in p.st) st[k] = clamp(p.st[k] + b, 1, 10);
+    p.st = st;
+    p.jumpH = 0.62 + st.jmp * 0.045;
+  }
+}
+function init_sim_modes_match() {
+}
+
+// src/sim/ai/mood.js
+var SURGE_LOSE = 2, MOM_WIN = 12, MOM_STREAK = 6, MOM_BIG = 8, MOM_LOSE = 12, MOM_AFTER = 40;
+var RISK = { power: 1, line: 1, cut: 1, tool: 1, short: 0.5 }, SAFE = { deep: 1, seam: 1, roll: 1, tip: 0.6 };
+var good = (p) => {
+  const m = p.ms || {};
+  return (m.kill | 0) + (m.ace | 0) + (m.blk | 0);
+}, bad = (p) => {
+  const m = p.ms || {};
+  return (m.atkE | 0) + (m.srvE | 0) + (m.err | 0) + (m.blkd | 0);
+};
+function initMood() {
+  for (const p of WORLD.players) {
+    p.hot = 0;
+    p.msG = 0;
+    p.msB = 0;
+    p.pers = p.human ? "" : PERS_IDS[Math.floor(rnd() * PERS_IDS.length)];
+  }
+  WORLD.mom = [0, 0];
+  WORLD.surge = [0, 0];
+  WORLD.streak = [0, 0];
+}
+var persOf = (p) => PERS[p && p.pers] || {};
+var behind = (p) => WORLD.score[1 - p.team] - WORLD.score[p.team];
+var clutch = () => Math.max(WORLD.score[0], WORLD.score[1]) >= winPts() - 4;
+function risk(p) {
+  const P = persOf(p), d = behind(p), h = p.hot || 0;
+  let r = P.risk || 0;
+  if (d >= 3) r += 0.2;
+  else if (d <= -3) r -= 0.15;
+  if (h >= 2) r += 0.2;
+  else if (h <= -2) r -= 0.3;
+  if (P.clutch && clutch()) r += 0.2;
+  if (WORLD.surge && WORLD.surge[p.team] > 0) r += 0.1;
+  return clamp(r, -0.5, 0.6);
+}
+var shotMul = (p, k) => {
+  const r = risk(p);
+  return RISK[k] ? 1 + r * RISK[k] : SAFE[k] ? Math.max(0.4, 1 - r * SAFE[k] * 0.8) : 1;
+};
+var jsrvMul = (p) => clamp(1 + risk(p) * 1.5, 0.4, 2);
+var blkMul = (p) => {
+  const P = persOf(p);
+  return (P.blk || 1) * (P.grit && behind(p) >= 3 ? 1.1 : 1);
+};
+var wantMul = (p) => {
+  const P = persOf(p), h = p.hot || 0;
+  return (P.want || 1) * (h >= 2 ? 1.5 : h <= -2 ? 0.6 : 1) * (P.clutch && clutch() ? 1.5 : 1) * (P.grit && behind(p) >= 3 ? 1.25 : 1);
+};
+function moodPoint(w) {
+  if (!WORLD.mom || MATCH.mode === "train") return;
+  let big = false;
+  for (const p of WORLD.players) {
+    const m = p.ms || {}, g = good(p), b = bad(p), ba = (m.blk | 0) + (m.ace | 0), dg = g - (p.msG | 0), db = b - (p.msB | 0), was = p.hot || 0;
+    if (p.team === w && ba > (p.msBA | 0)) big = true;
+    p.msG = g;
+    p.msB = b;
+    p.msBA = ba;
+    let h = was + dg - db * 1.5;
+    if (!dg && !db) h -= Math.sign(h) * Math.min(0.5, Math.abs(h));
+    p.hot = clamp(h, -3, 3);
+    if (was < 2 && p.hot >= 2) say(`${p.ch.name} 手感發燙！`, "#ff9a3c");
+  }
+  const l = 1 - w, S2 = WORLD.streak;
+  S2[w]++;
+  S2[l] = 0;
+  if (WORLD.surge[l] > 0) {
+    if (--WORLD.surge[l] <= 0) WORLD.mom[l] = MOM_AFTER;
+  } else WORLD.mom[l] = clamp(WORLD.mom[l] - MOM_LOSE, 0, 100);
+  if (WORLD.surge[w] <= 0) {
+    WORLD.mom[w] = clamp(WORLD.mom[w] + MOM_WIN + MOM_STREAK * Math.min(3, S2[w] - 1) + (big ? MOM_BIG : 0), 0, 100);
+    if (WORLD.mom[w] >= 100) {
+      WORLD.surge[w] = SURGE_LOSE;
+      say(`${COL[w].name}氣勢爆發！技能能量加快、每一下都更穩`, "#ffd23f", true);
+    }
+  }
+}
+
+// src/net/snapshot.js
+var NET_SKIP;
+var NET_DT = 1 / 60;
+var NET_BUF = 90;
+function ser(v, d) {
+  if (v === null || v === void 0) return v === null ? null : void 0;
+  const ty = typeof v;
+  if (ty === "number") return Number.isInteger(v) ? v : Math.round(v * 1e3) / 1e3;
+  if (ty === "string" || ty === "boolean") return v;
+  if (ty !== "object") return void 0;
+  if (v.id !== void 0 && v.role && v.team !== void 0 && v.st) return { __p: v.id };
+  if (d > 4) return void 0;
+  if (Array.isArray(v)) return v.map((x) => {
+    const s = ser(x, d + 1);
+    return s === void 0 ? null : s;
+  });
+  const pr2 = Object.getPrototypeOf(v);
+  if (pr2 !== Object.prototype && pr2 !== null) return void 0;
+  const o = {};
+  for (const k in v) {
+    const s = ser(v[k], d + 1);
+    if (s !== void 0) o[k] = s;
+  }
+  return o;
+}
+function deser(v) {
+  if (v === null || typeof v !== "object") return v;
+  if (v.__p !== void 0) return WORLD.players[v.__p] || null;
+  if (Array.isArray(v)) return v.map(deser);
+  const o = {};
+  for (const k in v) o[k] = deser(v[k]);
+  return o;
+}
+var NET_G = ["state", "score", "serveTeam", "server", "stT", "time", "slowT", "hitstop", "shake", "flash", "msgs", "SERIAL", "lastLand", "ballPop", "mom", "surge"];
+function netSnap() {
+  const P = [];
+  WORLD.players.forEach((p, i) => {
+    const L = NET.last[i] || (NET.last[i] = {}), d = {};
+    for (const k in p) {
+      if (NET_SKIP.has(k)) continue;
+      const s = ser(p[k], 1);
+      if (s === void 0) continue;
+      const js = typeof s === "object" && s !== null ? JSON.stringify(s) : s;
+      if (L[k] !== js) {
+        L[k] = js;
+        d[k] = s;
+      }
+    }
+    P.push(d);
+  });
+  const B = {};
+  if (WORLD.ball) for (const k in WORLD.ball) {
+    if (k === "trail" || k === "ox" || k === "oy" || k === "oz") continue;
+    const s = ser(WORLD.ball[k], 1);
+    if (s !== void 0) B[k] = s;
+  }
+  const G2 = {};
+  for (const k of NET_G) {
+    let v;
+    try {
+      v = (0, eval)(k);
+    } catch (e) {
+      continue;
+    }
+    G2[k] = ser(v, 1);
+  }
+  const now = performance.now() - (NET.lagMs || 0), ak = {};
+  for (const p of WORLD.players) if (p.rc && p.rc.n !== void 0) ak[p.owner] = [p.rc.n, Math.round(now - p.rc.at)];
+  const ev = NET.ev;
+  NET.ev = [];
+  return { t: "s", ht: Math.round(now * 10) / 10, P, B, G: G2, ev, ak };
+}
+function init_net_snapshot() {
+  NET_SKIP = /* @__PURE__ */ new Set(["ch", "st", "ox", "oy", "oz", "oyaw", "holdP", "hitS", "rc", "owner", "pname", "rolls", "diveAim"]);
+}
 
 // src/net/host.js
 var RI = /* @__PURE__ */ new WeakMap();
@@ -6618,10 +6725,10 @@ function openSkin() {
   skRig();
   accPanel();
 }
-function skMsg(t, bad2) {
+function skMsg(t, bad3) {
   const m = $("skMsg");
   m.textContent = t;
-  m.style.color = bad2 ? "#ff8a7a" : "";
+  m.style.color = bad3 ? "#ff8a7a" : "";
 }
 function skRender() {
   const L = $("skList");
@@ -8547,11 +8654,11 @@ function showResults(win, GR) {
 }
 
 // src/ui/lobby.js
-function netStatus(s, bad2) {
+function netStatus(s, bad3) {
   const e = $("nStat");
   if (e) {
     e.textContent = s;
-    e.style.color = bad2 ? "#ff8a7a" : "var(--dim)";
+    e.style.color = bad3 ? "#ff8a7a" : "var(--dim)";
   }
 }
 function netOver() {
@@ -9367,6 +9474,7 @@ function netStartLocal(serveT, rot) {
   if (NET.host) {
     pickAces();
     applyStyles();
+    initMood();
     treeApply();
   }
   WORLD.profDone = false;
@@ -9492,6 +9600,7 @@ function aiPlan(p) {
     for (const k in PS.shot) if (w[k]) w[k] *= PS.shot[k];
   }
   if (PS.add) for (const k in PS.add) w[k] = (w[k] || 0) + PS.add[k];
+  for (const k in w) w[k] *= shotMul(p, k);
   if (!wing) w.line = 0;
   const sm = seamOf(t);
   if (!sm || sm.w < 2.4) w.seam = 0;
@@ -9840,6 +9949,9 @@ function pickHitter(t, cands, pq) {
       else if (TO === "wide") x.w *= c.role === "mb" ? 0.45 : 1.3;
     });
   }
+  w.forEach((x) => {
+    x.w *= wantMul(x.c);
+  });
   w.forEach((x) => {
     if (setMemo[t].includes(x.c.id)) x.w *= TO === "ace" && x.c.ace ? 0.7 : 0.35;
   });
@@ -12208,17 +12320,26 @@ function drawHUD$fn() {
     panel(cx + 1, 1, COL[1].shirt, String(WORLD.score[1]));
     g.fillStyle = "rgba(255,255,255,.8)";
     g.fillRect(cx - 1, y, 2, h);
+    if (WORLD.mom && MATCH.mode !== "train") for (const t of [0, 1]) {
+      const dir = t ? 1 : -1, m = clamp(WORLD.mom[t] / 100, 0, 1), on2 = WORLD.surge && WORLD.surge[t] > 0, bw = w - sl, by = y + h + 2 * sc, bh = 5 * sc;
+      g.fillStyle = "rgba(8,22,30,.7)";
+      g.fillRect(dir < 0 ? cx - 2 - bw : cx + 2, by, bw, bh);
+      g.fillStyle = on2 ? Math.sin(WORLD.time * 10) > 0 ? "#ffd23f" : "#fff3b0" : COL[t].ui;
+      const fw = bw * (on2 ? 1 : m);
+      g.fillRect(dir < 0 ? cx - 2 - fw : cx + 2, by, fw, bh);
+      if (on2) T2(g, "氣勢爆發", cx + dir * (w + 34 * sc), y + h / 2 + 1, 12 * sc, "#ffd23f");
+    }
     const tu = MATCH.mode === "tour" && SCHOOLS[MATCH.school];
     if (tu) {
       const tx = `${tierOf(MATCH.school).name}・${roundOf(MATCH.school)}　對 ${tu.name}`;
       g.font = `700 ${12 * sc}px "Noto Sans TC",sans-serif`;
       const tw = g.measureText(tx).width + 18 * sc;
-      rr(g, cx - tw / 2, y + h + 3 * sc, tw, 19 * sc, 9, "rgba(8,22,30,.78)");
-      T2(g, tx, cx, y + h + 13 * sc, 12 * sc, tu.col);
+      rr(g, cx - tw / 2, y + h + 10 * sc, tw, 19 * sc, 9, "rgba(8,22,30,.78)");
+      T2(g, tx, cx, y + h + 20 * sc, 12 * sc, tu.col);
     }
     if ((MATCH.sets || 1) > 1) {
       const s = WORLD.sets || [0, 0];
-      T2(g, `第 ${WORLD.setNo || 1} 局・局數 ${s[0]}：${s[1]}`, cx, y + h + (tu ? 33 : 11) * sc, 11 * sc, "#ffd23f");
+      T2(g, `第 ${WORLD.setNo || 1} 局・局數 ${s[0]}：${s[1]}`, cx, y + h + (tu ? 40 : 18) * sc, 11 * sc, "#ffd23f");
     }
   }
   if (is6() && WORLD.human && WORLD.human.pos && (WORLD.state === "play" || WORLD.state === "serve")) {
@@ -12236,14 +12357,14 @@ function drawHUD$fn() {
   }
   if (WORLD.state === "play" || WORLD.state === "serve") {
     _v.set(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z).project(cam);
-    const behind = _v.z > 1;
+    const behind2 = _v.z > 1;
     let nx = _v.x, ny = _v.y;
-    if (behind) {
+    if (behind2) {
       nx = -nx;
       ny = -ny;
       if (Math.abs(ny) < 0.5) ny = -1;
     }
-    if (behind || Math.abs(nx) > 1 || Math.abs(ny) > 1) {
+    if (behind2 || Math.abs(nx) > 1 || Math.abs(ny) > 1) {
       const m = Math.max(Math.abs(nx) / 0.92, Math.abs(ny) / 0.86, 1e-3), ex = (nx / m + 1) / 2 * cw, ey = (1 - ny / m) / 2 * ch, ang = Math.atan2(ey - ch / 2, ex - cw / 2);
       ballPin(g, ex, ey, ang, 15 * sc);
     }
@@ -12842,6 +12963,7 @@ function touch(p, z, intent) {
       b += 0.15;
       WORLD.tmo = null;
     }
+    if (WORLD.surge && WORLD.surge[t] > 0) b += 0.04;
     if (b) q = Math.min(1, q + b);
   }
   if (!fresh && WORLD.ball.lastP === p && !WORLD.ball.blockTouch) {
@@ -13386,7 +13508,7 @@ function brain(t) {
         if (free) return;
         if (hh && hh.y > 0.05 && hh.vy > 0 && b.blockTried !== WORLD.ball.serial && b.y === 0 && Math.abs(b.x) < 1.4) {
           b.blockTried = WORLD.ball.serial;
-          if (rnd() < D(b).blk * aiBlockJumpMul(b) * (psOf(b).blk || 1)) {
+          if (rnd() < D(b).blk * aiBlockJumpMul(b) * (psOf(b).blk || 1) * blkMul(b)) {
             const th = hh.vy / PG, tb = jumpProf(b, 0, "blk").tApex;
             b.jumpAt = WORLD.time + Math.max(0.02, th - tb + 0.09 + (rnd() - 0.5) * aiBlockTimingSpread(b) / D(b).read);
           }
@@ -14227,7 +14349,7 @@ function update0(dt) {
       return;
     }
     if (!s.human && !WORLD.ball.toss && WORLD.stT > 2.6) {
-      s.tk = hasT2(s, "floater") ? rnd() < 0.6 ? "jf" : "jfloat" : rnd() < aiJumpServeChance(s) * (hasT2(s, "server") ? 2.2 : 1) * (psOf(s).jsrv || 1) * (WORLD.tac && WORLD.tac[s.team].srv === "bomb" ? 1.8 : 1) ? "jump" : rnd() < 0.35 ? "jf" : rnd() < 0.35 ? "jfloat" : "stand";
+      s.tk = hasT2(s, "floater") ? rnd() < 0.6 ? "jf" : "jfloat" : rnd() < aiJumpServeChance(s) * (hasT2(s, "server") ? 2.2 : 1) * (psOf(s).jsrv || 1) * jsrvMul(s) * (WORLD.tac && WORLD.tac[s.team].srv === "bomb" ? 1.8 : 1) ? "jump" : rnd() < 0.35 ? "jf" : rnd() < 0.35 ? "jfloat" : "stand";
       startToss(s, s.tk);
       if (jumpSrv(s.tk)) {
         s.tx = srvContact(s, s.tk).x - tnet(s.team) * 0.3;
@@ -14782,7 +14904,7 @@ function init_ui_mocapTool() {
 }
 
 // src/ui/autoGfx.js
-var ema = 0, bad = 0, last = -1, off = false;
+var ema = 0, bad2 = 0, last = -1, off = false;
 function autoGfxFrame(d) {
   if (off || !inMatch() || PRES.paused || d <= 0 || document.hidden) {
     ema = 0;
@@ -14793,9 +14915,9 @@ function autoGfxFrame(d) {
     return;
   }
   ema = ema ? ema * 0.95 + d * 0.05 : d;
-  if (ema > 1 / 31) bad += d;
-  else bad = Math.max(0, bad - d * 2);
-  if (bad > 4 && +S.gfx > 0) {
+  if (ema > 1 / 31) bad2 += d;
+  else bad2 = Math.max(0, bad2 - d * 2);
+  if (bad2 > 4 && +S.gfx > 0) {
     S.gfx = +S.gfx - 1;
     last = S.gfx;
     saveS();
@@ -14803,7 +14925,7 @@ function autoGfxFrame(d) {
     rebuildRigs();
     syncSeg();
     say("畫面有點卡，已自動調低畫質（設定裡可以改回來）", "#ffd23f");
-    bad = 0;
+    bad2 = 0;
     ema = 0;
   }
 }
@@ -15753,11 +15875,11 @@ var acClose = () => {
   const el2 = $("vAcc");
   if (el2) el2.hidden = true;
 };
-var acMsg = (box2, m, bad2) => {
+var acMsg = (box2, m, bad3) => {
   const p = box2.querySelector(".acMsg");
   if (p) {
     p.textContent = m;
-    p.style.color = bad2 ? "#ff7a7a" : "";
+    p.style.color = bad3 ? "#ff7a7a" : "";
   }
 };
 async function acRender() {

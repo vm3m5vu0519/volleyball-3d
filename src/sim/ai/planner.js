@@ -10,6 +10,7 @@ import { is6 } from '../rules/rotation.js';
 import { team } from '../world.js';
 import { hasT } from '../traits.js';
 import { psOf } from '../../data/playstyles.js';
+import { shotMul } from './mood.js';
 
 // 球路：重扣（找空檔）、斜線短球、小斜線（貼邊線的銳角）、直線、長球、打兩人中間、打手出界、吊球（網前）、長吊（越過攔網落在中後場）
 export const PLAN_N={short:'斜線短球',power:'重扣',deep:'長球',tool:'打手',tip:'吊球',line:'直線',cut:'小斜線',seam:'打中間',roll:'長吊'};
@@ -27,7 +28,7 @@ export function aiPlan(p){const B=blockRead(p.team),t=p.team,cross=-Math.sign(p.
     :B.up&&!B.late?{short:.2,power:.3,deep:.25,tool:.1,tip:.15,line:.07,cut:.1,seam:.1,roll:.05}
     :{short:.3,power:.45,deep:.2,tool:0,tip:.05,line:.09,cut:.12,seam:.12,roll:.02};
   if(hasT(p,'sniper')){w.line*=2.6;w.cut*=2.4;w.deep*=1.6;w.power*=.6;} // 狙擊手：專打邊邊角角
-  const PS=psOf(p);if(PS.shot)for(const k in PS.shot)if(w[k])w[k]*=PS.shot[k];if(PS.add)for(const k in PS.add)w[k]=(w[k]||0)+PS.add[k]; // 打法風格：各球路的固定偏好（data/playstyles.js）
+  const PS=psOf(p);if(PS.shot)for(const k in PS.shot)if(w[k])w[k]*=PS.shot[k];if(PS.add)for(const k in PS.add)w[k]=(w[k]||0)+PS.add[k];for(const k in w)w[k]*=shotMul(p,k); /* 個性、手感、比分（ai/mood.js） */ // 打法風格：各球路的固定偏好（data/playstyles.js）
   if(!wing)w.line=0; // 中間打沒有直線可言
   const sm=seamOf(t);if(!sm||sm.w<2.4)w.seam=0;
   // 看對方站位：那個落點離最近的防守者越遠越想打、有人站在那裡就少打（看得準不準看攻手能力）

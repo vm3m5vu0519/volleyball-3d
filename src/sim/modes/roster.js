@@ -23,12 +23,16 @@ export function applyStyles(){const pf=MATCH.mode==='net'||MATCH.noProf?null:pro
   // 全國大賽：對手照學校固定的戰術（球探報告寫的就是這個）；王牌的打法照他的特質
   const sc=MATCH.mode==='tour'&&SCOUT[MATCH.school];if(sc){WORLD.tac[1-WORLD.ME]=normTac(sc.tac);
     for(const p of WORLD.players)if(p.star){const L=ROLE_PSTYLE[p.role]||[],k=(p.traits||[]).map(t=>TRAIT_PS[t]).find(x=>x&&L.includes(x));if(k)p.ps=k;}}
-  spJump();}
+  starSpec();spJump();}
 // 「彈跳」細項：起跳高度在王牌加成都算完之後再加（applyStyles 是開賽最後一步）
-export function spJump(){for(const p of WORLD.players)if(p.sp&&p.sp.vert)p.jumpH=jumpHeight(p.st)+p.sp.vert*SP_JUMP;}
+export function spJump(){for(const p of WORLD.players)if(p.sp&&p.sp.vert)p.jumpH+=p.sp.vert*SP_JUMP;}
+// 對手的王牌照特質帶專精（主 8 級有招牌特效、副 5 級）；加成打折：大賽照學校強度（第一所 20%、最後一所 65%），自由比賽困難 35%、地獄 55%
+const TRAIT_SP={power:['spk','pen'],lefty:['pen','spk'],spring:['vert','air'],libero:['dig','reach'],magic:['acc','pass'],multi:['pen','air'],server:['srv','spk'],tower:['wall','stuff'],quick:['run','vert'],sniper:['spk','pen'],floater:['srv','pass'],reader:['read','wall']};
+export function starSpec(){const o=1-WORLD.ME,sc=MATCH.mode==='tour'&&SCHOOLS[MATCH.school],d=MATCH.diff&&MATCH.diff[o],k=sc?.15+.05*sc.lv:MATCH.mode==='free'?(d==='hell'?.55:d==='hard'?.35:0):0;if(!k)return;
+  for(const p of WORLD.players){if(p.team!==o||!p.ace||!(p.traits||[]).length)continue;const sp={};p.traits.forEach((t,i)=>{const L=TRAIT_SP[t];if(!L)return;sp[L[0]]=Math.max(sp[L[0]]|0,i?5:8);sp[L[1]]=Math.max(sp[L[1]]|0,i?3:5);});spApply(p,sp,k);}}
 const TRAIT_PS={power:'power',multi:'tech',server:'hunter',tower:'wall',spring:'tempo',magic:'tech',libero:'safe'};
 // 專精：p.sp＝各細項的加成（model/mechanics.js 用）、p.sig＝有招牌特效的細項、p.title／p.tcol＝流派稱號和代表色（名牌、腳下光環）
-export function spApply(p,sp){sp=normSp(sp);p.sp=spBonus(sp);p.sig=spSigs(sp);const t=spTitle(sp);p.title=t?t.name:'';p.tcol=t?t.col:'';}
+export function spApply(p,sp,k=1){sp=normSp(sp);p.sp=spBonus(sp);if(k!==1)for(const i in p.sp)p.sp[i]=Math.round(p.sp[i]*k*100)/100;p.sig=spSigs(sp);const t=spTitle(sp);p.title=t?t.name:'';p.tcol=t?t.col:'';}
 // 一位球員套上角色摘要 x＝{name,look,skin,st,lo}
 export function applyPf(p,x){if(!p||!x)return;p.ch=Object.assign({},findChar(x.look),{name:x.name||p.ch.name,mine:true});p.name=p.ch.name;
   p.st=Object.assign({},x.st);p.jumpH=jumpHeight(p.st);p.pfLo=x.lo;p.pfCl=x.cl||null;

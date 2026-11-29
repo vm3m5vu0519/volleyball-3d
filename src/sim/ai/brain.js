@@ -1,5 +1,6 @@
 // 隊伍 AI：接發分配、跑位、進攻、防守
 import { psOf } from '../../data/playstyles.js';
+import { blkMul } from './mood.js';
 import { clamp, rnd } from '../../core/math.js';
 import { BUMPY, HANDUP, LINES, M, OVERY, PG } from '../../data/court.js';
 import { D } from '../../data/difficulty.js';
@@ -54,7 +55,7 @@ export function brain(t){
         go(b,free?1.9:.5,clamp(bz+e+(fOrd.indexOf(b)-(front.length-1)/2)*.84,-M.wid+.4,M.wid-.4));if(free)return;
         // 起跳時機：讓攔網手的最高點對上攻手的最高點（攔網跳得比較低，要晚一點跳），誤差看攔網能力
         if(hh&&hh.y>.05&&hh.vy>0&&b.blockTried!==WORLD.ball.serial&&b.y===0&&Math.abs(b.x)<1.4){b.blockTried=WORLD.ball.serial;
-          if(rnd()<D(b).blk*aiBlockJumpMul(b)*(psOf(b).blk||1)){const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*aiBlockTimingSpread(b)/D(b).read);}}});
+          if(rnd()<D(b).blk*aiBlockJumpMul(b)*(psOf(b).blk||1)*blkMul(b)){const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*aiBlockTimingSpread(b)/D(b).read);}}});
       // 沒攔網的人分區防守（ai/defense.js）：照攔網擋住哪裡、攻手習慣、玩家站哪裡，每一格重算
       const B=WORLD.ball;if(!B.defz||B.defz.s!==B.serial)B.defz={s:B.serial,m:[null,null]};
       const DP=defPlan(t,hz,front.filter(b=>!b.human||Math.abs(b.x)<1.6),mine.filter(p=>!front.includes(p)),{TD,free,memo:B.defz.m[t],tac:WORLD.tac&&WORLD.tac[t].def});

@@ -14,7 +14,7 @@ export function ser(v,d){if(v===null||v===undefined)return v===null?null:undefin
   const o={};for(const k in v){const s=ser(v[k],d+1);if(s!==undefined)o[k]=s;}return o;}
 export function deser(v){if(v===null||typeof v!=='object')return v;if(v.__p!==undefined)return WORLD.players[v.__p]||null;
   if(Array.isArray(v))return v.map(deser);const o={};for(const k in v)o[k]=deser(v[k]);return o;}
-export const NET_G=['state','score','serveTeam','server','stT','time','slowT','hitstop','shake','flash','msgs','SERIAL','lastLand','ballPop'];
+export const NET_G=['state','score','serveTeam','server','stT','time','slowT','hitstop','shake','flash','msgs','SERIAL','lastLand','ballPop','mom','surge'];
 export function netSnap(){const P=[];
   WORLD.players.forEach((p,i)=>{const L=NET.last[i]||(NET.last[i]={}),d={};
     for(const k in p){if(NET_SKIP.has(k))continue;const s=ser(p[k],1);if(s===undefined)continue;const js=typeof s==='object'&&s!==null?JSON.stringify(s):s;if(L[k]!==js){L[k]=js;d[k]=s;}}

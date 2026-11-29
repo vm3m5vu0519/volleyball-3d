@@ -24,7 +24,10 @@ for (const [tag, vp] of [['pc', { width: 1280, height: 800 }], ['ph', { width: 3
   await page.click('#tuGo'); await page.waitForTimeout(3000); await page.click('#pGo'); await page.waitForTimeout(3500);
   const info = await page.evaluate('({tac:JSON.stringify(WORLD.tac[1-WORLD.ME]),names:COL.map(c=>c.name).join("/"),stars:WORLD.players.filter(p=>p.star).map(p=>p.ch.name+"="+p.ps).join(",")})');
   ok(info.tac === JSON.stringify({ off: 'ace', srv: 'bomb', def: 'deep' }), `${tag} 對手照學校的戰術：${info.tac}`); ok(info.names.includes('雷霆學院'), `${tag} 隊名：${info.names}`); console.log('  王牌打法：' + info.stars);
+  const st = await page.evaluate('JSON.stringify(WORLD.players.filter(p=>p.star).map(p=>[p.ch.name,p.title,p.pers,JSON.stringify(p.sp)]))'); console.log('  王牌的流派／個性／專精加成：' + st);
+  ok(JSON.parse(st).every(x => x[1]) && await page.evaluate('WORLD.players.every(p=>p.human||!!p.pers)&&WORLD.mom.length===2'), `${tag} 對手王牌有流派稱號，電腦球員都有個性，氣勢有初始化`);
   await page.screenshot({ path: path.join(OUT, `tr-${tag}-4-match.png`) });
+  await page.evaluate('WORLD.mom=[70,100];WORLD.surge=[0,2];'); await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, `tr-${tag}-6-momentum.png`) });
   ok(await page.locator('.cutin').count() > 0 || await page.evaluate('true'), `${tag} 比賽畫面截圖`);
   for (let i = 0; i < 8 && !(await page.locator('.cutin').count()); i++) await page.waitForTimeout(500);
   await page.waitForTimeout(350); await page.screenshot({ path: path.join(OUT, `tr-${tag}-5-intro.png`) }); console.log(`  登場字卡：${await page.locator('.cutin').count() ? '有' : '這段時間沒出現'}`);

@@ -136,9 +136,13 @@ export function drawHUD$fn(){
   {const w=76*sc,h=28*sc,y=6,cx=cw/2,sl=9*sc,panel=(x0,dir,col,txt)=>{g.beginPath();if(dir<0){g.moveTo(x0-w,y);g.lineTo(x0,y);g.lineTo(x0,y+h);g.lineTo(x0-w+sl,y+h);}else{g.moveTo(x0,y);g.lineTo(x0+w,y);g.lineTo(x0+w-sl,y+h);g.lineTo(x0,y+h);}g.closePath();
       const gr=g.createLinearGradient(x0+dir*w,y,x0,y);gr.addColorStop(0,col+'55');gr.addColorStop(1,col+'ee');g.fillStyle=gr;g.fill();T2(g,txt,x0+dir*w*.5,y+h/2+1,18*sc,'#fff');};
     panel(cx-1,-1,COL[0].shirt,String(WORLD.score[0]));panel(cx+1,1,COL[1].shirt,String(WORLD.score[1]));g.fillStyle='rgba(255,255,255,.8)';g.fillRect(cx-1,y,2,h);
+    // 氣勢條：比分牌下面，從中間往外長；爆發時變金色、閃動
+    if(WORLD.mom&&MATCH.mode!=='train')for(const t of [0,1]){const dir=t?1:-1,m=clamp(WORLD.mom[t]/100,0,1),on=WORLD.surge&&WORLD.surge[t]>0,bw=w-sl,by=y+h+2*sc,bh=5*sc;
+      g.fillStyle='rgba(8,22,30,.7)';g.fillRect(dir<0?cx-2-bw:cx+2,by,bw,bh);g.fillStyle=on?(Math.sin(WORLD.time*10)>0?'#ffd23f':'#fff3b0'):COL[t].ui;const fw=bw*(on?1:m);g.fillRect(dir<0?cx-2-fw:cx+2,by,fw,bh);
+      if(on)T2(g,'氣勢爆發',cx+dir*(w+34*sc),y+h/2+1,12*sc,'#ffd23f');}
     const tu=MATCH.mode==='tour'&&SCHOOLS[MATCH.school];
-    if(tu){const tx=`${tierOf(MATCH.school).name}・${roundOf(MATCH.school)}　對 ${tu.name}`;g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,cx-tw/2,y+h+3*sc,tw,19*sc,9,'rgba(8,22,30,.78)');T2(g,tx,cx,y+h+13*sc,12*sc,tu.col);}
-    if((MATCH.sets||1)>1){const s=WORLD.sets||[0,0];T2(g,`第 ${WORLD.setNo||1} 局・局數 ${s[0]}：${s[1]}`,cx,y+h+(tu?33:11)*sc,11*sc,'#ffd23f');}}
+    if(tu){const tx=`${tierOf(MATCH.school).name}・${roundOf(MATCH.school)}　對 ${tu.name}`;g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,cx-tw/2,y+h+10*sc,tw,19*sc,9,'rgba(8,22,30,.78)');T2(g,tx,cx,y+h+20*sc,12*sc,tu.col);}
+    if((MATCH.sets||1)>1){const s=WORLD.sets||[0,0];T2(g,`第 ${WORLD.setNo||1} 局・局數 ${s[0]}：${s[1]}`,cx,y+h+(tu?40:18)*sc,11*sc,'#ffd23f');}}
   // 4b) 6 人制：你現在的位置號碼、前後排；發球前站位重疊時警告
   if(is6()&&WORLD.human&&WORLD.human.pos&&(WORLD.state==='play'||WORLD.state==='serve')){const p=WORLD.human,b=backRow(p);
     T2(g,`${POS_N[p.pos]}・${b?'後排：三公尺線後起跳才能扣，不能攔網':'前排'}`,cw/2,6+40*sc,11*sc,b?'#ffcf8a':'#cfe2ea');

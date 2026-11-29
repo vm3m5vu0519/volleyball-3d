@@ -26,3 +26,6 @@ export const TACTICS={
 export const TAC_KEYS=Object.keys(TACTICS);
 export const normTac=t=>{const o={};for(const k of TAC_KEYS)o[k]=t&&TACTICS[k].opts[t[k]]?t[k]:'bal';return o;};
 export const tacText=t=>TAC_KEYS.map(k=>TACTICS[k].opts[(t&&t[k])||'bal'][0]).join('・');
+// 個性（每位電腦球員每場抽一種，sim/ai/mood.js）：risk 愛不愛冒險、blk 攔網起跳的倍率、want 多想要球、clutch 關鍵分要球、grit 落後時更拚
+export const PERS={rash:{name:'衝動',risk:.25,blk:1.15,want:1.1},calm:{name:'冷靜',risk:-.2,blk:.92,want:.95},star:{name:'愛現',risk:.05,clutch:1,want:1.25},grit:{name:'不服輸',grit:1}};
+export const PERS_IDS=Object.keys(PERS);
