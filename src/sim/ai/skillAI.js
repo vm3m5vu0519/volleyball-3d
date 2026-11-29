@@ -12,8 +12,8 @@ export function skAI(){if(!WORLD.ball||(WORLD.state!=='play'&&WORLD.state!=='ser
   // 鷹眼：留到用掉，所以對方發球（特別是大招、跳發、跳飄）往自己飛過來時才開；對方扣球前也會開
   if(k==='eye'&&WORLD.state==='play'&&WORLD.ball.serve&&WORLD.ball.lastTeam!==p.team){const L=predict(.9),hard=WORLD.ball.srvUlt||WORLD.ball.srvKind==='jump'||WORLD.ball.srvKind==='jf';if(L&&Math.hypot(L.x-p.x,L.z-p.z)<2.2&&(hard||(p.sk||0)>=200))skActivate(p);continue;}
   if(WORLD.state==='serve'){if(k==='ace'&&WORLD.server===p)skActivate(p);else if(k==='step'&&WORLD.server&&WORLD.server.team!==p.team&&(p.sk||0)>=200&&rnd()<.01)skActivate(p);continue;}
-  if((k==='power'||k==='precise'||k==='pierce'||k==='curve')&&mine&&si&&si.hitter===p&&WORLD.ball.touches===2)skActivate(p);
+  if((k==='power'||k==='precise'||k==='pierce'||k==='curve'||k==='feint')&&mine&&si&&si.hitter===p&&WORLD.ball.touches===2)skActivate(p);
   else if((k==='wall'||k==='kill')&&oppAtk)skActivate(p);
-  else if((k==='guard'||k==='step')&&oppAtk&&Math.abs(p.x)>2.5)skActivate(p);
+  else if((k==='guard'||k==='step'||k==='kipup'||k==='focus')&&oppAtk&&Math.abs(p.x)>2.5)skActivate(p);
   else if(k==='eye'&&oppAtk&&Math.abs(p.x)>3&&(p.sk||0)>=200)skActivate(p);
   else if(k==='toss'&&mine&&WORLD.ball.touches===1&&WORLD.ball.setter===p)skActivate(p);}}

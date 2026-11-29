@@ -18,7 +18,7 @@ export function updatePlayer(p,dt){
   if(p.landT>0)p.landT-=dt;
   let dvx=0,dvz=0;
   if(p.stun>0)p.stun-=dt;
-  else if(p.dive>0){p.dive-=dt;if(p.dive<=0){p.rec=.15;p.vx=p.vz=0;}}
+  else if(p.dive>0){const kp=p.skS&&p.skS.kipup&&p.diveT-p.dive>.3;p.dive-=dt*(kp?2:1);if(p.dive<=0){p.rec=kp?.04:.15;p.vx=p.vz=0;}} /* 鯉魚打挺：撲出去 0.3 秒後（球已經碰到了）剩下的倒地時間快一倍 */
   else if(p.rec>0){p.rec-=dt;p.vx*=.8;p.vz*=.8;}
   else if(p.lungeT>0){p.lungeT-=dt;dvx=p.vx;dvz=p.vz;}
   else if(p.human){if(WORLD.state==='point')dvx=dvz=0;else{const iv=moveOf(INTENT.cur),s=spd(p)*(p.ready?.62:1)*(p.loadT>0?.3:1)*(p.landT>0?.45:1);dvx=iv.x*s;dvz=iv.z*s;}}

@@ -8,6 +8,7 @@ import { tourRecord } from '../../model/tournament.js';
 import { prep } from '../../model/lineup.js';
 import { S } from '../../model/settings.js';
 import { say } from '../feedback.js';
+import { PSTYLE, tacText } from '../../data/playstyles.js';
 import { MATCH } from './config.js';
 import { settleProf } from './stats.js';
 import { trainEnd } from './training.js';
@@ -41,7 +42,9 @@ export function pickAces(){for(const t of [0,1]){const n=aceCount(t);let pool=te
   if(MATCH.mode==='free'){const o=1-WORLD.ME,d=MATCH.diff[o],n=d==='hell'?9:d==='hard'?1:0,used=new Set();
     for(const a of team(o).filter(p=>p.ace).slice(0,n)){const c=(ROLE_TRAITS[a.role]||[]).filter(k=>!used.has(k));if(!c.length)continue;const k=c[Math.floor(rnd()*c.length)];used.add(k);const j0=a.jumpH;addTraits(a,[k]);if(!TRAITS[k].st.jmp)a.jumpH=j0;}}
 }
-export function aceSay(){const A2=WORLD.players.filter(p=>p.ace);if(A2.length)say('本場王牌：'+A2.map(p=>`${COL[p.team].name} ${p.ch.name}${(p.traits||[]).length&&MATCH.mode==='free'?'（'+p.traits.map(k=>TRAITS[k].name).join('、')+'）':''}`).join('、'),'#ffd23f');}
+export function tacSay(){const o=1-WORLD.ME;if(!WORLD.tac)return;say('對手戰術：'+tacText(WORLD.tac[o]),'#9fd0ff');
+  const L=team(o).filter(p=>p.ps&&p.ps!=='bal').map(p=>p.ch.name+'＝'+PSTYLE[p.ps].name);if(L.length)say('對手打法：'+L.join('、'),'#9fd0ff');}
+export function aceSay(){tacSay();const A2=WORLD.players.filter(p=>p.ace);if(A2.length)say('本場王牌：'+A2.map(p=>`${COL[p.team].name} ${p.ch.name}${(p.traits||[]).length&&MATCH.mode==='free'?'（'+p.traits.map(k=>TRAITS[k].name).join('、')+'）':''}`).join('、'),'#ffd23f');}
 // 對手能力加成（關卡）：每項 +n，最多 10
 export function applyBonus(){for(const p of WORLD.players){const b=MATCH.bonus[p.team]||0;if(!b)continue;const st={};for(const k in p.st)st[k]=clamp(p.st[k]+b,1,10);p.st=st;p.jumpH=.62+st.jmp*.045;}}
 export function init_sim_modes_match(){}

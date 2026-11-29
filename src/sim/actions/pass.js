@@ -63,6 +63,8 @@ export function missChance(p){
   return clamp(s*D(p).miss*passMissMul(p),0,.9);}
 export function touch(p,z,intent){
   const t=p.team;let q=z.q;const fresh=WORLD.ball.lastTeam!==t;
+  {const sc=WORLD.score;let b=skHas(p,'focus')?(.06+.02*skRk(p,'focus'))*skM(p,'focus'):0;if(Math.max(sc[0],sc[1])>=20)b+=.03*pr(p,'p_clutch');if(fresh&&sc[1-t]-sc[t]>=3)b+=.03*pr(p,'p_comeback');
+    if(fresh&&WORLD.ball.serve&&WORLD.tmo&&WORLD.tmo.t===t){b+=.15;WORLD.tmo=null;}if(b)q=Math.min(1,q+b);}
   if(!fresh&&WORLD.ball.lastP===p&&!WORLD.ball.blockTouch){blame(p);fault(1-t,'連擊犯規');return;}
   const srvK=fresh&&WORLD.ball.serve?WORLD.ball.srvKind:null,srvP=srvK?WORLD.ball.lastP:null,wasAtk=fresh&&(WORLD.ball.atk||WORLD.ball.serve),heavy=fresh&&WORLD.ball.heavy,v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz);
   // 攻擊發球犯規（正式規則）：人在前區（離網 3 公尺內），整顆球高於網頂時直接扣或吊對方的發球；後區跳起來扣、球低於網頂打過去都合法

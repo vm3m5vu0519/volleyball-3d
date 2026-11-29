@@ -4,6 +4,7 @@ import { load, store } from '../core/storage.js';
 import { CHARS } from '../data/characters.js';
 import { CARD_CAP, CARD_EQ, CARD_USE, MATE_MAX, MATE_MAXL, MATE_PTS, MATE_XP, MATE_XPCAP, mateNeed, PF_AMAX, PF_BASE, PF_BASE0, PF_CAP, PF_MAXL, PF_MS, PF_PTS, PF_SCALE, PF_STEP, PF_STMAX, PF_WIN, PK, cardK, cardLv, pfNeed } from '../data/proficiency.js';
 import { ROLE_TRAITS } from '../data/traits.js';
+import { ROLE_PSTYLE, normTac } from '../data/playstyles.js';
 import { ROLES } from '../data/roles.js';
 import { ROLE_ACT, TSK } from '../data/skilltree.js';
 
@@ -33,12 +34,12 @@ export function allocAdd(pf,k,d){const v=(pf.alloc[k]|0)+d;if(v<0||v>PF_AMAX||d>
 // 隊友編成（每個位置一位電腦隊友）：c＝角色模板、al＝加點、act＝主動技能（''＝照位置預設）、tr＝當上王牌時帶的特質（''＝不帶）
 export function normMates(m){const o={},A=ACTS().filter(id=>!(TSK.find(s=>s.id===id)||{}).noAI);m=m&&typeof m==='object'?m:{};
   for(const r of ROLES){const x=m[r]&&typeof m[r]==='object'?m[r]:{},al={};let sum=0;for(const k of PK){const v=Math.max(0,Math.min(MATE_MAX,Math.round(+(x.al&&x.al[k])||0)));al[k]=v;sum+=v;}const lv=Math.max(0,Math.min(MATE_MAXL,x.lv|0)),xp=lv>=MATE_MAXL?0:Math.max(0,Math.round(+x.xp||0));if(sum>MATE_PTS+lv)for(const k of PK)al[k]=0;
-    o[r]={c:CHARS[r].some(c=>c.id===x.c)?x.c:'',al,act:A.includes(x.act)?x.act:'',tr:(ROLE_TRAITS[r]||[]).includes(x.tr)?x.tr:'',lv,xp};}return o;}
+    o[r]={c:CHARS[r].some(c=>c.id===x.c)?x.c:'',al,act:A.includes(x.act)?x.act:'',tr:(ROLE_TRAITS[r]||[]).includes(x.tr)?x.tr:'',ps:(ROLE_PSTYLE[r]||[]).includes(x.ps)?x.ps:'',lv,xp};}return o;}
 export const matePts=(pf,r)=>MATE_PTS+(pf.mates[r].lv|0);
 export const mateLeft=(pf,r)=>matePts(pf,r)-PK.reduce((n,k)=>n+(pf.mates[r].al[k]|0),0);
 export function mateAdd(pf,r,k,d){const a=pf.mates[r].al,v=(a[k]|0)+d;if(v<0||v>MATE_MAX||d>0&&mateLeft(pf,r)<d)return false;a[k]=v;profSave();return true;}
 export function profNew(i,name,look,role){const lv={},xp={};PK.forEach(k=>{lv[k]=0;xp[k]=0;});const r=role||'oh';
-  PROF.slots[i]={name:String(name||'').trim().slice(0,12)||'無名球員',look:look||CHARS[r][0].id,skin:'',hand:'R',alloc:normAlloc(null),cards:{},mates:normMates(null),lv,xp,sets:Array.from({length:LO_SETS},()=>defLoadout(r)),set:0,games:0};PROF.cur=i;profSave();return PROF.slots[i];}
+  PROF.slots[i]={name:String(name||'').trim().slice(0,12)||'無名球員',look:look||CHARS[r][0].id,skin:'',hand:'R',alloc:normAlloc(null),cards:{},mates:normMates(null),tac:normTac(null),lv,xp,sets:Array.from({length:LO_SETS},()=>defLoadout(r)),set:0,games:0};PROF.cur=i;profSave();return PROF.slots[i];}
 export function profDel(i){PROF.slots[i]=null;if(PROF.cur===i)PROF.cur=PROF.slots.findIndex(Boolean);if(PROF.cur<0)PROF.cur=0;profSave();}
 export const profCur=()=>PROF.slots[PROF.cur]||null;
 // 存檔：寫完再讀回來比對（2026-11-28 使用者：這些資料要確實存下來）；沒存成功（瀏覽器空間滿了、無痕視窗擋住）就記在 PROF.saveErr，畫面會提醒
@@ -81,7 +82,7 @@ export function netPfOk(x){if(!x||typeof x!=='object')return null;const st={};le
 
 // 整理讀進來的角色檔案：補上新欄位（慣用手、配點、卡片熟練度、隊友編成），壞掉的值改回預設
 export function profFix(){for(const pf of PROF.slots)if(pf){pf.lv=pf.lv||{};pf.xp=pf.xp||{};PK.forEach(k=>{pf.lv[k]=pfLv(pf,k);pf.xp[k]=+pf.xp[k]||0;});if(!Array.isArray(pf.sets))pf.sets=[];while(pf.sets.length<LO_SETS)pf.sets.push(defLoadout('oh'));pf.sets=pf.sets.slice(0,LO_SETS).map(s=>normLo(s));pf.set=Math.max(0,Math.min(LO_SETS-1,pf.set|0));
-    pf.hand=pf.hand==='L'?'L':'R';pf.alloc=normAlloc(pf.alloc);pf.mates=normMates(pf.mates);const c={};if(pf.cards&&typeof pf.cards==='object')for(const s of TSK){const n=pf.cards[s.id]|0;if(n>0)c[s.id]=n;}pf.cards=c;}
+    pf.hand=pf.hand==='L'?'L':'R';pf.alloc=normAlloc(pf.alloc);pf.mates=normMates(pf.mates);pf.tac=normTac(pf.tac);const c={};if(pf.cards&&typeof pf.cards==='object')for(const s of TSK){const n=pf.cards[s.id]|0;if(n>0)c[s.id]=n;}pf.cards=c;}
   if(!PROF.slots[PROF.cur])PROF.cur=Math.max(0,PROF.slots.findIndex(Boolean));if(PROF.cur<0)PROF.cur=0;}
 export function init_model_profile(){const d=load('vb-profiles',null);if(d&&Array.isArray(d.slots))for(let i=0;i<3;i++)PROF.slots[i]=d.slots[i]||null;
   PROF.cur=d&&d.cur>=0&&d.cur<3?d.cur:0;

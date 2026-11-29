@@ -25,6 +25,9 @@ import { crossNet, gameOver, setupServe } from './rules/rally.js';
 import { skTick } from './skills/runtime.js';
 import { WORLD, sd, tnet } from './world.js';
 import { hasT } from './traits.js';
+import { psOf } from '../data/playstyles.js';
+import { MATCH } from './modes/config.js';
+export const SRV_WAIT=12; // 玩家拿球超過幾秒沒發就自動發
 import { tg } from '../model/tune.js';
 // 飄球變向：t＝落到接球高度前幾秒開始；side＝飄度 1 時橫移幾公尺；drop／stall＝下墜型多掉、少飛的量
 export const FLOAT_BRK={t:.5,side:.75,drop:.35,stall:.6};
@@ -44,7 +47,11 @@ export function update0(dt){
   WORLD.stT+=dt;
   if(WORLD.state==='serve'){const s=WORLD.server;
     if(!WORLD.ball.toss)placeHeld();
-    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=hasT(s,'floater')?(rnd()<.6?'jf':'jfloat'):rnd()<aiJumpServeChance(s)*(hasT(s,'server')?2.2:1)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand';startToss(s,s.tk);
+    // 玩家拿著球一直不發（離開座位、連線時掛著）：SRV_WAIT 秒後自動幫他發一顆飄球，比賽不會卡住（正式規則是 8 秒要發出去）
+    if(s.human&&!WORLD.ball.toss&&WORLD.stT<=SRV_WAIT)s.autoSrv=0;
+    if(s.human&&!WORLD.ball.toss&&WORLD.stT>SRV_WAIT&&MATCH.mode!=='train'){startToss(s,'stand');s.autoSrv=WORLD.time+WORLD.ball.tossT;}
+    if(s.human&&WORLD.ball.toss&&s.autoSrv&&WORLD.time>=s.autoSrv-.02){s.autoSrv=0;doServe(s,WORLD.ball.tossKind==='stand'?'stand':WORLD.ball.tossKind,.5);return;}
+    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=hasT(s,'floater')?(rnd()<.6?'jf':'jfloat'):rnd()<aiJumpServeChance(s)*(hasT(s,'server')?2.2:1)*(psOf(s).jsrv||1)*(WORLD.tac&&WORLD.tac[s.team].srv==='bomb'?1.8:1)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand';startToss(s,s.tk);
       // 跳發：一路跑到拋球的落點下面（以前助跑 0.4 秒後就往回走，擊球時人離球還有 1.3 公尺）
       if(jumpSrv(s.tk)){s.tx=srvContact(s,s.tk).x-tnet(s.team)*.3;}}
     if(WORLD.ball.toss){WORLD.ball.vy-=G*dt;WORLD.ball.y+=WORLD.ball.vy*dt;WORLD.ball.x+=WORLD.ball.vx*dt;WORLD.ball.z+=WORLD.ball.vz*dt;

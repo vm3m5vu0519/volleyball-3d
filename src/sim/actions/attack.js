@@ -56,5 +56,6 @@ export function doSpike(p,q,late=0){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow
 export function doTip(p,q=.6,long){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow',1);
   const t=p.team,so=sd(1-t);let d,z;
   if(p.human){const a=humanAim(t);d=clamp(a.d,1,M.half-.6);z=clamp(a.z,-M.wid+.4,M.wid-.4);}else if(p.tipAim){d=p.tipAim.d;z=p.tipAim.z;p.tipAim=null;}else{d=1.2+rnd()*2.4;z=(rnd()-.5)*2*(M.wid-.8);}
+  const FE=skTake(p,['feint']);if(FE){q=1;WORLD.ball.reactT=WORLD.time+(.28+.1*skRk(p,'feint'))*skM(p,'feint');WORLD.ball.trailC='#ffb3e6';pop(p,'假扣真吊！','#ffb3e6');IO.skillFx(p,'feint');}
   d+=(rnd()-.5)*(1-q)*.8;noteAtk(p,d,z);lobTo(so*d,0,z,Math.max(WORLD.ball.y+.45,NETH+.8));WORLD.ball.tip=true;pop(p,long?'長吊':'輕打','#ffffff');IO.SFX.hit();}
 export function doOver(p,q){const so=sd(1-p.team),a=!p.human&&rnd()<.5?aiAim(p.team,true):null; /* AI 推過網：一半會找對方後場沒人的地方 */lobTo(so*(a?Math.min(a.d,7.6):4+rnd()*3.5),0,a?a.z:(rnd()-.5)*2*(M.wid-1),4.0);WORLD.ball.free=true;talk(p,'過去！');IO.SFX.hit();}

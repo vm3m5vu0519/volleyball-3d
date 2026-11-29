@@ -28,7 +28,8 @@ function assign(ps,zs,cost){let best=null,bc=1e9;const used=zs.map(()=>0),cur=[]
 export function defPlan(t,hz,blk,def,o={}){if(is6())return defPlan6(t,hz,def,o);const sdt=sd(t),Z=defZones(hz),bz=blk.map(b=>b.human||b.y>0?b.z:(b.tz??b.z));
   const cover=(d,z)=>{const zn=hz+(z-hz)*HITX/(HITX+d);return bz.some(b=>Math.abs(b-zn)<BLKW);};
   for(const zn of Z){zn.sh=!zn.soft&&cover(zn.d,zn.z);
-    if(zn.soft)zn.w*=bz.length?1.25:.6;else if(zn.sh)zn.w*=.55;   // 攔網不是什麼都擋得住（大量模擬：降太多，被擋住的斜線沒人守，短斜線得分率 44%）
+    if(zn.soft)zn.w*=bz.length?1.25:.6;else if(zn.sh)zn.w*=.55;
+    if(o.tac==='up'){if(zn.soft)zn.w*=1.7;}else if(o.tac==='deep'){if(zn.soft)zn.w*=.45;else zn.d+=.45;} // 球隊戰術（防守站位）：防吊球＝吊球區加重；守重扣＝後排再站深一點   // 攔網不是什麼都擋得住（大量模擬：降太多，被擋住的斜線沒人守，短斜線得分率 44%）
     if(!bz.length&&!zn.soft)zn.d-=.7;   // 沒人攔網：重扣角度更陡，全部往前收
     if(o.TD){const dd=Math.hypot(zn.d-o.TD.d,zn.z-o.TD.z);zn.w*=1+o.TD.c*clamp(1-dd/3,0,1);zn.d+=(o.TD.d-zn.d)*o.TD.c*.15;zn.z+=(o.TD.z-zn.z)*o.TD.c*.15;}
     if(o.free){zn.d=Math.min(zn.d,5.6);if(zn.soft)zn.w*=1.5;}

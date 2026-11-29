@@ -20,6 +20,7 @@ import { skTake } from '../skills/runtime.js';
 import { backRow } from '../rules/rotation.js';
 import { WORLD, sd, team } from '../world.js';
 import { hasT } from '../traits.js';
+import { psOf } from '../../data/playstyles.js';
 import { syncSetOn } from '../skills/team.js';
 
 // 6 人制後排攻擊（中間 pipe、右邊 D 球）：托在三公尺線後面一點，攻手在線後起跳
@@ -57,11 +58,15 @@ export const calling=p=>!!(p&&p.human&&p.callOn);
 export const magicSetter=t=>team(t).some(x=>x.role==='set'&&hasT(x,'magic'));
 export function pickHitter(t,cands,pq){const opp=team(1-t),front=z=>opp.filter(o=>Math.abs(o.x)<2.2&&Math.abs(o.z-z)<1.6).length,mg=magicSetter(t),fk=mg?.9:.35;
   const w=cands.map(c=>({c,w:(backRow(c)?(pq>.5?.3:.1):c.role==='oh'?1.3:c.role==='op'?1.2:pq>.6?1.1:.3)/(1+front(spot(c,'a').z)*fk)})); // 不要太刻意避開攔網，三個攻擊點都會用到
-  w.forEach(x=>{if(setMemo[t].includes(x.c.id))x.w*=.35;}); // 避免一直托給同一個人（v7：記住前兩次）
+  // 球隊戰術（進攻分配）：王牌主義＝球多給王牌（沒有王牌就給力量最高的），20 分以後更明顯；快攻優先＝一傳好先打中間；兩翼拉開＝少打中間
+  const TO=WORLD.tac&&WORLD.tac[t].off;if(TO&&TO!=='bal'){const top=cands.some(c=>c.ace)?null:cands.reduce((m,c)=>c.st.pow>m.st.pow?c:m,cands[0]),late=Math.max(WORLD.score[0],WORLD.score[1])>=20;
+    w.forEach(x=>{const c=x.c;if(TO==='ace'&&(c.ace||c===top))x.w*=late?3:2;else if(TO==='quick'&&c.role==='mb'&&!backRow(c)&&pq>.5)x.w*=2.2;else if(TO==='wide')x.w*=c.role==='mb'?.45:1.3;});}
+  w.forEach(x=>{if(setMemo[t].includes(x.c.id))x.w*=TO==='ace'&&x.c.ace?.7:.35;}); // 避免一直托給同一個人（v7：記住前兩次）
   let r=rnd()*w.reduce((a,b)=>a+b.w,0);for(const x of w){r-=x.w;if(r<=0)return x.c;}return cands[0];}
 // AI 舉球員選球路：中間手一傳好打快攻家族（A快 55%、B快 27%、背快 18%）；左右攻一傳好時 25% 平快、15% 半快
 export function aiType(h,pq){if(backRow(h))return'high';const r=rnd();
   if(hasT(h,'quick')){if(h.role==='mb'){if(pq>.4)return r<.5?'quick':r<.8?'bq':'bkq';}else if(pq>.45)return r<.55?'fast':r<.85?'half':'high';} // 神速：一傳普通也打快的
+  if(psOf(h).tempo){if(h.role==='mb'){if(pq>.46)return r<.5?'quick':r<.8?'bq':'bkq';}else if(pq>.52)return r<.45?'fast':r<.7?'half':'high';} // 打法「快節奏」：比神速溫和一點
   if(h.role==='mb')return pq>.55?(r<.55?'quick':r<.82?'bq':'bkq'):'high';
   return pq>.62?(r<.25?'fast':r<.4?'half':'high'):'high';}
 // 攻手趕不趕得上（2026-11-28 使用者：我在左邊撲倒接完球，舉球馬上舉到右邊要我扣）：

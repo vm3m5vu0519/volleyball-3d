@@ -51,7 +51,7 @@ const EMB={
   hands:'M4 22V9a2 2 0 0 1 4 0v5V5a2 2 0 0 1 4 0v9V4a2 2 0 0 1 4 0v10V7a2 2 0 0 1 4 0v11c0 3-2 4-4 4z',
   scales:'M11 2h2v3l7 2 3 8a4 4 0 0 1-8 0l3-7-5-1v13h4v2H7v-2h4V7L6 8l3 7a4 4 0 0 1-8 0l3-8 7-2z'};
 // 每個技能：動作、象徵、要不要左右相反（左撇子）
-const ART={power:['smash','flame'],a_pow:['spike','burst'],a_aim:['spike','cross'],a_tool:['smash','shards'],precise:['smash','target'],pierce:['smash','shards'],curve:['spike','swap'],step:['dive','bolt'],allout:['spike','crown'],
+const ART={feint:['spike','feather'],p_clutch:['smash','crown'],kipup:['dive','wings'],focus:['dig','eye'],p_comeback:['dig','flame'],timeout:['block2','hands'],p_hot:['spike','flame'],power:['smash','flame'],a_pow:['spike','burst'],a_aim:['spike','cross'],a_tool:['smash','shards'],precise:['smash','target'],pierce:['smash','shards'],curve:['spike','swap'],step:['dive','bolt'],allout:['spike','crown'],
   eye:['dig','eye'],d_pass:['dig','moon'],d_dive:['dive','wings'],d_float:['dig','wave'],guard:['dive','shield'],
   wall:['block','wall'],b_reach:['block2','hands'],b_str:['block','peak'],b_soft:['block2','feather'],kill:['block','bolt'],
   toss:['set2','star'],s_toss:['set','moon'],s_serve:['serve','comet'],s_quick:['set2','hourglass'],ace:['serve','sun'],

@@ -10,6 +10,15 @@ import { findChar, loTree, profCur, profNet } from '../../model/profile.js';
 import { SCHOOLS } from '../../data/tournament.js';
 import { MATCH } from './config.js';
 import { WORLD } from '../world.js';
+import { rnd } from '../../core/math.js';
+import { CHAR_PSTYLE, PSTYLE, ROLE_PSTYLE, TACTICS, TAC_KEYS, normTac } from '../../data/playstyles.js';
+// 打法風格和球隊戰術：電腦球員七成用角色原本的打法、三成隨機換一種（同一個角色不會每場都一樣）；我方隊友照「我的球隊」的設定
+//   對手的戰術每場隨機（全國大賽的學校之後可以指定）；我方照角色檔案
+export function applyStyles(){const pf=MATCH.mode==='net'||MATCH.noProf?null:profCur();
+  for(const p of WORLD.players){const L=ROLE_PSTYLE[p.role]||['bal'],base=CHAR_PSTYLE[p.ch&&p.ch.id]||'bal';let ps=rnd()<.7&&L.includes(base)?base:L[Math.floor(rnd()*L.length)];
+    const m=pf&&p.team===WORLD.ME&&pf.mates&&pf.mates[p.role];if(m&&PSTYLE[m.ps])ps=m.ps;p.ps=ps;}
+  const rt=()=>{const o={};for(const k of TAC_KEYS){const ids=Object.keys(TACTICS[k].opts);o[k]=rnd()<.35?'bal':ids[Math.floor(rnd()*ids.length)];}return o;};
+  WORLD.tac=[rt(),rt()];if(pf)WORLD.tac[WORLD.ME]=normTac(pf.tac);}
 // 一位球員套上角色摘要 x＝{name,look,skin,st,lo}
 export function applyPf(p,x){if(!p||!x)return;p.ch=Object.assign({},findChar(x.look),{name:x.name||p.ch.name,mine:true});p.name=p.ch.name;
   p.st=Object.assign({},x.st);p.jumpH=jumpHeight(p.st);p.pfLo=x.lo;p.pfCl=x.cl||null;

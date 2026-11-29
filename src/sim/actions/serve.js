@@ -15,6 +15,7 @@ import { skTake } from '../skills/runtime.js';
 import { is6, overlapTeam } from '../rules/rotation.js';
 import { WORLD, sd, team, tnet } from '../world.js';
 import { hasT } from '../traits.js';
+import { psOf } from '../../data/playstyles.js';
 
 // 發球前球拿在拋球手的掌心（位置從角色骨架讀，上一格算好的）
 export function placeHeld(){const s=WORLD.ball.held,h=s.holdP;if(h&&Math.hypot(h.x-s.x,h.z-s.z)<1.2){WORLD.ball.x=h.x;WORLD.ball.y=h.y+BR*.85;WORLD.ball.z=h.z;}else{WORLD.ball.x=s.x+tnet(s.team)*.32;WORLD.ball.y=1.05;WORLD.ball.z=s.z+.22;}WORLD.ball.vx=WORLD.ball.vy=WORLD.ball.vz=0;}
@@ -36,7 +37,7 @@ export function doServe(p,kind,q){p.hit={k:'serve',x:WORLD.ball.x,y:WORLD.ball.y
   let d=4.5+rnd()*3.8,z=(rnd()-.5)*2*(M.wid-.6);
   if(p.human){const a=humanAim(t);d=a.d;z=a.z;}
   else{// AI 發球落點策略：深角、短球、兩人中間的縫、指定接球比較差的人、隨便發
-    const mon=hasT(p,'server')&&rnd()<.7,rc=team(1-t).filter(x=>x.role!=='set'),r=mon?.7:rnd(); // 發球怪物：七成專挑一傳最差的人
+    const TS2=WORLD.tac&&WORLD.tac[t].srv,mon=(hasT(p,'server')||psOf(p).hunt||TS2==='hunt')&&rnd()<.7,rc=team(1-t).filter(x=>x.role!=='set'),r=mon?.7:TS2==='deep'&&rnd()<.6?.1:TS2==='short'&&rnd()<.55?.3:rnd(); // 打法「發球獵人」、戰術「追著弱點／壓深／短球搶攻」 // 發球怪物：七成專挑一傳最差的人
     //   會看接球的人站哪：深角挑比較空的那一角、短球只在對方都站得深時才發、其餘找離接球的人最遠的空檔
     if(r<.26){WORLD.ball.serveTag='深角';d=7.4+rnd()*1.1;z=(rnd()<.5?-1:1)*(M.wid-.5-rnd()*.7);if(rnd()<.7&&openAt(t,d,-z)>openAt(t,d,z)+.4)z=-z;}
     else if(r<.4&&kind!=='jump'&&rc.every(x=>Math.abs(x.x)>4.4)){WORLD.ball.serveTag='短球';d=2.3+rnd()*1.3;z=(rnd()-.5)*5.5;}

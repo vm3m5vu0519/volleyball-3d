@@ -6,6 +6,7 @@ import { $ } from '../core/dom.js';
 import { CHARS, STAT } from '../data/characters.js';
 import { CARD_NEED, MATE_MAX, MATE_MAXL, mateNeed, mateSkLv, PF_AMAX, PF_BASE, PF_BASE0, PF_MAXL, PF_PTS, PF_STEP, PF_STMAX, PK, PK_HOW, PK_N, cardK, cardLv, pfNeed } from '../data/proficiency.js';
 import { ROLE_TRAITS } from '../data/traits.js';
+import { CHAR_PSTYLE, PSTYLE, ROLE_PSTYLE, TACTICS, TAC_KEYS, normTac } from '../data/playstyles.js';
 import { ROLE_ACT } from '../data/skilltree.js';
 import { charOf, savePrep } from '../model/lineup.js';
 import { pickChar } from './preview.js';
@@ -122,10 +123,12 @@ export function renderMates(){const box=$('pfMates'),pf=profCur();if(!box)return
       <div class="mtSec"><h4>角色<small>${esc(c.note||'')}</small></h4><div class="mtCh">${CHARS[r].map(x=>`<button class="mtChip" data-mtch="${r}" data-v="${x.id}" aria-pressed="${x.id===c.id}"><b>${esc(x.name)}</b><small>${x.type}</small></button>`).join('')}</div></div>
       <div class="mtSec"><h4>能力加點<small>剩 <b>${left}</b> ／ ${tot} 點（每項最多 +${MATE_MAX}）</small></h4>${PK.map(k=>{const a=m.al[k]|0,b0=c.st[k],v=Math.min(10,b0+a);
         return`<div class="mtR"><span>${STAT[k]}</span><button data-mt="${r}" data-k="${k}" data-d="-1" ${a<=0?'disabled':''} aria-label="${STAT[k]} 減一點">−</button><i class="mtBar"><em style="width:${b0*10}%"></em><em class="add" style="width:${(v-b0)*10}%"></em></i><b>${v}${a?`<u>+${a}</u>`:''}</b><button data-mt="${r}" data-k="${k}" data-d="1" ${a>=MATE_MAX||left<=0||b0+a>=10?'disabled':''} aria-label="${STAT[k]} 加一點">＋</button></div>`;}).join('')}</div>
+      <div class="mtSec"><h4>打法<small>他整場的習慣：打什麼球路、怎麼發球、多愛攔網</small></h4><div class="mtAct"><button class="mtChip" data-mtps="${r}" data-v="" aria-pressed="${!m.ps}"><b>照角色</b><small>${PSTYLE[CHAR_PSTYLE[c.id]||'bal'].name}（有時會換）</small></button>${(ROLE_PSTYLE[r]||[]).map(k=>`<button class="mtChip" data-mtps="${r}" data-v="${k}" aria-pressed="${m.ps===k}"><b>${PSTYLE[k].name}</b></button>`).join('')}</div><p class="mtD">${esc(PSTYLE[m.ps||CHAR_PSTYLE[c.id]||'bal'].desc)}</p></div>
       <div class="mtSec"><h4>主動技能<small>技能等級 ${mateSkLv(L)}（隊友每升 2 級 +1）</small></h4><div class="mtAct"><button class="mtChip" data-mtact="${r}" data-v="" aria-pressed="${!m.act}"><b>預設</b><small>照位置：${TS[ROLE_ACT[r]].name}</small></button>${acts.map(s=>`<button class="mtChip" data-mtact="${r}" data-v="${s.id}" aria-pressed="${m.act===s.id}"><b>${s.name}</b></button>`).join('')}</div><p class="mtD">${A?esc(A.name+'：'+(A.sh||'')):''}</p></div>
       <div class="mtSec"><h4>王牌特質<small>他被抽成王牌時才帶（王牌人數跟對手一樣、隨機挑人）</small></h4><div class="mtAct"><button class="mtChip" data-mttr="${r}" data-v="" aria-pressed="${!m.tr}"><b>不帶</b></button>${(ROLE_TRAITS[r]||[]).map(t=>`<button class="mtChip" data-mttr="${r}" data-v="${t}" aria-pressed="${m.tr===t}"><b>${TRAITS[t].name}</b></button>`).join('')}</div><p class="mtD">${m.tr&&TRAITS[m.tr]?esc(TRAITS[m.tr].desc):''}</p></div>
       <div class="mtMe"><button class="tb" data-mtrole="${r}">改成我來打這個位置</button></div></div>`;}
   box.innerHTML=`<div class="tmG"><div class="tmL"><div class="ct" aria-label="我方半場"><div class="ctNet"></div>${ROLES.map(tok).join('')}</div>
+    <div class="tac"><h4>球隊戰術<small>你這一隊的電腦隊友照這個打</small></h4>${(T=>TAC_KEYS.map(k=>`<div class="tacR"><span>${TACTICS[k].name}</span><div class="tacO">${Object.keys(TACTICS[k].opts).map(v=>`<button class="mtChip" data-tac="${k}" data-v="${v}" aria-pressed="${T[k]===v}"><b>${TACTICS[k].opts[v][0]}</b></button>`).join('')}</div><small>${TACTICS[k].opts[T[k]][1]}</small></div>`).join(''))(normTac(pf.tac))}</div>
     <p class="tmTip">點球場上的人就能編輯。隊友跟著你打比賽會拿經驗升級，每升一級多 1 點可以配、每 2 級技能變強一級。設定跟著「${esc(pf.name)}」這個角色檔案存；單機模式才有效（多人連線照房主的電腦隊友）。</p></div>${panel}</div>`;}
 // 說明欄：滑鼠指著（或剛點過）的技能卡的完整效果
 export function renderInfo(){const pf=profCur();if(!pf)return;const st=profStats(pf),lo=loOf(pf);
@@ -181,6 +184,8 @@ document.addEventListener('click',e=>{if($('vTree').hidden)return;
   const mc=e.target.closest('[data-mtch]');if(mc){pickChar(mc.dataset.mtch,mc.dataset.v);const pf=profCur(),r=mc.dataset.mtch;if(pf){for(const k of PK)pf.mates[r].al[k]=Math.min(pf.mates[r].al[k]|0,Math.max(0,10-charOf(r,mc.dataset.v).st[k]));profSave();}SFX.call&&SFX.call();renderProfile();return;}
   const ma=e.target.closest('[data-mtact]');if(ma){const pf=profCur();if(pf){pf.mates[ma.dataset.mtact].act=ma.dataset.v;profSave();SFX.call&&SFX.call();renderMates();}return;}
   const mr=e.target.closest('[data-mttr]');if(mr){const pf=profCur();if(pf){pf.mates[mr.dataset.mttr].tr=mr.dataset.v;profSave();SFX.call&&SFX.call();renderMates();}return;}
+  const mp=e.target.closest('[data-mtps]');if(mp){const pf=profCur();if(pf){pf.mates[mp.dataset.mtps].ps=mp.dataset.v;profSave();SFX.call&&SFX.call();renderMates();}return;}
+  const tc=e.target.closest('[data-tac]');if(tc){const pf=profCur();if(pf){pf.tac=normTac(Object.assign({},pf.tac,{[tc.dataset.tac]:tc.dataset.v}));profSave();SFX.call&&SFX.call();renderMates();}return;}
   const mo=e.target.closest('[data-mtrole]');if(mo){prep.role=mo.dataset.mtrole;savePrep();TV.mate=prep.role;renderProfile();return;}
   if(e.target.id==='pfExp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([profExport()],{type:'application/json'}));a.download='排球角色備份.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return;}
   if(e.target.id==='pfImp'){$('pfImpF').click();return;}
