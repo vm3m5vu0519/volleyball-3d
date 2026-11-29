@@ -170,6 +170,13 @@ export function drawHUD$fn(){
   // 技能發動中的球員：腳下一圈淡淡的光環
   for(const p of WORLD.players){if(!p.skOn)continue;const S2=skOf(p),px=lerp(p.ox,p.x,PRES.ALPHA),pz=lerp(p.oz,p.z,PRES.ALPHA),q=proj(px,.05,pz,cw,ch);if(!q.ok)continue;
     const q2=proj(px+.55,.05,pz,cw,ch),r=Math.max(8,Math.abs(q2.x-q.x));g.save();g.globalAlpha=.55+.25*Math.sin(WORLD.time*6);g.strokeStyle=S2.col;g.lineWidth=2.5*sc;g.beginPath();g.ellipse(q.x,q.y,r,r*.35,0,0,Math.PI*2);g.stroke();g.restore();}
+  // 專精：有流派的球員腳下一圈代表色的光環（一直都在）；發球前、得分後頭上顯示稱號
+  for(const p of WORLD.players){if(!p.tcol)continue;const px=lerp(p.ox,p.x,PRES.ALPHA),pz=lerp(p.oz,p.z,PRES.ALPHA),q=proj(px,.04,pz,cw,ch);if(!q.ok)continue;
+    const q2=proj(px+.42,.04,pz,cw,ch),q3=proj(px,.04,pz+.42,cw,ch),r=Math.max(8,Math.abs(q2.x-q.x),Math.abs(q3.x-q.x));g.save();g.beginPath();g.ellipse(q.x,q.y,r,r*.35,0,0,Math.PI*2);g.globalAlpha=.55;g.strokeStyle='#0e1420';g.lineWidth=7*sc;g.stroke();g.globalAlpha=.95;g.strokeStyle=p.tcol;g.lineWidth=4*sc;g.stroke();g.restore();
+    if(p.title&&(WORLD.state==='serve'||WORLD.state==='point')){const h=proj(px,lerp(p.oy,p.y,PRES.ALPHA)+1.72,pz,cw,ch);if(h.ok){g.font=`700 ${13*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(p.title).width+14*sc;rr(g,h.x-tw/2,h.y-11*sc,tw,21*sc,10,'rgba(8,22,30,.85)');T2(g,p.title,h.x,h.y,13*sc,p.tcol);}}}
+  // 專精的招牌特效：做那個動作時頭上跳出招式名（往上飄、淡出）
+  for(const p of WORLD.players){const o=p.pop;if(!o||!o.sig)continue;const k=1-o.t/1.1,h=proj(lerp(p.ox,p.x,PRES.ALPHA),lerp(p.oy,p.y,PRES.ALPHA)+1.95+k*.4,lerp(p.oz,p.z,PRES.ALPHA),cw,ch);if(!h.ok)continue;
+    g.save();g.globalAlpha=Math.min(1,o.t*3);g.font=`900 ${(30+8*Math.min(1,k*6))*sc}px "Noto Sans TC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=11*sc;g.strokeStyle='rgba(8,14,26,.92)';g.strokeText(o.text,h.x,h.y);g.lineWidth=6*sc;g.strokeStyle=o.col;g.strokeText(o.text,h.x,h.y);g.fillStyle='#fff';g.fillText(o.text,h.x,h.y);g.restore();}
   // 多人連線：其他真人玩家頭上顯示名字
   if(NET.on)for(const p of WORLD.players){if(!p.pname||p===WORLD.human)continue;const q=proj(lerp(p.ox,p.x,PRES.ALPHA),lerp(p.oy,p.y,PRES.ALPHA)+2.05,lerp(p.oz,p.z,PRES.ALPHA),cw,ch);if(!q.ok)continue;
     g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(p.pname).width+14*sc;rr(g,q.x-tw/2,q.y-10*sc,tw,19*sc,9,'rgba(8,22,30,.7)');T2(g,p.pname,q.x,q.y,12*sc,COL[p.team].ui);}

@@ -7,6 +7,7 @@ import { ROLE_TRAITS } from '../data/traits.js';
 import { ROLE_PSTYLE, normTac } from '../data/playstyles.js';
 import { ROLES } from '../data/roles.js';
 import { ROLE_ACT, TSK } from '../data/skilltree.js';
+import { SP, SP_GAME, SP_START, SP_WIN, normSp, spNeed } from '../data/spec.js';
 
 export const SLOT_PAS=3,LO_SETS=3;
 // 技能卡格子：練得越多開越多格（六條熟練度等級加總）：30 級開第 4 格被動、60 級開第 2 張主動（按 skill2，預設 X）
@@ -34,12 +35,19 @@ export function allocAdd(pf,k,d){const v=(pf.alloc[k]|0)+d;if(v<0||v>PF_AMAX||d>
 // 隊友編成（每個位置一位電腦隊友）：c＝角色模板、al＝加點、act＝主動技能（''＝照位置預設）、tr＝當上王牌時帶的特質（''＝不帶）
 export function normMates(m){const o={},A=ACTS().filter(id=>!(TSK.find(s=>s.id===id)||{}).noAI);m=m&&typeof m==='object'?m:{};
   for(const r of ROLES){const x=m[r]&&typeof m[r]==='object'?m[r]:{},al={};let sum=0;for(const k of PK){const v=Math.max(0,Math.min(MATE_MAX,Math.round(+(x.al&&x.al[k])||0)));al[k]=v;sum+=v;}const lv=Math.max(0,Math.min(MATE_MAXL,x.lv|0)),xp=lv>=MATE_MAXL?0:Math.max(0,Math.round(+x.xp||0));if(sum>MATE_PTS+lv)for(const k of PK)al[k]=0;
-    o[r]={c:CHARS[r].some(c=>c.id===x.c)?x.c:'',al,act:A.includes(x.act)?x.act:'',tr:(ROLE_TRAITS[r]||[]).includes(x.tr)?x.tr:'',ps:(ROLE_PSTYLE[r]||[]).includes(x.ps)?x.ps:'',lv,xp};}return o;}
+    o[r]={c:CHARS[r].some(c=>c.id===x.c)?x.c:'',al,act:A.includes(x.act)?x.act:'',tr:(ROLE_TRAITS[r]||[]).includes(x.tr)?x.tr:'',ps:(ROLE_PSTYLE[r]||[]).includes(x.ps)?x.ps:'',lv,xp,sp:normSp(x.sp),spp:x.spp===undefined?SP_START:Math.max(0,x.spp|0)};}return o;}
+// 專精（data/spec.js）：who＝'me'（自己）或位置（那位隊友）；各有各的等級 sp 和還沒用的點數 spp
+export const spOf=(pf,who)=>!pf?null:who==='me'?pf:pf.mates&&pf.mates[who]||null;
+export function spAdd(pf,who,k){const o=spOf(pf,who);if(!o||!SP[k])return false;const L=o.sp[k]|0,c=spNeed(L);if((o.spp|0)<c)return false;o.sp[k]=L+1;o.spp-=c;profSave();return true;}
+export function spSub(pf,who,k){const o=spOf(pf,who);if(!o||!SP[k])return false;const L=o.sp[k]|0;if(L<=0)return false;if(L===1)delete o.sp[k];else o.sp[k]=L-1;o.spp=(o.spp|0)+spNeed(L-1);profSave();return true;}
+export function spReset(pf,who){const o=spOf(pf,who);if(!o)return;let back=0;for(const k in o.sp)for(let i=0;i<(o.sp[k]|0);i++)back+=spNeed(i);o.sp={};o.spp=(o.spp|0)+back;profSave();}
+// 賽後發專精點：自己和這場上場的每位隊友各拿 SP_GAME 點，贏球多 SP_WIN 點
+export function profSp(pf,win,roles){if(!pf)return 0;const n=SP_GAME+(win?SP_WIN:0);pf.spp=(pf.spp|0)+n;for(const r of new Set(roles||[]))if(pf.mates&&pf.mates[r])pf.mates[r].spp=(pf.mates[r].spp|0)+n;profSave();return n;}
 export const matePts=(pf,r)=>MATE_PTS+(pf.mates[r].lv|0);
 export const mateLeft=(pf,r)=>matePts(pf,r)-PK.reduce((n,k)=>n+(pf.mates[r].al[k]|0),0);
 export function mateAdd(pf,r,k,d){const a=pf.mates[r].al,v=(a[k]|0)+d;if(v<0||v>MATE_MAX||d>0&&mateLeft(pf,r)<d)return false;a[k]=v;profSave();return true;}
 export function profNew(i,name,look,role){const lv={},xp={};PK.forEach(k=>{lv[k]=0;xp[k]=0;});const r=role||'oh';
-  PROF.slots[i]={name:String(name||'').trim().slice(0,12)||'無名球員',look:look||CHARS[r][0].id,skin:'',hand:'R',alloc:normAlloc(null),cards:{},mates:normMates(null),tac:normTac(null),lv,xp,sets:Array.from({length:LO_SETS},()=>defLoadout(r)),set:0,games:0};PROF.cur=i;profSave();return PROF.slots[i];}
+  PROF.slots[i]={name:String(name||'').trim().slice(0,12)||'無名球員',look:look||CHARS[r][0].id,skin:'',hand:'R',alloc:normAlloc(null),cards:{},mates:normMates(null),tac:normTac(null),sp:{},spp:SP_START,lv,xp,sets:Array.from({length:LO_SETS},()=>defLoadout(r)),set:0,games:0};PROF.cur=i;profSave();return PROF.slots[i];}
 export function profDel(i){PROF.slots[i]=null;if(PROF.cur===i)PROF.cur=PROF.slots.findIndex(Boolean);if(PROF.cur<0)PROF.cur=0;profSave();}
 export const profCur=()=>PROF.slots[PROF.cur]||null;
 // 存檔：寫完再讀回來比對（2026-11-28 使用者：這些資料要確實存下來）；沒存成功（瀏覽器空間滿了、無痕視窗擋住）就記在 PROF.saveErr，畫面會提醒
@@ -64,7 +72,7 @@ export function profGain(pf,gains){const out={};if(!pf)return out;PK.forEach(k=>
 // 連線：送給房主的角色摘要（名字、外觀、能力、這場的技能組合）
 export const loIds=lo=>[lo.act,lo.act2,...(lo.pas||[])].filter(Boolean);
 export const profCl=pf=>{const o={};for(const id of loIds(profLo(pf)))o[id]=cardLv(pf.cards&&pf.cards[id]);return o;};
-export const profNet=pf=>pf?{name:pf.name,look:pf.look,skin:pf.skin||'',hand:pf.hand==='L'?'L':'R',st:profStats(pf),lo:profLo(pf),cl:profCl(pf)}:null;
+export const profNet=pf=>pf?{name:pf.name,look:pf.look,skin:pf.skin||'',hand:pf.hand==='L'?'L':'R',st:profStats(pf),lo:profLo(pf),cl:profCl(pf),sp:normSp(pf.sp)}:null;
 // 賽後：帶上場的卡 +CARD_EQ，主動卡每發動一次 +CARD_USE（一場每張最多 +CARD_CAP）；回傳有升級的卡 [{id,from,to}]
 export function profCards(pf,lo,skN){const up=[];if(!pf||!lo)return up;pf.cards=pf.cards||{};
   for(const id of loIds(normLo(lo))){const was=pf.cards[id]|0,add=Math.min(CARD_CAP,CARD_EQ+CARD_USE*((skN&&skN[id])|0));pf.cards[id]=was+add;const a=cardLv(was),b=cardLv(was+add);if(b>a)up.push({id,from:a,to:b});}
@@ -78,11 +86,11 @@ export function profMates(pf,list,win){const out=[],best={};if(!pf||!pf.mates)re
 export function netPfOk(x){if(!x||typeof x!=='object')return null;const st={};let sum=0;for(const k of PK){const v=+(x.st&&x.st[k]);st[k]=Number.isFinite(v)?Math.max(PF_BASE0,Math.min(PF_STMAX,v)):PF_BASE;sum+=st[k];}
   if(sum>PK.length*PF_BASE0+PF_PTS+PK.length*PF_MAXL*PF_STEP+.01)for(const k of PK)st[k]=PF_BASE; /* 加總超過配點＋熟練度的上限＝亂送的 */
   const lo=normLo(x.lo,'oh',SLOT_MAX),cl={};for(const id of loIds(lo))cl[id]=Math.max(1,Math.min(5,Math.round(+(x.cl&&x.cl[id])||3)));
-  return{name:String(x.name||'').slice(0,12),look:String(x.look||'').slice(0,8),skin:String(x.skin||'').slice(0,64),hand:x.hand==='L'?'L':'R',st,lo,cl};}
+  return{name:String(x.name||'').slice(0,12),look:String(x.look||'').slice(0,8),skin:String(x.skin||'').slice(0,64),hand:x.hand==='L'?'L':'R',st,lo,cl,sp:(o=>{for(const k in o)o[k]=Math.min(40,o[k]);return o;})(normSp(x.sp))};}
 
 // 整理讀進來的角色檔案：補上新欄位（慣用手、配點、卡片熟練度、隊友編成），壞掉的值改回預設
 export function profFix(){for(const pf of PROF.slots)if(pf){pf.lv=pf.lv||{};pf.xp=pf.xp||{};PK.forEach(k=>{pf.lv[k]=pfLv(pf,k);pf.xp[k]=+pf.xp[k]||0;});if(!Array.isArray(pf.sets))pf.sets=[];while(pf.sets.length<LO_SETS)pf.sets.push(defLoadout('oh'));pf.sets=pf.sets.slice(0,LO_SETS).map(s=>normLo(s));pf.set=Math.max(0,Math.min(LO_SETS-1,pf.set|0));
-    pf.hand=pf.hand==='L'?'L':'R';pf.alloc=normAlloc(pf.alloc);pf.mates=normMates(pf.mates);pf.tac=normTac(pf.tac);const c={};if(pf.cards&&typeof pf.cards==='object')for(const s of TSK){const n=pf.cards[s.id]|0;if(n>0)c[s.id]=n;}pf.cards=c;}
+    pf.hand=pf.hand==='L'?'L':'R';pf.alloc=normAlloc(pf.alloc);pf.mates=normMates(pf.mates);pf.tac=normTac(pf.tac);pf.sp=normSp(pf.sp);pf.spp=pf.spp===undefined?SP_START:Math.max(0,pf.spp|0);const c={};if(pf.cards&&typeof pf.cards==='object')for(const s of TSK){const n=pf.cards[s.id]|0;if(n>0)c[s.id]=n;}pf.cards=c;}
   if(!PROF.slots[PROF.cur])PROF.cur=Math.max(0,PROF.slots.findIndex(Boolean));if(PROF.cur<0)PROF.cur=0;}
 export function init_model_profile(){const d=load('vb-profiles',null);if(d&&Array.isArray(d.slots))for(let i=0;i<3;i++)PROF.slots[i]=d.slots[i]||null;
   PROF.cur=d&&d.cur>=0&&d.cur<3?d.cur:0;

@@ -14,7 +14,7 @@ import { aiReadBlock } from '../ai/readBlock.js';
 import { driveTo, lobTo } from '../ball/physics.js';
 import { attackPower } from '../duel/attackBlock.js';
 import { RSTAT } from '../duel/netTouch.js';
-import { doShake, pop, slowmo, talk } from '../feedback.js';
+import { doShake, pop, sigFx, slowmo, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
 import { ms, pfx } from '../modes/stats.js';
 import { hasT } from '../traits.js';
@@ -45,6 +45,7 @@ export function doSpike(p,q,late=0){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow
   WORLD.ball.atk=true;WORLD.ball.attacker=p;WORLD.ball.reactT=WORLD.time+(is6()?DEF6.react+rnd()*.12:.07+rnd()*.08)*tg('react'); /* 對方 AI 看到扣球出手後要一點反應時間才起步（以前球一出手就知道落點） */WORLD.ball.toolAim=!!(plan&&plan.k==='tool');WORLD.ball.power=attackPower(p,q,SK)-3*late+1.5*open;
   // 完美擊球：完整助跑＋時機 PERFECT＋接近最高點 → 碰到攔網時有機會把手撞開（見 duel/attackBlock.js）
   WORLD.ball.perfect=(p.app||0)>=.8&&q>=.85&&late<.15||SK==='pierce';WORLD.ball.skPower=SK==='power'||SK==='pierce';WORLD.ball.trailC=SK==='power'?'#ff9a3c':SK==='precise'?'#5ad1ff':SK==='pierce'?'#ff4f6a':SK==='curve'?'#c9bde0':null;
+  if(q>.5)sigFx(p,p.sig&&p.sig.spk?'spk':'pen',WORLD.ball);
   {const sp=spinFrom(p,t);WORLD.ball.spS=sp.s;WORLD.ball.spT=sp.t;WORLD.ball.spX=Math.sign(WORLD.ball.x)||sd(t);if(p.human&&Math.abs(sp.s)>.35)pop(p,sp.s>0?'右旋':'左旋','#c9bde0');
     // 迴旋扣球：自動帶強烈側旋，過網位置往離最近攔網手遠的那一邊偏（duel/attackBlock.js 的 BLK.spinZ）
     if(SK==='curve'){const nb=team(1-t).filter(b=>b.stun<=0&&Math.abs(b.x)<1.6).sort((a,b)=>Math.abs(a.z-WORLD.ball.z)-Math.abs(b.z-WORLD.ball.z))[0],away=nb?Math.sign(WORLD.ball.z-nb.z)||1:(zz>WORLD.ball.z?1:-1);WORLD.ball.spS=away*(Math.sign(WORLD.ball.vx)||1)*1.25;pop(p,'迴旋！','#c9bde0');}}

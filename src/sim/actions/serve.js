@@ -7,7 +7,7 @@ import { floatServeSpeedBase, jumpFloatBase, jumpServeSpeedBase, servePower } fr
 import { humanAim } from './aim.js';
 import { openAt, openSpot } from '../ai/react.js';
 import { driveTo, lobTo, stepB } from '../ball/physics.js';
-import { doShake, pop, say, sayTo } from '../feedback.js';
+import { doShake, pop, say, sayTo, sigFx } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
 import { blame, ms, pfx } from '../modes/stats.js';
 import { IO } from '../ports.js';
@@ -63,6 +63,7 @@ export function doServe(p,kind,q){p.hit={k:'serve',x:WORLD.ball.x,y:WORLD.ball.y
     for(let i=0;i<14;i++){lobTo(so*d,0,z,ap);WORLD.ball.float=fl;if(netY()>NETH+.3)break;ap+=.2;}
     WORLD.ball.float=fl;WORLD.ball.fbk={s:rnd()<.5?-1:1,drop:rnd()<.3?1:rnd()<.5?.5:0};IO.SFX.hit();if(kind==='jf'){doShake(.08);if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q*.6,'air',0,false);}}
   WORLD.ball.lastTeam=t;WORLD.ball.lastP=p;WORLD.ball.touches=0;WORLD.ball.cool=.3;WORLD.state='play';WORLD.ball.hitK='srv';WORLD.ball.prevHit=null;WORLD.ball.prevP=null;ms(p,'srv');pfx(p,'pow',1);if(kind==='jump'||kind==='jf')pfx(p,'jmp',1.5);p.swing=jumpSrv(kind)?.35:.5;p.pose=jumpSrv(kind)?'spike':'serve';IO.actKey(p,'serve',.1);
+  if(q>.5)sigFx(p,'srv',WORLD.ball);
   const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,SERVEN[kind]+' '+lab[0],lab[1]);
   // 6 人制：發球那一刻檢查站位重疊（前後、左右順序），重疊的隊伍失分
   if(is6()){const bt=overlapTeam();if(bt!==null){blame({team:bt});HOOKS.point(1-bt,`${COL[bt].name}站位重疊犯規`);}}}

@@ -5,6 +5,7 @@ import { isQ } from '../../data/sets.js';
 import { predict } from '../ball/physics.js';
 import { heightAfter, jumpProf, timeToApex } from './motion.js';
 import { ms } from '../modes/stats.js';
+import { sigFx } from '../feedback.js';
 import { IO } from '../ports.js';
 import { WORLD, sd } from '../world.js';
 
@@ -17,7 +18,7 @@ export function quickBoost(p,pq){const B=WORLD.ball;if(!B||WORLD.state!=='play'|
   return q?qbK(pq):0;}
 export function doJump(p,keepV,app){if(p.y>0||p.dive>0||p.rec>0||p.stun>0)return;p.jumpN=(p.jumpN||0)+1;
   // 攔網跳：網前、球不是自己隊的（或按的是攔網鍵）→ 不滯空、落得快
-  const blkJ=WORLD.state==='play'&&Math.abs(p.x)<1.6&&WORLD.ball&&(p.blkKey||WORLD.ball.lastTeam!==p.team&&Math.sign(WORLD.ball.x)!==sd(p.team));p.jk=blkJ?'blk':'';p.blkKey=false;if(blkJ&&WORLD.ball.lastTeam!==null&&WORLD.ball.lastTeam!==p.team)ms(p,'bj');
+  const blkJ=WORLD.state==='play'&&Math.abs(p.x)<1.6&&WORLD.ball&&(p.blkKey||WORLD.ball.lastTeam!==p.team&&Math.sign(WORLD.ball.x)!==sd(p.team));p.jk=blkJ?'blk':'';if(blkJ)sigFx(p,p.sig&&p.sig.stuff?'stuff':'wall');else if(WORLD.state==='play')sigFx(p,'vert');p.blkKey=false;if(blkJ&&WORLD.ball.lastTeam!==null&&WORLD.ball.lastTeam!==p.team)ms(p,'bj');
   if(blkJ&&IO.MOCAP.block){const c=IO.MOCAP.block;IO.playAct(p,'block',Math.max(0,IO.clipKey(c)-.3),{hold:IO.clipKey(c),until:()=>p.y<=0&&p.vy<=0});}
   else if(!(p.act&&p.act.slot==='jump'))IO.actKey(p,'jump',.02);
   p.app=blkJ?0:app??p.run;p.run=0;p.jx=p.x; /* 起跳位置（後排攻擊看是不是在三公尺線前起跳） */p.vy=jumpProf(p,p.app,p.jk).v;if(!blkJ){const qb=quickBoost(p);if(qb){p.vy=Math.sqrt(p.vy*p.vy+2*PG*QB_H*qb);p.qBoost=qb;}else p.qBoost=0;}if(!keepV){p.vx=0;p.vz=0;}else{p.vx*=.5;p.vz*=.5;}p.hitDone=false;p.swingReq=null;p.prevD=9;p.hoverT=0;jumpAssist(p);}

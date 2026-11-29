@@ -13,7 +13,7 @@ import { doOver, doSpike, doTip } from './attack.js';
 import { BUMP_P, doSet, planSet, setPhase } from './set.js';
 import { isFastT, isQ } from '../../data/sets.js';
 import { lobTo } from '../ball/physics.js';
-import { doShake, freeze, pop, say, sayTo, talk } from '../feedback.js';
+import { doShake, freeze, pop, say, sayTo, sigFx, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
 import { blame, ms, perf, pfx } from '../modes/stats.js';
 import { trainEv } from '../modes/training.js';
@@ -147,7 +147,7 @@ export function bodyTouch(p,part){const B=WORLD.ball,t=p.team,fresh=B.lastTeam!=
 export const PASS_G={A:['A 到位','#ffd23f'],B:['B 偏一點','#3ee0a0'],C:['C 偏很多','#ffb347'],D:['D 接壞了','#a9b0cc']};
 export const passGrade=q=>q>.72?'A':q>.48?'B':q>.24?'C':'D';
 export function doPass(p,q,wasAtk,z){
-  pfx(p,'rcv',1.5+4*q+(wasAtk?2:0));
+  pfx(p,'rcv',1.5+4*q+(wasAtk?2:0));if(wasAtk&&q>.45)sigFx(p,'dig');
   const t=p.team,sdt=sd(t),g=passGrade(q),ss=SPOT.set.a;
   const st=team(t).find(x=>x.role==='set'&&x!==p&&x.stun<=0);
   const off={A:.25*rnd(),B:1+rnd(),C:2.2+rnd()*1.8,D:3+rnd()*3}[g];

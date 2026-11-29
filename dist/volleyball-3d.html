@@ -564,6 +564,20 @@ input,select{border-radius:8px}
 @media (max-width:900px){.tuIntel.trSel{order:-1}.srR .mb.big{position:sticky;bottom:10px;z-index:2}.mtTab{padding:6px 11px}}
 .tuIntel.trSel{flex-direction:row}
 @media (max-width:900px){.cutin.mini{width:min(430px,88vw)!important}}
+/* ===== 專精面板（2026-11-30，暫時版）===== */
+.spH{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:14px 16px;border-radius:12px;background:var(--panel2);border:2px solid var(--sc)}
+.spT{flex:1 1 220px;min-width:0;display:flex;flex-direction:column}.spT small{font-size:12px;color:var(--dim)}.spT b{font-size:26px;font-weight:900;color:var(--sc);line-height:1.2}.spT span{font-size:12px;color:var(--dim)}
+.spP{display:flex;flex-direction:column;align-items:center}.spP b{font:800 40px/.9 var(--num);color:var(--gold)}.spP small{font-size:12px;color:var(--dim);margin-top:3px}
+.spG{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:12px 0}
+.spC{display:flex;flex-direction:column;gap:6px;min-width:0}.spC h4{margin:0;font-size:13px;font-weight:700;color:var(--dim)}
+.spR{display:grid;grid-template-columns:minmax(0,1fr) 92px 40px 56px;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--panel2);border-left:4px solid transparent}
+.spR.has{border-left-color:var(--sc)}
+.spN{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}.spN b{font-size:15px}.spN em{font-size:11px;font-weight:800;padding:0 7px;border-radius:5px;background:var(--sc);color:#0e1420}.spN small{flex:1 1 100%;font-size:12px;color:var(--dim);line-height:1.4}
+.spL{display:flex;flex-direction:column;align-items:flex-end}.spL b{font:700 20px/1 var(--num)}.spR.has .spL b{color:var(--sc)}.spL small{font-size:11px;color:var(--dim);white-space:nowrap}
+.spB{height:40px;padding:0;border-radius:8px;border:1px solid var(--line);background:#1a2333;color:var(--ink);font:inherit;font-size:18px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:none;clip-path:none}
+.spB small{font-size:10px;font-weight:700;color:var(--gold);margin-top:2px}.spB.add:not(:disabled){border-color:var(--gold)}.spB:disabled{opacity:.3;cursor:default}
+.mtSec .spG{grid-template-columns:1fr}
+@media (max-width:520px){.spR{grid-template-columns:minmax(0,1fr) 70px 36px 50px;gap:6px}}
 </style>
 </head>
 <body>
@@ -668,6 +682,7 @@ input,select{border-radius:8px}
     <div class="pgP" id="pgTeam"><div id="pfMates"></div></div>
     <div class="pgP" id="pgTac"></div>
     <div class="pgP meGrid" id="pgMe">
+      <div class="sec" style="grid-column:1/-1;min-width:0"><h3>專精<small>把能力切細來練，沒有上限；練出自己的流派</small></h3><div id="pfSpec"></div></div>
       <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
         <div class="sec"><h3>基本資料<small>名字、長相、慣用手</small></h3><div id="pfEdit"></div></div>
         <div class="sec"><h3>熟練度<small>做什麼動作就漲什麼</small></h3><div id="pfProf"></div></div>
@@ -1325,6 +1340,58 @@ function init_model_lineup_3() {
   }
 }
 
+// src/data/spec.js
+var SPEC = [
+  { id: "spk", st: "pow", name: "扣殺", fx: "扣球的球速", noun: "重砲手", adj: "重砲", col: "#ff5a3c", cry: "重砲！" },
+  { id: "pen", st: "pow", name: "破牆", fx: "扣球撞開攔網的力量、打手出界", noun: "破牆者", adj: "破牆", col: "#ff4f8a", cry: "破牆！" },
+  { id: "srv", st: "pow", name: "發球", fx: "發球的球速、球威、飄度", noun: "發球機器", adj: "強發", col: "#ffb020", cry: "強襲發球！" },
+  { id: "vert", st: "jmp", name: "彈跳", fx: "起跳高度（打點、攔網高度）", noun: "飛人", adj: "高空", col: "#7ad7ff", cry: "高空！" },
+  { id: "air", st: "jmp", name: "空中控球", fx: "在空中碰得到球的範圍", noun: "空中技師", adj: "滯空", col: "#b0c8ff", cry: "" },
+  { id: "run", st: "spd", name: "腳程", fx: "跑動速度", noun: "疾風", adj: "神速", col: "#5affc8", cry: "" },
+  { id: "dive", st: "spd", name: "飛撲", fx: "飛撲的距離和速度", noun: "魚躍手", adj: "魚躍", col: "#3ee0a0", cry: "魚躍！" },
+  { id: "dig", st: "rcv", name: "防重扣", fx: "接扣球時化解球速", noun: "鐵壁", adj: "鐵壁", col: "#3ddc97", cry: "接住了！" },
+  { id: "pass", st: "rcv", name: "一傳", fx: "接球不失誤、接飄球", noun: "一傳機器", adj: "穩定", col: "#9fe8b0", cry: "" },
+  { id: "reach", st: "rcv", name: "守備範圍", fx: "接球碰得到球的範圍", noun: "守護神", adj: "守護", col: "#6ac46a", cry: "" },
+  { id: "acc", st: "set", name: "舉球精準", fx: "舉球的誤差", noun: "指揮家", adj: "精密", col: "#ffd23f", cry: "完美舉球！" },
+  { id: "wall", st: "blk", name: "攔網面積", fx: "攔網手的寬度和伸手距離", noun: "高牆", adj: "高牆", col: "#9ab0ff", cry: "高牆！" },
+  { id: "stuff", st: "blk", name: "攔網力量", fx: "把扣球攔回去的力量", noun: "封殺者", adj: "封殺", col: "#c89bff", cry: "封殺！" },
+  { id: "read", st: "blk", name: "攔網判讀", fx: "電腦隊友讀攻擊方向、起跳時機（自己操控時沒有效果）", noun: "讀心者", adj: "讀心", col: "#d0b0ff", cry: "", ai: 1 }
+];
+var SP = {};
+for (const s of SPEC) SP[s.id] = s;
+var SP_IDS = SPEC.map((s) => s.id);
+var SP_GAME = 2, SP_WIN = 1, SP_START = 8, SP_SIG = 8, SP_TITLE = 5, SP_NETMAX = 6;
+var spNeed = (L) => 1 + Math.floor((L | 0) / 5);
+var spEff = (L) => L > 0 ? Math.round((3.4 * (1 - Math.exp(-L / 9)) + L * 0.02) * 100) / 100 : 0;
+var spSum = (sp) => SP_IDS.reduce((n, k) => n + ((sp && sp[k]) | 0), 0);
+function normSp(sp) {
+  const o = {};
+  if (sp && typeof sp === "object") for (const k of SP_IDS) {
+    const v = Math.max(0, Math.min(999, Math.round(+sp[k] || 0)));
+    if (v) o[k] = v;
+  }
+  return o;
+}
+function spBonus(sp) {
+  const o = {};
+  for (const k of SP_IDS) {
+    const e = spEff(sp && sp[k]);
+    if (e) o[k] = e;
+  }
+  return o;
+}
+function spTitle(sp) {
+  const L = SP_IDS.map((k) => [k, (sp && sp[k]) | 0]).filter((x) => x[1] > 0).sort((a2, b2) => b2[1] - a2[1]);
+  if (!L.length || spSum(sp) < SP_TITLE) return null;
+  const a = SP[L[0][0]], b = L[1] && L[1][1] * 2 >= L[0][1] ? SP[L[1][0]] : null;
+  return { name: (b && b.adj !== a.adj ? b.adj + "的" : "") + a.noun, col: a.col, top: a.id, lv: L[0][1] };
+}
+function spSigs(sp) {
+  const o = {};
+  for (const k of SP_IDS) if (((sp && sp[k]) | 0) >= SP_SIG) o[k] = 1;
+  return o;
+}
+
 // src/sim/feedback.js
 var cutin = null;
 var teamBuff = [0, 0];
@@ -1342,7 +1409,16 @@ function say(text, col = "#ffcf3a", big = false, to) {
 }
 var sayTo = (p, text, col) => say(text, col, false, p ? p.id : void 0);
 function pop(p, text, col) {
+  const o = p.pop;
+  if (o && o.sig && o.t > 1.05) return;
   p.pop = { text, col, t: 1.1 };
+}
+function sigFx(p, k, B, quiet) {
+  if (!p || !p.sig || !p.sig[k]) return false;
+  const s = SP[k];
+  if (B && !B.trailC) B.trailC = s.col;
+  if (s.cry && !quiet) p.pop = { text: s.cry, col: s.col, t: 1.1, sig: 1 };
+  return true;
 }
 function talk(p, arr) {
   if (!p || p.talkT > 0.5) return;
@@ -1601,33 +1677,35 @@ function setHitOff(name, act2, i, v) {
 }
 
 // src/model/mechanics.js
-var spikeSpeedBase = (p) => 14 + p.st.pow * 1.1;
-var heavySpike = (p) => p.st.pow >= 8;
-var attackPowerBase = (p) => p.st.pow * 0.5;
-var jumpServeSpeedBase = (p) => 13 + p.st.pow * 0.7;
-var servePower = (p) => p.st.pow * 0.5;
-var floatServeSpeedBase = (p) => 12.5 + p.st.pow * 0.3;
-var jumpFloatBase = (p) => 1.35 + p.st.pow * 0.02;
-var aiToolShotWeight = (p) => (0.25 + p.st.pow * 0.01) * aiMul(p, "atk", 0.4, 1.8);
+var X = (p, k) => p.sp && p.sp[k] || 0;
+var SP_JUMP = 0.045;
+var spikeSpeedBase = (p) => 14 + (p.st.pow + X(p, "spk")) * 1.1;
+var heavySpike = (p) => p.st.pow + X(p, "spk") >= 8;
+var attackPowerBase = (p) => (p.st.pow + X(p, "pen")) * 0.5;
+var jumpServeSpeedBase = (p) => 13 + (p.st.pow + X(p, "srv")) * 0.7;
+var servePower = (p) => (p.st.pow + X(p, "srv")) * 0.5;
+var floatServeSpeedBase = (p) => 12.5 + (p.st.pow + X(p, "srv")) * 0.3;
+var jumpFloatBase = (p) => 1.35 + (p.st.pow + X(p, "srv")) * 0.02;
+var aiToolShotWeight = (p) => (0.25 + (p.st.pow + X(p, "pen")) * 0.01) * aiMul(p, "atk", 0.4, 1.8);
 var aiJumpServeChance = (p) => (0.15 + p.st.pow * 0.04) * aiMul(p, "srv", 0.1, 2.4);
 var jumpHeight = (st) => 0.62 + st.jmp * 0.045;
-var passReachUp = (p) => 0.65 + p.st.jmp * 0.02;
-var runSpeedBase = (p) => 5.2 + p.st.spd * 0.34;
-var diveReachMul = (p) => 1.05 + p.st.rcv * 0.025;
-var passReach = (p) => 0.9 + p.st.rcv * 0.035;
-var passMissMul = (p) => 1.3 - p.st.rcv * 0.06;
-var digAbsorb = (p) => p.st.rcv * 0.025;
-var floatResist = (p) => p.st.rcv * 0.02;
-var diveRange = (p) => 4.2 + p.st.rcv * 0.06;
-var aiDiveRange = (p) => (3.6 + p.st.rcv * 0.06) * tg("dive");
-var diveSpeedCap = (p) => 6.5 + p.st.rcv * 0.15;
-var setErrMul = (p) => 1.3 - p.st.set * 0.05;
-var blockHalfWidth = (p) => 0.3 + p.st.blk * 0.022;
-var blockReach = (p) => 0.04 + p.st.blk * 0.015;
-var blockStrengthBase = (p) => p.st.blk * 0.8;
-var aiBlockReadErr = (p) => 0.9 - p.st.blk * 0.05;
+var passReachUp = (p) => 0.65 + (p.st.jmp + X(p, "air")) * 0.02;
+var runSpeedBase = (p) => 5.2 + (p.st.spd + X(p, "run")) * 0.34;
+var diveReachMul = (p) => 1.05 + (p.st.rcv + X(p, "reach")) * 0.025;
+var passReach = (p) => 0.9 + (p.st.rcv + X(p, "reach")) * 0.035;
+var passMissMul = (p) => 1.3 - (p.st.rcv + X(p, "pass")) * 0.06;
+var digAbsorb = (p) => (p.st.rcv + X(p, "dig")) * 0.025;
+var floatResist = (p) => (p.st.rcv + X(p, "pass")) * 0.02;
+var diveRange = (p) => 4.2 + (p.st.rcv + X(p, "dive")) * 0.06;
+var aiDiveRange = (p) => (3.6 + (p.st.rcv + X(p, "dive")) * 0.06) * tg("dive");
+var diveSpeedCap = (p) => 6.5 + (p.st.rcv + X(p, "dive")) * 0.15;
+var setErrMul = (p) => 1.3 - (p.st.set + X(p, "acc")) * 0.05;
+var blockHalfWidth = (p) => 0.3 + (p.st.blk + X(p, "wall")) * 0.022;
+var blockReach = (p) => 0.04 + (p.st.blk + X(p, "wall")) * 0.015;
+var blockStrengthBase = (p) => (p.st.blk + X(p, "stuff")) * 0.8;
+var aiBlockReadErr = (p) => 0.9 - (p.st.blk + X(p, "read")) * 0.05;
 var aiBlockJumpMul = (p) => (1.12 + p.st.blk * 0.025) * aiMul(p, "blk", 0.35, 1.35);
-var aiBlockTimingSpread = (p) => 0.34 - p.st.blk * 0.022;
+var aiBlockTimingSpread = (p) => 0.34 - (p.st.blk + X(p, "read")) * 0.022;
 var aiTouchSkill = (p, k) => (k === "air" ? p.st.pow : k === "over" ? p.st.set : p.st.rcv) * 0.035;
 var attackIQ = (p) => (p.st.pow + p.st.jmp) / 20;
 
@@ -2155,9 +2233,48 @@ function normMates(m) {
     }
     const lv = Math.max(0, Math.min(MATE_MAXL, x.lv | 0)), xp = lv >= MATE_MAXL ? 0 : Math.max(0, Math.round(+x.xp || 0));
     if (sum > MATE_PTS + lv) for (const k of PK) al[k] = 0;
-    o[r] = { c: CHARS[r].some((c) => c.id === x.c) ? x.c : "", al, act: A.includes(x.act) ? x.act : "", tr: (ROLE_TRAITS[r] || []).includes(x.tr) ? x.tr : "", ps: (ROLE_PSTYLE[r] || []).includes(x.ps) ? x.ps : "", lv, xp };
+    o[r] = { c: CHARS[r].some((c) => c.id === x.c) ? x.c : "", al, act: A.includes(x.act) ? x.act : "", tr: (ROLE_TRAITS[r] || []).includes(x.tr) ? x.tr : "", ps: (ROLE_PSTYLE[r] || []).includes(x.ps) ? x.ps : "", lv, xp, sp: normSp(x.sp), spp: x.spp === void 0 ? SP_START : Math.max(0, x.spp | 0) };
   }
   return o;
+}
+var spOf = (pf, who2) => !pf ? null : who2 === "me" ? pf : pf.mates && pf.mates[who2] || null;
+function spAdd(pf, who2, k) {
+  const o = spOf(pf, who2);
+  if (!o || !SP[k]) return false;
+  const L = o.sp[k] | 0, c = spNeed(L);
+  if ((o.spp | 0) < c) return false;
+  o.sp[k] = L + 1;
+  o.spp -= c;
+  profSave();
+  return true;
+}
+function spSub(pf, who2, k) {
+  const o = spOf(pf, who2);
+  if (!o || !SP[k]) return false;
+  const L = o.sp[k] | 0;
+  if (L <= 0) return false;
+  if (L === 1) delete o.sp[k];
+  else o.sp[k] = L - 1;
+  o.spp = (o.spp | 0) + spNeed(L - 1);
+  profSave();
+  return true;
+}
+function spReset(pf, who2) {
+  const o = spOf(pf, who2);
+  if (!o) return;
+  let back = 0;
+  for (const k in o.sp) for (let i = 0; i < (o.sp[k] | 0); i++) back += spNeed(i);
+  o.sp = {};
+  o.spp = (o.spp | 0) + back;
+  profSave();
+}
+function profSp(pf, win, roles) {
+  if (!pf) return 0;
+  const n = SP_GAME + (win ? SP_WIN : 0);
+  pf.spp = (pf.spp | 0) + n;
+  for (const r of new Set(roles || [])) if (pf.mates && pf.mates[r]) pf.mates[r].spp = (pf.mates[r].spp | 0) + n;
+  profSave();
+  return n;
 }
 var matePts = (pf, r) => MATE_PTS + (pf.mates[r].lv | 0);
 var mateLeft = (pf, r) => matePts(pf, r) - PK.reduce((n, k) => n + (pf.mates[r].al[k] | 0), 0);
@@ -2175,7 +2292,7 @@ function profNew(i, name, look, role) {
     xp[k] = 0;
   });
   const r = role || "oh";
-  PROF.slots[i] = { name: String(name || "").trim().slice(0, 12) || "無名球員", look: look || CHARS[r][0].id, skin: "", hand: "R", alloc: normAlloc(null), cards: {}, mates: normMates(null), tac: normTac(null), lv, xp, sets: Array.from({ length: LO_SETS }, () => defLoadout(r)), set: 0, games: 0 };
+  PROF.slots[i] = { name: String(name || "").trim().slice(0, 12) || "無名球員", look: look || CHARS[r][0].id, skin: "", hand: "R", alloc: normAlloc(null), cards: {}, mates: normMates(null), tac: normTac(null), sp: {}, spp: SP_START, lv, xp, sets: Array.from({ length: LO_SETS }, () => defLoadout(r)), set: 0, games: 0 };
   PROF.cur = i;
   profSave();
   return PROF.slots[i];
@@ -2263,7 +2380,7 @@ var profCl = (pf) => {
   for (const id of loIds(profLo(pf))) o[id] = cardLv(pf.cards && pf.cards[id]);
   return o;
 };
-var profNet = (pf) => pf ? { name: pf.name, look: pf.look, skin: pf.skin || "", hand: pf.hand === "L" ? "L" : "R", st: profStats(pf), lo: profLo(pf), cl: profCl(pf) } : null;
+var profNet = (pf) => pf ? { name: pf.name, look: pf.look, skin: pf.skin || "", hand: pf.hand === "L" ? "L" : "R", st: profStats(pf), lo: profLo(pf), cl: profCl(pf), sp: normSp(pf.sp) } : null;
 function profCards(pf, lo, skN) {
   const up = [];
   if (!pf || !lo) return up;
@@ -2318,7 +2435,10 @@ function netPfOk(x) {
   if (sum > PK.length * PF_BASE0 + PF_PTS + PK.length * PF_MAXL * PF_STEP + 0.01) for (const k of PK) st[k] = PF_BASE;
   const lo = normLo(x.lo, "oh", SLOT_MAX), cl = {};
   for (const id of loIds(lo)) cl[id] = Math.max(1, Math.min(5, Math.round(+(x.cl && x.cl[id]) || 3)));
-  return { name: String(x.name || "").slice(0, 12), look: String(x.look || "").slice(0, 8), skin: String(x.skin || "").slice(0, 64), hand: x.hand === "L" ? "L" : "R", st, lo, cl };
+  return { name: String(x.name || "").slice(0, 12), look: String(x.look || "").slice(0, 8), skin: String(x.skin || "").slice(0, 64), hand: x.hand === "L" ? "L" : "R", st, lo, cl, sp: ((o) => {
+    for (const k in o) o[k] = Math.min(40, o[k]);
+    return o;
+  })(normSp(x.sp)) };
 }
 function profFix() {
   for (const pf of PROF.slots) if (pf) {
@@ -2336,6 +2456,8 @@ function profFix() {
     pf.alloc = normAlloc(pf.alloc);
     pf.mates = normMates(pf.mates);
     pf.tac = normTac(pf.tac);
+    pf.sp = normSp(pf.sp);
+    pf.spp = pf.spp === void 0 ? SP_START : Math.max(0, pf.spp | 0);
     const c = {};
     if (pf.cards && typeof pf.cards === "object") for (const s of TSK) {
       const n = pf.cards[s.id] | 0;
@@ -2433,8 +2555,10 @@ function settleProf(win) {
   const h = WORLD.human, pf = profCur();
   if (!h || !pf || WORLD.profDone) return null;
   WORLD.profDone = true;
+  const solo = !(MATCH.mode === "net" || MATCH.mode === "train" || MATCH.noProf);
   return {
     name: pf.name,
+    sp: MATCH.mode === "train" || MATCH.noProf ? 0 : profSp(pf, win, solo ? WORLD.players.filter((p) => p.team === WORLD.ME && p !== h).map((p) => p.role) : []),
     gain: profGain(pf, pfGains(h.pfx, h.ms, win)),
     cards: h.pfLo ? profCards(pf, h.pfLo, h.skN) : [],
     mates: MATCH.mode === "net" || MATCH.mode === "train" || MATCH.noProf ? [] : profMates(pf, WORLD.players.filter((p) => p.team === WORLD.ME && p !== h).map((p) => ({ r: p.role, ms: p.ms })), win)
@@ -3136,6 +3260,7 @@ function doServe(p, kind, q) {
   p.swing = jumpSrv(kind) ? 0.35 : 0.5;
   p.pose = jumpSrv(kind) ? "spike" : "serve";
   IO.actKey(p, "serve", 0.1);
+  if (q > 0.5) sigFx(p, "srv", WORLD.ball);
   const lab = q > 0.82 ? ["PERFECT", "#ffd23f"] : q > 0.5 ? ["GOOD", "#3ee0a0"] : ["BAD", "#a9b0cc"];
   pop(p, SERVEN[kind] + " " + lab[0], lab[1]);
   if (is6()) {
@@ -3452,8 +3577,20 @@ function applyStyles() {
       if (k) p.ps = k;
     }
   }
+  spJump();
+}
+function spJump() {
+  for (const p of WORLD.players) if (p.sp && p.sp.vert) p.jumpH = jumpHeight(p.st) + p.sp.vert * SP_JUMP;
 }
 var TRAIT_PS = { power: "power", multi: "tech", server: "hunter", tower: "wall", spring: "tempo", magic: "tech", libero: "safe" };
+function spApply(p, sp) {
+  sp = normSp(sp);
+  p.sp = spBonus(sp);
+  p.sig = spSigs(sp);
+  const t = spTitle(sp);
+  p.title = t ? t.name : "";
+  p.tcol = t ? t.col : "";
+}
 function applyPf(p, x) {
   if (!p || !x) return;
   p.ch = Object.assign({}, findChar(x.look), { name: x.name || p.ch.name, mine: true });
@@ -3468,6 +3605,7 @@ function applyPf(p, x) {
   }
   const sk = x.skin || CHAR_SKIN[x.look];
   if (sk && MATCH.mode !== "net") p.skinId = sk;
+  spApply(p, x.sp);
 }
 function applyProfile() {
   if (MATCH.mode === "net" || MATCH.noProf) return;
@@ -3490,6 +3628,7 @@ function applyMates(pf) {
     p.mateAct = m.act || "";
     p.mateTr = m.tr || "";
     p.mateLv = m.lv | 0;
+    spApply(p, m.sp);
   }
 }
 function oppLevel() {
@@ -4076,6 +4215,21 @@ function openProfile(opt) {
   $("trBack").textContent = BACK2[TV.from] || "← 返回";
   renderProfile();
 }
+function specHTML(pf, who2) {
+  const o = spOf(pf, who2);
+  if (!o) return "";
+  const t = spTitle(o.sp), tot = spSum(o.sp), pts = o.spp | 0;
+  const row = (s) => {
+    const L = o.sp[s.id] | 0, c = spNeed(L), sig = L >= SP_SIG;
+    return `<div class="spR${L ? " has" : ""}" style="--sc:${s.col}"><div class="spN"><b>${s.name}</b>${sig ? "<em>招牌</em>" : ""}<small>${s.fx}</small></div>
+      <div class="spL"><b>Lv ${L}</b><small>${L ? "等同能力 +" + spEff(L).toFixed(1) : "還沒練"}</small></div>
+      <button class="spB" data-sp="${who2}" data-k="${s.id}" data-d="-1" ${L ? "" : "disabled"} aria-label="${s.name} 退一級">−</button><button class="spB add" data-sp="${who2}" data-k="${s.id}" data-d="1" ${pts >= c ? "" : "disabled"} aria-label="${s.name} 升一級，要 ${c} 點">＋<small>${c} 點</small></button></div>`;
+  };
+  return `<div class="spH" style="--sc:${t ? t.col : "#5b6b85"}"><div class="spT"><small>流派</small><b>${t ? t.name : "還沒有流派"}</b><span>${t ? "場上會顯示這個稱號和這個顏色的光環" : `細項加總練到 ${SP_TITLE} 級就有稱號（現在 ${tot} 級）`}</span></div>
+      <div class="spP"><b>${pts}</b><small>專精點</small></div><button class="tb" data-spreset="${who2}" ${tot ? "" : "disabled"}>全部重配</button></div>
+    <div class="spG">${PK.map((k) => `<div class="spC"><h4>${STAT[k]}</h4>${SPEC.filter((s) => s.st === k && (who2 !== "me" || !s.ai)).map(row).join("")}</div>`).join("")}</div>
+    <p class="mtD">打完一場自己和上場的隊友各拿 2 點專精點，贏球多 1 點。越高級越貴、每級多的效果越少，但沒有上限。練到 ${SP_SIG} 級的細項有招牌特效：做那個動作時球的尾跡變成它的顏色、頭上喊招。</p>`;
+}
 function radarSvg(st) {
   const K = ["pow", "jmp", "spd", "blk", "set", "rcv"], R = 86, c = 110, MX = PF_STMAX;
   const pt = (i, v) => {
@@ -4121,6 +4275,7 @@ function renderProfile() {
   $("pgMe").hidden = pg !== "me";
   $("pgCards").hidden = pg !== "cards";
   renderMates();
+  if (!pf && $("pfSpec")) $("pfSpec").innerHTML = "";
   if (!pf) {
     ed.innerHTML = '<p class="sub">這一格還沒有角色，點上面的「＋ 新角色」建立。</p>';
     $("trTree").innerHTML = "";
@@ -4168,6 +4323,7 @@ function renderProfile() {
   $("trTree").querySelector(".loMsg").textContent = TV.msg || "";
   if (sc) $("trTree").querySelector(".loReco b").textContent = sc.name;
   renderInfo();
+  if ($("pfSpec")) $("pfSpec").innerHTML = specHTML(pf, "me");
   const st = profStats(pf);
   const left = allocLeft(pf);
   $("trRadar").innerHTML = radarSvg(st) + `<div class="pfAl"><div class="pfAlH"><span>每項基本 ${PF_BASE0}，最多再加 ${PF_AMAX}</span><span>剩 <b>${left}</b> ／ ${PF_PTS} 點</span></div>${PK.map((k) => {
@@ -4192,29 +4348,30 @@ function renderMates() {
   const sel = TV.mate, acts = TSK.filter((s) => s.act && !s.noAI);
   const tok = (r) => {
     const me = r === prep.role, m = pf.mates[r], c = charOf(r, prep.chars[r]), left = me ? 0 : mateLeft(pf, r), P = CT_POS[r];
-    return `<button class="ctTk${me ? " me" : ""}" data-mtsel="${r}" aria-pressed="${r === sel}" style="left:${P[0]}%;top:${P[1]}%;--hc:${me ? "#ff4f5e" : c.hair}"><i class="ctAv">${ROLE[r].short}</i><b>${esc(me ? pf.name : c.name)}</b><small>${ROLE[r].name}${me ? "" : "・Lv " + (m.lv | 0)}</small>${me ? '<em class="ctMe">你</em>' : ""}${left > 0 ? `<em class="ctPt">＋${left} 點</em>` : ""}</button>`;
+    return `<button class="ctTk${me ? " me" : ""}" data-mtsel="${r}" aria-pressed="${r === sel}" style="left:${P[0]}%;top:${P[1]}%;--hc:${me ? "#ff4f5e" : c.hair}"><i class="ctAv">${ROLE[r].short}</i><b>${esc(me ? pf.name : c.name)}</b><small>${ROLE[r].name}${me ? "" : "・Lv " + (m.lv | 0)}</small>${me ? '<em class="ctMe">你</em>' : ""}${left + (me ? pf.spp | 0 : m.spp | 0) > 0 ? `<em class="ctPt">＋${left + (me ? pf.spp | 0 : m.spp | 0)} 點</em>` : ""}</button>`;
   };
   const ovr = (st) => Math.round(PK.reduce((n, k) => n + st[k], 0) / PK.length * 10);
   const card = (r, name, sub, st, lv) => `<div class="pcH" style="--rc:${RCOL[r]}"><div class="pcO"><b>${ovr(st)}</b><small>綜合能力</small></div><div class="pcN"><em>${ROLE[r].name}</em><b>${esc(name)}</b><small>${esc(sub)}</small></div>${lv || ""}</div>`;
   let panel;
   if (sel === prep.role) {
     const st = profStats(pf), lo = profLo(pf);
-    panel = `<div class="mtP">${card(sel, pf.name, "你自己操控・" + (pf.hand === "L" ? "左撇子" : "右手"), st)}
+    panel = `<div class="mtP">${card(sel, pf.name, ((t) => t ? t.name + "・" : "")(spTitle(pf.sp)) + "你自己操控・" + (pf.hand === "L" ? "左撇子" : "右手"), st)}
       <div class="mtSec"><div class="stats">${statBars(st)}</div></div>
       <div class="mtSec"><h4>這場帶的技能卡</h4><p class="mtD">主動　${[lo.act, lo.act2].filter(Boolean).map((id) => TS[id].name).join("、")}<br>被動　${lo.pas.map((id) => TS[id].name).join("、") || "沒帶"}</p></div>
-      <div class="mtMe"><button class="tb" data-pg="me">改配點、慣用手</button><button class="tb" data-pg="cards">換技能卡</button></div>
+      <div class="mtMe"><button class="tb" data-pg="me">練專精、改配點${(pf.spp | 0) > 0 ? `（${pf.spp | 0} 點沒用）` : ""}</button><button class="tb" data-pg="cards">換技能卡</button></div>
       <p class="mtD">想換位置：點球場上別的位置，在「角色」分頁按「改成我來打這個位置」。</p></div>`;
   } else {
     const r = sel, m = pf.mates[r], c = charOf(r, prep.chars[r]), left = mateLeft(pf, r), tot = matePts(pf, r), L = m.lv | 0, mx = L >= MATE_MAXL, need = mateNeed(L), aid = m.act || ROLE_ACT[r], A = TS[aid], psK = m.ps || CHAR_PSTYLE[c.id] || "bal";
     const st = {};
     for (const k of PK) st[k] = Math.min(10, c.st[k] + (m.al[k] | 0));
-    const MT = [["st", "能力", left > 0 ? left + " 點" : ""], ["ps", "打法", ""], ["sk", "技能", ""], ["tr", "特質", ""], ["ch", "角色", ""]], tab = MT.some((x) => x[0] === TV.mtab) ? TV.mtab : "st";
+    const MT = [["st", "能力", left > 0 ? left + " 點" : ""], ["sp", "專精", (m.spp | 0) > 0 ? (m.spp | 0) + " 點" : ""], ["ps", "打法", ""], ["sk", "技能", ""], ["tr", "特質", ""], ["ch", "角色", ""]], tab = MT.some((x) => x[0] === TV.mtab) ? TV.mtab : "st";
     const tile = (attr, v, on2, name, desc) => `<button class="mtChip mtTile" ${attr}="${r}" data-v="${v}" aria-pressed="${on2}"><b>${name}</b><small>${esc(desc || "")}</small></button>`;
     let sec;
     if (tab === "st") sec = `<div class="mtSec"><h4>能力加點<small>剩 <b>${left}</b> ／ ${tot} 點（每項最多 +${MATE_MAX}，升一級多 1 點）</small></h4>${PK.map((k) => {
       const a = m.al[k] | 0, b02 = c.st[k], v = Math.min(10, b02 + a);
       return `<div class="mtR"><span>${STAT[k]}</span><button data-mt="${r}" data-k="${k}" data-d="-1" ${a <= 0 ? "disabled" : ""} aria-label="${STAT[k]} 減一點">−</button><i class="mtBar"><em style="width:${b02 * 10}%"></em><em class="add" style="width:${(v - b02) * 10}%"></em></i><b>${v}${a ? `<u>+${a}</u>` : ""}</b><button data-mt="${r}" data-k="${k}" data-d="1" ${a >= MATE_MAX || left <= 0 || b02 + a >= 10 ? "disabled" : ""} aria-label="${STAT[k]} 加一點">＋</button></div>`;
     }).join("")}</div>`;
+    else if (tab === "sp") sec = `<div class="mtSec">${specHTML(pf, r)}</div>`;
     else if (tab === "ps") sec = `<div class="mtSec"><h4>打法<small>他整場的習慣：打什麼球路、怎麼發球、多愛攔網</small></h4><div class="mtTiles">${tile("data-mtps", "", !m.ps, "照角色", PSTYLE[CHAR_PSTYLE[c.id] || "bal"].name + "為主，有時會換")}${(ROLE_PSTYLE[r] || []).map((k) => tile("data-mtps", k, m.ps === k, PSTYLE[k].name, PSTYLE[k].desc)).join("")}</div></div>`;
     else if (tab === "sk") sec = `<div class="mtSec"><h4>主動技能<small>技能等級 ${mateSkLv(L)}（隊友每升 2 級 +1）</small></h4><div class="mtBdg">${acts.map((x) => {
       const on2 = aid === x.id;
@@ -4224,7 +4381,7 @@ function renderMates() {
     else if (tab === "tr") sec = `<div class="mtSec"><h4>王牌特質<small>他被抽成王牌時才帶（王牌人數跟對手一樣、隨機挑人）</small></h4><div class="mtTiles">${tile("data-mttr", "", !m.tr, "不帶", "")}${(ROLE_TRAITS[r] || []).map((t) => tile("data-mttr", t, m.tr === t, TRAITS[t].name, TRAITS[t].desc.split(/[；：]/)[0])).join("")}</div></div>`;
     else sec = `<div class="mtSec"><h4>角色<small>${esc(c.note || "")}</small></h4><div class="mtCh">${CHARS[r].map((x) => `<button class="mtChip" data-mtch="${r}" data-v="${x.id}" aria-pressed="${x.id === c.id}"><b>${esc(x.name)}</b><small>${x.type}</small></button>`).join("")}</div>
         <div class="mtMe"><button class="tb" data-mtrole="${r}">改成我來打這個位置</button></div></div>`;
-    panel = `<div class="mtP">${card(r, c.name, c.type + "・打法：" + PSTYLE[psK].name, st, `<div class="mtLv"><strong>Lv ${L}</strong><i><em style="width:${mx ? 100 : Math.round((m.xp || 0) * 100 / need)}%"></em></i><small>${mx ? "已經最高等級" : `再 ${need - (m.xp | 0)} 經驗升級`}</small></div>`)}
+    panel = `<div class="mtP">${card(r, c.name, ((t) => t ? t.name + "・" : "")(spTitle(m.sp)) + c.type + "・打法：" + PSTYLE[psK].name, st, `<div class="mtLv"><strong>Lv ${L}</strong><i><em style="width:${mx ? 100 : Math.round((m.xp || 0) * 100 / need)}%"></em></i><small>${mx ? "已經最高等級" : `再 ${need - (m.xp | 0)} 經驗升級`}</small></div>`)}
       <div class="mtTabs" role="tablist">${MT.map(([k, n, x]) => `<button class="mtTab" role="tab" data-mtab="${k}" aria-pressed="${k === tab}">${n}${x ? `<em>${x}</em>` : ""}</button>`).join("")}</div>${sec}
       <div class="mtSum"><span>打法 <b>${PSTYLE[psK].name}</b></span><span>技能 <b>${A ? A.name : ""}</b></span><span>特質 <b>${m.tr && TRAITS[m.tr] ? TRAITS[m.tr].name : "不帶"}</b></span></div></div>`;
   }
@@ -4448,6 +4605,24 @@ function init_ui_profile() {
       if (innerWidth < 900) {
         const el2 = $("pfMates").querySelector(".mtP");
         if (el2) el2.scrollIntoView({ block: "start", behavior: "smooth" });
+      }
+      return;
+    }
+    const sb = e.target.closest("[data-sp]");
+    if (sb) {
+      const pf = profCur();
+      if (pf && (+sb.dataset.d > 0 ? spAdd : spSub)(pf, sb.dataset.sp, sb.dataset.k)) {
+        SFX.call && SFX.call();
+        renderProfile();
+      }
+      return;
+    }
+    const sr = e.target.closest("[data-spreset]");
+    if (sr) {
+      const pf = profCur();
+      if (pf) {
+        spReset(pf, sr.dataset.spreset);
+        renderProfile();
       }
       return;
     }
@@ -8349,7 +8524,7 @@ function profHTML(R) {
   return `<div class="resGr"><span class="pfH">${R.name} 熟練度</span>` + (L.length ? L.map((k) => {
     const g = R.gain[k], up = g.to - g.from;
     return `<span>${PK_N[k]} <b>+${g.xp}</b>${up ? ` <em>Lv ${g.to}（能力 +${(g.to * PF_STEP).toFixed(1)}）</em>` : ""}</span>`;
-  }).join("") : "<span>這場沒有累積</span>") + "</div>" + ((R.cards || []).length ? '<div class="resGr"><span class="pfH">卡片升級</span>' + R.cards.map((c) => TS[c.id] ? `<span>${TS[c.id].name} <em>Lv ${c.from} → ${c.to}</em></span>` : "").join("") + "</div>" : "") + ((R.mates || []).length ? '<div class="resGr"><span class="pfH">隊友成長（到「我的球隊」可以加點）</span>' + R.mates.map((m) => `<span>${charOf(m.r, prep.chars[m.r]).name}（${ROLE[m.r].name}）經驗 <b>+${m.xp}</b>　${m.to > m.from ? `<em>升到 Lv ${m.to}，多 ${m.to - m.from} 點可以配</em>` : `Lv ${m.to}${m.need ? `（${m.cur} / ${m.need}）` : "（最高）"}`}</span>`).join("") + "</div>" : "");
+  }).join("") : "<span>這場沒有累積</span>") + "</div>" + (R.sp ? `<div class="resGr"><span class="pfH">專精點</span><span>你和上場的隊友各 <b>+${R.sp}</b> 點<em>到「我的球隊」練專精</em></span></div>` : "") + ((R.cards || []).length ? '<div class="resGr"><span class="pfH">卡片升級</span>' + R.cards.map((c) => TS[c.id] ? `<span>${TS[c.id].name} <em>Lv ${c.from} → ${c.to}</em></span>` : "").join("") + "</div>" : "") + ((R.mates || []).length ? '<div class="resGr"><span class="pfH">隊友成長（到「我的球隊」可以加點）</span>' + R.mates.map((m) => `<span>${charOf(m.r, prep.chars[m.r]).name}（${ROLE[m.r].name}）經驗 <b>+${m.xp}</b>　${m.to > m.from ? `<em>升到 Lv ${m.to}，多 ${m.to - m.from} 點可以配</em>` : `Lv ${m.to}${m.need ? `（${m.cur} / ${m.need}）` : "（最高）"}`}</span>`).join("") + "</div>" : "");
 }
 function showResults(win, GR) {
   $("resG").innerHTML = profHTML(GR);
@@ -8924,10 +9099,10 @@ function netInitSlots() {
   const old = NET.slots || [], oldN = old.length / 2;
   NET.slots = [];
   const rs = slotRoles();
-  const X = Object.keys(SKINS).filter((id) => /^b-x-/.test(id));
+  const X2 = Object.keys(SKINS).filter((id) => /^b-x-/.test(id));
   for (const t of [0, 1]) rs.forEach((r, k) => {
     const c = CHARS[r][(t * 2 + k) % CHARS[r].length];
-    NET.slots.push({ owner: null, name: "", ch: c.id, skin: X.length ? X[(t * rs.length + k) % X.length] : "" });
+    NET.slots.push({ owner: null, name: "", ch: c.id, skin: X2.length ? X2[(t * rs.length + k) % X2.length] : "" });
   });
   const seated = old.map((s, i) => ({ s, t: oldN ? Math.floor(i / oldN) : 0, r: teamRoles(oldN)[oldN ? i % oldN : 0] })).filter((x) => x.s && x.s.owner);
   if (!seated.length) seated.push({ s: { owner: NET.id, name: NET.name, ch: prep.chars[prep.role] }, t: 0, r: prep.role });
@@ -9458,6 +9633,7 @@ function doSpike(p, q, late = 0) {
   WORLD.ball.perfect = (p.app || 0) >= 0.8 && q >= 0.85 && late < 0.15 || SK === "pierce";
   WORLD.ball.skPower = SK === "power" || SK === "pierce";
   WORLD.ball.trailC = SK === "power" ? "#ff9a3c" : SK === "precise" ? "#5ad1ff" : SK === "pierce" ? "#ff4f6a" : SK === "curve" ? "#c9bde0" : null;
+  if (q > 0.5) sigFx(p, p.sig && p.sig.spk ? "spk" : "pen", WORLD.ball);
   {
     const sp = spinFrom(p, t);
     WORLD.ball.spS = sp.s;
@@ -9540,6 +9716,8 @@ function doJump(p, keepV, app) {
   p.jumpN = (p.jumpN || 0) + 1;
   const blkJ = WORLD.state === "play" && Math.abs(p.x) < 1.6 && WORLD.ball && (p.blkKey || WORLD.ball.lastTeam !== p.team && Math.sign(WORLD.ball.x) !== sd(p.team));
   p.jk = blkJ ? "blk" : "";
+  if (blkJ) sigFx(p, p.sig && p.sig.stuff ? "stuff" : "wall");
+  else if (WORLD.state === "play") sigFx(p, "vert");
   p.blkKey = false;
   if (blkJ && WORLD.ball.lastTeam !== null && WORLD.ball.lastTeam !== p.team) ms(p, "bj");
   if (blkJ && IO.MOCAP.block) {
@@ -9766,6 +9944,7 @@ var airX = (h, tt, fx, e) => sd(h.team) * Math.max(0.45, sd(h.team) * (h.x + h.v
 var airQuickT = (h, tA) => h.human ? clamp(tA + 0.02, 0.3, 0.75) : clamp(tA + 0.12, 0.42, 0.75);
 function doSet(p, q, z) {
   pfx(p, "set", 0.6 + 2 * q);
+  if (q > 0.75) sigFx(p, "acc");
   const bump = !!z && (z.k === "bump" || z.k === "dig");
   const SKs = skTake(p, ["toss"]);
   if (SKs) p._skToss = (0.06 + 0.04 * skRk(p, "toss")) * skM(p, "toss");
@@ -12130,6 +12309,54 @@ function drawHUD$fn() {
     g.stroke();
     g.restore();
   }
+  for (const p of WORLD.players) {
+    if (!p.tcol) continue;
+    const px = lerp(p.ox, p.x, PRES.ALPHA), pz = lerp(p.oz, p.z, PRES.ALPHA), q = proj(px, 0.04, pz, cw, ch);
+    if (!q.ok) continue;
+    const q2 = proj(px + 0.42, 0.04, pz, cw, ch), q3 = proj(px, 0.04, pz + 0.42, cw, ch), r = Math.max(8, Math.abs(q2.x - q.x), Math.abs(q3.x - q.x));
+    g.save();
+    g.beginPath();
+    g.ellipse(q.x, q.y, r, r * 0.35, 0, 0, Math.PI * 2);
+    g.globalAlpha = 0.55;
+    g.strokeStyle = "#0e1420";
+    g.lineWidth = 7 * sc;
+    g.stroke();
+    g.globalAlpha = 0.95;
+    g.strokeStyle = p.tcol;
+    g.lineWidth = 4 * sc;
+    g.stroke();
+    g.restore();
+    if (p.title && (WORLD.state === "serve" || WORLD.state === "point")) {
+      const h = proj(px, lerp(p.oy, p.y, PRES.ALPHA) + 1.72, pz, cw, ch);
+      if (h.ok) {
+        g.font = `700 ${13 * sc}px "Noto Sans TC",sans-serif`;
+        const tw = g.measureText(p.title).width + 14 * sc;
+        rr(g, h.x - tw / 2, h.y - 11 * sc, tw, 21 * sc, 10, "rgba(8,22,30,.85)");
+        T2(g, p.title, h.x, h.y, 13 * sc, p.tcol);
+      }
+    }
+  }
+  for (const p of WORLD.players) {
+    const o = p.pop;
+    if (!o || !o.sig) continue;
+    const k = 1 - o.t / 1.1, h = proj(lerp(p.ox, p.x, PRES.ALPHA), lerp(p.oy, p.y, PRES.ALPHA) + 1.95 + k * 0.4, lerp(p.oz, p.z, PRES.ALPHA), cw, ch);
+    if (!h.ok) continue;
+    g.save();
+    g.globalAlpha = Math.min(1, o.t * 3);
+    g.font = `900 ${(30 + 8 * Math.min(1, k * 6)) * sc}px "Noto Sans TC",sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.lineJoin = "round";
+    g.lineWidth = 11 * sc;
+    g.strokeStyle = "rgba(8,14,26,.92)";
+    g.strokeText(o.text, h.x, h.y);
+    g.lineWidth = 6 * sc;
+    g.strokeStyle = o.col;
+    g.strokeText(o.text, h.x, h.y);
+    g.fillStyle = "#fff";
+    g.fillText(o.text, h.x, h.y);
+    g.restore();
+  }
   if (NET.on) for (const p of WORLD.players) {
     if (!p.pname || p === WORLD.human) continue;
     const q = proj(lerp(p.ox, p.x, PRES.ALPHA), lerp(p.oy, p.y, PRES.ALPHA) + 2.05, lerp(p.oz, p.z, PRES.ALPHA), cw, ch);
@@ -12867,6 +13094,7 @@ var PASS_G = { A: ["A 到位", "#ffd23f"], B: ["B 偏一點", "#3ee0a0"], C: ["C
 var passGrade = (q) => q > 0.72 ? "A" : q > 0.48 ? "B" : q > 0.24 ? "C" : "D";
 function doPass(p, q, wasAtk, z) {
   pfx(p, "rcv", 1.5 + 4 * q + (wasAtk ? 2 : 0));
+  if (wasAtk && q > 0.45) sigFx(p, "dig");
   const t = p.team, sdt = sd(t), g = passGrade(q), ss = SPOT.set.a;
   const st = team(t).find((x) => x.role === "set" && x !== p && x.stun <= 0);
   const off2 = { A: 0.25 * rnd(), B: 1 + rnd(), C: 2.2 + rnd() * 1.8, D: 3 + rnd() * 3 }[g];
@@ -13065,6 +13293,7 @@ function defPlan6(t, hz, def, o) {
 // src/sim/player/dive.js
 function startDive(p, L, sp) {
   pfx(p, "spd", 2);
+  sigFx(p, "dive");
   IO.actKey(p, "dive", 0.25);
   if (p.human || Math.hypot(p.x - WORLD.human.x, p.z - WORLD.human.z) < 6) IO.SFX.squeak();
   const dx = L.x - p.x, dz = L.z - p.z, l = Math.hypot(dx, dz) || 1;
@@ -13571,20 +13800,20 @@ function bodyHitTest(b, r, skip) {
       if (d2 >= R * R) continue;
       let lo = 0, hi = s;
       for (let i = 0; i < 12; i++) {
-        const m2 = (lo + hi) / 2, X2 = b.px + (b.x - b.px) * m2, Y2 = b.py + (b.y - b.py) * m2, Z2 = b.pz + (b.z - b.pz) * m2, [, , e2] = segSeg(X2, Y2, Z2, X2, Y2, Z2, q[0], q[1], q[2], q[3], q[4], q[5]);
+        const m2 = (lo + hi) / 2, X3 = b.px + (b.x - b.px) * m2, Y2 = b.py + (b.y - b.py) * m2, Z2 = b.pz + (b.z - b.pz) * m2, [, , e2] = segSeg(X3, Y2, Z2, X3, Y2, Z2, q[0], q[1], q[2], q[3], q[4], q[5]);
         if (e2 < R * R) hi = m2;
         else lo = m2;
       }
       const m = hi;
       if (best && best.s <= m) continue;
-      const X = b.px + (b.x - b.px) * m, Y = b.py + (b.y - b.py) * m, Z = b.pz + (b.z - b.pz) * m, [, tt] = segSeg(X, Y, Z, X, Y, Z, q[0], q[1], q[2], q[3], q[4], q[5]);
+      const X2 = b.px + (b.x - b.px) * m, Y = b.py + (b.y - b.py) * m, Z = b.pz + (b.z - b.pz) * m, [, tt] = segSeg(X2, Y, Z, X2, Y, Z, q[0], q[1], q[2], q[3], q[4], q[5]);
       const cx = q[0] + (q[3] - q[0]) * tt, cy = q[1] + (q[4] - q[1]) * tt, cz = q[2] + (q[5] - q[2]) * tt;
-      let nx = X - cx, ny = Y - cy, nz2 = Z - cz;
+      let nx = X2 - cx, ny = Y - cy, nz2 = Z - cz;
       const L = Math.hypot(nx, ny, nz2) || 1;
       nx /= L;
       ny /= L;
       nz2 /= L;
-      best = { p, s: m, x: X, y: Y, z: Z, n: [nx, ny, nz2], part: q === P[2] ? "head" : q === P[0] ? "leg" : "torso" };
+      best = { p, s: m, x: X2, y: Y, z: Z, n: [nx, ny, nz2], part: q === P[2] ? "head" : q === P[0] ? "leg" : "torso" };
     }
   }
   return best;

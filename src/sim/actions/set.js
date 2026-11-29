@@ -9,7 +9,7 @@ import { REQ_N } from './request.js';
 import { ROLE_TYPES, SET_N, SET_Z, isFastT, isQ, tempoT, typeFor } from '../../data/sets.js';
 import { RSTAT2 } from '../ai/react.js';
 import { lobTo, predict, sendTo } from '../ball/physics.js';
-import { say, sayTo, talk } from '../feedback.js';
+import { say, sayTo, sigFx, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
 import { MATCH } from '../modes/config.js';
 import { heightAfter, jumpProf, spd, timeToApex } from '../player/motion.js';
@@ -116,7 +116,7 @@ const qbOf=qbK;
 export const airX=(h,tt,fx,e)=>sd(h.team)*Math.max(.45,sd(h.team)*(h.x+h.vx*tt+fx*.3+e));
 export const airQuickT=(h,tA)=>h.human?clamp(tA+.02,.3,.75):clamp(tA+.12,.42,.75);
 export function doSet(p,q,z){
-  pfx(p,'set',.6+2*q);
+  pfx(p,'set',.6+2*q);if(q>.75)sigFx(p,'acc');
   const bump=!!z&&(z.k==='bump'||z.k==='dig'); // 低手舉球（手臂墊）
   const SKs=skTake(p,['toss']);if(SKs)p._skToss=(.06+.04*skRk(p,'toss'))*skM(p,'toss');
   const t=p.team,sdt=sd(t),cands=team(t).filter(x=>x!==p&&x.stun<=0&&(x.role!=='set'||p.human));

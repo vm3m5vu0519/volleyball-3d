@@ -4,7 +4,8 @@
 import { ROLE_ACT } from '../../data/skilltree.js';
 import { mateSkLv } from '../../data/proficiency.js';
 import { CHAR_SKIN } from '../../data/skins.js';
-import { jumpHeight } from '../../model/mechanics.js';
+import { SP_JUMP, jumpHeight } from '../../model/mechanics.js';
+import { normSp, spBonus, spSigs, spTitle } from '../../data/spec.js';
 import { autoSpend, bestAct } from '../../model/loadout.js';
 import { findChar, loTree, profCur, profNet } from '../../model/profile.js';
 import { SCHOOLS, SCOUT } from '../../data/tournament.js';
@@ -21,18 +22,23 @@ export function applyStyles(){const pf=MATCH.mode==='net'||MATCH.noProf?null:pro
   WORLD.tac=[rt(),rt()];if(pf)WORLD.tac[WORLD.ME]=normTac(pf.tac);
   // 全國大賽：對手照學校固定的戰術（球探報告寫的就是這個）；王牌的打法照他的特質
   const sc=MATCH.mode==='tour'&&SCOUT[MATCH.school];if(sc){WORLD.tac[1-WORLD.ME]=normTac(sc.tac);
-    for(const p of WORLD.players)if(p.star){const L=ROLE_PSTYLE[p.role]||[],k=(p.traits||[]).map(t=>TRAIT_PS[t]).find(x=>x&&L.includes(x));if(k)p.ps=k;}}}
+    for(const p of WORLD.players)if(p.star){const L=ROLE_PSTYLE[p.role]||[],k=(p.traits||[]).map(t=>TRAIT_PS[t]).find(x=>x&&L.includes(x));if(k)p.ps=k;}}
+  spJump();}
+// 「彈跳」細項：起跳高度在王牌加成都算完之後再加（applyStyles 是開賽最後一步）
+export function spJump(){for(const p of WORLD.players)if(p.sp&&p.sp.vert)p.jumpH=jumpHeight(p.st)+p.sp.vert*SP_JUMP;}
 const TRAIT_PS={power:'power',multi:'tech',server:'hunter',tower:'wall',spring:'tempo',magic:'tech',libero:'safe'};
+// 專精：p.sp＝各細項的加成（model/mechanics.js 用）、p.sig＝有招牌特效的細項、p.title／p.tcol＝流派稱號和代表色（名牌、腳下光環）
+export function spApply(p,sp){sp=normSp(sp);p.sp=spBonus(sp);p.sig=spSigs(sp);const t=spTitle(sp);p.title=t?t.name:'';p.tcol=t?t.col:'';}
 // 一位球員套上角色摘要 x＝{name,look,skin,st,lo}
 export function applyPf(p,x){if(!p||!x)return;p.ch=Object.assign({},findChar(x.look),{name:x.name||p.ch.name,mine:true});p.name=p.ch.name;
   p.st=Object.assign({},x.st);p.jumpH=jumpHeight(p.st);p.pfLo=x.lo;p.pfCl=x.cl||null;
-  if(x.hand==='L'){p.lefty=true;p.traits=[...new Set([...(p.traits||[]),'lefty'])];} /* 左撇子：只有打法（側旋反向、對方攔網容易看錯邊、打右攻順手），不加能力 */const sk=x.skin||CHAR_SKIN[x.look];if(sk&&MATCH.mode!=='net')p.skinId=sk;}
+  if(x.hand==='L'){p.lefty=true;p.traits=[...new Set([...(p.traits||[]),'lefty'])];} /* 左撇子：只有打法（側旋反向、對方攔網容易看錯邊、打右攻順手），不加能力 */const sk=x.skin||CHAR_SKIN[x.look];if(sk&&MATCH.mode!=='net')p.skinId=sk;spApply(p,x.sp);}
 // MATCH.noProf：測試用（無畫面模擬照舊用角色模板的能力，數據才能跟以前比）
 export function applyProfile(){if(MATCH.mode==='net'||MATCH.noProf)return;const h=WORLD.human,pf=profCur();if(h&&pf){applyPf(h,profNet(pf));applyMates(pf);}}
 // 隊友編成（單機）：我方電腦隊友照角色檔案的設定加點、帶指定的主動技能；mateTr＝被選成王牌時帶的特質（modes/match.js pickAces）
 //   同一個位置有兩位（6 人制）時兩位都套同一份設定
 export function applyMates(pf){if(!pf||!pf.mates)return;for(const p of WORLD.players){if(p.human||p.team!==WORLD.ME)continue;const m=pf.mates[p.role];if(!m)continue;
-    const st=Object.assign({},p.st);for(const k in m.al)if(m.al[k])st[k]=Math.min(10,(st[k]||5)+m.al[k]);p.st=st;p.jumpH=jumpHeight(st);p.mateAct=m.act||'';p.mateTr=m.tr||'';p.mateLv=m.lv|0;}}
+    const st=Object.assign({},p.st);for(const k in m.al)if(m.al[k])st[k]=Math.min(10,(st[k]||5)+m.al[k]);p.st=st;p.jumpH=jumpHeight(st);p.mateAct=m.act||'';p.mateTr=m.tr||'';p.mateLv=m.lv|0;spApply(p,m.sp);}}
 // 對手（和多人連線的 AI）的技能等級
 export function oppLevel(){if(MATCH.mode==='tour')return(SCHOOLS[MATCH.school]||{lv:3}).lv;if(MATCH.mode==='net')return 4;const d=MATCH.diff[1-WORLD.ME];return{easy:1,normal:3,hard:6,hell:9}[d]||3;}
 // 技能：真人用自己帶的組合；AI 照強度自動配（隊友固定 Lv 3）
