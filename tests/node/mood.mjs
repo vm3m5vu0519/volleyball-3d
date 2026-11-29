@@ -1,7 +1,7 @@
 // 氣勢、手感、個性有沒有真的發生、真的改變電腦的行為（無畫面）
 //   node tests/node/mood.mjs [--n 每種幾場]
 import { createSim, reseed } from './headless.mjs';
-const N = +(process.argv[process.argv.indexOf('--n') + 1] || 10);
+const ni = process.argv.indexOf('--n'), N = ni > 0 ? +process.argv[ni + 1] : 10;
 const sim = await createSim({ seed: 5 }); const { W, imp } = sim;
 const { PERS } = await imp('data/playstyles.js');
 const RISKY = new Set(['power', 'line', 'cut', 'tool']);

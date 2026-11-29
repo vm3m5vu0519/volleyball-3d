@@ -50,6 +50,7 @@ export function doServe(p,kind,q){p.hit={k:'serve',x:WORLD.ball.x,y:WORLD.ball.y
   // 時機越差，落點散得越開：PERFECT 幾乎打在準星上，BAD 可能偏 1.5 公尺以上
   if(hasT(p,'server'))q=Math.max(q,.85); // 發球怪物：發球時機幾乎都很好
   WORLD.ball.srvUlt=p.skOn==='ace'&&SRV_ULT[kind]?{k:kind,p}:null; /* 要在 skTake 之前設好：畫面特效（HOOKS.skillUse）照這個決定顏色和樣子 */
+  if(p.zone)q=Math.max(q,.96); // 覺醒：發球品質拉滿
   const SKa=skTake(p,['ace']),am=SKa?skM(p,'ace'):0;if(SKa){q=Math.max(q,.92);const U=SRV_ULT[kind];pop(p,(U?U.name:'重砲發球')+'！',U?U.col:TS.ace.col);if(U){WORLD.ball.trailC=U.col;say(`${p.ch.name}：${U.name}！`,U.col,true);}}
   const sc=Math.pow(1-q,1.5)*(kind==='jump'?3:2.4)*(1-.12*pr(p,'s_serve'));d+=(rnd()-.5)*sc;z+=(rnd()-.5)*sc*.8;
   const sv=(1+.02*pr(p,'s_serve'))*(1+.1*am)*(hasT(p,'server')?1.07:1);

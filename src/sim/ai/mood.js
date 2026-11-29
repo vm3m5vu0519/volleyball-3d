@@ -12,12 +12,25 @@ import { say } from '../feedback.js';
 import { MATCH } from '../modes/config.js';
 import { winPts } from '../modes/match.js';
 import { WORLD } from '../world.js';
+import { SP_IDS } from '../../data/spec.js';
+import { SP_JUMP } from '../../model/mechanics.js';
 
 export const SURGE_LOSE=2,MOM_WIN=12,MOM_STREAK=6,MOM_BIG=8,MOM_LOSE=12,MOM_AFTER=40;
 const RISK={power:1,line:1,cut:1,tool:1,short:.5},SAFE={deep:1,seam:1,roll:1,tip:.6};
 const good=p=>{const m=p.ms||{};return(m.kill|0)+(m.ace|0)+(m.blk|0);},bad=p=>{const m=p.ms||{};return(m.atkE|0)+(m.srvE|0)+(m.err|0)+(m.blkd|0);};
+// 覺醒（偶發事件，只有電腦球員，兩隊都會）：一分打完後有小機率，某位電腦球員下一球「覺醒」——
+//   每個細項都當作多 ZONE_SP 點能力（彈跳、攔網面積、接球範圍…全部），技能能量直接滿，舉球員優先把球給他；
+//   他的扣球球速 ×1.25、一定撞得開攔網、對方防守晚 0.3 秒才反應、金色尾跡；發球品質拉滿；接球一定到位。持續 ZONE_N 球
+//   機率：每隊每分 ZONE_P，落後 3 分以上、關鍵分各再加 ZONE_P；王牌和手感發燙的人比較容易；同一隊至少隔 ZONE_CD 分
+export const ZONE_P=.04,ZONE_SP=3.5,ZONE_CD=6,ZONE_SK=100,ZONE_N=3;
+function zoneEnd(all){for(const p of WORLD.players)if(p.zone&&(all||--p.zone.n<=0)){p.sp=p.zone.sp;p.jumpH-=ZONE_SP*SP_JUMP;p.zone=null;say(`${p.ch.name} 的覺醒結束了`,'#a9b6cb');}}
+function zoneRoll(){zoneEnd();const cd=WORLD.zoneCd||(WORLD.zoneCd=[0,0]);
+  for(const t of [0,1]){if(cd[t]>0){cd[t]--;continue;}const d=WORLD.score[1-t]-WORLD.score[t];if(rnd()>ZONE_P*(1+(d>=3?1:0)+(clutch()?1:0)))continue;
+    const C=WORLD.players.filter(p=>p.team===t&&!p.human&&!p.zone);if(!C.length)continue;const w=C.map(p=>(p.ace?3:1)*((p.hot||0)>=2?2:1));let r=rnd()*w.reduce((a,b)=>a+b,0),p=C[0];for(let i=0;i<C.length;i++){r-=w[i];if(r<=0){p=C[i];break;}}
+    const sp=p.sp||{},up={};for(const k of SP_IDS)up[k]=(sp[k]||0)+ZONE_SP;p.zone={sp:p.sp,n:ZONE_N};p.sp=up;p.jumpH+=ZONE_SP*SP_JUMP;p.sk=Math.max(p.sk||0,ZONE_SK);cd[t]=ZONE_CD+ZONE_N;
+    say(`${COL[t].name} ${p.ch.name} 覺醒了！接下來 ${ZONE_N} 球他什麼都做得到`,'#ffd23f',true);}}
 // 開賽：每位電腦球員抽個性，手感和氣勢歸零
-export function initMood(){for(const p of WORLD.players){p.hot=0;p.msG=0;p.msB=0;p.pers=p.human?'':PERS_IDS[Math.floor(rnd()*PERS_IDS.length)];}WORLD.mom=[0,0];WORLD.surge=[0,0];WORLD.streak=[0,0];}
+export function initMood(){for(const p of WORLD.players){p.hot=0;p.msG=0;p.msB=0;p.pers=p.human?'':PERS_IDS[Math.floor(rnd()*PERS_IDS.length)];}WORLD.mom=[0,0];WORLD.surge=[0,0];WORLD.streak=[0,0];WORLD.zoneCd=[2,2];}
 const persOf=p=>PERS[p&&p.pers]||{};
 const behind=p=>WORLD.score[1-p.team]-WORLD.score[p.team];
 export const clutch=()=>Math.max(WORLD.score[0],WORLD.score[1])>=winPts()-4;
@@ -28,7 +41,7 @@ export const shotMul=(p,k)=>{const r=risk(p);return RISK[k]?1+r*RISK[k]:SAFE[k]?
 export const jsrvMul=p=>clamp(1+risk(p)*1.5,.4,2);
 export const blkMul=p=>{const P=persOf(p);return(P.blk||1)*(P.grit&&behind(p)>=3?1.1:1);};
 // 舉球員多想把球給他
-export const wantMul=p=>{const P=persOf(p),h=p.hot||0;return(P.want||1)*(h>=2?1.5:h<=-2?.6:1)*(P.clutch&&clutch()?1.5:1)*(P.grit&&behind(p)>=3?1.25:1);};
+export const wantMul=p=>{const P=persOf(p),h=p.hot||0;return(p.zone?8:1)*(P.want||1)*(h>=2?1.5:h<=-2?.6:1)*(P.clutch&&clutch()?1.5:1)*(P.grit&&behind(p)>=3?1.25:1);};
 // 一分結束（w 得分）：更新每個人的手感和兩隊的氣勢
 export function moodPoint(w){if(!WORLD.mom||MATCH.mode==='train')return;let big=false;
   for(const p of WORLD.players){const m=p.ms||{},g=good(p),b=bad(p),ba=(m.blk|0)+(m.ace|0),dg=g-(p.msG|0),db=b-(p.msB|0),was=p.hot||0;
@@ -39,4 +52,5 @@ export function moodPoint(w){if(!WORLD.mom||MATCH.mode==='train')return;let big=
   // 爆發中的隊伍：得分不再漲；失分扣一次，扣完爆發結束、氣勢掉回 MOM_AFTER
   if(WORLD.surge[l]>0){if(--WORLD.surge[l]<=0)WORLD.mom[l]=MOM_AFTER;}else WORLD.mom[l]=clamp(WORLD.mom[l]-MOM_LOSE,0,100);
   if(WORLD.surge[w]<=0){WORLD.mom[w]=clamp(WORLD.mom[w]+MOM_WIN+MOM_STREAK*Math.min(3,S[w]-1)+(big?MOM_BIG:0),0,100);
-    if(WORLD.mom[w]>=100){WORLD.surge[w]=SURGE_LOSE;say(`${COL[w].name}氣勢爆發！技能能量加快、每一下都更穩`,'#ffd23f',true);}}}
+    if(WORLD.mom[w]>=100){WORLD.surge[w]=SURGE_LOSE;say(`${COL[w].name}氣勢爆發！技能能量加快、每一下都更穩`,'#ffd23f',true);}}
+  zoneRoll();}

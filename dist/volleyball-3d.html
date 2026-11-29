@@ -2896,6 +2896,7 @@ function doServe(p, kind, q) {
   }
   if (hasT2(p, "server")) q = Math.max(q, 0.85);
   WORLD.ball.srvUlt = p.skOn === "ace" && SRV_ULT[kind] ? { k: kind, p } : null;
+  if (p.zone) q = Math.max(q, 0.96);
   const SKa = skTake(p, ["ace"]), am = SKa ? skM(p, "ace") : 0;
   if (SKa) {
     q = Math.max(q, 0.92);
@@ -3879,6 +3880,46 @@ var good = (p) => {
   const m = p.ms || {};
   return (m.atkE | 0) + (m.srvE | 0) + (m.err | 0) + (m.blkd | 0);
 };
+var ZONE_P = 0.04, ZONE_SP = 3.5, ZONE_CD = 6, ZONE_SK = 100, ZONE_N = 3;
+function zoneEnd(all) {
+  for (const p of WORLD.players) if (p.zone && (all || --p.zone.n <= 0)) {
+    p.sp = p.zone.sp;
+    p.jumpH -= ZONE_SP * SP_JUMP;
+    p.zone = null;
+    say(`${p.ch.name} 的覺醒結束了`, "#a9b6cb");
+  }
+}
+function zoneRoll() {
+  zoneEnd();
+  const cd = WORLD.zoneCd || (WORLD.zoneCd = [0, 0]);
+  for (const t of [0, 1]) {
+    if (cd[t] > 0) {
+      cd[t]--;
+      continue;
+    }
+    const d = WORLD.score[1 - t] - WORLD.score[t];
+    if (rnd() > ZONE_P * (1 + (d >= 3 ? 1 : 0) + (clutch() ? 1 : 0))) continue;
+    const C = WORLD.players.filter((p2) => p2.team === t && !p2.human && !p2.zone);
+    if (!C.length) continue;
+    const w = C.map((p2) => (p2.ace ? 3 : 1) * ((p2.hot || 0) >= 2 ? 2 : 1));
+    let r = rnd() * w.reduce((a, b) => a + b, 0), p = C[0];
+    for (let i = 0; i < C.length; i++) {
+      r -= w[i];
+      if (r <= 0) {
+        p = C[i];
+        break;
+      }
+    }
+    const sp = p.sp || {}, up = {};
+    for (const k of SP_IDS) up[k] = (sp[k] || 0) + ZONE_SP;
+    p.zone = { sp: p.sp, n: ZONE_N };
+    p.sp = up;
+    p.jumpH += ZONE_SP * SP_JUMP;
+    p.sk = Math.max(p.sk || 0, ZONE_SK);
+    cd[t] = ZONE_CD + ZONE_N;
+    say(`${COL[t].name} ${p.ch.name} 覺醒了！接下來 ${ZONE_N} 球他什麼都做得到`, "#ffd23f", true);
+  }
+}
 function initMood() {
   for (const p of WORLD.players) {
     p.hot = 0;
@@ -3889,6 +3930,7 @@ function initMood() {
   WORLD.mom = [0, 0];
   WORLD.surge = [0, 0];
   WORLD.streak = [0, 0];
+  WORLD.zoneCd = [2, 2];
 }
 var persOf = (p) => PERS[p && p.pers] || {};
 var behind = (p) => WORLD.score[1 - p.team] - WORLD.score[p.team];
@@ -3915,7 +3957,7 @@ var blkMul = (p) => {
 };
 var wantMul = (p) => {
   const P = persOf(p), h = p.hot || 0;
-  return (P.want || 1) * (h >= 2 ? 1.5 : h <= -2 ? 0.6 : 1) * (P.clutch && clutch() ? 1.5 : 1) * (P.grit && behind(p) >= 3 ? 1.25 : 1);
+  return (p.zone ? 8 : 1) * (P.want || 1) * (h >= 2 ? 1.5 : h <= -2 ? 0.6 : 1) * (P.clutch && clutch() ? 1.5 : 1) * (P.grit && behind(p) >= 3 ? 1.25 : 1);
 };
 function moodPoint(w) {
   if (!WORLD.mom || MATCH.mode === "train") return;
@@ -3944,6 +3986,7 @@ function moodPoint(w) {
       say(`${COL[w].name}氣勢爆發！技能能量加快、每一下都更穩`, "#ffd23f", true);
     }
   }
+  zoneRoll();
 }
 
 // src/net/snapshot.js
@@ -9732,7 +9775,7 @@ function doSpike(p, q, late = 0) {
   const speed = (is6() ? DEF6.spk : 1) * (1 - 0.25 * late) * (1 + 0.1 * open) * spikeSpeedBase(p) * (0.72 + 0.42 * q) * (0.88 + 0.22 * (p.app || 0)) * (p.human ? 1 : 0.9) * (SK === "power" ? 1 + (0.05 + 0.02 * skRk(p, "power")) * skM(p, "power") : 1) * (1 + 0.03 * pr(p, "a_pow"));
   const lf = hasT2(p, "lefty") ? p.role === "op" ? 1.06 : 1.03 : 1;
   noteAtk(p, d, zz);
-  driveTo(so * d, zz, speed * lf);
+  driveTo(so * d, zz, speed * lf * (p.zone ? 1.25 : 1));
   p.hangT = 0.08;
   WORLD.ball.atk = true;
   WORLD.ball.attacker = p;
@@ -9742,6 +9785,12 @@ function doSpike(p, q, late = 0) {
   WORLD.ball.perfect = (p.app || 0) >= 0.8 && q >= 0.85 && late < 0.15 || SK === "pierce";
   WORLD.ball.skPower = SK === "power" || SK === "pierce";
   WORLD.ball.trailC = SK === "power" ? "#ff9a3c" : SK === "precise" ? "#5ad1ff" : SK === "pierce" ? "#ff4f6a" : SK === "curve" ? "#c9bde0" : null;
+  if (p.zone) {
+    WORLD.ball.perfect = true;
+    WORLD.ball.power += 8;
+    WORLD.ball.trailC = "#ffd23f";
+    WORLD.ball.reactT += 0.3;
+  }
   if (q > 0.5) sigFx(p, p.sig && p.sig.spk ? "spk" : "pen", WORLD.ball);
   {
     const sp = spinFrom(p, t);
@@ -12431,23 +12480,19 @@ function drawHUD$fn() {
     g.restore();
   }
   for (const p of WORLD.players) {
-    if (!p.tcol) continue;
+    if (!p.tcol && !p.zone || p === WORLD.human) continue;
     const px = lerp(p.ox, p.x, PRES.ALPHA), pz = lerp(p.oz, p.z, PRES.ALPHA), q = proj(px, 0.04, pz, cw, ch);
     if (!q.ok) continue;
     const q2 = proj(px + 0.42, 0.04, pz, cw, ch), q3 = proj(px, 0.04, pz + 0.42, cw, ch), r = Math.max(8, Math.abs(q2.x - q.x), Math.abs(q3.x - q.x));
     g.save();
     g.beginPath();
     g.ellipse(q.x, q.y, r, r * 0.35, 0, 0, Math.PI * 2);
-    g.globalAlpha = 0.55;
-    g.strokeStyle = "#0e1420";
-    g.lineWidth = 7 * sc;
-    g.stroke();
-    g.globalAlpha = 0.95;
-    g.strokeStyle = p.tcol;
-    g.lineWidth = 4 * sc;
+    g.globalAlpha = p.zone ? 0.6 + 0.35 * Math.sin(WORLD.time * 9) : 0.45;
+    g.strokeStyle = p.zone ? "#ffd23f" : p.tcol;
+    g.lineWidth = (p.zone ? 4 : 2) * sc;
     g.stroke();
     g.restore();
-    if (p.title && (WORLD.state === "serve" || WORLD.state === "point")) {
+    if (p.title && WORLD.state === "point") {
       const h = proj(px, lerp(p.oy, p.y, PRES.ALPHA) + 1.72, pz, cw, ch);
       if (h.ok) {
         g.font = `700 ${13 * sc}px "Noto Sans TC",sans-serif`;
@@ -12459,19 +12504,19 @@ function drawHUD$fn() {
   }
   for (const p of WORLD.players) {
     const o = p.pop;
-    if (!o || !o.sig) continue;
+    if (!o || !o.sig || p === WORLD.human) continue;
     const k = 1 - o.t / 1.1, h = proj(lerp(p.ox, p.x, PRES.ALPHA), lerp(p.oy, p.y, PRES.ALPHA) + 1.95 + k * 0.4, lerp(p.oz, p.z, PRES.ALPHA), cw, ch);
     if (!h.ok) continue;
     g.save();
     g.globalAlpha = Math.min(1, o.t * 3);
-    g.font = `900 ${(30 + 8 * Math.min(1, k * 6)) * sc}px "Noto Sans TC",sans-serif`;
+    g.font = `900 ${(18 + 4 * Math.min(1, k * 6)) * sc}px "Noto Sans TC",sans-serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.lineJoin = "round";
-    g.lineWidth = 11 * sc;
+    g.lineWidth = 6 * sc;
     g.strokeStyle = "rgba(8,14,26,.92)";
     g.strokeText(o.text, h.x, h.y);
-    g.lineWidth = 6 * sc;
+    g.lineWidth = 3 * sc;
     g.strokeStyle = o.col;
     g.strokeText(o.text, h.x, h.y);
     g.fillStyle = "#fff";
@@ -12964,6 +13009,7 @@ function touch(p, z, intent) {
       WORLD.tmo = null;
     }
     if (WORLD.surge && WORLD.surge[t] > 0) b += 0.04;
+    if (p.zone) b += 0.45;
     if (b) q = Math.min(1, q + b);
   }
   if (!fresh && WORLD.ball.lastP === p && !WORLD.ball.blockTouch) {
