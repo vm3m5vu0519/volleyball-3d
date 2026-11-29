@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>熱血排球 3D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Barlow+Condensed:wght@600;700;800&display=swap">
 <style>
 /* layout: full-window 3D court with a 2D HUD canvas on top; menus are full-screen overlay pages over a live attract scene */
 :root{
@@ -419,6 +419,72 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
 .cTab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.cTab th{font-size:11px;color:var(--dim);font-weight:500;text-align:left;padding:4px 8px;border-bottom:2px solid #3a3a56}
 .cTab td{padding:6px 8px;border-bottom:1px solid #26263c}.cTab tr.me td{background:rgba(255,212,0,.12);font-weight:900}.cTab td.w{color:#6fdc8c}.cTab td.l{color:#ff7a8a}
 .cTot{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.cTot div{background:#1a1a2a;padding:8px 10px;border-left:3px solid var(--red)}.cTot b{display:block;font-size:24px;font-weight:900;font-style:italic;color:var(--gold)}.cTot span{font-size:12px;color:var(--dim)}
+/* ===== 主題 v3「場邊轉播」（2026-11-29，暫時版，等使用者確認）=====
+   使用者：整個頁面和風格重做，不要動到底層邏輯。這一段只有樣式（蓋掉上面的 v2 斜體漫畫風），要退回去把這一段整段拿掉就好。
+   方向（參考 open-football、OpenLineup、RPGUI、web.dev 的遊戲選單文章等的做法）：深藍底、橘色主強調＋黃色次強調、
+   中文不用斜體、圓角面板＋細框線、數字用窄體字、換頁淡入；電腦和手機同一套 */
+:root{--bg:#0e1420;--panel:rgba(24,33,47,.95);--panel2:#223047;--line:#33445e;--ink:#f4f1ea;--dim:#9fb0c8;--red:#ff6b1a;--gold:#ffd23f;--mint:#3ddc97;--xblue:#4fa3ff;--num:"Barlow Condensed","Noto Sans TC",sans-serif;--r:10px}
+.page *{font-style:normal!important}
+.page{background:radial-gradient(1100px 560px at 88% -8%,rgba(255,107,26,.17),transparent 62%),radial-gradient(900px 520px at -8% 108%,rgba(47,140,255,.15),transparent 60%),rgba(14,20,32,.94)}
+.page.clear{background:linear-gradient(90deg,rgba(14,20,32,.97) 0%,rgba(14,20,32,.86) 40%,rgba(14,20,32,.25) 72%,transparent 100%)}
+@media (max-width:900px){.page.clear{background:rgba(14,20,32,.9)}}
+.wrap{max-width:1160px}
+@media (prefers-reduced-motion:no-preference){.page:not([hidden])>.wrap{animation:pgIn .22s cubic-bezier(.2,.8,.2,1)}}
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+button:focus-visible{outline:none;box-shadow:0 0 0 3px var(--gold)}
+/* 頁首 */
+.head{border-bottom:1px solid var(--line);padding-bottom:12px;position:relative}
+.head::after{content:"";position:absolute;left:0;bottom:-2px;width:112px;height:3px;background:var(--red);border-radius:2px}
+.head h2{font-size:30px;font-weight:900;color:var(--ink);text-shadow:none;letter-spacing:.02em}
+.head h2 small{font-family:var(--num);font-size:15px;font-weight:700;letter-spacing:.22em;color:var(--red);margin-left:12px;text-shadow:none}
+/* 按鈕三級：主要（橘底）、選單列、次要（描邊）；選項（膠囊） */
+.mb,.tb,.pill,.opt,.pgTab,.mtChip,.ctTk,.loSlot,.loCard,.nrRow,.mtP,.tac,.stg,.nSlot,.skName,.accRow,.accImp,.pvBox,.cc,.slot{clip-path:none;border-radius:var(--r)}
+.mb{border:1px solid var(--line);border-left:4px solid var(--red);background:var(--panel);font-weight:800;letter-spacing:.02em;padding:11px 16px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;transition:transform .12s,background .12s,border-color .12s}
+.mb small{font-size:12px;font-weight:500;color:var(--dim);letter-spacing:0}
+.mb:hover,.mb:focus-visible{background:var(--panel2);color:var(--ink);transform:translateX(5px);border-color:var(--red)}
+.mb:active{transform:scale(.98)}
+.mb.big{background:var(--red);border-color:var(--red);border-left-color:#fff;color:#0e1420;font-size:24px;padding:14px 18px}.mb.big small{color:rgba(14,20,32,.78);font-weight:700}
+.mb.big:hover,.mb.big:focus-visible{background:var(--gold);border-color:var(--gold);color:#0e1420}
+.tb{background:rgba(34,48,71,.55);border:1px solid var(--line);color:var(--ink);padding:7px 16px;font-weight:700;transition:background .12s,border-color .12s}.tb:hover{background:var(--panel2);color:var(--ink);border-color:var(--dim)}
+.pill{background:var(--panel2);border:1px solid transparent;color:var(--dim);padding:8px 18px;font-weight:800;transition:background .12s,color .12s}.pill:hover{background:#2b3c58;color:var(--ink)}
+.pill[aria-pressed="true"]{background:var(--gold);color:#0e1420}
+.opt{background:var(--panel2);border:1px solid transparent;padding:6px 14px;font-weight:700}.opt[aria-pressed="true"]{background:var(--gold);color:#0e1420}
+kbd{transform:none;border-radius:5px}
+/* 面板 */
+.sec{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px}
+.sec h3{color:var(--ink);font-size:17px;font-weight:900}.sec h3::before{width:4px;height:16px;transform:none;background:var(--red);border-radius:2px;vertical-align:-2px;margin-right:9px}
+.sec h3 small{color:var(--dim)}
+.box{border-radius:14px;border:1px solid var(--line)}
+.box h2,.res h2{text-shadow:none;-webkit-text-stroke:0}.res h2{color:var(--gold)}.res .sc,.cTot b,.resStat td.pt,.mtLv strong,.cSlot b{font-family:var(--num)}.res .sc{font-size:54px;letter-spacing:.04em}
+.cg{border-radius:var(--r)}
+input,select{border-radius:8px}
+/* 主選單：標題＋兩欄磚塊 */
+.logo h1{-webkit-text-stroke:0;text-shadow:0 8px 34px rgba(0,0,0,.55);letter-spacing:.05em}.logo h1::first-letter{color:var(--red)}
+.logo .kick{font-family:var(--num);color:var(--gold);letter-spacing:.42em;font-weight:700}
+.logo .tag{transform:none;border-radius:6px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);font-weight:700}
+#vMenu .menuNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(580px,100%)}
+#vMenu .menuNav .mb.big{grid-column:1/-1}
+#vMenu .menuNav .mb{min-height:58px;justify-content:center}
+@media (max-width:520px){#vMenu .menuNav{grid-template-columns:1fr}}
+/* 我的球隊、技能卡、連線列表：跟著新的圓角和色調 */
+.pgTab{border:1px solid var(--line);border-bottom:4px solid transparent}.pgTab[aria-pressed="true"]{border-color:var(--line);border-bottom-color:var(--red)}.pgTab[aria-pressed="true"] b{color:var(--ink)}
+.mtP{border:1px solid var(--line);border-top:4px solid var(--red)}.mtSec h4,.tac h4{color:var(--gold)}
+.ct{border-radius:6px}.ctAv{font-family:var(--num)}
+.mtChip[aria-pressed="true"]{border-color:var(--gold)}
+.nrRow{border:1px solid var(--line);border-left:5px solid var(--mint)}
+.loBar{border-color:var(--line);border-radius:12px}.trInfo{border-radius:0 var(--r) var(--r) 0}
+.selLbl{color:var(--ink)}.selLbl::before{content:"";display:inline-block;width:4px;height:16px;background:var(--red);border-radius:2px;margin-right:9px;vertical-align:-2px}
+#pvInfo .pvN b{text-shadow:none}#pvInfo .pvN span{transform:none;border-radius:5px}
+.slot .you{transform:none;border-radius:5px}
+.cVs .v{text-shadow:none}.cVs .v em{-webkit-text-stroke:0}
+/* 複查後的修正（2026-11-29） */
+.tcTop{grid-template-columns:auto minmax(0,1fr) auto;gap:2px;font-size:9px;letter-spacing:0}.tcTop i{overflow:visible}.tcTop .tcNo{text-align:center;font-size:12px;letter-spacing:.02em;padding:0 2px}
+.tcBadge{top:-10px;right:auto;left:50%;transform:translateX(-50%)}
+.pgTab em,.ctTk .ctPt,.ctTk .ctMe,.tcLv,.loOk,.loRc{border-radius:6px}
+.mb.big:focus-visible{background:var(--red);border-color:var(--red)}.mb.big:hover{background:var(--gold);border-color:var(--gold)}
+#pvInfo .tb{margin-top:12px}
+.nForm input{border-radius:8px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:10px 12px;font:inherit}
+#nRefresh{white-space:nowrap}.nrH h3 small{display:block;margin:2px 0 0}
 </style>
 </head>
 <body>
@@ -429,15 +495,15 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
   <div class="wrap center"><div>
     <div class="logo"><span class="kick">VOLLEY ARENA</span><h1>熱血排球</h1><span class="tag">3D・4 對 4 排球</span></div>
     <nav class="menuNav">
-      <button class="mb big" id="mStart">開始比賽</button>
-      <button class="mb" id="mTour">全國大賽</button>
-      <button class="mb" id="mNet">多人連線</button>
-      <button class="mb" id="mTrain">訓練</button>
-      <button class="mb" id="mTree">我的球隊<small style="font-size:12px;opacity:.7;margin-left:8px">角色・技能卡・培養隊友</small></button>
-      <button class="mb" id="mSettings">遊戲設定・按鍵</button>
-      <button class="mb" id="mHelp">操作說明</button>
-      <button class="mb" id="mSkin">角色外觀（套皮）</button>
-      <button class="mb" id="mMocap">動作擷取（真人影片）</button>
+      <button class="mb big" id="mStart">開始比賽<small>單機：選位置、選對手強度</small></button>
+      <button class="mb" id="mTour">全國大賽<small>一所一所學校打上去</small></button>
+      <button class="mb" id="mNet">多人連線<small>看誰開了房間，直接加入</small></button>
+      <button class="mb" id="mTrain">訓練<small>單項練習，也會漲熟練度</small></button>
+      <button class="mb" id="mTree">我的球隊<small>角色・技能卡・培養隊友・戰術</small></button>
+      <button class="mb" id="mSettings">設定<small>按鍵、畫面、聲音</small></button>
+      <button class="mb" id="mHelp">操作說明<small>怎麼接、怎麼舉、怎麼扣</small></button>
+      <button class="mb" id="mSkin">角色外觀<small>換成自己的 3D 模型</small></button>
+      <button class="mb" id="mMocap">動作擷取<small>用真人影片做動作</small></button>
     </nav>
     <p class="sub" style="margin-top:16px;max-width:30em">4 對 4 第三人稱排球。滑鼠轉鏡頭、WASD 跑位，準星看哪裡球就往哪裡打。可以選左攻、中間、右攻或舉球員來操控。</p>
     <p class="sub" style="font-size:12px;max-width:34em;opacity:.8">角色模型：three-vrm-girl、VRM1_Constraint_Twist_Sample © pixiv Inc.；Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）；人偶 Quaternius（CC0）。</p>
