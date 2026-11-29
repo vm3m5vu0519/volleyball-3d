@@ -22,3 +22,7 @@ export const cardLv=n=>{let l=1;for(let i=1;i<CARD_NEED.length;i++)if((n|0)>=CAR
 export const cardK=l=>.85+.075*(Math.max(1,Math.min(5,l|0||3))-1);
 // 隊友編成：每位電腦隊友在角色模板的能力上再加 MATE_PTS 點（每項最多 +MATE_MAX），可以指定主動技能和王牌特質
 export const MATE_PTS=4,MATE_MAX=3;
+// 隊友培養（2026-11-29 使用者：要能培養自己的隊友）：隊友跟著你打比賽會累積經驗升級（0～MATE_MAXL 級）
+//   每升 1 級多 1 點可以配；每 2 級技能等級 +1（原本固定 3 級）。一場的經驗＝MATE_XP.base＋他這場的表現，最多 MATE_XPCAP，贏球 ×PF_WIN
+export const MATE_MAXL=10,mateNeed=L=>30+L*15,MATE_XP={base:10,kill:3,blk:4,ace:3,ast:2,dig:1},MATE_XPCAP=60;
+export const mateSkLv=L=>3+Math.floor((L|0)/2);

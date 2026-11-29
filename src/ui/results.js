@@ -2,6 +2,7 @@
 import { $ } from '../core/dom.js';
 import { COL } from '../data/court.js';
 import { ROLE } from '../data/roles.js';
+import { charOf, prep } from '../model/lineup.js';
 import { PF_BASE, PF_STEP, PK, PK_N } from '../data/proficiency.js';
 import { MATCH } from '../sim/modes/config.js';
 import { TS } from '../model/loadout.js';
@@ -34,7 +35,7 @@ export function statsHTML(){if(!WORLD.players.length)return'';
 export function putStats(on){const el=$('resStat');if(!el)return;const h=on?statsHTML():'';el.innerHTML=h;el.hidden=!h;el.closest('.res')?.classList.toggle('wide',!!h);}
 // 熟練度結算（settleProf 的結果）：每條拿到多少經驗、有沒有升級
 export function profHTML(R){if(!R)return'';const L=PK.filter(k=>R.gain[k]&&(R.gain[k].xp>0||R.gain[k].to>R.gain[k].from));
-  return `<span class="pfH">${R.name} 熟練度</span>`+(L.length?L.map(k=>{const g=R.gain[k],up=g.to-g.from;return`<span>${PK_N[k]} <b>+${g.xp}</b>${up?` <em>Lv ${g.to}（能力 +${(g.to*PF_STEP).toFixed(1)}）</em>`:''}</span>`;}).join(''):'<span>這場沒有累積</span>')+((R.cards||[]).length?'<span class="pfH">卡片升級</span>'+R.cards.map(c=>TS[c.id]?`<span>${TS[c.id].name} <em>Lv ${c.from} → ${c.to}</em></span>`:'').join(''):'');}
+  return `<div class="resGr"><span class="pfH">${R.name} 熟練度</span>`+(L.length?L.map(k=>{const g=R.gain[k],up=g.to-g.from;return`<span>${PK_N[k]} <b>+${g.xp}</b>${up?` <em>Lv ${g.to}（能力 +${(g.to*PF_STEP).toFixed(1)}）</em>`:''}</span>`;}).join(''):'<span>這場沒有累積</span>')+'</div>'+((R.cards||[]).length?'<div class="resGr"><span class="pfH">卡片升級</span>'+R.cards.map(c=>TS[c.id]?`<span>${TS[c.id].name} <em>Lv ${c.from} → ${c.to}</em></span>`:'').join('')+'</div>':'')+((R.mates||[]).length?'<div class="resGr"><span class="pfH">隊友成長（到「我的球隊」可以加點）</span>'+R.mates.map(m=>`<span>${charOf(m.r,prep.chars[m.r]).name}（${ROLE[m.r].name}）經驗 <b>+${m.xp}</b>　${m.to>m.from?`<em>升到 Lv ${m.to}，多 ${m.to-m.from} 點可以配</em>`:`Lv ${m.to}${m.need?`（${m.cur} / ${m.need}）`:'（最高）'}`}</span>`).join('')+'</div>':'');}
 // GR：settleProf 的結果
 export function showResults(win,GR){$('resG').innerHTML=profHTML(GR);
   const tu=MATCH.mode==='tour'?tourAfter(win):null;$('bAgain').hidden=false;$('bAgain').textContent=tu&&!win?'換技能前先再打一次':'再來一場';$('bMenu').textContent=tu?'回全國大賽 ▶':'回主選單';

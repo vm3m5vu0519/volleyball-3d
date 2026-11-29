@@ -11,7 +11,7 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }); 
 const ev = s => page.evaluate(s), shot = async n => { await page.waitForTimeout(350); await page.screenshot({ path: path.join(OUT, n + '.png'), fullPage: true }); console.log('截圖 ' + n); };
 let bad = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) bad++; };
 await page.goto(`http://127.0.0.1:${S.port}/test.html`); await page.waitForTimeout(2500);
-await page.click('#mTree');
+await page.click('#mTree'); await page.click('#trTabs [data-pg=me]');
 ok(await ev('profCur().alloc.pow===3&&allocLeft(profCur())===0'), '新角色：每項配 3 點、剩 0 點');
 // 配點：舉球 −3、攔網 −2 → 力量 +3、彈跳 +2
 for (let i = 0; i < 3; i++) await page.click('[data-al=set][data-d="-1"]'); for (let i = 0; i < 2; i++) await page.click('[data-al=blk][data-d="-1"]');
@@ -20,12 +20,13 @@ ok(await ev('JSON.stringify(profStats(profCur()))') === JSON.stringify({ pow: 9,
 ok(await page.isDisabled('[data-al=pow][data-d="1"]'), '加到上限（+6）或沒點數時「＋」不能按');
 await page.click('[data-hand=L]'); ok(await ev('profCur().hand') === 'L', '慣用手改成左手');
 // 第 2 張主動卡
-await page.click('#trTree [data-lotab=act]'); await page.click('#trTree [data-sk=allout]');
+await page.click('#trTabs [data-pg=cards]'); await page.click('#trTree [data-lotab=act]'); await page.click('#trTree [data-sk=allout]');
 ok(await ev('profCur().sets[profCur().set].act2') === 'allout', '第 2 張主動卡一開始就能帶（全員進攻）');
 // 隊友：舉球員 速度 +3、接球 +1；左攻帶破牆扣球＋狙擊手
+await page.click('#trTabs [data-pg=team]'); await page.click('.ctTk[data-mtsel=set]');
 for (let i = 0; i < 3; i++) await page.click('[data-mt=set][data-k=spd][data-d="1"]'); await page.click('[data-mt=set][data-k=rcv][data-d="1"]');
 ok(await page.isDisabled(`[data-mt=set][data-k=pow][data-d="1"]`), `隊友 4 點用完不能再加`);
-await page.selectOption('[data-mtact=oh]', 'pierce'); await page.selectOption('[data-mttr=oh]', 'sniper');
+await page.click('.ctTk[data-mtsel=op]'); await page.click('[data-mtrole=op]'); await page.click('.ctTk[data-mtsel=oh]'); await page.click('[data-mtact=oh][data-v=pierce]'); await page.click('[data-mttr=oh][data-v=sniper]');
 await shot('cc-1-profile');
 // 重新整理：資料還在
 await page.reload(); await page.waitForTimeout(2500);

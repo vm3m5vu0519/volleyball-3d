@@ -31,7 +31,7 @@ export function pvSkinOf(r,cid){const pf=mine(r,cid);if(pf)return pf.skin||CHAR_
 export function pvMakeP(r,cid){const pf=mine(r,cid),p=mkP(WORLD.ME||0,r,pf?findChar(pf.look):charOf(r,cid),false);p.x=p.z=p.y=p.ox=p.oz=p.oy=0;p.yaw=p.oyaw=0;p.skinId=pvSkinOf(r,cid);p.num=[4,1,7,3][ROLES.indexOf(r)]+(WORLD.ME?8:0);return p;}
 export function pvShow(r,cid){pvInit();PV.role=r;PV.cid=cid;const pf=mine(r,cid),lo=pf&&profLo(pf);
   const c=pf?{name:pf.name,type:'我的角色',st:profStats(pf),note:`帶上場：${TS[lo.act].name}（Q）＋${lo.pas.map(x=>TS[x].name).join('、')||'沒有被動'}`}:charOf(r,cid);
-  $('pvInfo').innerHTML=`<div class="pvN"><b></b><span></span></div><div class="pvR"></div><div class="pvT"></div><div class="stats">${statBars(c.st)}</div>${pf?'<button class="tb" data-openprof="1">我的角色・技能組合 ▶</button>':''}`;
+  $('pvInfo').innerHTML=`<div class="pvN"><b></b><span></span></div><div class="pvR"></div><div class="pvT"></div><div class="stats">${statBars(c.st)}</div>${pf?'<button class="tb" data-openprof="team">我的球隊：培養隊友・技能卡 ▶</button>':''}`;
   $('pvInfo').querySelector('b').textContent=c.name;$('pvInfo').querySelector('.pvN span').textContent=c.type;
   $('pvInfo').querySelector('.pvR').textContent=`${ROLE[r].name}${r===prep.role?'・你操控':''}${PV.sc?'':'（這個瀏覽器無法顯示 3D）'}`;$('pvInfo').querySelector('.pvT').textContent=c.note;
   pvRig();}

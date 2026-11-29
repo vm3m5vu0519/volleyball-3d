@@ -43,7 +43,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .sec h3{margin:0;font-weight:900;font-size:18px;color:var(--gold);letter-spacing:.06em}
 .sec h3 small{color:var(--dim);font-size:13px;margin-left:8px;letter-spacing:0}
 .big2{display:flex;gap:10px;flex-wrap:wrap}
-.resG{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin:4px 0 14px;font-size:14px;color:var(--dim)}.resG b{color:var(--ink)}.resG em{color:var(--gold);font-style:normal;font-weight:800}
+.resG{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 14px;font-size:14px;color:var(--dim)}
+.resGr{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:6px 12px;background:rgba(0,0,0,.3);border-left:3px solid var(--gold);text-align:left}.resGr .pfH{flex-basis:100%;font-weight:800;font-size:13px}.resGr span{white-space:nowrap}.resG b{color:var(--ink)}.resG em{color:var(--gold);font-style:normal;font-weight:800}
 .trTop{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}.trPts{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--dim)}.trPts b{color:var(--xblue);font-size:17px;text-shadow:0 0 10px rgba(0,200,255,.5)}
 #trWho .pill small{opacity:.75;font-size:11px}
 #trWho{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
@@ -141,7 +142,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .loCard.tc{align-items:stretch;gap:4px;padding:6px 6px 8px;min-height:0;background:linear-gradient(170deg,#1b1830,#0d0c18);border:1px solid #8a6f33;border-top:1px solid #8a6f33;border-radius:10px;box-shadow:inset 0 0 0 2px #0b0a16,inset 0 0 0 3px rgba(216,178,90,.45),0 2px 6px rgba(0,0,0,.5)}
 .loCard.tc:hover{transform:translateY(-4px) rotate(-.6deg);box-shadow:inset 0 0 0 2px #0b0a16,inset 0 0 0 3px #d8b25a,0 8px 18px color-mix(in srgb,var(--bc) 45%,transparent)}
 .loCard.tc.on{background:linear-gradient(170deg,color-mix(in srgb,var(--bc) 30%,#1b1830),#0d0c18);border-color:#f3d77a;box-shadow:inset 0 0 0 2px #0b0a16,inset 0 0 0 3px #f3d77a,0 0 16px color-mix(in srgb,var(--bc) 60%,transparent)}
-.tcTop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:10px;letter-spacing:.06em;color:#d8b25a;padding:0 3px}.tcTop i{font-style:normal;white-space:nowrap}.tcTop i:last-child{text-align:right}
+.tcTop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:10px;letter-spacing:.06em;color:#d8b25a;padding:0 3px}.tcTop i{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:clip;min-width:0}.tcTop i:last-child{text-align:right}
 .tcTop .tcNo{font-family:Georgia,"Times New Roman",serif;font-size:15px;font-weight:700;color:#f3d77a;letter-spacing:.12em;padding:0 6px}
 .tcBadge{position:absolute;top:-8px;right:-6px;z-index:2;transform:rotate(7deg);box-shadow:0 2px 6px rgba(0,0,0,.6);font-size:12px;padding:2px 8px}
 .tcArt{position:relative;display:block;aspect-ratio:100/130;border-radius:6px;overflow:hidden}.tcSvg{display:block;width:100%;height:100%}
@@ -162,6 +163,48 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .pfA{display:grid;grid-template-columns:54px 30px minmax(0,1fr) 30px 44px;gap:6px;align-items:center;font-size:13px}.pfA button,.mtS button{width:30px;height:28px;padding:0;font-size:16px;font-weight:900;border:1px solid rgba(255,255,255,.2);background:#26263c;color:#fff;cursor:pointer}.pfA button:disabled,.mtS button:disabled{opacity:.3;cursor:default}
 .pfA .dots{display:flex;gap:3px}.pfA .dots u{flex:1;height:10px;background:rgba(255,255,255,.1);text-decoration:none}.pfA .dots u.on{background:#ffd23f}.pfA b{text-align:right;font-size:15px}
 .pfHand{display:flex;gap:6px;align-items:center}.pfHand .pill{font-size:14px;padding:6px 18px}.pfSave{font-size:12px;color:var(--dim);flex-basis:100%}.pfSave.err{color:#ff6b6b;font-weight:700}
+/* 我的球隊：分頁、球場編成、隊友培養（ui/profile.js） */
+.pgTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pgTab{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;padding:10px 14px;background:var(--panel2);border:1px solid rgba(255,255,255,.14);border-bottom:4px solid transparent;color:var(--dim);box-shadow:none;position:relative}
+.pgTab b{font-size:19px;font-weight:900;letter-spacing:.04em}.pgTab small{font-size:12px;line-height:1.3}
+.pgTab[aria-pressed="true"]{background:var(--panel);color:#fff;border-bottom-color:var(--gold)}.pgTab[aria-pressed="true"] b{color:var(--gold)}
+.pgTab em{position:absolute;top:8px;right:10px;font-style:normal;font-size:12px;font-weight:900;padding:1px 8px;background:#3ee0a0;color:#00231a}
+.pgP[hidden]{display:none!important}
+.meGrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
+.idG{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 16px}
+.idG label,.idG .idR{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
+.idG input,.idG select{font:inherit;font-size:15px;background:var(--panel2);color:var(--ink);border:1px solid rgba(255,255,255,.18);padding:7px 8px;min-width:0;width:100%;box-sizing:border-box}
+.idB{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.idB .tb{font-size:13px;padding:5px 12px}.idB #pfDel{margin-left:auto;color:#ff9a9a}
+.tmG{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start}
+.tmL{display:flex;flex-direction:column;gap:10px;position:sticky;top:0}
+.ct{position:relative;aspect-ratio:1/.9;margin-top:10px;background:linear-gradient(180deg,#c9773c 0%,#b96a33 100%);border:3px solid #fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),0 8px 26px rgba(0,0,0,.4)}
+.ct::before{content:"";position:absolute;left:0;right:0;top:33.3%;border-top:3px solid rgba(255,255,255,.85)}
+.ctNet{position:absolute;left:-3px;right:-3px;top:-9px;height:14px;background:repeating-linear-gradient(90deg,#fff 0 2px,rgba(20,20,30,.85) 2px 9px);border-top:3px solid #fff;border-bottom:2px solid #fff;z-index:1}
+.ctNet::after{content:"球網";position:absolute;left:10px;top:20px;font-size:13px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);letter-spacing:.2em}
+.ctTk{position:absolute;transform:translate(-50%,-50%);width:112px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px 7px;background:rgba(8,14,26,.88);border:2px solid rgba(255,255,255,.35);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.45);z-index:2;transition:transform .12s}
+.ctTk:hover{transform:translate(-50%,-54%)}
+.ctTk[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,210,63,.35),0 6px 16px rgba(0,0,0,.5);background:#16162a}
+.ctAv{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:17px;background:var(--hc,#555);border:2px solid #fff;text-shadow:0 1px 3px #000}
+.ctTk b{font-size:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ctTk small{font-size:11px;color:#c9d3e6;white-space:nowrap}
+.ctTk .ctMe{position:absolute;top:-12px;left:-8px;font-style:normal;font-size:14px;font-weight:900;padding:1px 9px;background:var(--red);color:#fff}.ctTk.me{background:rgba(74,14,24,.92);border-color:#ff8f99}
+.ctTk .ctPt{position:absolute;top:-10px;right:-8px;font-style:normal;font-size:11px;font-weight:900;padding:1px 7px;background:#3ee0a0;color:#00231a}
+.tmTip{font-size:12px;color:var(--dim);line-height:1.6;margin:0}
+.mtP{display:flex;flex-direction:column;gap:14px;background:var(--panel);border:1px solid rgba(255,255,255,.14);border-top:4px solid var(--gold);padding:14px 16px}
+.mtH{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}.mtH b{font-size:22px;font-weight:900}.mtH span{color:var(--dim);font-size:14px;margin-left:8px}
+.mtLv{display:grid;grid-template-columns:auto 120px;gap:2px 8px;align-items:center;font-size:13px}.mtLv strong{font-size:18px;color:var(--gold)}.mtLv i{display:block;height:9px;background:rgba(255,255,255,.1)}.mtLv i em{display:block;height:100%;background:var(--gold)}.mtLv small{grid-column:1/-1;font-size:11px;color:var(--dim);text-align:right}
+.mtSec{display:flex;flex-direction:column;gap:7px}.mtSec h4{margin:0;font-size:14px;color:var(--gold);letter-spacing:.06em;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.mtSec h4 small{color:var(--dim);font-weight:400;font-size:12px;letter-spacing:0}.mtSec h4 small b{color:#3ee0a0;font-size:15px}
+.mtCh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mtChip{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;padding:7px 9px;background:var(--panel2);border:1px solid rgba(255,255,255,.16);color:var(--ink);box-shadow:none;font-size:14px;min-width:0}
+.mtChip small{font-size:11px;color:var(--dim);line-height:1.3}.mtChip[aria-pressed="true"]{border-color:var(--gold);background:rgba(255,210,63,.14);box-shadow:inset 0 0 0 1px var(--gold)}.mtChip[aria-pressed="true"] b{color:var(--gold)}
+.mtAct{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}.mtAct .mtChip{font-size:13px;padding:6px 8px}
+.mtR{display:grid;grid-template-columns:42px 32px minmax(0,1fr) 58px 32px;gap:6px;align-items:center;font-size:13px}
+.mtR button{width:32px;height:30px;padding:0;font-size:17px;font-weight:900;border:1px solid rgba(255,255,255,.2);background:#26263c;color:#fff;box-shadow:none}.mtR button:disabled{opacity:.25;cursor:default}
+.mtBar{display:flex;height:12px;background:rgba(255,255,255,.08)}.mtBar em{display:block;height:100%;background:#00c8ff}.mtBar em.add{background:#3ee0a0}
+.mtR b{text-align:right;font-size:15px;white-space:nowrap}.mtR b u{text-decoration:none;color:#3ee0a0;font-size:11px;margin-left:2px}
+.mtD{font-size:12px;color:#c9d3e6;line-height:1.5;min-height:18px;margin:0}
+.mtMe{display:flex;flex-wrap:wrap;gap:8px}.mtP .stats{font-size:13px;gap:5px 8px}.mtP .stats i{height:9px}
+@media (max-width:900px){.meGrid,.tmG{grid-template-columns:1fr}.tmL{position:static}.pfAlH{flex-wrap:wrap;gap:2px 10px}.pfAlH span{white-space:nowrap}.ct{max-width:460px;width:100%;margin:10px auto 0}.pgTab small{display:none}.pgTab b{font-size:16px}.pgTab em{position:static;font-size:11px;padding:0 5px}.pgTab{padding:8px 10px}#trWho{margin-left:0!important}}
+@media (max-width:480px){.ctTk{width:92px}.ctTk b{font-size:12px}.ctAv{width:30px;height:30px;font-size:14px}.mtCh{grid-template-columns:1fr}}
 .mtG{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.mtC{border:1px solid rgba(255,255,255,.12);background:rgba(0,16,28,.45);padding:10px 12px;display:flex;flex-direction:column;gap:6px}.mtC h4{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:baseline}.mtC h4 small{color:var(--dim);font-weight:400;font-size:12px}
 .mtS{display:grid;grid-template-columns:1fr;gap:4px;font-size:13px}.mtS span{display:grid;grid-template-columns:48px 30px 1fr 30px;gap:6px;align-items:center}.mtS span b{text-align:center;white-space:nowrap}.mtS span b em{color:#3ee0a0;font-style:normal;font-size:11px}
 .mtC label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--dim)}.mtC select{flex:1;min-width:0}
@@ -381,7 +424,7 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
       <button class="mb" id="mTour">全國大賽</button>
       <button class="mb" id="mNet">多人連線</button>
       <button class="mb" id="mTrain">訓練</button>
-      <button class="mb" id="mTree">我的角色・技能</button>
+      <button class="mb" id="mTree">我的球隊<small style="font-size:12px;opacity:.7;margin-left:8px">角色・技能卡・培養隊友</small></button>
       <button class="mb" id="mSettings">遊戲設定・按鍵</button>
       <button class="mb" id="mHelp">操作說明</button>
       <button class="mb" id="mSkin">角色外觀（套皮）</button>
@@ -461,14 +504,19 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
 </div></div>
 
 <div class="page" id="vTree" hidden><div class="wrap">
-  <div class="head"><button class="tb" id="trBack">← 賽前準備</button><h2>我的角色<small>PROFILE・SKILLS</small></h2></div>
-  <div class="big2" id="trWho"></div>
-  <div class="sec pfEdit" id="pfEdit"></div>
-  <div class="trGrid" id="trBody">
-    <div class="sec" style="min-width:0"><h3>技能卡<small>主動 2 張＋被動 4 張；常用的卡會升級，看對手換</small></h3><div id="trTree"></div><div class="trInfo" id="trInfo"></div></div>
-    <div class="sec" style="min-width:0"><h3>能力<small>自己配點＋熟練度（做什麼就漲什麼）</small></h3><div id="trRadar"></div></div>
+  <div class="head"><button class="tb" id="trBack">← 賽前準備</button><h2>我的球隊<small>MY TEAM</small></h2><div class="big2" id="trWho" style="margin-left:auto"></div></div>
+  <div class="pgTabs" id="trTabs" role="tablist"></div>
+  <div id="trBody">
+    <div class="pgP" id="pgTeam"><div id="pfMates"></div></div>
+    <div class="pgP meGrid" id="pgMe">
+      <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+        <div class="sec"><h3>基本資料<small>名字、長相、慣用手</small></h3><div id="pfEdit"></div></div>
+        <div class="sec"><h3>熟練度<small>做什麼動作就漲什麼</small></h3><div id="pfProf"></div></div>
+      </div>
+      <div class="sec" style="min-width:0"><h3>能力配點<small>隨時可以重配</small></h3><div id="trRadar"></div></div>
+    </div>
+    <div class="pgP" id="pgCards"><div class="sec" style="min-width:0"><h3>技能卡<small>主動 2 張＋被動 4 張；常用的卡會升級，看對手換</small></h3><div id="trTree"></div><div class="trInfo" id="trInfo"></div></div></div>
   </div>
-  <div class="sec" style="margin-top:14px"><h3>隊友編成<small>你的電腦隊友：加強哪些能力、帶哪張主動技能、當上王牌時的特質</small></h3><div id="pfMates"></div></div>
 </div></div>
 <div class="page" id="vSkin" hidden><div class="wrap">
   <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>角色外觀（套皮）</h2></div>
@@ -535,8 +583,9 @@ kbd{border:0;background:#fff;color:#000;font-weight:900;padding:1px 8px;transfor
 <div class="page" id="vOver" hidden><div class="wrap center"><div class="box small res">
   <h2 id="resT">優勝！</h2><div class="sc" id="resS">11 - 7</div>
   <p class="sub" id="resN" style="text-align:center"></p>
+  <div class="resG" id="resG"></div>
   <div class="resStat" id="resStat" hidden></div>
-  <div class="resG" id="resG"></div><button class="mb big" id="bNext" hidden>下一關 ▶</button><button class="mb big" id="bAgain">再來一場</button><button class="mb" id="bMenu">回主選單</button>
+  <button class="mb big" id="bNext" hidden>下一關 ▶</button><button class="mb big" id="bAgain">再來一場</button><button class="mb" id="bMenu">回主選單</button>
 </div></div></div>
 
 <div class="page" id="vSet" hidden style="z-index:20"><div class="wrap"><div class="box">

@@ -2,7 +2,7 @@
 //   見 docs/tournament-design.md §1。起始能力全部 5，靠熟練度成長；技能全部開放，主動 1＋被動 3 格
 import { load, store } from '../core/storage.js';
 import { CHARS } from '../data/characters.js';
-import { CARD_CAP, CARD_EQ, CARD_USE, MATE_MAX, MATE_PTS, PF_AMAX, PF_BASE, PF_BASE0, PF_CAP, PF_MAXL, PF_MS, PF_PTS, PF_SCALE, PF_STEP, PF_STMAX, PF_WIN, PK, cardK, cardLv, pfNeed } from '../data/proficiency.js';
+import { CARD_CAP, CARD_EQ, CARD_USE, MATE_MAX, MATE_MAXL, MATE_PTS, MATE_XP, MATE_XPCAP, mateNeed, PF_AMAX, PF_BASE, PF_BASE0, PF_CAP, PF_MAXL, PF_MS, PF_PTS, PF_SCALE, PF_STEP, PF_STMAX, PF_WIN, PK, cardK, cardLv, pfNeed } from '../data/proficiency.js';
 import { ROLE_TRAITS } from '../data/traits.js';
 import { ROLES } from '../data/roles.js';
 import { ROLE_ACT, TSK } from '../data/skilltree.js';
@@ -32,9 +32,10 @@ export const allocLeft=pf=>PF_PTS-PK.reduce((n,k)=>n+(pf.alloc[k]|0),0);
 export function allocAdd(pf,k,d){const v=(pf.alloc[k]|0)+d;if(v<0||v>PF_AMAX||d>0&&allocLeft(pf)<d)return false;pf.alloc[k]=v;profSave();return true;}
 // 隊友編成（每個位置一位電腦隊友）：c＝角色模板、al＝加點、act＝主動技能（''＝照位置預設）、tr＝當上王牌時帶的特質（''＝不帶）
 export function normMates(m){const o={},A=ACTS().filter(id=>!(TSK.find(s=>s.id===id)||{}).noAI);m=m&&typeof m==='object'?m:{};
-  for(const r of ROLES){const x=m[r]&&typeof m[r]==='object'?m[r]:{},al={};let sum=0;for(const k of PK){const v=Math.max(0,Math.min(MATE_MAX,Math.round(+(x.al&&x.al[k])||0)));al[k]=v;sum+=v;}if(sum>MATE_PTS)for(const k of PK)al[k]=0;
-    o[r]={c:CHARS[r].some(c=>c.id===x.c)?x.c:'',al,act:A.includes(x.act)?x.act:'',tr:(ROLE_TRAITS[r]||[]).includes(x.tr)?x.tr:''};}return o;}
-export const mateLeft=(pf,r)=>MATE_PTS-PK.reduce((n,k)=>n+(pf.mates[r].al[k]|0),0);
+  for(const r of ROLES){const x=m[r]&&typeof m[r]==='object'?m[r]:{},al={};let sum=0;for(const k of PK){const v=Math.max(0,Math.min(MATE_MAX,Math.round(+(x.al&&x.al[k])||0)));al[k]=v;sum+=v;}const lv=Math.max(0,Math.min(MATE_MAXL,x.lv|0)),xp=lv>=MATE_MAXL?0:Math.max(0,Math.round(+x.xp||0));if(sum>MATE_PTS+lv)for(const k of PK)al[k]=0;
+    o[r]={c:CHARS[r].some(c=>c.id===x.c)?x.c:'',al,act:A.includes(x.act)?x.act:'',tr:(ROLE_TRAITS[r]||[]).includes(x.tr)?x.tr:'',lv,xp};}return o;}
+export const matePts=(pf,r)=>MATE_PTS+(pf.mates[r].lv|0);
+export const mateLeft=(pf,r)=>matePts(pf,r)-PK.reduce((n,k)=>n+(pf.mates[r].al[k]|0),0);
 export function mateAdd(pf,r,k,d){const a=pf.mates[r].al,v=(a[k]|0)+d;if(v<0||v>MATE_MAX||d>0&&mateLeft(pf,r)<d)return false;a[k]=v;profSave();return true;}
 export function profNew(i,name,look,role){const lv={},xp={};PK.forEach(k=>{lv[k]=0;xp[k]=0;});const r=role||'oh';
   PROF.slots[i]={name:String(name||'').trim().slice(0,12)||'無名球員',look:look||CHARS[r][0].id,skin:'',hand:'R',alloc:normAlloc(null),cards:{},mates:normMates(null),lv,xp,sets:Array.from({length:LO_SETS},()=>defLoadout(r)),set:0,games:0};PROF.cur=i;profSave();return PROF.slots[i];}
@@ -67,6 +68,11 @@ export const profNet=pf=>pf?{name:pf.name,look:pf.look,skin:pf.skin||'',hand:pf.
 export function profCards(pf,lo,skN){const up=[];if(!pf||!lo)return up;pf.cards=pf.cards||{};
   for(const id of loIds(normLo(lo))){const was=pf.cards[id]|0,add=Math.min(CARD_CAP,CARD_EQ+CARD_USE*((skN&&skN[id])|0));pf.cards[id]=was+add;const a=cardLv(was),b=cardLv(was+add);if(b>a)up.push({id,from:a,to:b});}
   profSave();return up;}
+// 隊友培養：賽後每位電腦隊友照這場的表現拿經驗（list＝[{r,ms}]；同一個位置有兩位時算表現好的那位）；回傳 [{r,xp,from,to}]
+export function mateXp(msd,win){let x=MATE_XP.base;for(const k in MATE_XP)if(k!=='base')x+=((msd&&msd[k])||0)*MATE_XP[k];return Math.round(Math.min(MATE_XPCAP,Math.max(0,x))*(win?PF_WIN:1));}
+export function profMates(pf,list,win){const out=[],best={};if(!pf||!pf.mates)return out;for(const o of list){const x=mateXp(o.ms,win);if(!(best[o.r]>=x))best[o.r]=x;}
+  for(const r in best){const m=pf.mates[r];if(!m)continue;const from=m.lv|0;let L=from,x=(m.xp||0)+best[r];while(L<MATE_MAXL&&x>=mateNeed(L)){x-=mateNeed(L);L++;}if(L>=MATE_MAXL)x=0;m.lv=L;m.xp=x;out.push({r,xp:best[r],from,to:L,cur:x,need:L>=MATE_MAXL?0:mateNeed(L)});}
+  profSave();return out;}
 // 房主收到的摘要：檢查範圍，避免亂送
 export function netPfOk(x){if(!x||typeof x!=='object')return null;const st={};let sum=0;for(const k of PK){const v=+(x.st&&x.st[k]);st[k]=Number.isFinite(v)?Math.max(PF_BASE0,Math.min(PF_STMAX,v)):PF_BASE;sum+=st[k];}
   if(sum>PK.length*PF_BASE0+PF_PTS+PK.length*PF_MAXL*PF_STEP+.01)for(const k of PK)st[k]=PF_BASE; /* 加總超過配點＋熟練度的上限＝亂送的 */
