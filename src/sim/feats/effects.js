@@ -1,6 +1,6 @@
 // 場上解鎖・效果：解鎖的東西對球場計算的影響全部在這裡（數字都在最上面），其他模組只在固定的幾個點呼叫這裡的函式：
 //   發球  actions/serve.js    skyKind（能不能發天花板）、SKY_APEX（弧頂高度）
-//   接球  actions/pass.js     featRecv（接球品質加減：天花板發球、破牆、看穿）、skyMiss（電腦漏接的機率）、pressSet（壓迫：舉球品質）
+//   接球  actions/pass.js     featRecv（接球品質加減：天花板發球、破牆、看穿、鐵壁）、skyMiss（電腦漏接的機率）、pressSet（壓迫：舉球品質）
 //   舉球  actions/set.js      linkSet（舉球員把超快攻連動用在這一球）
 //   扣球  actions/attack.js   featSpike（球速、攻擊力、對方反應時間、尾跡顏色）、lockDodge（被掛記號的電腦改吊球）、featTip（吊球：解開記號、二次進攻）
 //   攔網  duel/attackBlock.js featBlock（攔網強度加減：超快攻、破牆）
@@ -17,7 +17,7 @@ const st=(p,k)=>(p.st&&p.st[k])||5,sp=(p,k)=>(p.sp&&p.sp[k])||0;
 // 這一球是不是剛剛那一下（扣球那一刻記的時間，兩秒內有效）
 const live=k=>!!WORLD.ball[k]&&WORLD.time-WORLD.ball[k]<2;
 
-// ---- 天花板發球（主攻、對角、中間：完美一傳） ----
+// ---- 天花板發球 ----
 export const SKY_APEX=9.3;   // 弧頂高度（公尺；體育館天花板 11，球碰到 10.1 會彈回來）
 export const SKY_PEN=.32;    // 接球品質最多扣多少
 export const SKY_MISS=.14;   // 電腦直接漏接的機率最多加多少
@@ -27,7 +27,7 @@ const skyBall=()=>WORLD.ball.serve&&WORLD.ball.srvKind==='sky';
 export const skyKind=(p,kind)=>kind==='sky'&&!featUse(p,'sky')?'stand':kind;
 export const skyMiss=p=>skyBall()?SKY_MISS*(1-skyGuard(p)):0;
 
-// ---- 超快攻連動（舉球：完美舉球） ----
+// ---- 超快攻連動（舉球員） ----
 export const LINK_SPD=1.1;    // 扣球球速倍率
 export const LINK_BLK=3;      // 攔網強度扣多少（攔網強度大約 0～12）
 export const LINK_READ=1;     // 被讀到時只扣這麼多
@@ -37,32 +37,41 @@ export function linkSet(setter,h){if(!h||h===setter||!featUse(setter,'link'))ret
 // 剋它：攔網判讀（專精「攔網判讀」、特質「讀心」、攔網能力 9 以上）
 const reads=b=>sp(b,'read')>=1||hasT(b,'reader')||st(b,'blk')>=9;
 
-// ---- 二次進攻（舉球：完美一傳） ----
+// ---- 二次進攻（舉球員） ----
 export const DUMP_REACT=.3;   // 對方防守晚幾秒反應
 export const DUMP_READ=.08;   // 被讀到時只晚這麼多
 // 電腦舉球員手上有二次進攻：比較想吊
 export const dumpWant=p=>featHas(p,'dump')&&rnd()<.7;
 
-// ---- 鎖死（中間：攔到球）、看穿（主攻、對角、舉球：攔到球） ----
+// ---- 鎖死、看穿（掛在被攔到的攻手身上） ----
 export const LOCK_SPD=.88;    // 被鎖的人扣球球速倍率
 export const LOCK_POW=5;      // 攻擊力扣多少
 export const LOCK_DODGE=.5;   // 被掛記號的電腦攻手有多少機率改吊球
 export const SEEN_DIG=.2;     // 接被看穿的人的扣球，品質加多少（而且不用反應時間）
 export const lockDodge=p=>MARKS.some(m=>p[m])&&rnd()<LOCK_DODGE;
 
-// ---- 破牆（主攻：扣球得分） ----
+// ---- 破牆 ----
 export const BRK_BLK=5;       // 攔網強度扣多少
 export const BRK_DIG=.2;      // 剋它：沒被攔網碰到的破牆球，接球品質加這麼多
 export const BRK_SKIP=.45;    // 電腦攔網手看到對方有破牆，起跳機率乘這個數字（留在地上防守）
 export const brkSkip=h=>featHas(h,'brk')?BRK_SKIP:1;
 
-// ---- 死角（對角：扣球得分） ----
+// ---- 死角 ----
 export const EDGE_SPD=1.06;   // 球速倍率
 export const EDGE_REACT=.2;   // 對方防守晚幾秒反應
 // 剋它：對方隊上接球最好的人（接球 7 以下沒用，10＝完全不晚；「防重扣」專精每點再抵三分之一）
 export const edgeGuard=t=>clamp(Math.max(0,...team(t).map(p=>(st(p,'rcv')-7)/3+sp(p,'dig')*.34)),0,1);
 
-// ---- 壓迫（中間：扣球得分） ----
+// ---- 火力全開 ----
+export const FIRE_SPD=1.08;   // 球速倍率
+export const FIRE_POW=3;      // 攻擊力加多少
+export const FIRE_DBL=1.02;   // 剋它：面前有兩個人攔網時球速只剩這個倍率，攻擊力不加
+const blockers=p=>team(1-p.team).filter(b=>b.stun<=0&&b.y>.05&&Math.abs(b.x)<1.3&&Math.abs(b.z-WORLD.ball.z)<1.5).length;
+
+// ---- 鐵壁（兩次） ----
+export const IRON_Q=.22;      // 接球品質加多少。剋它：吊球（沒有加成，也不消耗）
+
+// ---- 壓迫 ----
 export const PRESS_PEN=.28;   // 對方舉球品質最多扣多少
 // 剋它：舉球能力和「舉球精準」專精
 export const pressGuard=p=>clamp((st(p,'set')-5)/5*.6+sp(p,'acc')*.15,0,.9);
@@ -75,6 +84,7 @@ export function featRecv(p,fresh){if(!fresh)return 0;const B=WORLD.ball;let d=0;
   if(skyBall())d-=SKY_PEN*(1-skyGuard(p));
   if(B.atk&&!B.blockTouch&&live('brkT'))d+=BRK_DIG;
   if(B.atk&&live('seenT'))d+=SEEN_DIG;
+  if(!B.tip&&(B.atk||B.serve)&&featUse(p,'iron')){d+=IRON_Q;pop(p,'鐵壁',FEAT.iron.col);}
   return d;}
 
 // 攔網強度加減：超快攻（讀得到的人只扣一點）、破牆
@@ -89,6 +99,7 @@ export function featSpike(p){const B=WORLD.ball,o={spd:1,pow:0,react:0,col:null}
   if(B.link===p){o.spd*=LINK_SPD;o.react+=LINK_REACT;o.col=FEAT.link.col;B.linkT=WORLD.time;}B.link=null;
   if(featUse(p,'brk')){B.brkT=WORLD.time;o.col=FEAT.brk.col;pop(p,'破牆！',FEAT.brk.col);}
   if(featUse(p,'edge')){const g=edgeGuard(1-p.team);o.spd*=EDGE_SPD;o.react+=EDGE_REACT*(1-g);o.col=FEAT.edge.col;pop(p,'死角！',FEAT.edge.col);if(g>=.8)say('對方防守沒有被騙到',FEAT.edge.col);}
+  if(featUse(p,'fire')){const dbl=blockers(p)>=2;o.spd*=dbl?FIRE_DBL:FIRE_SPD;if(!dbl)o.pow+=FIRE_POW;o.col=FEAT.fire.col;pop(p,dbl?'火力被兩人擋住':'火力全開！',FEAT.fire.col);}
   if(p.lock){p.lock=null;o.spd*=LOCK_SPD;o.pow-=LOCK_POW;pop(p,'被鎖死',FEAT.lock.col);}
   if(p.seen){p.seen=null;B.seenT=WORLD.time;o.react=-1;pop(p,'被看穿',FEAT.seen.col);}
   return o;}

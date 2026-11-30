@@ -5,7 +5,7 @@ import { syncReady, syncUse, syncers } from '../skills/team.js';
 import { COL } from '../../data/court.js';
 import { clamp, rnd } from '../../core/math.js';
 import { featRecv, pressSet, skyMiss } from '../feats/effects.js';
-import { featTouch } from '../feats/state.js';
+import { featSnap, featTouch } from '../feats/state.js';
 import { BR, BUMPY, HANDUP, M, NETH, OVERY } from '../../data/court.js';
 import { D } from '../../data/difficulty.js';
 import { SPOT } from '../../data/roles.js';
@@ -64,7 +64,7 @@ export function missChance(p){
   else if(WORLD.ball.tip)s=.14;else s=.04;
   return clamp(s*D(p).miss*passMissMul(p),0,.9);}
 export function touch(p,z,intent){
-  const t=p.team;let q=z.q;const fresh=WORLD.ball.lastTeam!==t;
+  const t=p.team;let q=z.q;const fresh=WORLD.ball.lastTeam!==t;if(fresh)featSnap(); // 場上解鎖：記下這一球（sim/feats/state.js）
   {const sc=WORLD.score;let b=skHas(p,'focus')?(.06+.02*skRk(p,'focus'))*skM(p,'focus'):0;if(Math.max(sc[0],sc[1])>=20)b+=.03*pr(p,'p_clutch');if(fresh&&sc[1-t]-sc[t]>=3)b+=.03*pr(p,'p_comeback');
     if(fresh&&WORLD.ball.serve&&WORLD.tmo&&WORLD.tmo.t===t){b+=.15;WORLD.tmo=null;}if(WORLD.surge&&WORLD.surge[t]>0)b+=.04;if(p.zone)b+=.45; /* 覺醒：什麼球都接得到位 */if(b)q=Math.min(1,q+b);q=clamp(q+featRecv(p,fresh),0,1); /* 場上解鎖（sim/feats/effects.js）：天花板發球比較難接、沒被攔到的破牆球和被看穿的扣球比較好接 */}
   if(!fresh&&WORLD.ball.lastP===p&&!WORLD.ball.blockTouch){blame(p);fault(1-t,'連擊犯規');return;}
@@ -123,7 +123,7 @@ export function touch(p,z,intent){
   if(p.pose==='bump')IO.actKey(p,'bump',.06);else if(p.pose==='over')IO.actKey(p,'set',.08);
   else if(p.pose==='spike'&&!(p.act&&p.act.slot==='spike'))IO.actKey(p,'spike',.08);
   if(act==='pass')doPass(p,q,wasAtk,z);else if(act==='set')doSet(p,q,z);else if(act==='spike')doSpike(p,q,z.late||0);else if(act==='tip')doTip(p,q);else doOver(p,q);
-  skTouch(p,act,q);featTouch(p,act,q,fresh&&WORLD.ball.touches===1); /* 場上解鎖的計數（sim/feats/state.js） */if(WORLD.ball.touches===1&&fresh){if(wasAtk)perf(p,'dig');else if(q>.7)perf(p,'goodPass');if(WORLD.ball.serve||wasAtk)trainEv('pass',p,q);}if(act==='set')perf(p,'set');
+  skTouch(p,act,q);featTouch(p,act,q,fresh&&WORLD.ball.touches===1,srvP,wasAtk&&!srvK); /* 場上解鎖的計數（sim/feats/state.js） */if(WORLD.ball.touches===1&&fresh){if(wasAtk)perf(p,'dig');else if(q>.7)perf(p,'goodPass');if(WORLD.ball.serve||wasAtk)trainEv('pass',p,q);}if(act==='set')perf(p,'set');
   if(WORLD.state==='play'&&act!=='pass'&&(p.human||act==='spike')){const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,lab[0],lab[1]);}
   // 頓點：接到、扣到的瞬間整場停一下，你自己的動作停得比較明顯
   freeze(act==='spike'?(p.human?(q>.82?.13:.09):.05):p.human?(z.k==='over'?.03:.07):wasAtk?.035:0); // 舉球的頓點縮短：手貼著球停太久看起來像持球if(p.human)doShake(act==='spike'?.25:.08);

@@ -15,7 +15,7 @@ import { aceSay, applyBonus, matchSetup, pickAces, winPts } from '../modes/match
 import { applyProfile, applyStyles, treeApply } from '../modes/roster.js';
 import { applySchool, school } from '../modes/tour.js';
 import { initMood, moodPoint } from '../ai/mood.js';
-import { featInit, featNote, featPoint } from '../feats/state.js';
+import { featInit, featPoint, featWin } from '../feats/state.js';
 import { perf, perfReset, statPoint } from '../modes/stats.js';
 import { trainEv, trainSetup } from '../modes/training.js';
 import { mkP } from '../player/factory.js';
@@ -58,8 +58,9 @@ export function setupServe(t){if(MATCH.mode==='train'){if(trainSetup(t))return;t
   WORLD.ball=newBall();WORLD.ball.held=WORLD.server;placeHeld();WORLD.ball.ox=WORLD.ball.x;WORLD.ball.oy=WORLD.ball.y;WORLD.ball.oz=WORLD.ball.z;
   WORLD.players.forEach(p=>{p.ox=p.x;p.oy=p.y;p.oz=p.z;});WORLD.PC={};}
 export function point$fn(w,why){
-  statPoint(w);if(WORLD.state!=='play')return;WORLD.state='point';WORLD.stT=0;WORLD.score[w]++;skPoint(w);moodPoint(w);featPoint();
-  if(WORLD.ball.lastTeam===w&&!WORLD.ball.blockTouch){if(WORLD.ball.atk&&WORLD.ball.attacker){perf(WORLD.ball.attacker,'kill');featNote(WORLD.ball.attacker,'kill'); /* 場上解鎖：扣球得分 */trainEv('kill',WORLD.ball.attacker);}else if(WORLD.ball.serve&&WORLD.ball.lastP)perf(WORLD.ball.lastP,'ace');}
+  statPoint(w);if(WORLD.state!=='play')return;WORLD.state='point';WORLD.stT=0;WORLD.score[w]++;skPoint(w);moodPoint(w);featPoint(w);
+  if(WORLD.ball.lastTeam===w&&!WORLD.ball.blockTouch){if(WORLD.ball.atk&&WORLD.ball.attacker){perf(WORLD.ball.attacker,'kill');featWin(WORLD.ball.attacker,'kill'); /* 場上解鎖：扣球得分 */trainEv('kill',WORLD.ball.attacker);}else if(WORLD.ball.serve&&WORLD.ball.lastP){perf(WORLD.ball.lastP,'ace');featWin(WORLD.ball.lastP,'ace');}else if(WORLD.ball.tip&&WORLD.ball.lastP)featWin(WORLD.ball.lastP,'tipk');}
+  else if(WORLD.ball.lastTeam!==w){const ph=WORLD.ball.prevHit,k=WORLD.ball.hitK;if(WORLD.ball.touches===1&&ph&&ph.p&&ph.p.team===w&&k!=='atk'&&k!=='srv'&&(ph.k==='kill'||ph.k==='ace'))featWin(ph.p,ph.k,null,WORLD.ball.ftSnap);} // 場上解鎖：對方第一下碰到但沒接起來，也算扣球／發球得分（跟賽後數據同一個算法）
   say(why||`${COL[w].name}得分！`,COL[w].ui,true);IO.SFX.point();PRES.flash=.12;
   if(w!==WORLD.serveTeam){if(WORLD.served[w])WORLD.serverIdx[w]++;WORLD.served[w]=true;if(is6())rotate(w);}WORLD.serveTeam=w; // 6 人制：得到發球權的隊伍輪轉一格
   window.ptWin=w;

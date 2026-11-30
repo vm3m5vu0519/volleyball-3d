@@ -2848,72 +2848,181 @@ function init_sim_skills_runtime() {
 }
 
 // src/data/feats.js
-var FEAT_EV = { pass: "完美一傳", set: "完美舉球", blk: "攔到球", kill: "扣球得分" };
+var FEAT_EV = {
+  pass: "完美一傳",
+  recv: "接發球到位",
+  dig: "接起扣球",
+  set: "完美舉球",
+  ast: "助攻",
+  blk: "攔到球",
+  stuff: "攔網得分",
+  kill: "扣球得分",
+  perfk: "完美扣球得分",
+  heavyk: "重扣得分",
+  tipk: "吊球得分",
+  quickk: "快攻得分",
+  behind: "落後時扣球得分",
+  ace: "發球得分",
+  srvp: "發球破壞一傳",
+  late: "20 分後拿分",
+  run: "球隊連得 3 分"
+};
 var FEAT_ROLE = { oh: "主攻", op: "對角", mb: "中間", set: "舉球" };
 var FEATS = [
-  { id: "sky", ev: "pass", roles: { oh: 4, op: 4, mb: 4 }, name: "天花板發球", col: "#7ad7ff", get: "下次發球多一個「天花板」：打到快碰天花板再垂直掉下來，很難接到位", counter: "讓接球能力高、練了「一傳」專精的人去接" },
-  { id: "dump", ev: "pass", roles: { set: 2 }, name: "二次進攻", col: "#ff9ad5", get: "下一次吊球（第二球直接吊過去）對方防守來不及反應", counter: "對方前排有攔網判讀高的人就騙不到" },
-  { id: "link", ev: "set", roles: { set: 8 }, name: "超快攻連動", col: "#ffd23f", get: "下一次舉球變成超快攻：攻手扣得更快，對方攔網手來不及壓", counter: "攔網判讀高的人（「攔網判讀」專精、特質「讀心」）照樣攔得住" },
-  { id: "lock", ev: "blk", roles: { mb: 2 }, mark: 1, name: "鎖死", col: "#c89bff", get: "鎖住剛被你攔到的那位攻手：他下一次扣球變慢、變輕", counter: "被鎖的人改吊球就解開；或者換別人打，過幾分自己會解開", warn: "你被鎖死：吊球可以解開" },
-  { id: "seen", ev: "blk", roles: { oh: 1, op: 1, set: 1 }, mark: 1, name: "看穿", col: "#8fe3c0", get: "看穿剛被你攔到的那位攻手：他下一次扣球，你們全隊馬上起步、比較好接", counter: "被看穿的人改吊球就解開；或者換別人打，過幾分自己會解開", warn: "你被看穿：吊球可以解開" },
-  { id: "brk", ev: "kill", roles: { oh: 4 }, name: "破牆", col: "#ff4f6a", get: "下一次扣球撞開攔網：攔網的手擋不住", counter: "不要攔，退後防守：沒被攔網碰到的破牆球比較好接" },
-  { id: "edge", ev: "kill", roles: { op: 4 }, name: "死角", col: "#ffb020", get: "下一次扣球更快，對方防守晚一拍才起步", counter: "對方有接球能力高、練了「防重扣」專精的人，就幾乎不會晚" },
-  { id: "press", ev: "kill", roles: { mb: 3 }, name: "壓迫", col: "#b0c8ff", get: "對方下一次舉球會舉歪", counter: "舉球能力高、練了「舉球精準」專精的舉球員不太受影響" }
+  { id: "sky", name: "天花板發球", col: "#7ad7ff", get: "下次發球多一個「天花板」：打到快碰天花板再垂直掉下來，很難接到位", counter: "讓接球能力高、練了「一傳」專精的人去接" },
+  { id: "dump", only: "set", name: "二次進攻", col: "#ff9ad5", get: "下一次吊球（第二球直接吊過去）對方防守來不及反應", counter: "對方前排有攔網判讀高的人就騙不到" },
+  { id: "link", only: "set", name: "超快攻連動", col: "#ffd23f", get: "下一次舉球變成超快攻：攻手扣得更快，對方攔網手來不及壓", counter: "攔網判讀高的人（「攔網判讀」專精、特質「讀心」）照樣攔得住" },
+  { id: "lock", mark: 1, name: "鎖死", col: "#c89bff", get: "鎖住剛被你攔到的那位攻手：他下一次扣球變慢、變輕", counter: "被鎖的人改吊球就解開；或者換別人打，過幾分自己會解開", warn: "你被鎖死：吊球可以解開" },
+  { id: "seen", mark: 1, name: "看穿", col: "#8fe3c0", get: "看穿剛被你攔到的那位攻手：他下一次扣球，你們全隊馬上起步、比較好接", counter: "被看穿的人改吊球就解開；或者換別人打，過幾分自己會解開", warn: "你被看穿：吊球可以解開" },
+  { id: "brk", name: "破牆", col: "#ff4f6a", get: "下一次扣球撞開攔網：攔網的手擋不住", counter: "不要攔，退後防守：沒被攔網碰到的破牆球比較好接" },
+  { id: "edge", name: "死角", col: "#ffb020", get: "下一次扣球更快，對方防守晚一拍才起步", counter: "對方有接球能力高、練了「防重扣」專精的人，就幾乎不會晚" },
+  { id: "press", name: "壓迫", col: "#b0c8ff", get: "對方下一次舉球會舉歪", counter: "舉球能力高、練了「舉球精準」專精的舉球員不太受影響" },
+  { id: "fire", name: "火力全開", col: "#ff7a2a", get: "下一次扣球更快、更重", counter: "兩個人一起攔：有雙人攔網在面前就只剩一點點" },
+  { id: "iron", uses: 2, name: "鐵壁", col: "#3ddc97", get: "接下來兩次接對方打過來的球，品質都比較好", counter: "吊球：鐵壁對吊球沒有用（也不會被消耗）" }
 ];
 var FEAT = {};
 for (const f of FEATS) FEAT[f.id] = f;
-var featsOf = (role) => FEATS.filter((f) => f.roles[role] || !FEAT_ROLE[role] && f.roles.oh);
-var featNeed = (f, role) => f.roles[role] || !FEAT_ROLE[role] && f.roles.oh || 0;
+var FEAT_N = 3;
+var FEAT_POOL = {
+  // 主攻・重砲型：重扣、得分數量
+  oh1: [["heavyk", 1, "brk"], ["kill", 3, "fire"], ["kill", 5, "press"], ["perfk", 1, "edge"], ["behind", 2, "fire"], ["late", 1, "brk"], ["ace", 1, "fire"], ["run", 2, "edge"], ["pass", 4, "sky"], ["blk", 1, "seen"], ["srvp", 3, "press"]],
+  // 主攻・高點型：完美擊球、攔網
+  oh2: [["perfk", 1, "brk"], ["perfk", 2, "fire"], ["kill", 4, "edge"], ["blk", 1, "seen"], ["blk", 2, "lock"], ["stuff", 1, "fire"], ["late", 2, "edge"], ["behind", 2, "brk"], ["kill", 3, "sky"], ["run", 2, "press"], ["dig", 3, "iron"]],
+  // 主攻・全能型：接球和進攻都有
+  oh3: [["pass", 3, "sky"], ["recv", 4, "iron"], ["dig", 2, "iron"], ["kill", 4, "brk"], ["kill", 3, "edge"], ["tipk", 1, "press"], ["blk", 1, "seen"], ["srvp", 3, "sky"], ["run", 2, "fire"], ["late", 1, "edge"], ["pass", 2, "fire"]],
+  // 中間・高牆型：攔網
+  mb1: [["blk", 2, "lock"], ["blk", 1, "seen"], ["stuff", 1, "lock"], ["stuff", 1, "press"], ["blk", 2, "iron"], ["blk", 1, "fire"], ["kill", 3, "press"], ["quickk", 2, "brk"], ["run", 2, "iron"], ["late", 1, "fire"], ["stuff", 1, "brk"]],
+  // 中間・速攻型：快攻
+  mb2: [["quickk", 2, "edge"], ["quickk", 2, "press"], ["quickk", 3, "brk"], ["kill", 3, "fire"], ["perfk", 1, "edge"], ["kill", 2, "press"], ["blk", 1, "seen"], ["run", 2, "fire"], ["behind", 1, "edge"], ["ace", 1, "press"], ["late", 1, "brk"]],
+  // 中間・平衡型：攔網、快攻、接球各一點
+  mb3: [["blk", 2, "lock"], ["blk", 1, "seen"], ["quickk", 2, "press"], ["kill", 3, "brk"], ["kill", 3, "fire"], ["dig", 2, "iron"], ["pass", 3, "sky"], ["srvp", 3, "press"], ["run", 2, "edge"], ["late", 1, "iron"], ["stuff", 1, "fire"]],
+  // 對角・速度型：防守範圍、發球
+  op1: [["dig", 2, "iron"], ["dig", 3, "edge"], ["recv", 4, "sky"], ["pass", 3, "sky"], ["srvp", 3, "press"], ["ace", 1, "edge"], ["kill", 4, "edge"], ["tipk", 1, "press"], ["run", 2, "iron"], ["behind", 2, "fire"], ["blk", 1, "seen"]],
+  // 對角・力量型：右邊重砲、攔網
+  op2: [["kill", 4, "edge"], ["kill", 3, "fire"], ["heavyk", 1, "brk"], ["perfk", 1, "brk"], ["blk", 1, "seen"], ["blk", 2, "lock"], ["stuff", 1, "fire"], ["behind", 2, "edge"], ["late", 1, "fire"], ["ace", 1, "brk"], ["run", 2, "press"]],
+  // 對角・防守型：一傳
+  op3: [["pass", 3, "sky"], ["pass", 2, "iron"], ["recv", 4, "iron"], ["recv", 5, "sky"], ["dig", 2, "iron"], ["dig", 3, "press"], ["srvp", 3, "sky"], ["kill", 3, "edge"], ["tipk", 1, "press"], ["run", 2, "iron"], ["late", 1, "edge"]],
+  // 舉球・精準型：完美舉球、助攻
+  s1: [["set", 8, "link"], ["set", 5, "press"], ["ast", 4, "link"], ["ast", 6, "iron"], ["set", 10, "sky"], ["pass", 2, "dump"], ["dig", 2, "iron"], ["blk", 1, "seen"], ["run", 2, "link"], ["late", 1, "dump"], ["srvp", 3, "press"]],
+  // 舉球・攻擊型：自己吊球、攔網
+  s2: [["tipk", 1, "dump"], ["tipk", 1, "press"], ["ast", 3, "dump"], ["blk", 1, "seen"], ["blk", 2, "lock"], ["stuff", 1, "dump"], ["set", 8, "link"], ["ace", 1, "dump"], ["kill", 1, "fire"], ["run", 2, "link"], ["dig", 2, "iron"]],
+  // 舉球・快攻型：助攻、節奏
+  s3: [["ast", 3, "link"], ["ast", 5, "press"], ["set", 6, "link"], ["set", 8, "sky"], ["run", 2, "link"], ["run", 2, "press"], ["srvp", 3, "sky"], ["ace", 1, "link"], ["pass", 2, "dump"], ["dig", 2, "iron"], ["late", 1, "link"]]
+};
+var TYPE = {};
+for (const r in CHARS) for (const c of CHARS[r]) TYPE[c.id] = { role: r, name: c.type };
+var featType = (p) => {
+  const id = p && p.ch && p.ch.id, r = p && p.role;
+  if (FEAT_POOL[id] && (!CHARS[r] || TYPE[id].role === r)) return id;
+  return (CHARS[r] || CHARS.oh)[0].id;
+};
+var featTypeName = (id) => TYPE[id] ? `${FEAT_ROLE[TYPE[id].role]}・${TYPE[id].name}` : "";
+
+// src/data/sets.js
+var SET_N = { auto: "自動", high: "高球", fast: "平快", half: "半快", quick: "A快", bq: "B快", bkq: "背快", safe: "修正球" };
+var QUICKS = ["quick", "bq", "bkq"];
+var isQ = (t) => QUICKS.includes(t);
+var isFastT = (t) => t === "fast" || t === "half";
+var tempoT = (t) => isQ(t) || isFastT(t);
+var ROLE_TYPES = { mb: ["quick", "bq", "bkq", "high"], oh: ["high", "fast", "half"], op: ["high", "fast", "half"], set: ["high", "fast"] };
+var ROLE_MAP = { mb: { fast: "bq", half: "bq" }, oh: { quick: "fast", bq: "half", bkq: "half" }, op: { quick: "fast", bq: "half", bkq: "half" }, set: { quick: "fast", bq: "fast", bkq: "fast", half: "fast" } };
+var typeFor = (role, t) => !t || t === "auto" || t === "safe" || (ROLE_TYPES[role] || []).includes(t) ? t : ROLE_MAP[role] && ROLE_MAP[role][t] || "high";
+var SET_Z = 0.9;
 
 // src/sim/feats/state.js
 var FEAT_Q = 0.82;
+var RECV_Q = 0.6;
+var DIG_Q = 0.5;
+var SRVP_Q = 0.4;
+var LATE_PT = 20;
+var RUN_N = 3;
 var LOCK_PTS = 6;
 var MARKS = FEATS.filter((f) => f.mark).map((f) => f.id);
+function featDeal(p) {
+  const left = (FEAT_POOL[featType(p)] || []).slice(), L = [];
+  while (L.length < FEAT_N && left.length) {
+    const [ev, need, id] = left.splice(Math.floor(rnd() * left.length), 1)[0];
+    if (L.some((e) => e.ev === ev || e.id === id)) continue;
+    L.push({ ev, need, id, n: 0 });
+  }
+  return L;
+}
+var featSet = (p, list) => {
+  p.ft = { type: featType(p), list: list.map(([ev, need, id]) => ({ ev, need, id, n: 0 })), has: {} };
+};
 function featInit() {
+  WORLD.ftRun = { t: -1, n: 0 };
   for (const p of WORLD.players) {
-    p.ft = { c: {}, has: {} };
+    p.ft = { type: featType(p), list: featDeal(p), has: {} };
     for (const m of MARKS) p[m] = null;
   }
 }
 var featHas = (p, id) => !!(p && p.ft && p.ft.has[id]);
 function featUse(p, id) {
   if (!featHas(p, id)) return false;
-  p.ft.has[id] = 0;
+  p.ft.has[id]--;
   return true;
 }
 function featNote(p, ev, arg) {
   if (!p || !p.ft || MATCH.mode === "train") return;
-  for (const F of FEATS) {
-    const need = featNeed(F, p.role);
-    if (F.ev !== ev || !need || p.ft.has[F.id]) continue;
-    const n = (p.ft.c[F.id] | 0) + 1;
-    if (n < need) {
-      p.ft.c[F.id] = n;
-      continue;
-    }
-    p.ft.c[F.id] = 0;
+  for (const e of p.ft.list) {
+    if (e.ev !== ev || p.ft.has[e.id]) continue;
+    if (++e.n < e.need) continue;
+    e.n = 0;
+    const F = FEAT[e.id];
     if (F.mark) {
       if (!arg || arg.team === p.team) {
-        p.ft.c[F.id] = need - 1;
+        e.n = e.need - 1;
         continue;
       }
       for (const m of MARKS) arg[m] = null;
       arg[F.id] = { by: p.id, n: LOCK_PTS };
+      e.done = (e.done | 0) + 1;
       say(`${p.ch.name} ${F.name} ${arg.ch.name}！`, F.col, true);
       continue;
     }
-    p.ft.has[F.id] = 1;
+    e.done = (e.done | 0) + 1;
+    p.ft.has[F.id] = F.uses || 1;
     if (F.id === "sky" && p.human) p.srvType = "sky";
     say(`${COL[p.team].name} ${p.ch.name} 解鎖「${F.name}」`, F.col, true);
   }
 }
-function featTouch(p, act2, q, first2) {
+function featTouch(p, act2, q, first2, srvP, atk) {
+  if (first2 && srvP) {
+    if (q < SRVP_Q) featNote(srvP, "srvp");
+    if (q >= RECV_Q) featNote(p, "recv");
+  }
+  if (first2 && atk && q >= DIG_Q) featNote(p, "dig");
   if (q < FEAT_Q) return;
   if (act2 === "pass" && first2) featNote(p, "pass");
   else if (act2 === "set") featNote(p, "set");
 }
-function featPoint() {
+function featSnap() {
+  const B = WORLD.ball;
+  B.ftSnap = { tip: B.tip, perfect: B.perfect, heavy: B.heavy, setInfo: B.setInfo, prevP: B.prevP };
+}
+function featWin(p, kind, arg, snap2) {
+  if (!p || !p.ft) return;
+  const B = snap2 || WORLD.ball, sc = WORLD.score, t = p.team;
+  if (kind === "kill" && B.tip) kind = "tipk";
+  featNote(p, kind, arg);
+  if (Math.max(sc[0], sc[1]) >= LATE_PT) featNote(p, "late");
+  if (kind !== "kill") return;
+  if (B.perfect) featNote(p, "perfk");
+  if (B.heavy) featNote(p, "heavyk");
+  if (B.setInfo && isQ(B.setInfo.type)) featNote(p, "quickk");
+  if (sc[t] - 1 < sc[1 - t]) featNote(p, "behind");
+  if (B.prevP && B.prevP !== p && B.prevP.team === t) featNote(B.prevP, "ast");
+}
+function featPoint(w) {
   for (const p of WORLD.players) for (const m of MARKS) if (p[m] && --p[m].n <= 0) p[m] = null;
+  const R = WORLD.ftRun || (WORLD.ftRun = { t: -1, n: 0 });
+  if (R.t === w) R.n++;
+  else {
+    R.t = w;
+    R.n = 1;
+  }
+  if (R.n % RUN_N === 0) for (const p of team(w)) featNote(p, "run");
 }
 
 // src/sim/feats/effects.js
@@ -2951,6 +3060,11 @@ var brkSkip = (h) => featHas(h, "brk") ? BRK_SKIP : 1;
 var EDGE_SPD = 1.06;
 var EDGE_REACT = 0.2;
 var edgeGuard = (t) => clamp(Math.max(0, ...team(t).map((p) => (st(p, "rcv") - 7) / 3 + sp(p, "dig") * 0.34)), 0, 1);
+var FIRE_SPD = 1.08;
+var FIRE_POW = 3;
+var FIRE_DBL = 1.02;
+var blockers = (p) => team(1 - p.team).filter((b) => b.stun <= 0 && b.y > 0.05 && Math.abs(b.x) < 1.3 && Math.abs(b.z - WORLD.ball.z) < 1.5).length;
+var IRON_Q = 0.22;
 var PRESS_PEN = 0.28;
 var pressGuard = (p) => clamp((st(p, "set") - 5) / 5 * 0.6 + sp(p, "acc") * 0.15, 0, 0.9);
 function pressSet(setter) {
@@ -2969,6 +3083,10 @@ function featRecv(p, fresh) {
   if (skyBall()) d -= SKY_PEN * (1 - skyGuard(p));
   if (B.atk && !B.blockTouch && live("brkT")) d += BRK_DIG;
   if (B.atk && live("seenT")) d += SEEN_DIG;
+  if (!B.tip && (B.atk || B.serve) && featUse(p, "iron")) {
+    d += IRON_Q;
+    pop(p, "鐵壁", FEAT.iron.col);
+  }
   return d;
 }
 function featBlock(b) {
@@ -3007,6 +3125,13 @@ function featSpike(p) {
     o.col = FEAT.edge.col;
     pop(p, "死角！", FEAT.edge.col);
     if (g >= 0.8) say("對方防守沒有被騙到", FEAT.edge.col);
+  }
+  if (featUse(p, "fire")) {
+    const dbl = blockers(p) >= 2;
+    o.spd *= dbl ? FIRE_DBL : FIRE_SPD;
+    if (!dbl) o.pow += FIRE_POW;
+    o.col = FEAT.fire.col;
+    pop(p, dbl ? "火力被兩人擋住" : "火力全開！", FEAT.fire.col);
   }
   if (p.lock) {
     p.lock = null;
@@ -3415,6 +3540,7 @@ function blockResolve(zc, yc, atkT, defT) {
     IO.SFX.stuff();
     res("stuff");
     featNote(b, "blk", WORLD.ball.blkAtk);
+    featWin(b, "stuff", WORLD.ball.blkAtk);
     return true;
   }
   if (back) {
@@ -3906,13 +4032,19 @@ function point$fn(w, why) {
   WORLD.score[w]++;
   skPoint(w);
   moodPoint(w);
-  featPoint();
+  featPoint(w);
   if (WORLD.ball.lastTeam === w && !WORLD.ball.blockTouch) {
     if (WORLD.ball.atk && WORLD.ball.attacker) {
       perf(WORLD.ball.attacker, "kill");
-      featNote(WORLD.ball.attacker, "kill");
+      featWin(WORLD.ball.attacker, "kill");
       trainEv("kill", WORLD.ball.attacker);
-    } else if (WORLD.ball.serve && WORLD.ball.lastP) perf(WORLD.ball.lastP, "ace");
+    } else if (WORLD.ball.serve && WORLD.ball.lastP) {
+      perf(WORLD.ball.lastP, "ace");
+      featWin(WORLD.ball.lastP, "ace");
+    } else if (WORLD.ball.tip && WORLD.ball.lastP) featWin(WORLD.ball.lastP, "tipk");
+  } else if (WORLD.ball.lastTeam !== w) {
+    const ph = WORLD.ball.prevHit, k = WORLD.ball.hitK;
+    if (WORLD.ball.touches === 1 && ph && ph.p && ph.p.team === w && k !== "atk" && k !== "srv" && (ph.k === "kill" || ph.k === "ace")) featWin(ph.p, ph.k, null, WORLD.ball.ftSnap);
   }
   say(why || `${COL[w].name}得分！`, COL[w].ui, true);
   IO.SFX.point();
@@ -11140,17 +11272,6 @@ function init_net_session() {
   };
 }
 
-// src/data/sets.js
-var SET_N = { auto: "自動", high: "高球", fast: "平快", half: "半快", quick: "A快", bq: "B快", bkq: "背快", safe: "修正球" };
-var QUICKS = ["quick", "bq", "bkq"];
-var isQ = (t) => QUICKS.includes(t);
-var isFastT = (t) => t === "fast" || t === "half";
-var tempoT = (t) => isQ(t) || isFastT(t);
-var ROLE_TYPES = { mb: ["quick", "bq", "bkq", "high"], oh: ["high", "fast", "half"], op: ["high", "fast", "half"], set: ["high", "fast"] };
-var ROLE_MAP = { mb: { fast: "bq", half: "bq" }, oh: { quick: "fast", bq: "half", bkq: "half" }, op: { quick: "fast", bq: "half", bkq: "half" }, set: { quick: "fast", bq: "fast", bkq: "fast", half: "fast" } };
-var typeFor = (role, t) => !t || t === "auto" || t === "safe" || (ROLE_TYPES[role] || []).includes(t) ? t : ROLE_MAP[role] && ROLE_MAP[role][t] || "high";
-var SET_Z = 0.9;
-
 // src/sim/actions/request.js
 var REQ_T = ["auto", "high", "fast", "half", "quick", "bq", "bkq"];
 var REQ_N = SET_N;
@@ -12803,26 +12924,26 @@ function init_view_fx_skillFx() {
 }
 
 // src/view/featHud.js
-var MARKS2 = () => FEATS.filter((f) => MARKS.includes(f.id));
+var marks = () => FEATS.filter((f) => MARKS.includes(f.id));
 function drawFeats(g, cw, ch, sc) {
   const h = WORLD.human;
-  if (!h || !h.ft || MATCH.mode === "train" || !(WORLD.state === "play" || WORLD.state === "serve" || WORLD.state === "point")) return;
-  const rows = [[`你的位置：${FEAT_ROLE[h.role] || "主攻"}`, "#9fb0c8", 0, 3]];
-  for (const F of featsOf(h.role)) {
-    const n = h.ft.c[F.id] | 0, need = featNeed(F, h.role);
-    if (h.ft.has[F.id]) rows.push([`${F.name}　可以用`, F.col, 1, 1]);
-    else rows.push([`${FEAT_EV[F.ev]} ${n}／${need}　→ ${F.name}`, F.col, n / need, 0]);
+  if (!h || !h.ft || !h.ft.list || MATCH.mode === "train" || !(WORLD.state === "play" || WORLD.state === "serve" || WORLD.state === "point")) return;
+  const rows = [[`${featTypeName(h.ft.type)}　這一場的條件`, "#9fb0c8", 0, 3]];
+  for (const e of h.ft.list) {
+    const F = FEAT[e.id], u = h.ft.has[e.id];
+    if (u) rows.push([`${F.name}　可以用${u > 1 ? " ×" + u : ""}`, F.col, 1, 1]);
+    else rows.push([`${FEAT_EV[e.ev]} ${e.n}／${e.need}　→ ${F.name}`, F.col, e.n / e.need, 0]);
   }
-  for (const F of MARKS2()) if (h[F.id]) rows.push([F.warn, "#ff7a7a", 1, 1]);
+  for (const F of marks()) if (h[F.id]) rows.push([F.warn, "#ff7a7a", 1, 1]);
   for (const p of WORLD.players) {
     if (p === h || !p.ft) continue;
     const mine2 = p.team === h.team;
     for (const F of FEATS) if (p.ft.has[F.id]) rows.push([`${mine2 ? "隊友" : "對方"} ${p.ch.name}：${F.name}`, mine2 ? COL[p.team].ui : "#ff9a9a", 0, 2]);
     if (mine2) {
-      for (const F of MARKS2()) if (p[F.id]) rows.push([`隊友 ${p.ch.name} 被${F.name}`, "#ff9a9a", 0, 2]);
+      for (const F of marks()) if (p[F.id]) rows.push([`隊友 ${p.ch.name} 被${F.name}`, "#ff9a9a", 0, 2]);
     }
   }
-  const x = 10 * sc, w = 214 * sc, rh = 20 * sc;
+  const x = 10 * sc, w = 226 * sc, rh = 20 * sc;
   let y = 10 * sc;
   g.save();
   for (const [tx, col, k, st2] of rows) {
@@ -13915,6 +14036,7 @@ function touch(p, z, intent) {
   const t = p.team;
   let q = z.q;
   const fresh = WORLD.ball.lastTeam !== t;
+  if (fresh) featSnap();
   {
     const sc = WORLD.score;
     let b = skHas(p, "focus") ? (0.06 + 0.02 * skRk(p, "focus")) * skM(p, "focus") : 0;
@@ -14083,7 +14205,7 @@ function touch(p, z, intent) {
   else if (act2 === "tip") doTip(p, q);
   else doOver(p, q);
   skTouch(p, act2, q);
-  featTouch(p, act2, q, fresh && WORLD.ball.touches === 1);
+  featTouch(p, act2, q, fresh && WORLD.ball.touches === 1, srvP, wasAtk && !srvK);
   if (WORLD.ball.touches === 1 && fresh) {
     if (wasAtk) perf(p, "dig");
     else if (q > 0.7) perf(p, "goodPass");

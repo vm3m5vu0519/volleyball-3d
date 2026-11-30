@@ -1,4 +1,4 @@
-// 場上解鎖的畫面：左上角進度、解鎖後發球選單多一個「天花板」、天花板發球真的飛很高、用掉之後選項消失。截圖 out/ui/ft-*.png
+// 場上解鎖的畫面和各項效果：每種球員的條件組、開賽隨機抽、左上角進度、天花板發球、各種解鎖和剋制。截圖 out/ui/ft-*.png
 //   node build.mjs && node tests/node/feats-shots.mjs
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { chromium } from '@playwright/test'; import { serve } from './serve.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), OUT = path.join(ROOT, 'out', 'ui'); fs.mkdirSync(OUT, { recursive: true });
@@ -7,13 +7,20 @@ const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ') + m); if (!c) bad++; };
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }); page.on('pageerror', e => errs.push(e.message)); const ev = s => page.evaluate(s);
 await page.goto(`http://127.0.0.1:${S.port}/test.html`); await page.waitForTimeout(3000);
 await page.click('#mStart'); await page.waitForTimeout(3000); await page.click('#pGo'); await page.waitForFunction(() => inMatch() && WORLD.human, null, { timeout: 30000 }); await page.waitForTimeout(2500);
-ok(await ev('WORLD.players.every(p=>p.ft&&!p.lock&&!p.seen)'), '開賽：每個人都有解鎖狀態、沒有人被鎖');
-await ev('WORLD.human.role="oh"'); // 固定用主攻測（主攻：完美一傳→天花板發球、攔到球→看穿、扣球得分→破牆）
-ok(await ev('["oh","op","mb","set"].map(r=>featsOf(r).map(f=>f.id).join("+")).join(" ")') === 'sky+seen+brk sky+seen+edge sky+lock+press dump+link+seen', '四個位置拿到的東西不一樣');
-// 三次完美一傳：還沒解鎖；第四次解鎖
-await ev('(()=>{const h=WORLD.human;for(let i=0;i<3;i++)featNote(h,"pass");})()'); ok(await ev('WORLD.human.ft.c.sky===3&&!featHas(WORLD.human,"sky")&&srvOrder(WORLD.human).length===4'), '完美一傳 3 次：還沒解鎖，發球還是 4 種');
+// 條件組：12 種球員，每組至少 10 個，內容都合法（記號類只能配攔網、舉球員專用的只給舉球員），每組都不一樣
+const P = JSON.parse(await ev('(()=>{const ids=Object.keys(FEAT_POOL),bad=[];for(const t of ids){const L=FEAT_POOL[t],role=Object.keys(CHARS).find(r=>CHARS[r].some(c=>c.id===t));if(L.length<10)bad.push(t+" 不到 10 個");if(new Set(L.map(e=>e.join())).size!==L.length)bad.push(t+" 有重複");for(const [e,n,id] of L){const F=FEAT[id];if(!FEAT_EV[e]||!F||!(n>0))bad.push(t+" "+e+" "+id);else if(F.mark&&e!=="blk"&&e!=="stuff")bad.push(t+" 記號配錯條件 "+e);else if(F.only&&F.only!==role)bad.push(t+" 用不到 "+id);}}return JSON.stringify({n:ids.length,min:Math.min(...ids.map(t=>FEAT_POOL[t].length)),bad,uniq:new Set(ids.map(t=>FEAT_POOL[t].map(e=>e.join()).sort().join("|"))).size});})()'));
+ok(P.n === 12 && P.min >= 10 && P.uniq === 12 && !P.bad.length, `12 種球員各有自己的一組條件，每組至少 ${P.min} 個，內容合法${P.bad.length ? '：' + P.bad.join('、') : ''}`);
+// 開賽隨機抽
+const D = JSON.parse(await ev('(()=>{const a=WORLD.players.map(p=>({t:p.ft&&p.ft.type,role:p.role,n:p.ft?p.ft.list.length:0,ok:!!p.ft&&p.ft.list.every(e=>FEAT_POOL[p.ft.type].some(x=>x[0]===e.ev&&x[1]===e.need&&x[2]===e.id))&&new Set(p.ft.list.map(e=>e.ev)).size===p.ft.list.length&&new Set(p.ft.list.map(e=>e.id)).size===p.ft.list.length,lock:p.lock||p.seen}));const h=WORLD.human,seen=new Set();for(let i=0;i<30;i++)seen.add(featDeal(h).map(e=>e.ev+e.id).sort().join());return JSON.stringify({a,vary:seen.size,type:featTypeName(h.ft.type)});})()'));
+ok(D.a.every(x => x.n === 3 && x.ok && !x.lock), '開賽：每個人從自己那一組抽到 3 個不重複的條件，沒有人被掛記號');
+ok(D.vary >= 8, `隨機：同一個人抽 30 次有 ${D.vary} 種組合`);
+await page.waitForTimeout(400); await page.screenshot({ path: path.join(OUT, 'ft-0-dealt.png') }); console.log('  玩家是：' + D.type);
+// 指定條件來測（完美一傳 4 次→天花板發球、攔到球→看穿、扣球得分 4 次→破牆）
+await ev('featSet(WORLD.human,[["pass",4,"sky"],["blk",1,"seen"],["kill",4,"brk"]])');
+await ev('(()=>{const h=WORLD.human;for(let i=0;i<3;i++)featNote(h,"pass");})()'); ok(await ev('WORLD.human.ft.list[0].n===3&&!featHas(WORLD.human,"sky")&&srvOrder(WORLD.human).length===4'), '完美一傳 3 次：還沒解鎖，發球還是 4 種');
 await page.waitForTimeout(500); await page.screenshot({ path: path.join(OUT, 'ft-1-progress.png') });
-await ev('featNote(WORLD.human,"pass")'); ok(await ev('featHas(WORLD.human,"sky")&&srvOrder(WORLD.human).includes("sky")&&WORLD.human.srvType==="sky"'), '第 4 次：解鎖天花板發球，發球多一種，自動選好');
+await ev('featNote(WORLD.human,"pass")'); ok(await ev('featHas(WORLD.human,"sky")&&srvOrder(WORLD.human).includes("sky")&&WORLD.human.srvType==="sky"&&WORLD.human.ft.list[0].done===1'), '第 4 次：解鎖天花板發球，發球多一種，自動選好');
+ok(await ev('(()=>{const h=WORLD.human;featNote(h,"set");featNote(h,"dig");featNote(h,"ace");return h.ft.list.map(e=>e.n).join()==="0,0,0";})()'), '沒抽到的條件不會累積');
 // 讓玩家發球，看選單
 await ev('(()=>{const h=WORLD.human;WORLD.serveTeam=h.team;WORLD.server=h;WORLD.state="serve";WORLD.stT=0;WORLD.ball.toss=false;WORLD.ball.held=h;const o=WORLD.players.find(p=>p.team!==h.team&&p.role==="oh");o.lock={by:h.id,n:6};const s=WORLD.players.find(p=>p.team!==h.team&&p.role==="set");s.ft.has.link=1;})()');
 await page.waitForTimeout(700); await page.screenshot({ path: path.join(OUT, 'ft-2-serve-menu.png') });
@@ -21,21 +28,33 @@ await page.waitForTimeout(700); await page.screenshot({ path: path.join(OUT, 'ft
 const R = JSON.parse(await ev('(()=>{const h=WORLD.human;startToss(h,"sky");WORLD.ball.y=h.y+2.4;doServe(h,"sky",.9);const k=WORLD.ball.srvKind;let top=0;const b={x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,vx:WORLD.ball.vx,vy:WORLD.ball.vy,vz:WORLD.ball.vz};for(let i=0;i<600&&b.y>.2;i++){stepB(b,1/60);top=Math.max(top,b.y);}return JSON.stringify({k,top,land:b.x,has:featHas(h,"sky"),n:srvOrder(h).length,st:h.srvType});})()'));
 ok(R.k === 'sky' && R.top > 8 && R.top < 10.1, `天花板發球：弧頂 ${R.top.toFixed(1)} 公尺（不碰天花板）`); ok(Math.sign(R.land) !== Math.sign(await ev('WORLD.human.x')) && Math.abs(R.land) < 9, `落在對方場內（離網 ${Math.abs(R.land).toFixed(1)} 公尺）`);
 ok(!R.has && R.n === 4 && R.st === 'stand', '發完就用掉：選項消失，切回飄球');
-await page.waitForTimeout(900); await page.screenshot({ path: path.join(OUT, 'ft-3-sky-flying.png') });
-// 沒解鎖硬要發：變成一般飄球
-ok(await ev('(()=>{const h=WORLD.human;return skyKind(h,"sky")==="stand";})()'), '沒解鎖時發不出天花板發球');
-// 接球：接球能力高的人被扣得少
+ok(await ev('skyKind(WORLD.human,"sky")==="stand"'), '沒解鎖時發不出天花板發球');
 ok(await ev('(()=>{const a={st:{rcv:5}},b={st:{rcv:10},sp:{pass:2}};return skyGuard(a)===0&&skyGuard(b)>.85;})()'), '剋制：接球 10＋一傳專精幾乎不受影響，接球 5 完全吃到');
-// 鎖死：扣球被削弱一次就解開；吊球直接解開
 ok(await ev('(()=>{const p=WORLD.players.find(x=>x.lock);const o=featSpike(p);return o.spd<1&&o.pow<0&&!p.lock;})()'), '被鎖死的人扣球：變慢變輕，用掉就解開');
 ok(await ev('(()=>{const p=WORLD.players.find(x=>!x.human&&x.role!=="set");p.lock={by:9,n:3};featTip(p);const a=!p.lock;p.seen={by:9,n:3};featTip(p);return a&&!p.seen;})()'), '吊球解開鎖死和看穿');
-// 位置不同，同一個條件拿到不同的東西
-const X = JSON.parse(await ev('(()=>{const me=WORLD.human.team,f=r=>WORLD.players.find(p=>p.team===me&&p.role===r&&!p.human)||WORLD.players.find(p=>p.team!==me&&p.role===r),o=WORLD.players.filter(p=>p.team!==me),mb=f("mb"),op=f("op"),st=f("set"),h=WORLD.human,R={};WORLD.ball.serve=false;R.rcv=[0,1].map(t=>Math.max(...WORLD.players.filter(p=>p.team===t).map(p=>p.st.rcv)));for(const p of WORLD.players){p.ft={c:{},has:{}};p.lock=p.seen=null;}const vm=WORLD.players.find(p=>p.team!==mb.team),vo=WORLD.players.find(p=>p.team!==op.team);featNote(mb,"blk",vm);R.mb1=!vm.lock;featNote(mb,"blk",vm);R.mbLock=!!vm.lock&&!vm.seen;vm.lock=null;featNote(op,"blk",vo);R.opSeen=!!vo.seen&&!vo.lock;const s=featSpike(vo);R.seenUse=s.react===-1&&!vo.seen&&WORLD.ball.seenT===WORLD.time;WORLD.ball.atk=true;WORLD.ball.blockTouch=false;R.seenDig=featRecv(h,true);for(let i=0;i<4;i++){featNote(h,"kill");featNote(op,"kill");featNote(mb,"kill");featNote(st,"kill");}R.kill=[featHas(h,"brk"),featHas(op,"edge"),featHas(mb,"press"),Object.keys(st.ft.c).length===0&&!Object.values(st.ft.has).some(Boolean)];const b=featSpike(h);R.brk=WORLD.ball.brkT===WORLD.time&&!featHas(h,"brk");R.brkBlk=featBlock(o[0]);WORLD.ball.atk=true;R.brkDig=featRecv(o[0],true);WORLD.ball.blockTouch=true;R.brkDig2=featRecv(o[0],true);WORLD.ball.blockTouch=false;const e=featSpike(op);R.edge=e.spd>1&&e.react>=0&&!featHas(op,"edge");R.eg=[edgeGuard(0),edgeGuard(1)];const vs=WORLD.players.find(p=>p.team!==mb.team&&p.role==="set");R.press=pressSet(vs);R.press2=pressSet(vs);R.pg=pressGuard({st:{set:10},sp:{acc:2}});featNote(st,"pass");R.d1=!featHas(st,"dump");featNote(st,"pass");R.d2=featHas(st,"dump")&&!featHas(st,"sky");WORLD.ball.reactT=0;featTip(st);R.dump=WORLD.ball.reactT>WORLD.time&&!featHas(st,"dump");WORLD.ball.atk=false;WORLD.ball.brkT=0;return JSON.stringify(R);})()'));
-ok(X.mb1 && X.mbLock, '中間攔到球 2 次：鎖死（不是看穿）'); ok(X.opSeen, '對角攔到球 1 次：看穿（不是鎖死）'); ok(X.seenUse && X.seenDig > .15, `被看穿的人扣球：對方不用反應時間、接球品質 +${X.seenDig.toFixed(2)}`);
-ok(X.kill.every(Boolean), '扣球得分：主攻→破牆、對角→死角、中間→壓迫、舉球沒有');
+// 各種條件和解鎖
+const X = JSON.parse(await ev(`(()=>{const h=WORLD.human,me=h.team,opp=WORLD.players.filter(p=>p.team!==me),mate=WORLD.players.filter(p=>p.team===me&&!p.human),a=mate[0],b=mate[1],st=WORLD.players.find(p=>p.team===me&&p.role==="set"&&!p.human)||mate[2],vo=opp[0],vs=opp.find(p=>p.role==="set"),R={};
+  const B=WORLD.ball;B.serve=false;B.tip=false;B.heavy=false;B.perfect=false;B.setInfo=null;B.prevP=null;WORLD.score=[3,3];for(const p of WORLD.players){p.lock=p.seen=null;}
+  featSet(a,[["blk",2,"lock"],["stuff",1,"fire"],["heavyk",1,"brk"]]);featSet(b,[["blk",1,"seen"],["perfk",1,"edge"],["behind",1,"press"]]);
+  featNote(a,"blk",vo);R.a1=!vo.lock;featNote(a,"blk",vo);R.lock=!!vo.lock&&!vo.seen;featNote(b,"blk",vo);R.seen=!!vo.seen&&!vo.lock;
+  const s=featSpike(vo);R.seenUse=s.react===-1&&!vo.seen&&B.seenT===WORLD.time;B.atk=true;B.blockTouch=false;R.seenDig=featRecv(opp[1],true);B.seenT=0;
+  featWin(a,"stuff",vo);R.stuff=featHas(a,"fire");WORLD.score=[3,3];WORLD.score[me]=2;B.heavy=true;B.perfect=true;B.atk=true;B.attacker=a;featWin(a,"kill");featWin(b,"kill");R.kills=[featHas(a,"brk"),featHas(b,"edge"),featHas(b,"press")];B.heavy=B.perfect=false;
+  const f=featSpike(a);R.fire=f.spd>1.05&&f.pow>0&&!featHas(a,"fire");R.brk=B.brkT===WORLD.time&&!featHas(a,"brk");R.brkBlk=featBlock(vo);B.atk=true;R.brkDig=featRecv(vo,true);B.blockTouch=true;R.brkDig2=featRecv(vo,true);B.blockTouch=false;B.brkT=0;
+  const e=featSpike(b);R.edge=e.spd>1&&e.react>=0&&!featHas(b,"edge");R.press=pressSet(vs);R.press2=pressSet(vs);R.pg=pressGuard({st:{set:10},sp:{acc:2}});
+  featSet(st,[["pass",2,"dump"],["ast",1,"link"],["dig",1,"iron"]]);st.role="set";featNote(st,"pass");featNote(st,"pass");R.dumpHas=featHas(st,"dump");B.reactT=0;featTip(st);R.dump=B.reactT>WORLD.time&&!featHas(st,"dump");
+  B.atk=true;B.attacker=a;B.prevP=st;featWin(a,"kill");R.ast=featHas(st,"link");B.prevP=null;
+  featTouch(st,"pass",.55,true,null,true);R.ironHas=st.ft.has.iron;B.atk=true;B.tip=false;B.serve=false;R.iron1=featRecv(st,true);B.tip=true;R.ironTip=featRecv(st,true);B.tip=false;R.iron2=featRecv(st,true);R.iron3=featRecv(st,true);
+  featSet(a,[["srvp",1,"sky"],["recv",1,"iron"],["run",1,"fire"]]);featTouch(vo,"pass",.2,true,a,false);R.srvp=featHas(a,"sky");featTouch(a,"pass",.7,true,vo,false);R.recv=featHas(a,"iron");featPoint(me);featPoint(me);R.run2=!featHas(a,"fire");featPoint(me);R.run=featHas(a,"fire");
+  featSet(a,[["tipk",1,"press"],["late",1,"edge"],["kill",1,"brk"]]);featWin(a,"kill",null,{tip:true});R.tipNotKill=featHas(a,"press")&&!featHas(a,"brk");WORLD.score=[20,18];featWin(a,"ace");R.late=featHas(a,"edge");
+  featSet(a,[["quickk",1,"brk"]]);featWin(a,"kill",null,{setInfo:{type:QUICKS[0]}});R.quick=featHas(a,"brk");WORLD.score=[0,0];B.atk=false;B.setInfo=null;return JSON.stringify(R);})()`));
+ok(X.a1 && X.lock, '攔到球 2 次→鎖死'); ok(X.seen, '攔到球 1 次→看穿（蓋掉同一個人身上的鎖死）'); ok(X.seenUse && X.seenDig > .15, `被看穿的人扣球：對方不用反應時間、接球品質 +${X.seenDig.toFixed(2)}`);
+ok(X.stuff && X.kills.every(Boolean), '攔網得分、重扣得分、完美扣球得分、落後時扣球得分：各自解鎖');
+ok(X.fire, '火力全開：球速和攻擊力增加，用掉');
 ok(X.brk && X.brkBlk <= -5 && X.brkDig > .15 && X.brkDig2 === 0, `破牆：攔網強度 ${X.brkBlk}；沒被攔到時接球 +${X.brkDig.toFixed(2)}，被攔網碰過就沒有`);
-ok(X.edge, `死角：球速加快、對方晚起步（兩隊接球最高 ${X.rcv.join('／')}，抵銷程度 ${X.eg.map(v => v.toFixed(2)).join('／')}）`);
-ok(X.press < 0 && X.press2 === 0 && X.pg > .85, `壓迫：對方舉球品質 ${X.press.toFixed(2)}，只有一次；舉球 10＋精準專精幾乎不受影響`);
-ok(X.d1 && X.d2 && X.dump, '舉球員完美一傳 2 次：二次進攻（不是天花板發球），吊球時對方晚反應，用掉');
-await ev('(()=>{const h=WORLD.human;h.ft.c.sky=2;h.ft.c.brk=3;h.ft.has.brk=0;h.seen={by:1,n:4};})()'); await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'ft-4-role-panel.png') });
+ok(X.edge, '死角：球速加快、對方晚起步'); ok(X.press < 0 && X.press2 === 0 && X.pg > .85, `壓迫：對方舉球品質 ${X.press.toFixed(2)}，只有一次；舉球 10＋精準專精幾乎不受影響`);
+ok(X.dumpHas && X.dump, '舉球員：二次進攻，吊球時對方晚反應，用掉'); ok(X.ast, '隊友扣球得分：舉球的人算一次助攻');
+ok(X.ironHas === 2 && X.iron1 > .2 && X.ironTip === 0 && X.iron2 > .2 && X.iron3 === 0, '接起扣球→鐵壁：兩次接球有加成，吊球沒有加成也不消耗，第三次沒有');
+ok(X.srvp && X.recv && X.run2 && X.run, '發球破壞一傳、接發球到位、球隊連得 3 分：各自算到');
+ok(X.tipNotKill && X.late && X.quick, '吊球得分（不算扣球得分）、20 分後拿分、快攻得分：各自算到');
+await ev('(()=>{const h=WORLD.human;featSet(h,[["dig",2,"iron"],["kill",3,"fire"],["blk",1,"seen"]]);h.ft.list[0].n=1;h.ft.has.fire=1;h.seen={by:1,n:4};WORLD.state="play";})()'); await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'ft-4-role-panel.png') });
 console.log(errs.length ? '頁面錯誤：\n' + [...new Set(errs)].join('\n') : '沒有頁面錯誤'); await browser.close(); S.close(); process.exit(bad || errs.length ? 1 : 0);
