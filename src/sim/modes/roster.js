@@ -6,6 +6,7 @@ import { mateSkLv } from '../../data/proficiency.js';
 import { CHAR_SKIN } from '../../data/skins.js';
 import { SP_JUMP, jumpHeight } from '../../model/mechanics.js';
 import { normSp, spBonus, spSigs, spTitle } from '../../data/spec.js';
+import { FXSM, fxOn, normFx } from '../../data/fxstyles.js';
 import { autoSpend, bestAct } from '../../model/loadout.js';
 import { findChar, loTree, profCur, profNet } from '../../model/profile.js';
 import { SCHOOLS, SCOUT } from '../../data/tournament.js';
@@ -23,7 +24,7 @@ export function applyStyles(){const pf=MATCH.mode==='net'||MATCH.noProf?null:pro
   // 全國大賽：對手照學校固定的戰術（球探報告寫的就是這個）；王牌的打法照他的特質
   const sc=MATCH.mode==='tour'&&SCOUT[MATCH.school];if(sc){WORLD.tac[1-WORLD.ME]=normTac(sc.tac);
     for(const p of WORLD.players)if(p.star){const L=ROLE_PSTYLE[p.role]||[],k=(p.traits||[]).map(t=>TRAIT_PS[t]).find(x=>x&&L.includes(x));if(k)p.ps=k;}}
-  starSpec();spJump();}
+  starSpec();starFx();spJump();}
 // 「彈跳」細項：起跳高度在王牌加成都算完之後再加（applyStyles 是開賽最後一步）
 export function spJump(){for(const p of WORLD.players)if(p.sp&&p.sp.vert)p.jumpH+=p.sp.vert*SP_JUMP;}
 // 對手的王牌照特質帶專精（主 8 級有招牌特效、副 5 級）；加成打折：大賽照學校強度（第一所 20%、最後一所 65%），自由比賽困難 35%、地獄 55%
@@ -36,13 +37,19 @@ export function spApply(p,sp,k=1){sp=normSp(sp);p.sp=spBonus(sp);if(k!==1)for(co
 // 一位球員套上角色摘要 x＝{name,look,skin,st,lo}
 export function applyPf(p,x){if(!p||!x)return;p.ch=Object.assign({},findChar(x.look),{name:x.name||p.ch.name,mine:true});p.name=p.ch.name;
   p.st=Object.assign({},x.st);p.jumpH=jumpHeight(p.st);p.pfLo=x.lo;p.pfCl=x.cl||null;
-  if(x.hand==='L'){p.lefty=true;p.traits=[...new Set([...(p.traits||[]),'lefty'])];} /* 左撇子：只有打法（側旋反向、對方攔網容易看錯邊、打右攻順手），不加能力 */const sk=x.skin||CHAR_SKIN[x.look];if(sk&&MATCH.mode!=='net')p.skinId=sk;spApply(p,x.sp);}
+  if(x.hand==='L'){p.lefty=true;p.traits=[...new Set([...(p.traits||[]),'lefty'])];} /* 左撇子：只有打法（側旋反向、對方攔網容易看錯邊、打右攻順手），不加能力 */const sk=x.skin||CHAR_SKIN[x.look];if(sk&&MATCH.mode!=='net')p.skinId=sk;spApply(p,x.sp);fxApply(p,x.fx);}
+// 個人特效：p.fx＝這個人自己選的扣球／尾跡／落地特效（view/fx/custom.js 看這個），都沒選就是 null
+export function fxApply(p,fx){const f=normFx(fx);p.fx=fxOn(f)?f:null;}
+// 對手的王牌也有自己的特效：照第一個特質配風格，全國大賽用學校的顏色當主色
+const TRAIT_FX={power:'flame',lefty:'slash',spring:'wind',libero:'frost',magic:'star',multi:'void',server:'bolt',tower:'frost',quick:'wind',sniper:'slash',floater:'void',reader:'star'};
+export function starFx(){const o=1-WORLD.ME,sc=MATCH.mode==='tour'&&SCHOOLS[MATCH.school];for(const p of WORLD.players){if(p.team!==o||!p.ace||p.fx)continue;const s=TRAIT_FX[(p.traits||[])[0]];if(!s)continue;
+    fxApply(p,{spk:s,trail:s,land:s,c1:sc&&sc.col||FXSM[s].c1,c2:FXSM[s].c2});}}
 // MATCH.noProf：測試用（無畫面模擬照舊用角色模板的能力，數據才能跟以前比）
 export function applyProfile(){if(MATCH.mode==='net'||MATCH.noProf)return;const h=WORLD.human,pf=profCur();if(h&&pf){applyPf(h,profNet(pf));applyMates(pf);}}
 // 隊友編成（單機）：我方電腦隊友照角色檔案的設定加點、帶指定的主動技能；mateTr＝被選成王牌時帶的特質（modes/match.js pickAces）
 //   同一個位置有兩位（6 人制）時兩位都套同一份設定
 export function applyMates(pf){if(!pf||!pf.mates)return;for(const p of WORLD.players){if(p.human||p.team!==WORLD.ME)continue;const m=pf.mates[p.role];if(!m)continue;
-    const st=Object.assign({},p.st);for(const k in m.al)if(m.al[k])st[k]=Math.min(10,(st[k]||5)+m.al[k]);p.st=st;p.jumpH=jumpHeight(st);p.mateAct=m.act||'';p.mateTr=m.tr||'';p.mateLv=m.lv|0;spApply(p,m.sp);}}
+    const st=Object.assign({},p.st);for(const k in m.al)if(m.al[k])st[k]=Math.min(10,(st[k]||5)+m.al[k]);p.st=st;p.jumpH=jumpHeight(st);p.mateAct=m.act||'';p.mateTr=m.tr||'';p.mateLv=m.lv|0;spApply(p,m.sp);fxApply(p,m.fx);}}
 // 對手（和多人連線的 AI）的技能等級
 export function oppLevel(){if(MATCH.mode==='tour')return(SCHOOLS[MATCH.school]||{lv:3}).lv;if(MATCH.mode==='net')return 4;const d=MATCH.diff[1-WORLD.ME];return{easy:1,normal:3,hard:6,hell:9}[d]||3;}
 // 技能：真人用自己帶的組合；AI 照強度自動配（隊友固定 Lv 3）

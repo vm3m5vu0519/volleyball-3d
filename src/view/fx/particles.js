@@ -15,7 +15,7 @@ export const FX2={pool:[],live:[],ghosts:[],lines:0,lineCol:'#ffffff',imp:0,ca:0
 export function _ctex(n,fn){const c=document.createElement('canvas');c.width=c.height=n;fn(c.getContext('2d'),n);const t=new TH.CanvasTexture(c);return t;}
 export function fxSpawn(o){if(FX2.live.length>400){const old=FX2.live.shift();scene.remove(old);FX2.pool.push(old);}let m=FX2.pool.pop();if(!m){m=new TH.Mesh(FXG,new TH.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false}));m.frustumCulled=false;}
   const add=o.add!==false;m.material.map=FXT[o.tex];o.a=(o.a??1)*(add?.7:1);m.material.blending=add?TH.AdditiveBlending:TH.NormalBlending;m.material.color.set(o.col||'#fff');m.material.needsUpdate=true;
-  m.geometry=o.flat?FXGF:FXG;m.position.set(o.x,o.y,o.z);m.renderOrder=o.flat?1:5;m.material.depthTest=o.flat?true:!!o.depth;
+  m.geometry=o.flat?FXGF:FXG;m.position.set(o.x,o.y,o.z);if(o.flat)m.rotation.set(0,o.rot||0,0);m.renderOrder=o.flat?1:5;m.material.depthTest=o.flat?true:!!o.depth;
   Object.assign(m.userData,{t:0,life:o.life||.4,s0:o.s0||.3,s1:o.s1??o.s0,a0:o.a??1,vx:o.vx||0,vy:o.vy||0,vz:o.vz||0,g:o.g||0,rot:o.rot||0,spin:o.spin||0,flat:!!o.flat,fade:o.fade||'out',drag:o.drag||0});
   scene.add(m);FX2.live.push(m);return m;}
 export function fx2Frame$fn(dt){
@@ -24,7 +24,7 @@ export function fx2Frame$fn(dt){
     u.vy-=u.g*dt;if(u.drag){const d=Math.exp(-u.drag*dt);u.vx*=d;u.vy*=d;u.vz*=d;}m.position.x+=u.vx*dt;m.position.y+=u.vy*dt;m.position.z+=u.vz*dt;
     const e=1-Math.pow(1-k,3),s=u.s0+(u.s1-u.s0)*e;m.scale.set(s,s,s);
     m.material.opacity=u.a0*(u.fade==='in-out'?Math.sin(k*Math.PI):u.fade==='late'?(k<.5?1:1-(k-.5)*2):1-k);
-    if(!u.flat){m.quaternion.copy(cam.quaternion);u.rot+=u.spin*dt;_fxq.setFromAxisAngle(_fxz,u.rot);m.quaternion.multiply(_fxq);}}
+    if(!u.flat){m.quaternion.copy(cam.quaternion);u.rot+=u.spin*dt;_fxq.setFromAxisAngle(_fxz,u.rot);m.quaternion.multiply(_fxq);}else if(u.spin){u.rot+=u.spin*dt;m.rotation.set(0,u.rot,0);}}
   // 球的殘影：扣球、跳發這種重球，球後面留下 4 顆漸淡的影子
   const fast=WORLD.ball&&WORLD.state==='play'&&(WORLD.ball.atk||WORLD.ball.serve&&WORLD.ball.drive)&&Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz)>11&&WORLD.ball.trail.length>8&&S.gfx>=1;
   if(!FX2.ghosts.length&&typeof ballMesh!=='undefined'){for(let i=0;i<4;i++){const g=new TH.Mesh(ballMesh.geometry,new TH.MeshBasicMaterial({color:'#ffffff',transparent:true,depthWrite:false,blending:TH.AdditiveBlending,map:ballMesh.material.map||null}));g.visible=false;scene.add(g);FX2.ghosts.push(g);}}
