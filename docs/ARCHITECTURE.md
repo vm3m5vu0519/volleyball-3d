@@ -456,3 +456,9 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 
 其他模組只在固定的點各呼叫一個函式（都有註解標明「場上解鎖」）：`rules/rally.js`（開賽 `featInit`、每分 `featPoint`、得分 `featWin`）、`actions/pass.js`（`featSnap`、`featTouch`、`featRecv`、`skyMiss`、`pressSet`）、`actions/serve.js`（`skyKind`、`SKY_APEX`、`srvOrder`）、`actions/set.js`（`linkSet`）、`actions/attack.js`（`featSpike`、`featTip`、`lockDodge`）、`duel/attackBlock.js`（`featBlock`、`featNote`、`featWin`）、`ai/brain.js`（`brkSkip`、`dumpWant`）、`step.js`（電腦發球選 `sky`）。每種球員（12 種）有自己的一組條件（`data/feats.js` 的 `FEAT_POOL`），開賽時 `featInit` 每人隨機抽 `FEAT_N` 個放進 `p.ft.list`，`featNote` 只算抽到的。要加新的條件：在 `FEAT_EV` 加名字、在 `state.js` 寫什麼時候算一次、放進某幾種球員的條件組。要加新的解鎖：在 `data/feats.js` 加一筆定義，效果寫進 `effects.js`，再到對應的動作加一個呼叫點。
 `skills/runtime.js` 發動主動技能時呼叫 `featAwakeGive`（大絕覺醒：升級版多拿的解鎖）、`skName`（畫面上的技能名稱）。
+
+## 14. 選擇流程和角色著色（2026-11-30）
+
+- `src/ui/stage.js`：展示台頁（`vStage`）。跟出賽頁（`ui/prep.js`）共用 `ui/preview.js` 的 3D 舞台畫布（`#pvBox`，切頁時搬到那一頁的 `#pHold`／`#sHold`）；四格頭像用 `slotsHTML`。
+- 對手每場隨機：`sim/rules/rally.js` 開賽抽 `WORLD.look`、呼叫 `sim/modes/roster.js` 的 `oppVary`（能力）；外觀由 `view/character/skins.js` 的 `oppLook` 照 `WORLD.look` 挑。
+- `src/view/character/toon.js`：自訂角色的動漫風著色和描邊（`animeMat`、`animeOutline`、`toonKind`），只被 `view/character/rig.js` 的 `attachGLB` 呼叫。

@@ -623,19 +623,19 @@ input,select{border-radius:8px}
 /* 展示台 */
 .stArw{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:54px;height:88px;border-radius:14px;border:1px solid var(--line);background:rgba(14,20,32,.6);color:var(--ink);font-size:40px;line-height:1;cursor:pointer;transition:background .12s,transform .12s}
 .stArw.l{left:14px}.stArw.r{right:14px}.stArw:hover{background:var(--red);color:#0e1420}.stArw:active{transform:translateY(-50%) scale(.94)}
-.stSkin{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:2;display:flex;align-items:baseline;gap:10px;background:rgba(14,20,32,.72);border:1px solid var(--line);border-radius:999px;padding:7px 18px;white-space:nowrap;max-width:86%}
+.stSkin{position:absolute;left:16px;bottom:16px;z-index:2;display:flex;align-items:baseline;gap:10px;background:rgba(14,20,32,.72);border:1px solid var(--line);border-radius:999px;padding:7px 18px;white-space:nowrap;max-width:86%}
 .stSkin small{font-size:11px;color:var(--dim);letter-spacing:.2em}.stSkin b{font-size:16px;overflow:hidden;text-overflow:ellipsis}.stSkin span{font-family:var(--num);font-size:14px;color:var(--gold)}
 #sType{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#sType:empty{display:none}
 .stTy{border:2px solid transparent;background:var(--panel);border-radius:var(--r);padding:9px 6px;text-align:center;cursor:pointer;color:var(--ink)}.stTy b{display:block;font-size:15px}.stTy small{font-size:11px;color:var(--dim)}
 .stTy[aria-pressed="true"]{border-color:var(--gold);background:var(--panel2)}.stTy:hover{background:var(--panel2)}
 .stActs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stActs .tb{padding:12px 10px;text-align:center;font-weight:800}.stActs .tb.wide{grid-column:1/-1}
 /* 開賽：對手陣容（幾秒後自己消失，不擋操作） */
-#oppIntro{position:fixed;left:50%;top:21%;transform:translateX(-50%);z-index:6;display:flex;gap:10px;pointer-events:none;opacity:0;transition:opacity .35s}
+#oppIntro{position:fixed;left:10px;top:92px;z-index:6;display:flex;flex-direction:column;gap:6px;pointer-events:none;opacity:0;transition:opacity .35s}
 #oppIntro.on{opacity:1}
-#oppIntro .oiT{position:absolute;left:0;top:-26px;font-weight:900;font-size:14px;letter-spacing:.2em;color:#ff9a9a;text-shadow:0 1px 3px #000}
-.oiC{min-width:132px;background:rgba(14,20,32,.86);border:1px solid var(--line);border-top:3px solid var(--xblue);border-radius:10px;padding:8px 12px}
-.oiC.ace{border-top-color:var(--gold)}.oiC em{font-size:11px;color:var(--dim);font-style:normal}.oiC b{display:block;font-size:16px}.oiC span{font-size:12px;color:var(--gold)}.oiC i{display:block;font-style:normal;font-size:12px;color:#cfe2ea}
-@media (max-width:900px){.pzBody{grid-template-columns:1fr}.pzStage{min-height:46vh}#pvInfo .pvN b{font-size:30px}#pvInfo .pvO{top:86px}#pvInfo .pvO b{font-size:40px}#vStage #pvInfo .stats{display:none}.pzGo{position:sticky;bottom:8px;z-index:3}#oppIntro{flex-wrap:wrap;width:94%;justify-content:center}.oiC{min-width:0;flex:1 1 40%}.stArw{width:42px;height:66px}}
+#oppIntro .oiT{font-weight:900;font-size:14px;letter-spacing:.2em;color:#ff9a9a;text-shadow:0 1px 3px #000}
+.oiC{width:190px;background:rgba(14,20,32,.86);border:1px solid var(--line);border-left:3px solid var(--xblue);border-radius:8px;padding:5px 10px;display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:baseline}
+.oiC.ace{border-left-color:var(--gold)}.oiC b{font-size:14px!important}.oiC em{font-size:11px;color:var(--dim);font-style:normal}.oiC b{display:block;font-size:16px}.oiC span{font-size:12px;color:var(--gold)}.oiC i{display:block;font-style:normal;font-size:12px;color:#cfe2ea}
+@media (max-width:900px){.pzBody{grid-template-columns:1fr}.pzStage{min-height:46vh}#pvInfo .pvN b{font-size:30px}#pvInfo .pvO{top:86px}#pvInfo .pvO b{font-size:40px}#vStage #pvInfo .stats{display:none}#oppIntro{top:150px}.oiC{width:150px}.oiC i{display:none}.stArw{width:42px;height:66px}}
 </style>
 </head>
 <body>

@@ -38,7 +38,7 @@ export function slotsHTML(sel,you){const pf=profCur(),esc=t=>String(t).replace(/
 export function oppIntro(){const box=$('oppIntro');if(!box||!WORLD.players||MATCH.mode==='train')return;const L=WORLD.players.filter(p=>p.team!==WORLD.ME);if(!L.length)return;
   box.innerHTML='<div class="oiT">對手陣容</div>'+L.map(p=>{const top=Object.keys(STAT).sort((a,b)=>p.st[b]-p.st[a])[0],tr=(p.traits||[]).map(t=>TRAITS[t]&&TRAITS[t].name).filter(Boolean)[0];
     return `<div class="oiC${p.ace?' ace':''}"><em>${ROLE[p.role].name}${p.ace?' ★':''}</em><b>${p.ch.type||''}</b><span>${STAT[top]} ${Math.round(p.st[top])}</span><i>${tr||PSTYLE[p.ps]&&PSTYLE[p.ps].name||''}</i></div>`;}).join('');
-  box.classList.add('on');clearTimeout(oppIntro.t);oppIntro.t=setTimeout(()=>box.classList.remove('on'),4200);}
+  box.classList.add('on');clearTimeout(oppIntro.t);oppIntro.t=setTimeout(()=>box.classList.remove('on'),6000);}
 export function renderPrep(){
   const side=$('pSide');side.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{prep.side=+b.dataset.v;savePrep();renderPrep();});press(side,String(prep.side));
   $('pHold').prepend($('pvBox'));   // 3D 舞台是同一個畫布，出賽頁和展示台輪流用

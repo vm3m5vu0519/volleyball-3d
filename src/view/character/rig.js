@@ -11,6 +11,7 @@ import { ALIAS, HIPY, L1, L2, capsule, findBone } from './skeleton.js';
 import { skinOf } from './skins.js';
 import { vrmSetup } from './vrmRuntime.js';
 import { OUTM, TH, cam, gm, gmS, renderer, scene, tm } from '../renderer.js';
+import { animeMat, animeOutline, toonKind } from './toon.js';
 export let RT, HP, HL, BLOBM, BLOBG;
 
 export let rigs=[];
@@ -47,7 +48,7 @@ export function attachGLB(R,p,hair){
   const c=COL[p.team],m=TH.SkeletonUtils.clone(src.scene);
   // 自訂角色：保留原本的貼圖和顏色，只換成卡通光影；預設人偶：用隊伍顏色
   const toon=(o,mt)=>{if(!mt)return mt;const nm=(mt.name||'')+' '+(o.name||''),flat=/face|eye|mouth|brow|lash/i.test(nm);const n=new TH.MeshToonMaterial({color:mt.color?mt.color.clone():new TH.Color('#fff'),map:mt.map||null,gradientMap:gmS,skinning:!!o.isSkinnedMesh,
-      transparent:!!mt.transparent,opacity:mt.opacity??1,alphaTest:mt.alphaTest||(mt.transparent?.05:0),side:mt.side??TH.FrontSide,emissive:mt.emissive?mt.emissive.clone():new TH.Color(0),emissiveMap:mt.emissiveMap||null});n.name=mt.name;if(flat&&n.map){n.emissive=new TH.Color('#ffffff');n.emissiveMap=n.map;n.emissiveIntensity=.22;}n.userData.wasT=!!mt.transparent;n.userData.op0=mt.opacity??1;if(mt.transparent)n.depthWrite=false;return n;};
+      transparent:!!mt.transparent,opacity:mt.opacity??1,alphaTest:mt.alphaTest||(mt.transparent?.05:0),side:mt.side??TH.FrontSide,emissive:mt.emissive?mt.emissive.clone():new TH.Color(0),emissiveMap:mt.emissiveMap||null});n.name=mt.name;animeMat(n,toonKind(mt.name,o.name));n.userData.wasT=!!mt.transparent;   /* 動漫風著色：view/character/toon.js */n.userData.op0=mt.opacity??1;if(mt.transparent)n.depthWrite=false;return n;};
   m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;
     if(sk)o.material=Array.isArray(o.material)?o.material.map(mt=>toon(o,mt)):toon(o,o.material);
     else{const nm=((o.material&&o.material.name)||'')+o.name,joint=/joint|dark|shoe/i.test(nm);o.material=new TH.MeshToonMaterial({color:joint?c.dark:c.shirt,gradientMap:gm,skinning:!!o.isSkinnedMesh});}}});
@@ -65,6 +66,8 @@ export function attachGLB(R,p,hair){
   m.scale.multiplyScalar((L1+L2)/Math.max(1e-4,legLen));m.updateMatrixWorld(true);
   // 描邊會讓蒙皮網格多畫一次，只在「高」畫質開
   if(S.gfx==2&&!sk)outl.forEach(o=>{const k=o.clone();k.material=outlineMat(.012/m.scale.x);o.parent.add(k);});
+  // 自訂角色的描邊：「中」畫質以上（每個蒙皮網格多畫一次）
+  if(sk&&S.gfx>=1)outl.forEach(o=>{const k=o.clone();k.material=Array.isArray(o.material)?o.material.map(mt=>animeOutline(mt,m.scale.x)):animeOutline(o.material,m.scale.x);k.userData.outline=1;k.castShadow=false;o.parent.add(k);});
   const J=[],inv=new TH.Matrix4();
   const add=(bone,aim,latL,latR,alt)=>{if(!B[bone])return;let tg=B[aim]?wp(aim):alt?alt():null;if(!tg)return;const b=B[bone];inv.copy(b.matrixWorld).invert();
     const a=tg.applyMatrix4(inv).normalize();let l=null;if(latL&&B[latL]&&B[latR])l=wp(latL).applyMatrix4(inv).sub(wp(latR).applyMatrix4(inv)).normalize();J.push({b,name:bone,a,l,q0:b.quaternion.clone()});};

@@ -35,7 +35,7 @@ export const pvFace=r=>{const pf=profCur(),id=r===prep.role&&pf?(pf.skin||CHAR_S
 export function pvSkinOf(r,cid){const pf=mine(r,cid);if(pf)return pf.skin||CHAR_SKIN[pf.look]||'__none';return(cid===prep.chars[r]&&prep.skins[r])||CHAR_SKIN[cid]||'__none';}
 export function pvMakeP(r,cid){const pf=mine(r,cid),p=mkP(WORLD.ME||0,r,pf?findChar(pf.look):charOf(r,cid),false);p.x=p.z=p.y=p.ox=p.oz=p.oy=0;p.yaw=p.oyaw=0;p.skinId=pvSkinOf(r,cid);p.num=[4,1,7,3][ROLES.indexOf(r)]+(WORLD.ME?8:0);return p;}
 export function pvShow(r,cid){pvInit();PV.role=r;PV.cid=cid;const pf=mine(r,cid),lo=pf&&profLo(pf);
-  const c=pf?{name:pf.name,type:'我的角色',st:profStats(pf),note:`帶上場：${TS[lo.act].name}（Q）＋${lo.pas.map(x=>TS[x].name).join('、')||'沒有被動'}`}:charOf(r,cid);
+  const c=pf?{name:pf.name,type:'自訂角色',st:profStats(pf),note:`帶上場：${TS[lo.act].name}（Q）＋${lo.pas.map(x=>TS[x].name).join('、')||'沒有被動'}`}:charOf(r,cid);
   $('pvInfo').innerHTML=`<div class="pvR"></div><div class="pvN"><b></b><span></span></div><div class="pvO"><b>${Math.round(Object.values(c.st).reduce((n,v)=>n+v,0)/6*10)}</b><small>綜合能力</small></div><div class="stats">${statBars(c.st)}</div>`;
   $('pvInfo').querySelector('b').textContent=c.name;$('pvInfo').querySelector('.pvN span').textContent=c.type;
   $('pvInfo').querySelector('.pvR').textContent=`${ROLE[r].name}${r===prep.role?'・你':''}${PV.sc?'':'（這個瀏覽器無法顯示 3D）'}`;
@@ -51,7 +51,7 @@ export function pvThumb(r,cid,sid){sid=sid||CHAR_SKIN[cid];if(!PV.sc||!sid||!SKI
   PV.sc.remove(R.g);if(PV.rig)PV.rig.g.visible=true;PV.fl.visible=true;
   const cv=document.createElement('canvas');cv.width=cv.height=160;const g=cv.getContext('2d'),im=g.createImageData(160,160);
   for(let y=0;y<160;y++)im.data.set(px.subarray((159-y)*640,(160-y)*640),y*640);g.putImageData(im,0,0);
-  PV.thumbs[sid]=cv.toDataURL('image/jpeg',.88);document.querySelectorAll(`img[data-th="${sid}"]`).forEach(img=>{img.src=PV.thumbs[cid];img.hidden=false;const sw=img.nextElementSibling;if(sw&&sw.classList.contains('sw'))sw.hidden=true;});return true;}
+  PV.thumbs[sid]=cv.toDataURL('image/jpeg',.88);document.querySelectorAll(`img[data-th="${sid}"]`).forEach(img=>{img.src=PV.thumbs[sid];img.hidden=false;const sw=img.nextElementSibling;if(sw&&sw.classList.contains('sw'))sw.hidden=true;});return true;}
 export function pvFrame(dt){if(!PV.rend||($('vPrep').hidden&&$('vStage').hidden))return;const c=$('pView'),w=c.clientWidth,h=c.clientHeight;if(!w)return;
   if(PV.rend._w!==w||PV.rend._h!==h){PV.rend._w=w;PV.rend._h=h;PV.rend.setSize(w,h,false);PV.cam.aspect=w/h;PV.cam.updateProjectionMatrix();}
   // 頭像一次做一張（模型還沒載好的晚點再試）
