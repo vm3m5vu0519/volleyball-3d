@@ -11,6 +11,8 @@ import { PRES } from '../../sim/pres.js';
 import { skOf } from '../../sim/skills/runtime.js';
 import { WORLD } from '../../sim/world.js';
 import { fxSpawn } from './particles.js';
+import { featAwake } from '../../sim/feats/state.js';
+import { awakeAura, awakeFx, awakeUse } from './impact.js';
 
 // 特效自己的亂數和記錄：不能用比賽的亂數（會改變比賽的亂數順序）、不能把東西寫進球員資料（模擬狀態要乾淨）
 let vSeed=12345;const vr=()=>{vSeed=(vSeed*1664525+1013904223)>>>0;return vSeed/4294967296;};
@@ -33,6 +35,7 @@ function ballTrail(dt){if(SKB.t<=0)return;SKB.t-=dt;const st=STYLE[SKB.k];if(!st
 // 技能用掉的那一刻（sim/skills/runtime.js 的 skTake → HOOKS.skillUse）
 export function skillUse$fn(p,k){const S2=TS[k];if(!S2||S.gfx<0)return;const b=WORLD.ball,x=b.x,y=b.y,z=b.z,c=S2.col;
   if(STYLE[k]){SKB.t=STYLE[k].t;SKB.k=k;SKB.col=c;}
+  if(featAwake(p,k))awakeUse(p,S2);   // 大絕覺醒：升級版多一層演出
   if(k==='pierce'){for(let i=0;i<4;i++)fxSpawn({tex:'ring',col:i%2?'#ffffff':c,x,y,z,s0:.2,s1:2+i*1.2,life:.28+i*.1,a:.95-i*.15});fxSpawn({tex:'star',col:c,x,y,z,s0:.8,s1:3.2,life:.25,rot:vr()*6,spin:5,depth:false});sparks(x,y,z,c,28,7);doShake(.5);}
   else if(k==='curve'){for(let i=0;i<12;i++){const a=i/12*Math.PI*4;fxSpawn({tex:'glow',col:i%2?'#ffffff':c,x:x+Math.cos(a)*.3,y:y+Math.sin(a)*.3,z:z+(i-6)*.05,s0:.22,s1:.04,life:.4+i*.02,a:.9});}fxSpawn({tex:'ring',col:c,x,y,z,s0:.2,s1:1.8,life:.3,a:.9});}
   else if(k==='eye'||k==='guard'){fxSpawn({tex:'ring',col:c,x,y,z,s0:.2,s1:2.2,life:.35,a:.9});fxSpawn({tex:'ring',flat:true,col:c,x:p.x,y:.04,z:p.z,s0:.4,s1:2.6,life:.5,a:.8});sparks(x,y,z,c,14,4);}
@@ -62,10 +65,11 @@ function activateFx(p,S2){const x=p.x,z=p.z,y0=p.y;
 // 持續型技能（鷹眼接球、銅牆防守、鐵壁攔網）身上的效果，加上一般的光環
 export const SKA={t:0};
 export function skillAura(dt){if(S.gfx<1||typeof fxSpawn!=='function')return;
-  for(const p of WORLD.players){const was=WAS.get(p)||0,now=p.skSeq|0;WAS.set(p,now);if(p.skOn&&now>was){const S2=TS[p.skOn];if(S2)activateFx(p,S2);}}
+  for(const p of WORLD.players){const was=WAS.get(p)||0,now=p.skSeq|0;WAS.set(p,now);if(p.skOn&&now>was){const S2=TS[p.skOn];if(S2){activateFx(p,S2);if(featAwake(p,S2.id))awakeFx(p,S2);}}}
   ballTrail(dt);SKA.t-=dt;if(SKA.t>0)return;SKA.t=.05;
   for(const p of WORLD.players){if(!p.skOn)continue;const S2=TS[p.skOn]||skOf(p);if(!S2)continue;const px=lerp(p.ox,p.x,PRES.ALPHA),pz=lerp(p.oz,p.z,PRES.ALPHA),py=lerp(p.oy,p.y,PRES.ALPHA),k=p.skOn;
     for(let i=0;i<3;i++){const a=rnd()*Math.PI*2,r=.28+rnd()*.18;fxSpawn({tex:'glow',col:S2.col,x:px+Math.cos(a)*r,y:py+.15+rnd()*1.5,z:pz+Math.sin(a)*r,vy:1+rnd()*.8,drag:1,s0:.26+rnd()*.1,s1:.03,life:.7+rnd()*.3,a:.95,depth:true});}
+    if(featAwake(p,k))awakeAura(p,px,py,pz);
     if(rnd()<.5)fxSpawn({tex:'glow',col:'#ffffff',x:px,y:py+1,z:pz,s0:1.3,s1:1.1,life:.12,a:.18,depth:true}); // 身體周圍淡淡一層光
     p._skR=(p._skR||0)-1;if(p._skR<=0){p._skR=6;
       if(k==='guard')fxSpawn({tex:'ring',flat:true,col:S2.col,x:px,y:.04,z:pz,s0:2.4,s1:2.6,life:.35,a:.75});       // 銅牆：飛撲範圍的大圈

@@ -462,3 +462,4 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 - `src/ui/stage.js`：展示台頁（`vStage`）。跟出賽頁（`ui/prep.js`）共用 `ui/preview.js` 的 3D 舞台畫布（`#pvBox`，切頁時搬到那一頁的 `#pHold`／`#sHold`）；四格頭像用 `slotsHTML`。
 - 對手每場隨機：`sim/rules/rally.js` 開賽抽 `WORLD.look`、呼叫 `sim/modes/roster.js` 的 `oppVary`（能力）；外觀由 `view/character/skins.js` 的 `oppLook` 照 `WORLD.look` 挑。
 - `src/view/character/toon.js`：自訂角色的動漫風著色和描邊（`animeMat`、`animeOutline`、`toonKind`），只被 `view/character/rig.js` 的 `attachGLB` 呼叫。
+- `src/view/fx/impact.js`：扣球擊中和大絕覺醒的演出（`spikeFx`、`awakeFx`、`awakeAura`、`awakeUse`）；被 `view/fx/particles.js`（`FX2.spikeFx`）和 `view/fx/skillFx.js` 呼叫。

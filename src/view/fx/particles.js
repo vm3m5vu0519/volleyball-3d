@@ -43,7 +43,8 @@ export function fxImpact(x,y,z,col,big){
   if(big>1.2)fxSpawn({tex:'ring',col:'#ffffff',x,y,z,s0:.1,s1:3.4*big,life:.42,a:.5});}
 // p：誰打的；act：pass/set/spike/tip/over；q：好壞 0–1；k：接球型態（bump/dig/over/air）；v：來球速度
 export function hitFx$fn(p,act,q,k,v,wasAtk){if(S.gfx<1&&!p.human)return;const x=WORLD.ball.x,y=WORLD.ball.y,z=WORLD.ball.z,perfect=q>.82,me=p.human;
-  if(act==='spike'){const col=perfect?'#ffd23f':'#ffffff',big=perfect?1.6:1.15;fxImpact(x,y,z,col,big);fxSparks(x,y,z,perfect?'#ffcf4a':'#ffffff',perfect?22:12,6);
+  if(act==='spike'&&FX2.spikeFx&&FX2.spikeFx(p,q)){}   // 新的擊球演出（view/fx/impact.js）；沒掛上時用下面舊的
+  else if(act==='spike'){const col=perfect?'#ffd23f':'#ffffff',big=perfect?1.6:1.15;fxImpact(x,y,z,col,big);fxSparks(x,y,z,perfect?'#ffcf4a':'#ffffff',perfect?22:12,6);
     if(me){FX2.imp=perfect?1:.6;FX2.ca=perfect?1:.55;FX2.lines=perfect?.45:.3;FX2.lineCol=perfect?'#fff2b0':'#ffffff';}else if(perfect){FX2.ca=.35;}}
   else if(act==='tip'){fxSpawn({tex:'ring',col:'#c9f0ff',x,y,z,s0:.15,s1:.9,life:.25,a:.8});fxSparks(x,y,z,'#ffffff',5,2);}
   else if(act==='set'||k==='over'){// 舉球：手指輕觸，一圈柔和光環加幾顆閃光
