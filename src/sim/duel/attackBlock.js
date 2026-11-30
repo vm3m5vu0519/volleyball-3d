@@ -1,5 +1,7 @@
 // 攻防核心：攻擊力 vs 攔網牆判定
 import { clamp, lerp, rnd } from '../../core/math.js';
+import { linkBlock } from '../feats/effects.js';
+import { featNote } from '../feats/state.js';
 import { BR, HANDUP, LINES, M, NETH } from '../../data/court.js';
 import { TS, pr, skM, skRk } from '../../model/loadout.js';
 import { attackPowerBase, blockHalfWidth, blockReach, blockStrengthBase } from '../../model/mechanics.js';
@@ -54,6 +56,7 @@ export function blockResolve(zc,yc,atkT,defT){
     steep=clamp(-WORLD.ball.vy/v,0,1),hpos=clamp((yc-r.hb)/(r.top-r.hb),0,1);
   const P=WORLD.ball.tip?2:(WORLD.ball.power||6)+clamp((v-22)*.12,-1,1.5);   // 球越快攔網越難控制
   let B=blockStrength(r,R,zc+sh)-(au*au*1.5+hpos*1.2+Math.sin(ang)*3)+1.5;    // 打在手邊、指尖、斜著打到手：攔網比較不穩（+1.5：打在手中間時強度和上一版差不多）
+  B+=linkBlock(b); // 場上解鎖：超快攻連動，攔網手來不及壓（讀得到的人不受影響；sim/feats/effects.js）
   if(skTake(b,['kill'])){B+=3*skM(b,'kill');pop(b,'攔死！',TS.kill.col);}
   b.swing=.4;b.pose='block';b.touchFx=.8;b.touchN='攔';WORLD.ball.cool=.12;WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.letGo=null;WORLD.ball.spS=0;WORLD.ball.spT=0;WORLD.ball.trail=[];WORLD.PC={};
   const fxAt=(c,n)=>{HOOKS.burst(0,yc,zc,c,n,3);};
@@ -79,8 +82,8 @@ export function blockResolve(zc,yc,atkT,defT){
   if(smash)pop(WORLD.ball.attacker||b,'完美擊球！','#ffd23f');
   // 結果：看球彈到哪裡（落點用同一套飛行模擬預測）
   if(back&&f>.6&&WORLD.ball.vy<-1){WORLD.ball.drive=true;WORLD.ball.atk=true;WORLD.ball.power=6;freeze(b.human?.1:.06);
-    perf(b,'block');trainEv('block',b,'stuff');say('攔網得分！','#7af0c0',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'stuff');pop(b,'BLOCK!','#7af0c0');talk(b,LINES.block);fxAt('#7af0c0',22);doShake(.4);slowmo(.12);IO.SFX.stuff();res('stuff');return true;}
-  if(back){say(Math.abs(vz)>4?'碰手彈開！':'攔回！',Math.abs(vz)>4?'#ffb347':'#7af0c0',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'back');pop(b,'BLOCK','#7af0c0');fxAt('#7af0c0',14);doShake(.25);IO.SFX.block();res('back');return true;}
+    perf(b,'block');trainEv('block',b,'stuff');say('攔網得分！','#7af0c0',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'stuff');pop(b,'BLOCK!','#7af0c0');talk(b,LINES.block);fxAt('#7af0c0',22);doShake(.4);slowmo(.12);IO.SFX.stuff();res('stuff');featNote(b,'blk',WORLD.ball.blkAtk);return true;}
+  if(back){say(Math.abs(vz)>4?'碰手彈開！':'攔回！',Math.abs(vz)>4?'#ffb347':'#7af0c0',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'back');pop(b,'BLOCK','#7af0c0');fxAt('#7af0c0',14);doShake(.25);IO.SFX.block();res('back');featNote(b,'blk',WORLD.ball.blkAtk);return true;}
   const L=landOf(WORLD.ball),out=!L||Math.abs(L.z)>M.wid||Math.abs(L.x)>M.half;
   if(out){say(smash?'撞飛攔網！':'打手出界！','#ff8a2a',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'tool');doShake(.3);fxAt('#ff8a2a',12);IO.SFX.block();res('toolOut');return true;}
   if(k==='tip'){say('擦到手！','#c9f0ff');fxAt('#c9f0ff',8);IO.SFX.block();res('tip');return true;}

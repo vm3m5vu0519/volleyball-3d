@@ -22,6 +22,7 @@ import { WORLD, sd, team } from '../world.js';
 import { hasT } from '../traits.js';
 import { psOf } from '../../data/playstyles.js';
 import { wantMul } from '../ai/mood.js';
+import { linkSet } from '../feats/effects.js';
 import { syncSetOn } from '../skills/team.js';
 
 // 6 人制後排攻擊（中間 pipe、右邊 D 球）：托在三公尺線後面一點，攻手在線後起跳
@@ -188,7 +189,7 @@ export function doSet(p,q,z){
   if(type==='fast')err*=1.35;else if(type==='half')err*=1.2;else if(type==='bq'||type==='bkq')err*=1.15;
   lobTo(sdt*Math.max(.45,lane.d+shp.d+(rnd()-.5)*err),hitY,lane.z+(rnd()-.5)*err*1.6,apex);
   finishSet(p,h,type,bump);}
-export function finishSet(p,h,type,bump){WORLD.ball.setInfo={hitter:h,type,bump:!!bump};
+export function finishSet(p,h,type,bump){WORLD.ball.setInfo={hitter:h,type,bump:!!bump};linkSet(p,h); /* 場上解鎖：舉球員有「超快攻連動」就用在這一球（sim/feats/effects.js） */
   // 讀舉球（對策技能）：對方舉球一出手就告訴帶這個技能的玩家托給誰
   if(h)for(const o of team(1-p.team))if(o.human&&pr(o,'c_setread'))sayTo(o,`對方舉給 ${h.ch.name}・${SET_N[type]||type}`,'#c89bff');if(p._skToss){WORLD.ball.setInfo.boost=p._skToss;p._skToss=0;WORLD.ball.trailC='#ffd23f';HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',22,4);say('神準舉球！','#ffd23f',true);}const CALL=SET_N;talk(p,(h.human?'給你・':'')+(bump?'低手・':'')+CALL[type]+'！');IO.SFX.set();}
 // 玩家畫面的舉球暗號（一傳在飛、還沒舉）：照暗號這球給你 → 球路和打點位置；給別人 → 給誰

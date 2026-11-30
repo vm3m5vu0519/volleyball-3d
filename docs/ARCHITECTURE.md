@@ -442,3 +442,16 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 - 左下浮動搖桿、其他地方滑動轉鏡頭（準星在畫面中央，跟滑鼠版一樣）、右下動作按鈕（照情況換：發球時是發球／跳發／跳飄，舉球員多左中右，技能鈕顯示量表）、右上暫停和全螢幕。搖桿和轉鏡頭用觸控事件（每根手指各自的編號，可以同時）。
 - 觸控模式下 HUD 不畫鍵盤提示和右下的技能量表（`view/hud.js` 看 `TCH.on`）；「要球／技能」標籤移到右上。手機拿直的：單機自動暫停，連線顯示「請轉成橫的」。橫向矮螢幕的選單另外縮排（只在 `body.touch` 生效）。
 - 測試：`npm run build && node tests/node/touch.mjs`（模擬手機 844×390，用真的多點觸控事件；截圖 `out/touch/`）。還沒在真機上驗證。
+
+## 13. 場上解鎖模組（2026-11-30）
+
+會改變球場計算的機制要獨立成模組，不能散在各個動作裡（使用者要求）。場上解鎖照這個分法：
+
+| 檔案 | 管什麼 | 不能做什麼 |
+|---|---|---|
+| `data/feats.js` | 定義：條件、次數、名字、說明文字 | 不放計算 |
+| `sim/feats/state.js` | 每位球員的計數、解鎖、用掉、每分倒數 | 不改球的速度、品質這些數字 |
+| `sim/feats/effects.js` | 解鎖之後對球場計算的所有影響（常數都在最上面）和各自的剋制條件 | 不計數 |
+| `view/featHud.js` | 畫面提示 | 不改狀態 |
+
+其他模組只在固定的點各呼叫一個函式（都有註解標明「場上解鎖」）：`rules/rally.js`（開賽 `featInit`、每分 `featPoint`）、`actions/pass.js`（`featTouch`、`skyRecv`、`skyMiss`）、`actions/serve.js`（`skyKind`、`SKY_APEX`、`srvOrder`）、`actions/set.js`（`linkSet`）、`actions/attack.js`（`featSpike`、`lockDodge`、`lockTip`）、`duel/attackBlock.js`（`linkBlock`、`featNote`）、`step.js`（電腦發球選 `sky`）。要加新的解鎖：在 `data/feats.js` 加一筆定義，效果寫進 `effects.js`，再到對應的動作加一個呼叫點。

@@ -10,7 +10,8 @@ import { blockHalfWidth, blockReach } from '../model/mechanics.js';
 import { NET } from '../net/session.js';
 import { rtcCount } from '../net/transport.js';
 import { REQ_N } from '../sim/actions/request.js';
-import { SERVEN, SRV_ORDER } from '../sim/actions/serve.js';
+import { SERVEN, srvOrder } from '../sim/actions/serve.js';
+import { drawFeats } from './featHud.js';
 import { CUE_COL, CUE_TIP, SET_TN, SET_TYPES, hitCue, setCue, setPhase, setTarget, setTypeFor } from '../sim/actions/set.js';
 import { predict, stepB } from '../sim/ball/physics.js';
 import { jumpProf } from '../sim/player/motion.js';
@@ -129,7 +130,7 @@ export function drawHUD$fn(){
     T2(g,tx,cw/2,y0+(big?17:13)*sc,(big?18:13)*sc,col);
     if(big){const tp=CUE_TIP[cu.k];g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const w2=g.measureText(tp).width+24*sc;rr(g,cw/2-w2/2,y0+38*sc,w2,22*sc,11,'rgba(8,22,30,.65)');T2(g,tp,cw/2,y0+49*sc,12*sc,'#eef6f7');}}}
   // 3d) 輪到你發球：發球類型四格（R／滾輪切換）
-  if(WORLD.human&&WORLD.state==='serve'&&WORLD.server===WORLD.human&&WORLD.ball&&!WORLD.ball.toss){const L=SRV_ORDER,cur=WORLD.human.srvType||'stand',bw=64*sc,bh=26*sc,x0=cw/2-(L.length*bw)/2,y0=ch*.7;rr(g,x0-8*sc,y0-4*sc,L.length*bw+16*sc,bh+8*sc,8,'rgba(8,22,30,.7)');
+  if(WORLD.human&&WORLD.state==='serve'&&WORLD.server===WORLD.human&&WORLD.ball&&!WORLD.ball.toss){const L=srvOrder(WORLD.human),cur=WORLD.human.srvType||'stand',bw=64*sc,bh=26*sc,x0=cw/2-(L.length*bw)/2,y0=ch*.7;rr(g,x0-8*sc,y0-4*sc,L.length*bw+16*sc,bh+8*sc,8,'rgba(8,22,30,.7)');
     L.forEach((t,i)=>{const on=cur===t,x=x0+i*bw;if(on)rr(g,x+2*sc,y0,bw-4*sc,bh,6,'rgba(255,214,90,.9)');T2(g,SERVEN[t],x+bw/2,y0+bh/2+1,13*sc,on?'#1a1206':'#e6eef2');});
     T2(g,TCH.on?'「球種」切換　「發球」發這一種':`${k1('stype')}／滾輪 切換　${k1('atk')} 發這一種　${k1('mod')}＋${k1('atk')} 跳發　${k1('rcv')} 跳飄`,cw/2,y0+bh+16*sc,12*sc,'#cfe2ea');}
   // 4) 比分：上方中間兩塊斜切的隊伍色牌子，只有數字
@@ -141,6 +142,7 @@ export function drawHUD$fn(){
       g.fillStyle='rgba(8,22,30,.7)';g.fillRect(dir<0?cx-2-bw:cx+2,by,bw,bh);g.fillStyle=on?(Math.sin(WORLD.time*10)>0?'#ffd23f':'#fff3b0'):COL[t].ui;const fw=bw*(on?1:m);g.fillRect(dir<0?cx-2-fw:cx+2,by,fw,bh);
       if(on){const mine=t===WORLD.ME,c=mine?'255,210,63':'255,80,80',a=.28+.12*Math.sin(WORLD.time*6),e=Math.min(cw,ch)*.09;g.save();for(const[x0,y0,x1,y1,rx,ry,rw,rh]of[[0,0,e,0,0,0,e,ch],[cw,0,cw-e,0,cw-e,0,e,ch],[0,ch,0,ch-e,0,ch-e,cw,e]]){const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,`rgba(${c},${a})`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(rx,ry,rw,rh);}g.restore();}
       if(on)T2(g,'氣勢爆發',cx+dir*(w+34*sc),y+h/2+1,12*sc,'#ffd23f');}
+    drawFeats(g,cw,ch,sc); // 場上解鎖的進度（左上角；view/featHud.js）
     const tu=MATCH.mode==='tour'&&SCHOOLS[MATCH.school];
     if(tu){const tx=`${tierOf(MATCH.school).name}・${roundOf(MATCH.school)}　對 ${tu.name}`;g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,cx-tw/2,y+h+10*sc,tw,19*sc,9,'rgba(8,22,30,.78)');T2(g,tx,cx,y+h+20*sc,12*sc,tu.col);}
     if((MATCH.sets||1)>1){const s=WORLD.sets||[0,0];T2(g,`第 ${WORLD.setNo||1} 局・局數 ${s[0]}：${s[1]}`,cx,y+h+(tu?40:18)*sc,11*sc,'#ffd23f');}}

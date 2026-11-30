@@ -15,6 +15,8 @@ import { skTake } from '../skills/runtime.js';
 import { is6, overlapTeam } from '../rules/rotation.js';
 import { WORLD, sd, team, tnet } from '../world.js';
 import { hasT } from '../traits.js';
+import { SKY_APEX, skyKind } from '../feats/effects.js';
+import { featHas } from '../feats/state.js';
 import { psOf } from '../../data/playstyles.js';
 
 // 發球前球拿在拋球手的掌心（位置從角色骨架讀，上一格算好的）
@@ -25,14 +27,18 @@ export function srvContact(p,kind){const f=tnet(p.team),side=p.hitS&&Math.abs(p.
 export function startToss(p,kind){WORLD.ball.held=p;placeHeld();WORLD.ball.held=null;WORLD.ball.toss=true;WORLD.ball.tossKind=kind;
   const vy=kind==='jump'?7.2:kind==='jf'?6.3:5.4,c=srvContact(p,kind),y0=WORLD.ball.y,a=.5*G,b=-vy,cc=c.y-y0,disc=b*b-4*a*cc,t=disc>0?(-b+Math.sqrt(disc))/(2*a):.9;
   WORLD.ball.vy=vy;WORLD.ball.vx=(c.x-WORLD.ball.x)/t;WORLD.ball.vz=(c.z-WORLD.ball.z)/t;WORLD.ball.tossT=t;p.tossAt=WORLD.time;}
-export const SERVEN={stand:'飄球',jump:'跳發',jfloat:'平飄',jf:'跳飄'};
+export const SERVEN={stand:'飄球',jump:'跳發',jfloat:'平飄',jf:'跳飄',sky:'天花板'};
+// 站著發的三種球的弧頂高度（doServe 和輔助線 srvPreview 共用）
+const srvApex=(kind,y)=>kind==='sky'?SKY_APEX:kind==='jf'?Math.max(y+.08,NETH+.75):kind==='jfloat'?Math.max(y+.25,3.15):Math.max(y+.5,3.7);
+// 這個人現在選得到哪幾種發球：解鎖了「天花板發球」（sim/feats）才多一種
+export const srvOrder=p=>featHas(p,'sky')?[...SRV_ORDER,'sky']:SRV_ORDER;
 // 玩家發球類型：輪到你發球時用 R／滾輪切換，發球鍵就發這一種（Shift＋發球鍵＝跳發、接球鍵＝跳飄 的舊按法照樣能用）
 export const SRV_ORDER=['stand','jump','jfloat','jf'];
-export function srvStep(p,dir){const i=Math.max(0,SRV_ORDER.indexOf(p.srvType||'stand'));p.srvType=SRV_ORDER[(i+dir+SRV_ORDER.length)%SRV_ORDER.length];
+export function srvStep(p,dir){const L=srvOrder(p),i=Math.max(0,L.indexOf(p.srvType||'stand'));p.srvType=L[(i+dir+L.length)%L.length];
   sayTo(p,'發球：'+SERVEN[p.srvType],'#c9f0ff');IO.SFX.call&&IO.SFX.call();}
 // 用真正的飛行模擬（含空氣阻力、飄球晃動）算球過網時的高度
 export function netY(){const b={x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,vx:WORLD.ball.vx,vy:WORLD.ball.vy,vz:WORLD.ball.vz,float:WORLD.ball.float,fseed:WORLD.ball.fseed};let px=b.x;for(let i=0;i<360;i++){px=b.x;stepB(b,1/60);if(Math.sign(px)!==Math.sign(b.x)&&px!==0)return b.y;if(b.y<0)return -1;}return 9;}
-export function doServe(p,kind,q){p.hit={k:'serve',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,t:WORLD.time};
+export function doServe(p,kind,q){kind=skyKind(p,kind);if(p.srvType==='sky')p.srvType='stand'; /* 天花板發球：有解鎖才發得出來，發完就用掉（sim/feats/effects.js） */p.hit={k:'serve',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,t:WORLD.time};
   const t=p.team,so=sd(1-t);WORLD.ball.toss=false;WORLD.ball.held=null;WORLD.ball.serve=true;WORLD.ball.srvKind=kind;WORLD.ball.srvQ=q;WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.serveTag=null;WORLD.ball.trail=[];
   let d=4.5+rnd()*3.8,z=(rnd()-.5)*2*(M.wid-.6);
   if(p.human){const a=humanAim(t);d=a.d;z=a.z;}
@@ -59,9 +65,9 @@ export function doServe(p,kind,q){p.hit={k:'serve',x:WORLD.ball.x,y:WORLD.ball.y
     d=Math.max(d,2.5);driveTo(so*d,z,floatServeSpeedBase(p)*sv);WORLD.ball.drive=false;
     // 弧度至少要高過網子 0.35 公尺：落點很近網時自動把弧線拉高
     // 跳飄：跳起來在高點打，弧線最平、飄得最兇；平飄：站著打，弧度低；一般飄球：弧度高
-    let ap=kind==='jf'?Math.max(WORLD.ball.y+.08,NETH+.75):kind==='jfloat'?Math.max(WORLD.ball.y+.25,3.15):Math.max(WORLD.ball.y+.5,3.7);const fl=((kind==='jf'?jumpFloatBase(p):1)+(SKa?.3*am:0))*(hasT(p,'floater')?1.12:1)*(SKa&&kind==='stand'?1.25:SKa&&kind==='jf'?1.12:1);
+    let ap=srvApex(kind,WORLD.ball.y);if(kind==='sky'){d=clamp(d,3.5,8);say(`${p.ch.name}：天花板發球！`,'#7ad7ff',true);WORLD.ball.trailC='#7ad7ff';}const fl=kind==='sky'?0:((kind==='jf'?jumpFloatBase(p):1)+(SKa?.3*am:0))*(hasT(p,'floater')?1.12:1)*(SKa&&kind==='stand'?1.25:SKa&&kind==='jf'?1.12:1);
     if(kind==='jf')d=Math.max(d,5.2);
-    for(let i=0;i<14;i++){lobTo(so*d,0,z,ap);WORLD.ball.float=fl;if(netY()>NETH+.3)break;ap+=.2;}
+    for(let i=0;i<14;i++){lobTo(so*d,0,z,ap);WORLD.ball.float=fl;if(kind==='sky'||netY()>NETH+.3)break;ap+=.2;}
     WORLD.ball.float=fl;WORLD.ball.fbk={s:rnd()<.5?-1:1,drop:rnd()<.3?1:rnd()<.5?.5:0};IO.SFX.hit();if(kind==='jf'){doShake(.08);if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q*.6,'air',0,false);}}
   WORLD.ball.lastTeam=t;WORLD.ball.lastP=p;WORLD.ball.touches=0;WORLD.ball.cool=.3;WORLD.state='play';WORLD.ball.hitK='srv';WORLD.ball.prevHit=null;WORLD.ball.prevP=null;ms(p,'srv');pfx(p,'pow',1);if(kind==='jump'||kind==='jf')pfx(p,'jmp',1.5);p.swing=jumpSrv(kind)?.35:.5;p.pose=jumpSrv(kind)?'spike':'serve';IO.actKey(p,'serve',.1);
   if(q>.5)sigFx(p,'srv',WORLD.ball);
@@ -80,8 +86,8 @@ export function srvPreview(p,kind){const B=WORLD.ball;if(!B)return null;
   if(B.toss){const dd=B.vy*B.vy-2*G*(c.y-B.y);if(dd>0&&B.y<=c.y+3){const tt=(B.vy+Math.sqrt(dd))/G;c={x:B.x+B.vx*tt,y:c.y,z:B.z+B.vz*tt};}else c={x:B.x,y:B.y,z:B.z};}
   B.x=c.x;B.y=c.y;B.z=c.z;B.float=0;B.spS=0;B.spT=0;
   if(kind==='jump')driveTo(so*d,z,jumpServeSpeedBase(p)*1.1*k);
-  else{d=Math.max(d,2.5);driveTo(so*d,z,floatServeSpeedBase(p)*k);let ap=kind==='jf'?Math.max(B.y+.08,NETH+.75):kind==='jfloat'?Math.max(B.y+.25,3.15):Math.max(B.y+.5,3.7);
-    if(kind==='jf')d=Math.max(d,5.2);for(let i=0;i<14;i++){lobTo(so*d,0,z,ap);if(netY()>NETH+.3)break;ap+=.2;}}
+  else{d=Math.max(d,2.5);driveTo(so*d,z,floatServeSpeedBase(p)*k);let ap=srvApex(kind,B.y);if(kind==='sky')d=clamp(d,3.5,8);
+    if(kind==='jf')d=Math.max(d,5.2);for(let i=0;i<14;i++){lobTo(so*d,0,z,ap);if(kind==='sky'||netY()>NETH+.3)break;ap+=.2;}}
   const b={x:B.x,y:B.y,z:B.z,vx:B.vx,vy:B.vy,vz:B.vz},path=[];
   for(let i=0;i<400;i++){stepB(b,1/60);if(i%2===0)path.push({x:b.x,y:b.y,z:b.z});if(b.y<=BR)break;}
   Object.assign(B,sv);WORLD.PC=pc;

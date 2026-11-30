@@ -11,6 +11,7 @@ import { spinFrom } from './spin.js';
 import { aiPlan, planAim, replan, softShot } from '../ai/planner.js';
 import { noteAtk } from '../ai/react.js';
 import { SURGE_SPK } from '../ai/mood.js';
+import { LINK_REACT, featSpike, lockDodge, lockTip } from '../feats/effects.js';
 import { aiReadBlock } from '../ai/readBlock.js';
 import { driveTo, lobTo } from '../ball/physics.js';
 import { attackPower } from '../duel/attackBlock.js';
@@ -27,6 +28,7 @@ import { WORLD, sd, team } from '../world.js';
 export function doSpike(p,q,late=0){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow',1.5+2*q);if(p.y>.3)pfx(p,'jmp',1.5);
   const t=p.team,so=sd(1-t);let plan=null;
   const SK=skTake(p,['power','precise','pierce','curve']);if(SK)q=Math.max(q,SK==='power'?.85:.8);
+  if(!p.human&&!SK&&lockDodge(p)){doTip(p,q);return;} // 場上解鎖：被鎖死的電腦攻手有一半機率改吊球來解開
   if(!p.human&&!SK){plan=replan(p,p.plan||aiPlan(p));p.plan=null;if(softShot(plan.k)){p.tipAim=plan.aim;doTip(p,q,plan.k==='roll');return;}}else if(!p.human){plan=p.plan&&!softShot(p.plan.k)?p.plan:{k:'power',B:blockRead(t)};p.plan=null;}
   const a=p.human?humanAim(t):plan.aim||planAim(p,plan.k,plan.B);let d=a.d,zz=a.z;
   if(!p.human&&SK!=='precise'&&plan&&plan.k!=='deep'){const rb=aiReadBlock(p,d,zz,t);d=rb.d;zz=rb.z;if(rb.k)RSTAT[rb.k]=(RSTAT[rb.k]||0)+1;}
@@ -42,10 +44,11 @@ export function doSpike(p,q,late=0){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow
   const speed=(is6()?DEF6.spk:1)*(1-.25*late)*(1+.1*open)*spikeSpeedBase(p)*(.72+.42*q)*(.88+.22*(p.app||0))*(p.human?1:.9)*(SK==='power'?1+(.05+.02*skRk(p,'power'))*skM(p,'power'):1)*(1+.03*pr(p,'a_pow'));
   // 左撇子：打右攻（對角）是順手邊，球速 +6%；其他位置 +3%
   const lf=hasT(p,'lefty')?(p.role==='op'?1.06:1.03):1;
-  noteAtk(p,d,zz);const surge=WORLD.surge&&WORLD.surge[t]>0;driveTo(so*d,zz,speed*lf*(p.zone?1.25:surge?SURGE_SPK:1));p.hangT=.08; /* 覺醒：球速 ×1.25 */
+  noteAtk(p,d,zz);const surge=WORLD.surge&&WORLD.surge[t]>0,FT=featSpike(p); /* 場上解鎖：超快攻連動、被鎖死（sim/feats/effects.js） */driveTo(so*d,zz,speed*lf*FT.spd*(p.zone?1.25:surge?SURGE_SPK:1));p.hangT=.08; /* 覺醒：球速 ×1.25 */
   WORLD.ball.atk=true;WORLD.ball.attacker=p;WORLD.ball.reactT=WORLD.time+(is6()?DEF6.react+rnd()*.12:.07+rnd()*.08)*tg('react'); /* 對方 AI 看到扣球出手後要一點反應時間才起步（以前球一出手就知道落點） */WORLD.ball.toolAim=!!(plan&&plan.k==='tool');WORLD.ball.power=attackPower(p,q,SK)-3*late+1.5*open;
   // 完美擊球：完整助跑＋時機 PERFECT＋接近最高點 → 碰到攔網時有機會把手撞開（見 duel/attackBlock.js）
   WORLD.ball.perfect=(p.app||0)>=.8&&q>=.85&&late<.15||SK==='pierce';WORLD.ball.skPower=SK==='power'||SK==='pierce';WORLD.ball.trailC=SK==='power'?'#ff9a3c':SK==='precise'?'#5ad1ff':SK==='pierce'?'#ff4f6a':SK==='curve'?'#c9bde0':null;
+  WORLD.ball.power+=FT.pow;if(FT.link){WORLD.ball.reactT+=LINK_REACT;WORLD.ball.trailC='#ffd23f';}
   if(p.zone){WORLD.ball.perfect=true;WORLD.ball.power+=8;WORLD.ball.trailC='#ffd23f';WORLD.ball.reactT+=.3;} // 覺醒的扣球：一定是完美擊球（撞得開攔網）、攻擊力大增、金色尾跡
   else if(surge){WORLD.ball.power+=3;if(!WORLD.ball.trailC)WORLD.ball.trailC='#ff9a3c';} // 氣勢爆發：全隊（包含玩家）扣球變快變重、橘色尾跡
   if(q>.5)sigFx(p,p.sig&&p.sig.spk?'spk':'pen',WORLD.ball);
@@ -57,7 +60,7 @@ export function doSpike(p,q,late=0){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow
   talk(p,LINES.spike);}
 // 輕打：把球輕輕推過攔網，落在準星位置（AI：攔網後方的空檔）
 // long＝長吊（AI）：弧線越過攔網，落在中後場沒人的地方
-export function doTip(p,q=.6,long){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow',1);
+export function doTip(p,q=.6,long){lockTip(p);WORLD.ball.link=null;WORLD.ball.linkT=0;WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow',1);
   const t=p.team,so=sd(1-t);let d,z;
   if(p.human){const a=humanAim(t);d=clamp(a.d,1,M.half-.6);z=clamp(a.z,-M.wid+.4,M.wid-.4);}else if(p.tipAim){d=p.tipAim.d;z=p.tipAim.z;p.tipAim=null;}else{d=1.2+rnd()*2.4;z=(rnd()-.5)*2*(M.wid-.8);}
   const FE=skTake(p,['feint']);if(FE){q=1;WORLD.ball.reactT=WORLD.time+(.28+.1*skRk(p,'feint'))*skM(p,'feint');WORLD.ball.trailC='#ffb3e6';pop(p,'假扣真吊！','#ffb3e6');IO.skillFx(p,'feint');}
