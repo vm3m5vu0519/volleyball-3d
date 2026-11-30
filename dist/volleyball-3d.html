@@ -592,52 +592,105 @@ input,select{border-radius:8px}
 .fxK .fxA{flex:1 1 150px}.fxK .fxA input{flex:1;min-width:80px}
 .mtSec .fxE{grid-template-columns:1fr}.mtSec .fxL{position:static}
 @media (max-width:820px){.fxE{grid-template-columns:1fr}.fxL{position:static}}
+
+/* ===== v4 選擇流程（2026-11-30）：出賽頁、展示台。大舞台在左，右邊只有必要的選擇 ===== */
+#vMenu .menuNav{grid-template-columns:repeat(2,minmax(0,1fr));width:min(520px,100%)}
+.menuMini{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;width:min(520px,100%)}.menuMini .tb{font-size:13px;padding:6px 12px;opacity:.85}.menuMini .tb:hover{opacity:1}
+.menuCred{font-size:11px;max-width:40em;opacity:.55;margin-top:14px}
+.wrap.pz{max-width:1320px}
+.pzBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:22px;align-items:stretch;margin-top:14px}
+.pzStage{position:relative;min-height:min(72vh,720px);border-radius:18px;overflow:hidden;border:1px solid var(--line);
+  background:radial-gradient(60% 46% at 50% 88%,rgba(255,107,26,.34),transparent 70%),radial-gradient(90% 70% at 50% 18%,rgba(79,163,255,.2),transparent 72%),linear-gradient(180deg,#141d30 0%,#0a0f1a 100%)}
+.pzStage::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 2px,transparent 2px 26px);-webkit-mask-image:linear-gradient(180deg,#000,transparent 70%);mask-image:linear-gradient(180deg,#000,transparent 70%);pointer-events:none}
+#pvBox{position:absolute;inset:0}
+#pvBox #pView{position:absolute;inset:0;width:100%;height:100%;display:block;background:transparent;cursor:grab;touch-action:pan-y}
+#pvBox #pvInfo{position:absolute;left:22px;top:18px;padding:0;pointer-events:none;max-width:60%}
+#pvInfo .pvR{font-family:var(--num);font-size:14px;letter-spacing:.2em;color:var(--red);font-weight:700}
+#pvInfo .pvN{display:block}#pvInfo .pvN b{display:block;font-size:44px;font-weight:900;line-height:1.05;letter-spacing:.02em}
+#pvInfo .pvN span{display:inline-block;margin-top:8px;background:var(--gold);color:#0e1420;font-weight:900;font-size:13px;padding:2px 10px;border-radius:5px}
+#pvInfo .pvO{position:absolute;right:auto;left:0;top:118px;display:flex;align-items:baseline;gap:6px}#pvInfo .pvO b{font-family:var(--num);font-size:56px;line-height:1;color:var(--gold)}#pvInfo .pvO small{font-size:12px;color:var(--dim)}
+#pvInfo .stats{display:none}
+#vStage #pvBox #pvInfo{right:22px;max-width:none}.slot .th[hidden],.slot .sw[hidden]{display:none}
+#vStage #pvInfo .stats{display:grid;position:absolute;right:0;top:4px;width:200px;grid-template-columns:3em 1fr 1.6em;gap:5px 8px;font-size:12px}#vStage #pvInfo .stats i{height:6px}
+.pzSide{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pzLbl{font-weight:900;font-size:15px;display:flex;align-items:baseline;gap:10px}.pzLbl small{font-weight:500;font-size:12px;color:var(--dim)}
+.pzSide .selSlots{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.pzSide .slot{border:2px solid transparent;background:var(--panel)}.pzSide .slot[aria-pressed="true"]{border-color:var(--gold);background:var(--panel2);color:var(--ink)}.pzSide .slot[aria-pressed="true"] .sr{color:var(--gold)}
+.pzSide .slot .th,.pzSide .slot .sw{aspect-ratio:1/1}.pzSide .slot .sn{font-size:13px;padding:0 6px}.pzSide .slot .sr{font-size:11px}
+.pzSide .big2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}.pzSide .big2 .pill{padding:10px 0;text-align:center}
+.pzMore{border:1px solid var(--line);border-radius:var(--r);padding:8px 12px}.pzMore summary{cursor:pointer;font-size:13px;color:var(--dim)}.pzMore .row2{margin-top:10px}.pzMore .big2{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:4px}
+.pzGo{margin-top:auto;display:flex;gap:10px;align-items:stretch}.pzGo .go{flex:1;margin:0;padding:0;position:static}.pzGo .go .mb.big{width:100%;font-size:26px;padding:16px 20px;align-items:center}.pzGo .tb{white-space:nowrap}
+/* 展示台 */
+.stArw{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:54px;height:88px;border-radius:14px;border:1px solid var(--line);background:rgba(14,20,32,.6);color:var(--ink);font-size:40px;line-height:1;cursor:pointer;transition:background .12s,transform .12s}
+.stArw.l{left:14px}.stArw.r{right:14px}.stArw:hover{background:var(--red);color:#0e1420}.stArw:active{transform:translateY(-50%) scale(.94)}
+.stSkin{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:2;display:flex;align-items:baseline;gap:10px;background:rgba(14,20,32,.72);border:1px solid var(--line);border-radius:999px;padding:7px 18px;white-space:nowrap;max-width:86%}
+.stSkin small{font-size:11px;color:var(--dim);letter-spacing:.2em}.stSkin b{font-size:16px;overflow:hidden;text-overflow:ellipsis}.stSkin span{font-family:var(--num);font-size:14px;color:var(--gold)}
+#sType{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#sType:empty{display:none}
+.stTy{border:2px solid transparent;background:var(--panel);border-radius:var(--r);padding:9px 6px;text-align:center;cursor:pointer;color:var(--ink)}.stTy b{display:block;font-size:15px}.stTy small{font-size:11px;color:var(--dim)}
+.stTy[aria-pressed="true"]{border-color:var(--gold);background:var(--panel2)}.stTy:hover{background:var(--panel2)}
+.stActs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stActs .tb{padding:12px 10px;text-align:center;font-weight:800}.stActs .tb.wide{grid-column:1/-1}
+/* 開賽：對手陣容（幾秒後自己消失，不擋操作） */
+#oppIntro{position:fixed;left:50%;top:21%;transform:translateX(-50%);z-index:6;display:flex;gap:10px;pointer-events:none;opacity:0;transition:opacity .35s}
+#oppIntro.on{opacity:1}
+#oppIntro .oiT{position:absolute;left:0;top:-26px;font-weight:900;font-size:14px;letter-spacing:.2em;color:#ff9a9a;text-shadow:0 1px 3px #000}
+.oiC{min-width:132px;background:rgba(14,20,32,.86);border:1px solid var(--line);border-top:3px solid var(--xblue);border-radius:10px;padding:8px 12px}
+.oiC.ace{border-top-color:var(--gold)}.oiC em{font-size:11px;color:var(--dim);font-style:normal}.oiC b{display:block;font-size:16px}.oiC span{font-size:12px;color:var(--gold)}.oiC i{display:block;font-style:normal;font-size:12px;color:#cfe2ea}
+@media (max-width:900px){.pzBody{grid-template-columns:1fr}.pzStage{min-height:46vh}#pvInfo .pvN b{font-size:30px}#pvInfo .pvO{top:86px}#pvInfo .pvO b{font-size:40px}#vStage #pvInfo .stats{display:none}.pzGo{position:sticky;bottom:8px;z-index:3}#oppIntro{flex-wrap:wrap;width:94%;justify-content:center}.oiC{min-width:0;flex:1 1 40%}.stArw{width:42px;height:66px}}
 </style>
 </head>
 <body>
 <canvas id="g3" tabindex="0" aria-label="排球比賽 3D 畫面"></canvas>
 <canvas id="hud" aria-hidden="true"></canvas>
 
+<div id="oppIntro"></div>
 <div class="page clear" id="vMenu">
   <div class="wrap center"><div>
     <div class="logo"><span class="kick">VOLLEY ARENA</span><h1>熱血排球</h1><span class="tag">3D・4 對 4 排球</span></div>
     <nav class="menuNav">
-      <button class="mb big" id="mStart">開始比賽<small>單機：選位置、選對手強度</small></button>
-      <button class="mb" id="mTour">全國大賽<small>一所一所學校打上去</small></button>
-      <button class="mb" id="mNet">多人連線<small>看誰開了房間，直接加入</small></button>
-      <button class="mb" id="mTrain">訓練<small>單項練習，也會漲熟練度</small></button>
-      <button class="mb" id="mTree">我的球隊<small>角色・技能卡・培養隊友・戰術</small></button>
-      <button class="mb" id="mSettings">設定<small>按鍵、畫面、聲音</small></button>
-      <button class="mb" id="mHelp">操作說明<small>怎麼接、怎麼舉、怎麼扣</small></button>
-      <button class="mb" id="mSkin">角色外觀<small>換成自己的 3D 模型</small></button>
-      <button class="mb" id="mMocap">動作擷取<small>用真人影片做動作</small></button>
+      <button class="mb big" id="mStart">開始比賽<small>選位置，馬上打</small></button>
+      <button class="mb" id="mTour">全國大賽<small>一所一所打上去</small></button>
+      <button class="mb" id="mStage">展示台<small>換外觀・培養角色和隊友</small></button>
+      <button class="mb" id="mNet">多人連線<small>加入房間</small></button>
+      <button class="mb" id="mTrain">訓練<small>單項練習</small></button>
     </nav>
-    <p class="sub" style="margin-top:16px;max-width:30em">4 對 4 第三人稱排球。滑鼠轉鏡頭、WASD 跑位，準星看哪裡球就往哪裡打。可以選左攻、中間、右攻或舉球員來操控。</p>
-    <p class="sub" style="font-size:12px;max-width:34em;opacity:.8">角色模型：three-vrm-girl、VRM1_Constraint_Twist_Sample © pixiv Inc.；Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）；人偶 Quaternius（CC0）。</p>
+    <div class="menuMini"><button class="tb" id="mTree">球隊培養</button><button class="tb" id="mSettings">設定</button><button class="tb" id="mHelp">操作說明</button><button class="tb" id="mSkin">上傳模型</button><button class="tb" id="mMocap">動作擷取</button></div>
+    <p class="sub menuCred">角色模型：three-vrm-girl、VRM1_Constraint_Twist_Sample © pixiv Inc.；Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）；人偶 Quaternius（CC0）。</p>
   </div></div>
 </div>
 
-<div class="page" id="vPrep" hidden><div class="wrap selWrap">
-  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>選擇隊伍<small>TEAM SELECT</small></h2><span class="sub" id="pCareerTag" hidden></span></div>
-  <div class="selMain">
-    <div class="selStage"><canvas id="pView"></canvas><div id="pvInfo"></div></div>
-    <div style="min-width:0">
-      <div class="selLbl">出場陣容<small>點一格，換成你操控那個位置；下面的選單可以換成別的角色模型（含伺服器上的角色）</small></div>
+<div class="page" id="vPrep" hidden><div class="wrap pz">
+  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>出賽<small>MATCH</small></h2><span class="sub" id="pCareerTag" hidden></span></div>
+  <div class="pzBody">
+    <div class="pzStage" id="pHold"><div id="pvBox"><canvas id="pView"></canvas><div id="pvInfo"></div></div></div>
+    <div class="pzSide">
+      <div class="pzLbl">你打哪個位置</div>
       <div class="selSlots" id="pRole"></div>
-      <div class="selSlots" id="pSkins" style="margin-top:-12px"></div>
-      <div class="selLbl">球員<small>點頭像換人，每個位置各選一位；左邊看樣貌和能力</small></div>
-      <div id="pChars"></div>
+      <div id="pModeSec"><div id="pMode" hidden><button class="pill" data-v="free">自由比賽</button></div>
+        <div id="pFree"><div class="pzLbl">對手強度<small>對手每場隨機</small></div><div class="big2" id="pDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button></div></div></div>
+      <details class="pzMore"><summary>更多設定</summary>
+        <div class="row2"><span>隊伍</span><div class="big2" id="pSide"><button class="pill red" data-v="0">紅隊</button><button class="pill blue" data-v="1">藍隊</button></div></div>
+        <div class="row2"><span>人數</span><div class="big2" id="pTeam"><button class="pill" data-v="4">4 人制</button><button class="pill" data-v="6">6 人制（輪轉）</button></div></div>
+      </details>
+      <div class="pzGo"><button class="tb" id="pStage">展示台 ▶</button><div class="go"><button class="mb big" id="pGo">開始比賽 ▶</button></div></div>
     </div>
   </div>
-  <div class="sec selOpt">
-    <div class="row2"><span>隊伍</span><div class="big2" id="pSide"><button class="pill red" data-v="0">紅隊</button><button class="pill blue" data-v="1">藍隊</button></div></div>
-    <div class="row2"><span>人數</span><div class="big2" id="pTeam"><button class="pill" data-v="4">4 人制</button><button class="pill" data-v="6">6 人制（輪轉）</button></div></div>
-    <div id="pModeSec">
-      <div class="row2"><span>模式</span><div class="big2" id="pMode"><button class="pill" data-v="free">自由比賽</button></div></div>
-      <div class="row2" id="pFree"><span>對手強度</span><div class="big2" id="pDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button></div></div>
+</div></div>
+
+<div class="page" id="vStage" hidden><div class="wrap pz">
+  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>展示台<small>SHOWCASE</small></h2></div>
+  <div class="pzBody">
+    <div class="pzStage stg" id="sHold">
+      <button class="stArw l" id="sPrev" aria-label="上一個外觀">‹</button><button class="stArw r" id="sNext" aria-label="下一個外觀">›</button>
+      <div class="stSkin"><small>外觀</small><b id="sSkin"></b><span id="sSkinN"></span></div>
+    </div>
+    <div class="pzSide">
+      <div class="pzLbl">我的隊伍</div>
+      <div class="selSlots" id="sWho"></div>
+      <div id="sType"></div>
+      <div class="stActs" id="sActs"></div>
+      <div class="pzGo"><div class="go"><button class="mb big" id="sPlay">出賽 ▶</button></div></div>
     </div>
   </div>
-  <div class="go"><button class="mb big" id="pGo">開始比賽 ▶</button></div>
 </div></div>
 
 <div class="page" id="vTrain" hidden><div class="wrap">
@@ -3837,6 +3890,26 @@ function applyMates(pf) {
     fxApply(p, m.fx);
   }
 }
+var OPP_VARY = 3;
+function oppVary() {
+  if (MATCH.mode !== "free") return;
+  const K = ["pow", "jmp", "spd", "rcv", "set", "blk"];
+  for (const p of WORLD.players) {
+    if (p.team === WORLD.ME) continue;
+    const st2 = Object.assign({}, p.st);
+    for (let i = 0; i < OPP_VARY; i++) {
+      const a = K[Math.floor(rnd() * 6)], b = K[Math.floor(rnd() * 6)], d = 1 + Math.floor(rnd() * 2);
+      if (a === b) continue;
+      const n = Math.min(d, 10 - st2[a], st2[b] - 2);
+      if (n > 0) {
+        st2[a] += n;
+        st2[b] -= n;
+      }
+    }
+    p.st = st2;
+    p.jumpH = jumpHeight(st2);
+  }
+}
 function oppLevel() {
   if (MATCH.mode === "tour") return (SCHOOLS[MATCH.school] || { lv: 3 }).lv;
   if (MATCH.mode === "net") return 4;
@@ -4016,6 +4089,8 @@ function newGame() {
   }
   WORLD.players.forEach((p, i) => p.num = NUMS[N][i % N] + (p.team ? N === 6 ? 12 : 8 : 0));
   WORLD.rot = [rnd() * 6 | 0, rnd() * 6 | 0];
+  WORLD.look = 1 + Math.floor(rnd() * 1e9);
+  oppVary();
   applyBonus();
   applySchool();
   {
@@ -6081,7 +6156,7 @@ function cardArt(s, pre) {
 var TV = { sel: null, hov: null, from: "vMenu", tab: "act", msg: "", school: null, undo: null, page: "team", mate: null, mtab: "st" };
 var PGS = [["team", "隊員", "點球場上的人來培養"], ["tac", "戰術", "全隊怎麼攻、怎麼發、怎麼守"], ["me", "我的角色", "名字、慣用手、能力配點"], ["cards", "我的技能卡", "這場帶哪幾張上場"]];
 var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-var BACK2 = { vMenu: "← 主選單", vTour: "← 全國大賽", vPrep: "← 賽前準備" };
+var BACK2 = { vMenu: "← 主選單", vTour: "← 全國大賽", vPrep: "← 出賽", vStage: "← 展示台" };
 function openProfile(opt) {
   TV.from = PAGES.find((x) => x !== "vTree" && !$(x).hidden) || "vMenu";
   TV.school = opt && opt.school || null;
@@ -6092,6 +6167,10 @@ function openProfile(opt) {
     TV.tab = "cnt";
     TV.page = "cards";
   } else if (opt && opt.tab) TV.page = opt.tab;
+  if (opt && opt.mate) {
+    TV.mate = opt.mate;
+    if (opt.mtab) TV.mtab = opt.mtab;
+  }
   show("vTree");
   $("trBack").textContent = BACK2[TV.from] || "← 返回";
   renderProfile();
@@ -6371,6 +6450,14 @@ function takeReco() {
   profSave();
   return "帶上推薦的技能卡了" + (left.length ? `（格子不夠，沒帶：${left.join("、")}）` : "");
 }
+function mateChar(r, id) {
+  pickChar(r, id);
+  const pf = profCur();
+  if (pf && pf.mates && pf.mates[r]) {
+    for (const k of PK) pf.mates[r].al[k] = Math.min(pf.mates[r].al[k] | 0, Math.max(0, 10 - charOf(r, id).st[k]));
+    profSave();
+  }
+}
 function init_ui_profile() {
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-openprof]");
@@ -6565,12 +6652,7 @@ function init_ui_profile() {
     }
     const mc = e.target.closest("[data-mtch]");
     if (mc) {
-      pickChar(mc.dataset.mtch, mc.dataset.v);
-      const pf = profCur(), r = mc.dataset.mtch;
-      if (pf) {
-        for (const k of PK) pf.mates[r].al[k] = Math.min(pf.mates[r].al[k] | 0, Math.max(0, 10 - charOf(r, mc.dataset.v).st[k]));
-        profSave();
-      }
+      mateChar(mc.dataset.mtch, mc.dataset.v);
       SFX.call && SFX.call();
       renderProfile();
       return;
@@ -9848,6 +9930,26 @@ function renderMode() {
   $("pDiff").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === S.diff));
   $("pGo").textContent = sc ? `出賽：對 ${sc.name} ▶` : "開始比賽 ▶";
 }
+function slotsHTML(sel, you) {
+  const pf = profCur(), esc4 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  return ROLES.map((r) => {
+    const me = r === prep.role && pf, c = CHARS[r].find((c2) => c2.id === prep.chars[r]) || CHARS[r][0], sid = pvFace(r), th = PV2.thumbs[sid];
+    return `<button class="slot" data-v="${r}" aria-pressed="${r === sel}" ${PLAYABLE.includes(r) || !you ? "" : "disabled"}><img class="th" data-th="${sid}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw" style="background:${c.hair}" ${th ? "hidden" : ""}></span>${r === prep.role ? '<span class="you">YOU</span>' : ""}<span class="sr">${ROLE[r].name}</span><span class="sn">${esc4(me ? pf.name : c.name)}</span></button>`;
+  }).join("");
+}
+function oppIntro() {
+  const box2 = $("oppIntro");
+  if (!box2 || !WORLD.players || MATCH.mode === "train") return;
+  const L = WORLD.players.filter((p) => p.team !== WORLD.ME);
+  if (!L.length) return;
+  box2.innerHTML = '<div class="oiT">對手陣容</div>' + L.map((p) => {
+    const top = Object.keys(STAT).sort((a, b) => p.st[b] - p.st[a])[0], tr = (p.traits || []).map((t) => TRAITS[t] && TRAITS[t].name).filter(Boolean)[0];
+    return `<div class="oiC${p.ace ? " ace" : ""}"><em>${ROLE[p.role].name}${p.ace ? " ★" : ""}</em><b>${p.ch.type || ""}</b><span>${STAT[top]} ${Math.round(p.st[top])}</span><i>${tr || PSTYLE[p.ps] && PSTYLE[p.ps].name || ""}</i></div>`;
+  }).join("");
+  box2.classList.add("on");
+  clearTimeout(oppIntro.t);
+  oppIntro.t = setTimeout(() => box2.classList.remove("on"), 4200);
+}
 function renderPrep() {
   const side = $("pSide");
   side.querySelectorAll(".pill").forEach((b) => b.onclick = () => {
@@ -9856,71 +9958,16 @@ function renderPrep() {
     renderPrep();
   });
   press(side, String(prep.side));
-  const rb = $("pRole"), face = (id) => {
-    const th = PV2.thumbs[id], c = ROLES.map((r) => CHARS[r].find((c2) => c2.id === id)).find(Boolean);
-    return `<img class="th" data-th="${id}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw" style="background:${c.hair}" ${th ? "hidden" : ""}></span>`;
-  };
-  const pf = profCur();
-  rb.innerHTML = ROLES.map((r) => {
-    const me = r === prep.role && pf, c = me ? { id: pf.look, name: pf.name } : CHARS[r].find((c2) => c2.id === prep.chars[r]) || CHARS[r][0], can = PLAYABLE.includes(r);
-    return `<button class="slot" data-v="${r}" ${can ? "" : "disabled"}>${face(c.id)}${r === prep.role ? '<span class="you">YOU</span>' : ""}<span class="sr">${ROLE[r].name}</span><span class="sn"></span></button>`;
-  }).join("");
-  rb.querySelectorAll(".slot").forEach((b) => {
-    const r = b.dataset.v, me = r === prep.role && pf;
-    b.querySelector(".sn").textContent = me ? pf.name : (CHARS[r].find((c) => c.id === prep.chars[r]) || CHARS[r][0]).name;
-  });
+  $("pHold").prepend($("pvBox"));
+  const rb = $("pRole"), pf = profCur();
+  rb.innerHTML = slotsHTML(prep.role, true);
   rb.querySelectorAll(".slot").forEach((b) => b.onclick = () => {
+    if (b.disabled) return;
     prep.role = b.dataset.v;
     savePrep();
     PV2.role = null;
     renderPrep();
   });
-  press(rb, prep.role);
-  const sb = $("pSkins");
-  if (sb) {
-    sb.innerHTML = "";
-    prep.skinPin = prep.skinPin || {};
-    const ids = Object.keys(SKINS).filter((id) => SKINS[id].gltf || SKINS[id].remote);
-    ROLES.forEach((r) => {
-      const sel = document.createElement("select");
-      sel.className = "slotSkin";
-      sel.title = ROLE[r].name + "的外觀";
-      const o = (v, t) => {
-        const e = document.createElement("option");
-        e.value = v;
-        e.textContent = t;
-        sel.appendChild(e);
-      };
-      o("__char", "外觀：跟著球員");
-      ids.forEach((id) => o(id, SKINS[id].name + (SKINS[id].gltf ? "" : `（${Math.round(SKINS[id].size / 1048576)} MB，選了才下載）`)));
-      sel.value = prep.skinPin[r] && prep.skins[r] && SKINS[prep.skins[r]] ? prep.skins[r] : "__char";
-      sel.onchange = async () => {
-        const v = sel.value;
-        if (v === "__char") {
-          delete prep.skinPin[r];
-          const c = CHAR_SKIN[prep.chars[r]];
-          if (c) prep.skins[r] = c;
-        } else {
-          prep.skinPin[r] = 1;
-          prep.skins[r] = v;
-          savePrep();
-          if (!SKINS[v].gltf) {
-            sel.disabled = true;
-            sel.options[sel.selectedIndex].textContent = "下載中…";
-            await loadRemote(v);
-          }
-        }
-        savePrep();
-        rebuildRigs();
-        PV2.role = null;
-        if (!$("vPrep").hidden) {
-          renderPrep();
-          pvShow(r, prep.chars[r]);
-        }
-      };
-      sb.appendChild(sel);
-    });
-  }
   const tb = $("pTeam");
   if (tb) {
     tb.querySelectorAll(".pill").forEach((b) => b.onclick = () => {
@@ -9930,45 +9977,7 @@ function renderPrep() {
     });
     press(tb, String(+S.team === 6 ? 6 : 4));
   }
-  const six = +S.team === 6, box2 = $("pChars");
-  box2.innerHTML = "";
-  ROLES.forEach((r) => {
-    const line = document.createElement("div");
-    line.className = "line";
-    line.innerHTML = `<div class="lbl">${ROLE[r].name}${r === prep.role ? "<small>你</small>" : '<small style="color:var(--dim)">隊友</small>'}</div><div class="cards"></div>`;
-    const cards = line.querySelector(".cards");
-    if (r === prep.role && pf) {
-      const b = document.createElement("button");
-      b.className = "cc";
-      b.dataset.v = "__me";
-      b.innerHTML = `<div class="top"><img class="th" data-th="${pf.look}" alt="" ${PV2.thumbs[pf.look] ? `src="${PV2.thumbs[pf.look]}"` : "hidden"}><span class="sw" ${PV2.thumbs[pf.look] ? "hidden" : ""}></span><div><div class="nm"></div><div class="ty">我的角色</div><small style="color:var(--dim)">換角色、技能組合 ▶</small></div></div>`;
-      b.querySelector(".nm").textContent = pf.name;
-      b.onclick = () => {
-        if (PV2.cid === "__me" && PV2.role === r) openProfile();
-        else pvShow(r, "__me");
-      };
-      cards.appendChild(b);
-      press(cards, "__me");
-      box2.appendChild(line);
-      return;
-    }
-    CHARS[r].forEach((c) => {
-      const b = document.createElement("button");
-      b.className = "cc";
-      b.dataset.v = c.id;
-      const th = PV2.thumbs[c.id];
-      b.innerHTML = `<div class="top"><img class="th" data-th="${c.id}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw" style="background:${c.hair}" ${th ? "hidden" : ""}></span><div><div class="nm">${c.name}</div><div class="ty">${c.type}</div><small style="color:var(--dim)">隊友（AI）</small></div></div>`;
-      b.onclick = () => {
-        pickChar(r, c.id);
-        renderPrep();
-        pvShow(r, c.id);
-      };
-      cards.appendChild(b);
-    });
-    press(cards, prep.chars[r]);
-    box2.appendChild(line);
-  });
-  if (!PV2.role || !$("pChars").contains(document.activeElement)) pvShow(prep.role, pf ? "__me" : prep.chars[prep.role]);
+  pvShow(prep.role, pf ? "__me" : prep.chars[prep.role]);
   renderMode();
 }
 function renderHelp() {
@@ -10010,9 +10019,11 @@ function init_ui_prep() {
   }
 }
 function init_ui_prep_2() {
+  $("pStage").onclick = () => show("vStage");
   $("pGo").onclick = () => {
     show(null);
     newGame();
+    oppIntro();
     g3.focus();
     try {
       const r = g3.requestPointerLock();
@@ -10023,8 +10034,99 @@ function init_ui_prep_2() {
   };
 }
 
+// src/ui/stage.js
+var SG = { role: null, busy: false };
+var isMe = (r) => r === prep.role && !!profCur();
+var skinList = () => ["", ...Object.keys(SKINS).filter((id) => SKINS[id].gltf || SKINS[id].remote)];
+var curSkin = (r) => {
+  const pf = profCur();
+  if (isMe(r)) return pf.skin && SKINS[pf.skin] ? pf.skin : "";
+  return prep.skinPin && prep.skinPin[r] && SKINS[prep.skins[r]] ? prep.skins[r] : "";
+};
+async function setSkin(r, id) {
+  const pf = profCur();
+  if (isMe(r)) {
+    pf.skin = id;
+    profSave();
+  } else {
+    prep.skinPin = prep.skinPin || {};
+    if (id) {
+      prep.skinPin[r] = 1;
+      prep.skins[r] = id;
+    } else {
+      delete prep.skinPin[r];
+      const c = CHAR_SKIN[prep.chars[r]];
+      if (c) prep.skins[r] = c;
+    }
+    savePrep();
+  }
+  if (id && SKINS[id] && !SKINS[id].gltf) {
+    SG.busy = true;
+    renderStage();
+    try {
+      await loadRemote(id);
+    } catch (e) {
+    }
+    SG.busy = false;
+  }
+  rebuildRigs();
+  renderStage();
+}
+function renderStage() {
+  const r = SG.role = SG.role || prep.role, pf = profCur(), me = isMe(r);
+  $("sHold").prepend($("pvBox"));
+  const who2 = $("sWho");
+  who2.innerHTML = slotsHTML(r, false);
+  who2.querySelectorAll(".slot").forEach((b) => b.onclick = () => {
+    SG.role = b.dataset.v;
+    renderStage();
+  });
+  const L = skinList(), cur = curSkin(r), i = Math.max(0, L.indexOf(cur));
+  $("sSkin").textContent = SG.busy ? "下載中…" : cur ? SKINS[cur].name : "預設";
+  $("sSkinN").textContent = `${i + 1}/${L.length}`;
+  const step = (d) => {
+    if (SG.busy) return;
+    const n = skinList();
+    setSkin(SG.role, n[(Math.max(0, n.indexOf(curSkin(SG.role))) + d + n.length) % n.length]);
+  };
+  $("sPrev").onclick = () => step(-1);
+  $("sNext").onclick = () => step(1);
+  $("sType").innerHTML = me ? "" : CHARS[r].map((c) => `<button class="stTy" data-v="${c.id}" aria-pressed="${c.id === prep.chars[r]}"><b>${c.type}</b><small>${c.note}</small></button>`).join("");
+  $("sType").querySelectorAll(".stTy").forEach((b) => b.onclick = () => {
+    mateChar(r, b.dataset.v);
+    rebuildRigs();
+    renderStage();
+  });
+  const A = me ? [["能力・專精", "me"], ["技能卡", "cards"], ["特效", "fx"], ["戰術", "tac"]] : [["培養", "st"], ["打法", "ps"], ["技能", "sk"], ["特效", "fx"]];
+  $("sActs").innerHTML = A.map(([t, k]) => `<button class="tb" data-k="${k}">${t} ▶</button>`).join("") + (me || !pf ? "" : `<button class="tb wide" data-k="take">改成我來打${ROLE[r].name}</button>`);
+  $("sActs").querySelectorAll(".tb").forEach((b) => b.onclick = () => {
+    const k = b.dataset.k;
+    if (k === "take") {
+      prep.role = r;
+      savePrep();
+      PV2.role = null;
+      renderStage();
+      return;
+    }
+    if (me) openProfile({ tab: k === "fx" ? "me" : k });
+    else openProfile({ tab: "team", mate: r, mtab: k });
+  });
+  pvShow(r, me ? "__me" : prep.chars[r]);
+}
+function init_ui_stage() {
+  $("sPlay").onclick = () => {
+    if (MATCH.mode !== "tour") MATCH.mode = "free";
+    show("vPrep");
+  };
+  document.addEventListener("keydown", (e) => {
+    if ($("vStage").hidden || e.target.closest("input,select,textarea")) return;
+    if (e.key === "ArrowLeft") $("sPrev").click();
+    else if (e.key === "ArrowRight") $("sNext").click();
+  });
+}
+
 // src/ui/screens.js
-var PAGES = ["vMenu", "vPrep", "vHelp", "vPause", "vOver", "vSet", "vMocap", "vSkin", "vNet", "vTrain", "vTree", "vTour"];
+var PAGES = ["vMenu", "vPrep", "vHelp", "vPause", "vOver", "vSet", "vMocap", "vSkin", "vNet", "vTrain", "vTree", "vTour", "vStage"];
 function show(id) {
   PAGES.filter((x) => x !== "vSet").forEach((x) => $(x).hidden = x !== id);
   if (id) {
@@ -10032,6 +10134,7 @@ function show(id) {
     if (b) b.focus();
   } else g3.focus();
   if (id === "vPrep") renderPrep();
+  if (id === "vStage") renderStage();
   if (id === "vHelp") renderHelp();
   if (id === "vTour") renderTour();
 }
@@ -10111,22 +10214,43 @@ function pvInit() {
   if (PV2.rend || !renderer) return;
   const c = $("pView");
   try {
-    PV2.rend = new TH.WebGLRenderer({ canvas: c, antialias: true });
+    PV2.rend = new TH.WebGLRenderer({ canvas: c, antialias: true, alpha: true });
   } catch (e) {
     return;
   }
-  PV2.rend.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  PV2.rend.setClearColor(0, 0);
+  PV2.rend.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   PV2.sc = new TH.Scene();
-  PV2.sc.background = new TH.Color("#15152a");
-  PV2.sc.add(new TH.HemisphereLight("#f2f8ff", "#3a5a5c", 0.85));
-  const dl = new TH.DirectionalLight("#fff", 0.6);
+  PV2.bg = new TH.Color("#1b2233");
+  PV2.sc.add(new TH.HemisphereLight("#f6faff", "#4a5670", 0.8));
+  const dl = new TH.DirectionalLight("#fff4e6", 0.7);
   dl.position.set(2, 5, 3);
   PV2.sc.add(dl);
-  const fl = new TH.Mesh(new TH.CircleGeometry(1.3, 40), new TH.MeshLambertMaterial({ color: "#2e2e4a" }));
-  fl.rotation.x = -Math.PI / 2;
+  {
+    const rl = new TH.DirectionalLight("#6fb6ff", 0.9);
+    rl.position.set(-3, 2.5, -3);
+    PV2.sc.add(rl);
+    const r2 = new TH.DirectionalLight("#ff8a3a", 0.55);
+    r2.position.set(3, 1.5, -3);
+    PV2.sc.add(r2);
+  }
+  const fl = new TH.Group();
+  {
+    const top = new TH.Mesh(new TH.CylinderGeometry(0.82, 0.9, 0.09, 56), new TH.MeshLambertMaterial({ color: "#1c2536" }));
+    top.position.y = -0.045;
+    fl.add(top);
+    const ring3 = new TH.Mesh(new TH.TorusGeometry(0.83, 0.014, 8, 72), new TH.MeshBasicMaterial({ color: "#ff8a3a" }));
+    ring3.rotation.x = Math.PI / 2;
+    ring3.position.y = 4e-3;
+    fl.add(ring3);
+    const r2 = new TH.Mesh(new TH.RingGeometry(0.5, 0.515, 56), new TH.MeshBasicMaterial({ color: "#4fa3ff", transparent: true, opacity: 0.6, side: TH.DoubleSide }));
+    r2.rotation.x = -Math.PI / 2;
+    r2.position.y = 6e-3;
+    fl.add(r2);
+  }
   PV2.sc.add(fl);
   PV2.fl = fl;
-  PV2.cam = new TH.PerspectiveCamera(36, 1, 0.05, 50);
+  PV2.cam = new TH.PerspectiveCamera(30, 1, 0.05, 50);
   PV2.rt = new TH.WebGLRenderTarget(160, 160);
   c.addEventListener("pointerdown", (e) => {
     PV2.drag = e.clientX;
@@ -10141,6 +10265,10 @@ function pvInit() {
   c.addEventListener("pointerup", () => PV2.drag = null);
 }
 var mine = (r, cid) => r === prep.role && cid === "__me" && profCur();
+var pvFace = (r) => {
+  const pf = profCur(), id = r === prep.role && pf ? pf.skin || CHAR_SKIN[pf.look] : prep.skins[r] || CHAR_SKIN[prep.chars[r]];
+  return id && SKINS[id] ? id : "";
+};
 function pvSkinOf(r, cid) {
   const pf = mine(r, cid);
   if (pf) return pf.skin || CHAR_SKIN[pf.look] || "__none";
@@ -10160,11 +10288,10 @@ function pvShow(r, cid) {
   PV2.cid = cid;
   const pf = mine(r, cid), lo = pf && profLo(pf);
   const c = pf ? { name: pf.name, type: "我的角色", st: profStats(pf), note: `帶上場：${TS[lo.act].name}（Q）＋${lo.pas.map((x) => TS[x].name).join("、") || "沒有被動"}` } : charOf(r, cid);
-  $("pvInfo").innerHTML = `<div class="pvN"><b></b><span></span></div><div class="pvR"></div><div class="pvT"></div><div class="stats">${statBars(c.st)}</div>${pf ? '<button class="tb" data-openprof="team">我的球隊：培養隊友・技能卡 ▶</button>' : ""}`;
+  $("pvInfo").innerHTML = `<div class="pvR"></div><div class="pvN"><b></b><span></span></div><div class="pvO"><b>${Math.round(Object.values(c.st).reduce((n, v) => n + v, 0) / 6 * 10)}</b><small>綜合能力</small></div><div class="stats">${statBars(c.st)}</div>`;
   $("pvInfo").querySelector("b").textContent = c.name;
   $("pvInfo").querySelector(".pvN span").textContent = c.type;
-  $("pvInfo").querySelector(".pvR").textContent = `${ROLE[r].name}${r === prep.role ? "・你操控" : ""}${PV2.sc ? "" : "（這個瀏覽器無法顯示 3D）"}`;
-  $("pvInfo").querySelector(".pvT").textContent = c.note;
+  $("pvInfo").querySelector(".pvR").textContent = `${ROLE[r].name}${r === prep.role ? "・你" : ""}${PV2.sc ? "" : "（這個瀏覽器無法顯示 3D）"}`;
   pvRig();
 }
 function pvRig() {
@@ -10194,8 +10321,8 @@ function pvPose(p, R, dt) {
   }
   WORLD.state = st2;
 }
-function pvThumb(r, cid) {
-  const sid = CHAR_SKIN[cid];
+function pvThumb(r, cid, sid) {
+  sid = sid || CHAR_SKIN[cid];
   if (!PV2.sc || !sid || !SKINS[sid] || !SKINS[sid].gltf) return false;
   const p = pvMakeP(r, cid);
   p.skinId = sid;
@@ -10203,6 +10330,7 @@ function pvThumb(r, cid) {
   R.aura.visible = false;
   if (PV2.rig) PV2.rig.g.visible = false;
   PV2.fl.visible = false;
+  PV2.sc.background = PV2.bg;
   for (let i = 0; i < 20; i++) pvPose(p, R, 1 / 30);
   R.g.updateMatrixWorld(true);
   const hp = new TH.Vector3();
@@ -10215,6 +10343,7 @@ function pvThumb(r, cid) {
   const px = new Uint8Array(160 * 160 * 4);
   PV2.rend.readRenderTargetPixels(PV2.rt, 0, 0, 160, 160, px);
   PV2.rend.setRenderTarget(null);
+  PV2.sc.background = null;
   PV2.sc.remove(R.g);
   if (PV2.rig) PV2.rig.g.visible = true;
   PV2.fl.visible = true;
@@ -10223,8 +10352,8 @@ function pvThumb(r, cid) {
   const g = cv.getContext("2d"), im = g.createImageData(160, 160);
   for (let y = 0; y < 160; y++) im.data.set(px.subarray((159 - y) * 640, (160 - y) * 640), y * 640);
   g.putImageData(im, 0, 0);
-  PV2.thumbs[cid] = cv.toDataURL("image/jpeg", 0.88);
-  document.querySelectorAll(`img[data-th="${cid}"]`).forEach((img) => {
+  PV2.thumbs[sid] = cv.toDataURL("image/jpeg", 0.88);
+  document.querySelectorAll(`img[data-th="${sid}"]`).forEach((img) => {
     img.src = PV2.thumbs[cid];
     img.hidden = false;
     const sw = img.nextElementSibling;
@@ -10233,7 +10362,7 @@ function pvThumb(r, cid) {
   return true;
 }
 function pvFrame(dt) {
-  if (!PV2.rend || $("vPrep").hidden) return;
+  if (!PV2.rend || $("vPrep").hidden && $("vStage").hidden) return;
   const c = $("pView"), w = c.clientWidth, h = c.clientHeight;
   if (!w) return;
   if (PV2.rend._w !== w || PV2.rend._h !== h) {
@@ -10246,24 +10375,49 @@ function pvFrame(dt) {
   PV2.tT -= dt;
   if (PV2.tT <= 0) {
     PV2.tT = 0.12;
-    const need = ROLES.flatMap((r) => CHARS[r].map((c2) => [r, c2.id])).filter(([r, id]) => !PV2.thumbs[id]);
-    for (const [r, id] of need) {
-      if (pvThumb(r, id)) break;
+    const need = ROLES.map((r) => [r, prep.chars[r], pvFace(r)]).filter((x) => x[2] && !PV2.thumbs[x[2]]);
+    for (const [r, id, sid] of need) {
+      if (pvThumb(r, id, sid)) break;
     }
   }
   if (PV2.rig && PV2.p && PV2.p.skinId !== "__none" && SKINS[PV2.p.skinId] && !PV2.rig.glb) pvRig();
   if (!PV2.rig) return;
-  if (PV2.drag === null) PV2.orbit += dt * 0.35;
-  const nar = w / h < 0.8, dd = nar ? 4.4 : 3.4;
-  PV2.cam.position.set(Math.sin(PV2.orbit) * dd, 1.3, Math.cos(PV2.orbit) * dd);
-  PV2.cam.lookAt(0, 0.95, 0);
+  PV2.t = (PV2.t || 0) + dt;
+  if (PV2.drag !== null) PV2.idle = 0;
+  else {
+    PV2.idle = (PV2.idle || 0) + dt;
+    if (PV2.idle > 2.5) PV2.orbit += (0.38 * Math.sin(PV2.t * 0.45) - PV2.orbit) * Math.min(1, dt * 1.2);
+  }
+  const nar = w / h < 0.8, dd = nar ? 5.8 : 4.05;
+  PV2.cam.position.set(Math.sin(PV2.orbit) * dd, 1.12, Math.cos(PV2.orbit) * dd);
+  PV2.cam.lookAt(0, 0.9, 0);
   pvPose(PV2.p, PV2.rig, dt);
   PV2.rend.render(PV2.sc, PV2.cam);
 }
 
 // src/view/character/skins.js
 var SKINS = {};
-var baseSkin = (p) => p.team === WORLD.ME ? prep.skins[p.role] : OPP_SKIN[p.role];
+var LOOK = { seed: 0, map: null };
+function oppLook(p) {
+  const seed2 = WORLD.look | 0;
+  if (!seed2 || NET.on) return OPP_SKIN[p.role];
+  if (LOOK.seed !== seed2 || !LOOK.map) {
+    const pf = profCur(), mine2 = /* @__PURE__ */ new Set([...SK_ROLES.map((r) => prep.skins[r]), pf && pf.skin]);
+    let pool = Object.keys(SKINS).filter((id) => SKINS[id].gltf && !mine2.has(id));
+    if (pool.length < SK_ROLES.length) return OPP_SKIN[p.role];
+    let s = seed2;
+    const rn = () => (s = s * 1103515245 + 12345 & 2147483647) / 2147483647;
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rn() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    LOOK.seed = seed2;
+    LOOK.map = {};
+    SK_ROLES.forEach((r, i) => LOOK.map[r] = pool[i]);
+  }
+  return LOOK.map[p.role] || OPP_SKIN[p.role];
+}
+var baseSkin = (p) => p.team === WORLD.ME ? prep.skins[p.role] : oppLook(p);
 function altSkin(p) {
   const used = new Set(SK_ROLES.flatMap((r) => [prep.skins[r], OPP_SKIN[r]]));
   const pool = BUILTIN.map((b) => b.id).filter((id) => !used.has(id) && SKINS[id] && SKINS[id].gltf);
@@ -17211,6 +17365,7 @@ function init_ui_menu() {
     show("vTrain");
   };
   $("mTree").onclick = () => openProfile();
+  $("mStage").onclick = () => show("vStage");
 }
 function init_ui_menu_2() {
   $("mStart").onclick = () => {
@@ -17480,6 +17635,7 @@ init_ui_profile();
 init_sim_skills_runtime();
 init_sim_modes_match();
 init_ui_prep();
+init_ui_stage();
 init_net_session();
 init_net_snapshot();
 init_ui_lobby();

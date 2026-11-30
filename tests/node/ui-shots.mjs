@@ -20,7 +20,7 @@ const shot = async n => { await page.waitForTimeout(350); await page.screenshot(
 
 await shot('1-menu');
 await page.click('#mStart'); await page.waitForTimeout(6000); await shot('2-select');
-await page.click('#pRole button[data-v=set]'); await page.click('#pChars .line:nth-child(2) .cc:nth-child(2)'); await shot('3-select-changed');
+await page.click('#pRole button[data-v=set]'); await shot('3-select-changed');
 await page.evaluate('toMenu("vMenu")'); await page.click('#mTour'); await shot('4-tour-map');
 await page.click('[data-tu=hedi]'); await shot('5-tour-intel');
 await page.click('#tuScout'); await page.click('#tuGo'); await shot('6-tour-select');

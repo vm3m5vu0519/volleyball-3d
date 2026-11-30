@@ -50,6 +50,14 @@ export function applyProfile(){if(MATCH.mode==='net'||MATCH.noProf)return;const 
 //   同一個位置有兩位（6 人制）時兩位都套同一份設定
 export function applyMates(pf){if(!pf||!pf.mates)return;for(const p of WORLD.players){if(p.human||p.team!==WORLD.ME)continue;const m=pf.mates[p.role];if(!m)continue;
     const st=Object.assign({},p.st);for(const k in m.al)if(m.al[k])st[k]=Math.min(10,(st[k]||5)+m.al[k]);p.st=st;p.jumpH=jumpHeight(st);p.mateAct=m.act||'';p.mateTr=m.tr||'';p.mateLv=m.lv|0;spApply(p,m.sp);fxApply(p,m.fx);}}
+// 對手每場能力都不一樣（2026-11-30 使用者：「進去後對面敵人隨機外觀跟能力」）：自由比賽的對手在角色模板上隨機挪點——
+//   挑 OPP_VARY 次「一項 +1～2、另一項 −同樣多」（總和不變，每項 2～10），所以同一種類型每場的長處短處都不一樣
+//   全國大賽的學校有固定的特色，不挪；外觀另外由 WORLD.look 決定（view/character/skins.js）
+export const OPP_VARY=3;
+export function oppVary(){if(MATCH.mode!=='free')return;const K=['pow','jmp','spd','rcv','set','blk'];
+  for(const p of WORLD.players){if(p.team===WORLD.ME)continue;const st=Object.assign({},p.st);
+    for(let i=0;i<OPP_VARY;i++){const a=K[Math.floor(rnd()*6)],b=K[Math.floor(rnd()*6)],d=1+Math.floor(rnd()*2);if(a===b)continue;const n=Math.min(d,10-st[a],st[b]-2);if(n>0){st[a]+=n;st[b]-=n;}}
+    p.st=st;p.jumpH=jumpHeight(st);}}
 // 對手（和多人連線的 AI）的技能等級
 export function oppLevel(){if(MATCH.mode==='tour')return(SCHOOLS[MATCH.school]||{lv:3}).lv;if(MATCH.mode==='net')return 4;const d=MATCH.diff[1-WORLD.ME];return{easy:1,normal:3,hard:6,hell:9}[d]||3;}
 // 技能：真人用自己帶的組合；AI 照強度自動配（隊友固定 Lv 3）

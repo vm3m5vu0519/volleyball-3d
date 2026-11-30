@@ -13,13 +13,23 @@ import { WORLD } from '../../sim/world.js';
 import { skRender, skRig } from '../../ui/skinEditor.js';
 import { rebuildRigs } from './rig.js';
 import { parseSkin } from './vrm.js';
+import { profCur } from '../../model/profile.js';
 
 // 模型存在瀏覽器的 IndexedDB（檔案太大放不進 localStorage），不會上傳到任何地方。
 // 骨架對應：VRM 自帶的人形對照表 → Mixamo／Unreal／VRoid 常見命名 → 關鍵字猜測。
 export const SKINS={};
 // 6 人制每隊有兩位主攻、兩位中柱（輪轉順序第 5、6 位，p.slot 4、5）：第二位換一個場上沒人用的模型，不要兩個一模一樣的人
 //   每台電腦自己算（只看內建清單和兩隊的角色設定）；模型在背景載好後 rebuildRigs 會再套一次
-const baseSkin=p=>p.team===WORLD.ME?prep.skins[p.role]:OPP_SKIN[p.role];
+// 對手的外觀每場隨機（WORLD.look 是開賽時抽的亂數；連線對戰照舊用固定的）：從已經載好的模型裡挑我方沒在用的，四個位置盡量不重複
+//   開賽那一刻挑好就記住，比賽中有新模型載完也不會換人
+const LOOK={seed:0,map:null};
+function oppLook(p){const seed=WORLD.look|0;if(!seed||NET.on)return OPP_SKIN[p.role];
+  if(LOOK.seed!==seed||!LOOK.map){const pf=profCur(),mine=new Set([...SK_ROLES.map(r=>prep.skins[r]),pf&&pf.skin]);let pool=Object.keys(SKINS).filter(id=>SKINS[id].gltf&&!mine.has(id));
+    if(pool.length<SK_ROLES.length)return OPP_SKIN[p.role];   // 模型還沒載夠：先用固定的，下一次重建時再挑
+    let s=seed;const rn=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff;for(let i=pool.length-1;i>0;i--){const j=Math.floor(rn()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+    LOOK.seed=seed;LOOK.map={};SK_ROLES.forEach((r,i)=>LOOK.map[r]=pool[i]);}
+  return LOOK.map[p.role]||OPP_SKIN[p.role];}
+const baseSkin=p=>p.team===WORLD.ME?prep.skins[p.role]:oppLook(p);
 function altSkin(p){const used=new Set(SK_ROLES.flatMap(r=>[prep.skins[r],OPP_SKIN[r]]));
   const pool=BUILTIN.map(b=>b.id).filter(id=>!used.has(id)&&SKINS[id]&&SKINS[id].gltf);
   return pool.length?pool[(p.team*2+p.slot-4)%pool.length]:baseSkin(p);}

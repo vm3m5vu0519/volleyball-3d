@@ -32,10 +32,10 @@ import { PAGES, show } from './screens.js';
 export const TV={sel:null,hov:null,from:'vMenu',tab:'act',msg:'',school:null,undo:null,page:'team',mate:null,mtab:'st'};
 const PGS=[['team','隊員','點球場上的人來培養'],['tac','戰術','全隊怎麼攻、怎麼發、怎麼守'],['me','我的角色','名字、慣用手、能力配點'],['cards','我的技能卡','這場帶哪幾張上場']];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const BACK={vMenu:'← 主選單',vTour:'← 全國大賽',vPrep:'← 賽前準備'};
+const BACK={vMenu:'← 主選單',vTour:'← 全國大賽',vPrep:'← 出賽',vStage:'← 展示台'};
 // opt.school：從大賽畫面打開時傳學校 id，技能畫面會顯示對這所學校的推薦
 export function openProfile(opt){TV.from=PAGES.find(x=>x!=='vTree'&&!$(x).hidden)||'vMenu';TV.school=opt&&opt.school||null;TV.sel=null;TV.msg='';TV.undo=null;
-  if(TV.school){TV.tab='cnt';TV.page='cards';}else if(opt&&opt.tab)TV.page=opt.tab;show('vTree');$('trBack').textContent=BACK[TV.from]||'← 返回';renderProfile();}
+  if(TV.school){TV.tab='cnt';TV.page='cards';}else if(opt&&opt.tab)TV.page=opt.tab;if(opt&&opt.mate){TV.mate=opt.mate;if(opt.mtab)TV.mtab=opt.mtab;}show('vTree');$('trBack').textContent=BACK[TV.from]||'← 返回';renderProfile();}
 // 專精面板（自己和隊友共用）：上面是流派稱號和剩下的點數，下面照六項能力分組，每個細項一列
 //   who＝'me' 或位置。一列只有：名字、等級、現在加多少、管什麼、加減鈕（按鈕上寫要幾點）
 export function specHTML(pf,who){const o=spOf(pf,who);if(!o)return'';const t=spTitle(o.sp),tot=spSum(o.sp),pts=o.spp|0;
@@ -204,6 +204,8 @@ function takeReco(){const pf=profCur(),R=recoList();if(!pf||!R.length)return'';c
   const left=rp.filter(id=>!pas.includes(id)).map(id=>TS[id].name);
   lo.pas=pas;pf.sets[pf.set]=lo;profSave();return'帶上推薦的技能卡了'+(left.length?`（格子不夠，沒帶：${left.join('、')}）`:'');}
 
+// 換隊友的角色類型：加的點數不能讓能力超過 10
+export function mateChar(r,id){pickChar(r,id);const pf=profCur();if(pf&&pf.mates&&pf.mates[r]){for(const k of PK)pf.mates[r].al[k]=Math.min(pf.mates[r].al[k]|0,Math.max(0,10-charOf(r,id).st[k]));profSave();}}
 export function init_ui_profile(){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-openprof]');if(b)openProfile({tab:b.dataset.openprof==='team'?'team':'me'});});
 document.addEventListener('click',e=>{if($('vTree').hidden)return;
@@ -230,7 +232,7 @@ document.addEventListener('click',e=>{if($('vTree').hidden)return;
   const fa=e.target.closest('[data-fxall]');if(fa){const pf=profCur(),v=fa.dataset.v,s=FXSM[v];if(pf){fxSet(pf,fa.dataset.fxall,s?{spk:v,trail:v,land:v,c1:s.c1,c2:s.c2}:{spk:'',trail:'',land:''});SFX.call&&SFX.call();renderProfile();}return;}
   const fb=e.target.closest('[data-fx]');if(fb){const pf=profCur();if(pf){fxSet(pf,fb.dataset.fx,{[fb.dataset.part]:fb.dataset.v});SFX.call&&SFX.call();renderProfile();}return;}
   const mb=e.target.closest('[data-mtab]');if(mb){TV.mtab=mb.dataset.mtab;renderMates();return;}
-  const mc=e.target.closest('[data-mtch]');if(mc){pickChar(mc.dataset.mtch,mc.dataset.v);const pf=profCur(),r=mc.dataset.mtch;if(pf){for(const k of PK)pf.mates[r].al[k]=Math.min(pf.mates[r].al[k]|0,Math.max(0,10-charOf(r,mc.dataset.v).st[k]));profSave();}SFX.call&&SFX.call();renderProfile();return;}
+  const mc=e.target.closest('[data-mtch]');if(mc){mateChar(mc.dataset.mtch,mc.dataset.v);SFX.call&&SFX.call();renderProfile();return;}
   const ma=e.target.closest('[data-mtact]');if(ma){const pf=profCur();if(pf){pf.mates[ma.dataset.mtact].act=ma.dataset.v;profSave();SFX.call&&SFX.call();renderMates();}return;}
   const mr=e.target.closest('[data-mttr]');if(mr){const pf=profCur();if(pf){pf.mates[mr.dataset.mttr].tr=mr.dataset.v;profSave();SFX.call&&SFX.call();renderMates();}return;}
   const mp=e.target.closest('[data-mtps]');if(mp){const pf=profCur();if(pf){pf.mates[mp.dataset.mtps].ps=mp.dataset.v;profSave();SFX.call&&SFX.call();renderMates();}return;}

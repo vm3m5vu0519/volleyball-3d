@@ -12,7 +12,11 @@ import { S, saveS } from '../model/settings.js';
 import { MATCH } from '../sim/modes/config.js';
 import { newGame } from '../sim/rules/rally.js';
 import { openProfile } from './profile.js';
-import { PV, pickChar, pvShow } from './preview.js';
+import { PV, pvFace, pvShow } from './preview.js';
+import { STAT } from '../data/characters.js';
+import { TRAITS } from '../data/traits.js';
+import { PSTYLE } from '../data/playstyles.js';
+import { WORLD } from '../sim/world.js';
 import { show } from './screens.js';
 import { CHAR_SKIN } from '../data/skins.js';
 import { rebuildRigs } from '../view/character/rig.js';
@@ -26,38 +30,22 @@ export function renderMode(){const box=$('pMode');if(!box)return;if(MATCH.mode!=
   $('pFree').hidden=MATCH.mode!=='free';
   $('pDiff').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.diff));
   $('pGo').textContent=sc?`出賽：對 ${sc.name} ▶`:'開始比賽 ▶';}
+// 四個位置的頭像格（出賽頁、展示台共用）：sel＝哪一格亮著；you＝要不要標出你操控的位置
+export function slotsHTML(sel,you){const pf=profCur(),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  return ROLES.map(r=>{const me=r===prep.role&&pf,c=CHARS[r].find(c=>c.id===prep.chars[r])||CHARS[r][0],sid=pvFace(r),th=PV.thumbs[sid];
+    return `<button class="slot" data-v="${r}" aria-pressed="${r===sel}" ${PLAYABLE.includes(r)||!you?'':'disabled'}><img class="th" data-th="${sid}" alt="" ${th?`src="${th}"`:'hidden'}><span class="sw" style="background:${c.hair}" ${th?'hidden':''}></span>${r===prep.role?'<span class="you">YOU</span>':''}<span class="sr">${ROLE[r].name}</span><span class="sn">${esc(me?pf.name:c.name)}</span></button>`;}).join('');}
+// 開賽時畫面上方列出對手陣容（每場隨機）：位置、類型、最強的一項、王牌和特質；幾秒後自己消失
+export function oppIntro(){const box=$('oppIntro');if(!box||!WORLD.players||MATCH.mode==='train')return;const L=WORLD.players.filter(p=>p.team!==WORLD.ME);if(!L.length)return;
+  box.innerHTML='<div class="oiT">對手陣容</div>'+L.map(p=>{const top=Object.keys(STAT).sort((a,b)=>p.st[b]-p.st[a])[0],tr=(p.traits||[]).map(t=>TRAITS[t]&&TRAITS[t].name).filter(Boolean)[0];
+    return `<div class="oiC${p.ace?' ace':''}"><em>${ROLE[p.role].name}${p.ace?' ★':''}</em><b>${p.ch.type||''}</b><span>${STAT[top]} ${Math.round(p.st[top])}</span><i>${tr||PSTYLE[p.ps]&&PSTYLE[p.ps].name||''}</i></div>`;}).join('');
+  box.classList.add('on');clearTimeout(oppIntro.t);oppIntro.t=setTimeout(()=>box.classList.remove('on'),4200);}
 export function renderPrep(){
   const side=$('pSide');side.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{prep.side=+b.dataset.v;savePrep();renderPrep();});press(side,String(prep.side));
-  const rb=$('pRole'),face=id=>{const th=PV.thumbs[id],c=ROLES.map(r=>CHARS[r].find(c=>c.id===id)).find(Boolean);return `<img class="th" data-th="${id}" alt="" ${th?`src="${th}"`:'hidden'}><span class="sw" style="background:${c.hair}" ${th?'hidden':''}></span>`;};
-  const pf=profCur();
-  rb.innerHTML=ROLES.map(r=>{const me=r===prep.role&&pf,c=me?{id:pf.look,name:pf.name}:CHARS[r].find(c=>c.id===prep.chars[r])||CHARS[r][0],can=PLAYABLE.includes(r);
-    return `<button class="slot" data-v="${r}" ${can?'':'disabled'}>${face(c.id)}${r===prep.role?'<span class="you">YOU</span>':''}<span class="sr">${ROLE[r].name}</span><span class="sn"></span></button>`;}).join('');
-  rb.querySelectorAll('.slot').forEach(b=>{const r=b.dataset.v,me=r===prep.role&&pf;b.querySelector('.sn').textContent=me?pf.name:(CHARS[r].find(c=>c.id===prep.chars[r])||CHARS[r][0]).name;});
-  rb.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{prep.role=b.dataset.v;savePrep();PV.role=null;renderPrep();});press(rb,prep.role);
-  // 每個位置的外觀：跟著球員，或指定任何一個角色模型（伺服器上的角色選了才下載）
-  const sb=$('pSkins');if(sb){sb.innerHTML='';prep.skinPin=prep.skinPin||{};const ids=Object.keys(SKINS).filter(id=>SKINS[id].gltf||SKINS[id].remote);
-    ROLES.forEach(r=>{const sel=document.createElement('select');sel.className='slotSkin';sel.title=ROLE[r].name+'的外觀';
-      const o=(v,t)=>{const e=document.createElement('option');e.value=v;e.textContent=t;sel.appendChild(e);};o('__char','外觀：跟著球員');
-      ids.forEach(id=>o(id,SKINS[id].name+(SKINS[id].gltf?'':`（${Math.round(SKINS[id].size/1048576)} MB，選了才下載）`)));
-      sel.value=prep.skinPin[r]&&prep.skins[r]&&SKINS[prep.skins[r]]?prep.skins[r]:'__char';
-      sel.onchange=async()=>{const v=sel.value;if(v==='__char'){delete prep.skinPin[r];const c=CHAR_SKIN[prep.chars[r]];if(c)prep.skins[r]=c;}
-        else{prep.skinPin[r]=1;prep.skins[r]=v;savePrep();if(!SKINS[v].gltf){sel.disabled=true;sel.options[sel.selectedIndex].textContent='下載中…';await loadRemote(v);}}
-        savePrep();rebuildRigs();PV.role=null;if(!$('vPrep').hidden){renderPrep();pvShow(r,prep.chars[r]);}};
-      sb.appendChild(sel);});}
+  $('pHold').prepend($('pvBox'));   // 3D 舞台是同一個畫布，出賽頁和展示台輪流用
+  const rb=$('pRole'),pf=profCur();rb.innerHTML=slotsHTML(prep.role,true);
+  rb.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{if(b.disabled)return;prep.role=b.dataset.v;savePrep();PV.role=null;renderPrep();});
   const tb=$('pTeam');if(tb){tb.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{S.team=+b.dataset.v;saveS();renderPrep();});press(tb,String(+S.team===6?6:4));}
-  const six=+S.team===6,box=$('pChars');box.innerHTML='';
-  ROLES.forEach(r=>{const line=document.createElement('div');line.className='line';
-    line.innerHTML=`<div class="lbl">${ROLE[r].name}${r===prep.role?'<small>你</small>':'<small style="color:var(--dim)">隊友</small>'}</div><div class="cards"></div>`;
-    const cards=line.querySelector('.cards');
-    // 自己的位置：用自己的角色檔案（能力靠熟練度，技能組合在「我的角色」換）
-    if(r===prep.role&&pf){const b=document.createElement('button');b.className='cc';b.dataset.v='__me';
-      b.innerHTML=`<div class="top"><img class="th" data-th="${pf.look}" alt="" ${PV.thumbs[pf.look]?`src="${PV.thumbs[pf.look]}"`:'hidden'}><span class="sw" ${PV.thumbs[pf.look]?'hidden':''}></span><div><div class="nm"></div><div class="ty">我的角色</div><small style="color:var(--dim)">換角色、技能組合 ▶</small></div></div>`;
-      b.querySelector('.nm').textContent=pf.name;b.onclick=()=>{if(PV.cid==='__me'&&PV.role===r)openProfile();else pvShow(r,'__me');};cards.appendChild(b);press(cards,'__me');box.appendChild(line);return;}
-    CHARS[r].forEach(c=>{const b=document.createElement('button');b.className='cc';b.dataset.v=c.id;const th=PV.thumbs[c.id];
-      b.innerHTML=`<div class="top"><img class="th" data-th="${c.id}" alt="" ${th?`src="${th}"`:'hidden'}><span class="sw" style="background:${c.hair}" ${th?'hidden':''}></span><div><div class="nm">${c.name}</div><div class="ty">${c.type}</div><small style="color:var(--dim)">隊友（AI）</small></div></div>`;
-      b.onclick=()=>{pickChar(r,c.id);renderPrep();pvShow(r,c.id);};cards.appendChild(b);});
-    press(cards,prep.chars[r]);box.appendChild(line);});
-  if(!PV.role||!$('pChars').contains(document.activeElement))pvShow(prep.role,pf?'__me':prep.chars[prep.role]);
+  pvShow(prep.role,pf?'__me':prep.chars[prep.role]);
   renderMode();
 }
 export function renderHelp(){
@@ -84,5 +72,6 @@ if($('pMode')){$('pMode').onclick=e=>{const b=e.target.closest('button');if(!b)r
 }
 
 export function init_ui_prep_2(){
-$('pGo').onclick=()=>{show(null);newGame();g3.focus();try{const r=g3.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
+$('pStage').onclick=()=>show('vStage');
+$('pGo').onclick=()=>{show(null);newGame();oppIntro();g3.focus();try{const r=g3.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
 }
