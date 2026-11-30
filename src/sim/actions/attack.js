@@ -10,6 +10,7 @@ import { blockRead } from './block.js';
 import { spinFrom } from './spin.js';
 import { aiPlan, planAim, replan, softShot } from '../ai/planner.js';
 import { noteAtk } from '../ai/react.js';
+import { SURGE_SPK } from '../ai/mood.js';
 import { aiReadBlock } from '../ai/readBlock.js';
 import { driveTo, lobTo } from '../ball/physics.js';
 import { attackPower } from '../duel/attackBlock.js';
@@ -41,17 +42,18 @@ export function doSpike(p,q,late=0){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow
   const speed=(is6()?DEF6.spk:1)*(1-.25*late)*(1+.1*open)*spikeSpeedBase(p)*(.72+.42*q)*(.88+.22*(p.app||0))*(p.human?1:.9)*(SK==='power'?1+(.05+.02*skRk(p,'power'))*skM(p,'power'):1)*(1+.03*pr(p,'a_pow'));
   // 左撇子：打右攻（對角）是順手邊，球速 +6%；其他位置 +3%
   const lf=hasT(p,'lefty')?(p.role==='op'?1.06:1.03):1;
-  noteAtk(p,d,zz);driveTo(so*d,zz,speed*lf*(p.zone?1.25:1));p.hangT=.08; /* 覺醒：球速 ×1.25 */
+  noteAtk(p,d,zz);const surge=WORLD.surge&&WORLD.surge[t]>0;driveTo(so*d,zz,speed*lf*(p.zone?1.25:surge?SURGE_SPK:1));p.hangT=.08; /* 覺醒：球速 ×1.25 */
   WORLD.ball.atk=true;WORLD.ball.attacker=p;WORLD.ball.reactT=WORLD.time+(is6()?DEF6.react+rnd()*.12:.07+rnd()*.08)*tg('react'); /* 對方 AI 看到扣球出手後要一點反應時間才起步（以前球一出手就知道落點） */WORLD.ball.toolAim=!!(plan&&plan.k==='tool');WORLD.ball.power=attackPower(p,q,SK)-3*late+1.5*open;
   // 完美擊球：完整助跑＋時機 PERFECT＋接近最高點 → 碰到攔網時有機會把手撞開（見 duel/attackBlock.js）
   WORLD.ball.perfect=(p.app||0)>=.8&&q>=.85&&late<.15||SK==='pierce';WORLD.ball.skPower=SK==='power'||SK==='pierce';WORLD.ball.trailC=SK==='power'?'#ff9a3c':SK==='precise'?'#5ad1ff':SK==='pierce'?'#ff4f6a':SK==='curve'?'#c9bde0':null;
   if(p.zone){WORLD.ball.perfect=true;WORLD.ball.power+=8;WORLD.ball.trailC='#ffd23f';WORLD.ball.reactT+=.3;} // 覺醒的扣球：一定是完美擊球（撞得開攔網）、攻擊力大增、金色尾跡
+  else if(surge){WORLD.ball.power+=3;if(!WORLD.ball.trailC)WORLD.ball.trailC='#ff9a3c';} // 氣勢爆發：全隊（包含玩家）扣球變快變重、橘色尾跡
   if(q>.5)sigFx(p,p.sig&&p.sig.spk?'spk':'pen',WORLD.ball);
   {const sp=spinFrom(p,t);WORLD.ball.spS=sp.s;WORLD.ball.spT=sp.t;WORLD.ball.spX=Math.sign(WORLD.ball.x)||sd(t);if(p.human&&Math.abs(sp.s)>.35)pop(p,sp.s>0?'右旋':'左旋','#c9bde0');
     // 迴旋扣球：自動帶強烈側旋，過網位置往離最近攔網手遠的那一邊偏（duel/attackBlock.js 的 BLK.spinZ）
     if(SK==='curve'){const nb=team(1-t).filter(b=>b.stun<=0&&Math.abs(b.x)<1.6).sort((a,b)=>Math.abs(a.z-WORLD.ball.z)-Math.abs(b.z-WORLD.ball.z))[0],away=nb?Math.sign(WORLD.ball.z-nb.z)||1:(zz>WORLD.ball.z?1:-1);WORLD.ball.spS=away*(Math.sign(WORLD.ball.vx)||1)*1.25;pop(p,'迴旋！','#c9bde0');}}
   IO.skillFx(p,SK);WORLD.ball.heavy=q>.85&&heavySpike(p);
-  if(q>.82){slowmo(.1);doShake(.35);IO.SFX.sup();HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',22,5);}else{doShake(.12);IO.SFX.spike();HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffffff',10,3);}
+  if(q>.82||p.zone){slowmo(p.zone?.22:.1);doShake(.35);IO.SFX.sup();HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',22,5);}else{doShake(.12);IO.SFX.spike();HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffffff',10,3);}
   talk(p,LINES.spike);}
 // 輕打：把球輕輕推過攔網，落在準星位置（AI：攔網後方的空檔）
 // long＝長吊（AI）：弧線越過攔網，落在中後場沒人的地方

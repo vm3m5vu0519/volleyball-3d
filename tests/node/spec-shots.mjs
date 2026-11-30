@@ -34,7 +34,7 @@ for (const [tag, vp] of [['pc', { width: 1280, height: 800 }], ['ph', { width: 3
   ok(H.mate && H.mate.title.includes('高牆') && H.mate.w[1] > H.mate.w[0], `${tag} 隊友：稱號「${H.mate && H.mate.title}」、攔網半寬 ${H.mate && H.mate.w.map(x => x.toFixed(2)).join(' → ')}`);
   ok(H.opp === '', `${tag} 對手沒有專精`);
   await page.screenshot({ path: path.join(OUT, `sp-${tag}-4-serve.png`) });
-  ok(await ev('(()=>{const B={};const r=sigFx(WORLD.human,"spk",B);return r&&B.trailC==="#ff5a3c"&&WORLD.human.pop&&WORLD.human.pop.text==="重砲！";})()'), `${tag} 招牌特效：尾跡變色、頭上喊「重砲！」`);
+  ok(await ev('(()=>{const B={};const r=sigFx(WORLD.human,"spk",B);return r&&B.trailC==="#ff5a3c"&&!(WORLD.human.pop&&WORLD.human.pop.sig);})()'), `${tag} 招牌特效：尾跡變色、頭上不喊招`);
   await page.waitForTimeout(250); await page.screenshot({ path: path.join(OUT, `sp-${tag}-5-cry.png`) });
   const before = await ev('profCur().spp'); const R = JSON.parse(await ev('JSON.stringify(settleProf(true))'));
   ok(R.sp === 3 && await ev('profCur().spp') === before + 3 && await ev('profCur().mates.mb.spp>0'), `${tag} 贏球結算：專精點 +${R.sp}`);

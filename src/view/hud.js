@@ -139,6 +139,7 @@ export function drawHUD$fn(){
     // 氣勢條：比分牌下面，從中間往外長；爆發時變金色、閃動
     if(WORLD.mom&&MATCH.mode!=='train')for(const t of [0,1]){const dir=t?1:-1,m=clamp(WORLD.mom[t]/100,0,1),on=WORLD.surge&&WORLD.surge[t]>0,bw=w-sl,by=y+h+2*sc,bh=5*sc;
       g.fillStyle='rgba(8,22,30,.7)';g.fillRect(dir<0?cx-2-bw:cx+2,by,bw,bh);g.fillStyle=on?(Math.sin(WORLD.time*10)>0?'#ffd23f':'#fff3b0'):COL[t].ui;const fw=bw*(on?1:m);g.fillRect(dir<0?cx-2-fw:cx+2,by,fw,bh);
+      if(on){const mine=t===WORLD.ME,c=mine?'255,210,63':'255,80,80',a=.28+.12*Math.sin(WORLD.time*6),e=Math.min(cw,ch)*.09;g.save();for(const[x0,y0,x1,y1,rx,ry,rw,rh]of[[0,0,e,0,0,0,e,ch],[cw,0,cw-e,0,cw-e,0,e,ch],[0,ch,0,ch-e,0,ch-e,cw,e]]){const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,`rgba(${c},${a})`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(rx,ry,rw,rh);}g.restore();}
       if(on)T2(g,'氣勢爆發',cx+dir*(w+34*sc),y+h/2+1,12*sc,'#ffd23f');}
     const tu=MATCH.mode==='tour'&&SCHOOLS[MATCH.school];
     if(tu){const tx=`${tierOf(MATCH.school).name}・${roundOf(MATCH.school)}　對 ${tu.name}`;g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,cx-tw/2,y+h+10*sc,tw,19*sc,9,'rgba(8,22,30,.78)');T2(g,tx,cx,y+h+20*sc,12*sc,tu.col);}
@@ -174,13 +175,10 @@ export function drawHUD$fn(){
   // 技能發動中的球員：腳下一圈淡淡的光環
   for(const p of WORLD.players){if(!p.skOn)continue;const S2=skOf(p),px=lerp(p.ox,p.x,PRES.ALPHA),pz=lerp(p.oz,p.z,PRES.ALPHA),q=proj(px,.05,pz,cw,ch);if(!q.ok)continue;
     const q2=proj(px+.55,.05,pz,cw,ch),r=Math.max(8,Math.abs(q2.x-q.x));g.save();g.globalAlpha=.55+.25*Math.sin(WORLD.time*6);g.strokeStyle=S2.col;g.lineWidth=2.5*sc;g.beginPath();g.ellipse(q.x,q.y,r,r*.35,0,0,Math.PI*2);g.stroke();g.restore();}
-  // 專精：有流派的球員腳下一圈代表色的光環（一直都在）；發球前、得分後頭上顯示稱號
+  // 專精：有流派的球員腳下一圈代表色的光環（自己身上不畫）。頭上不顯示稱號、不喊招（2026-11-30 使用者：不用特別說明）
   for(const p of WORLD.players){if(!p.tcol&&!p.zone||p===WORLD.human)continue;const px=lerp(p.ox,p.x,PRES.ALPHA),pz=lerp(p.oz,p.z,PRES.ALPHA),q=proj(px,.04,pz,cw,ch);if(!q.ok)continue;
     const q2=proj(px+.42,.04,pz,cw,ch),q3=proj(px,.04,pz+.42,cw,ch),r=Math.max(8,Math.abs(q2.x-q.x),Math.abs(q3.x-q.x));g.save();g.beginPath();g.ellipse(q.x,q.y,r,r*.35,0,0,Math.PI*2);g.globalAlpha=p.zone?.6+.35*Math.sin(WORLD.time*9):.45;g.strokeStyle=p.zone?'#ffd23f':p.tcol;g.lineWidth=(p.zone?4:2)*sc;g.stroke();g.restore();
-    if(p.title&&WORLD.state==='point'){const h=proj(px,lerp(p.oy,p.y,PRES.ALPHA)+1.72,pz,cw,ch);if(h.ok){g.font=`700 ${13*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(p.title).width+14*sc;rr(g,h.x-tw/2,h.y-11*sc,tw,21*sc,10,'rgba(8,22,30,.85)');T2(g,p.title,h.x,h.y,13*sc,p.tcol);}}}
-  // 專精的招牌特效：做那個動作時頭上跳出招式名（往上飄、淡出）
-  for(const p of WORLD.players){const o=p.pop;if(!o||!o.sig||p===WORLD.human)continue;const k=1-o.t/1.1,h=proj(lerp(p.ox,p.x,PRES.ALPHA),lerp(p.oy,p.y,PRES.ALPHA)+1.95+k*.4,lerp(p.oz,p.z,PRES.ALPHA),cw,ch);if(!h.ok)continue;
-    g.save();g.globalAlpha=Math.min(1,o.t*3);g.font=`900 ${(18+4*Math.min(1,k*6))*sc}px "Noto Sans TC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=6*sc;g.strokeStyle='rgba(8,14,26,.92)';g.strokeText(o.text,h.x,h.y);g.lineWidth=3*sc;g.strokeStyle=o.col;g.strokeText(o.text,h.x,h.y);g.fillStyle='#fff';g.fillText(o.text,h.x,h.y);g.restore();}
+}
   // 多人連線：其他真人玩家頭上顯示名字
   if(NET.on)for(const p of WORLD.players){if(!p.pname||p===WORLD.human)continue;const q=proj(lerp(p.ox,p.x,PRES.ALPHA),lerp(p.oy,p.y,PRES.ALPHA)+2.05,lerp(p.oz,p.z,PRES.ALPHA),cw,ch);if(!q.ok)continue;
     g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(p.pname).width+14*sc;rr(g,q.x-tw/2,q.y-10*sc,tw,19*sc,9,'rgba(8,22,30,.7)');T2(g,p.pname,q.x,q.y,12*sc,COL[p.team].ui);}
