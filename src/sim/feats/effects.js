@@ -11,7 +11,7 @@ import { FEAT } from '../../data/feats.js';
 import { pop, say } from '../feedback.js';
 import { hasT } from '../traits.js';
 import { WORLD, team } from '../world.js';
-import { MARKS, featHas, featUse } from './state.js';
+import { MARKS, featHas, featSetTo, featUse } from './state.js';
 
 const st=(p,k)=>(p.st&&p.st[k])||5,sp=(p,k)=>(p.sp&&p.sp[k])||0;
 // 這一球是不是剛剛那一下（扣球那一刻記的時間，兩秒內有效）
@@ -33,7 +33,7 @@ export const LINK_BLK=3;      // 攔網強度扣多少（攔網強度大約 0～
 export const LINK_READ=1;     // 被讀到時只扣這麼多
 export const LINK_REACT=.1;   // 對方防守晚幾秒反應
 // 舉球員舉給別人的那一刻用掉
-export function linkSet(setter,h){if(!h||h===setter||!featUse(setter,'link'))return;WORLD.ball.link=h;say(`${setter.ch.name} → ${h.ch.name}　${FEAT.link.name}！`,FEAT.link.col,true);}
+export function linkSet(setter,h){featSetTo(setter,h);if(!h||h===setter||!featUse(setter,'link'))return;WORLD.ball.link=h;say(`${setter.ch.name} → ${h.ch.name}　${FEAT.link.name}！`,FEAT.link.col,true);}
 // 剋它：攔網判讀（專精「攔網判讀」、特質「讀心」、攔網能力 9 以上）
 const reads=b=>sp(b,'read')>=1||hasT(b,'reader')||st(b,'blk')>=9;
 
@@ -79,9 +79,16 @@ export const pressGuard=p=>clamp((st(p,'set')-5)/5*.6+sp(p,'acc')*.15,0,.9);
 export function pressSet(setter){const m=team(1-setter.team).find(p=>featHas(p,'press'));if(!m)return 0;featUse(m,'press');const g=pressGuard(setter);
   pop(setter,g>.5?'頂住壓迫':'被壓迫',FEAT.press.col);say(`${m.ch.name} 的壓迫讓 ${setter.ch.name} ${g>.5?'沒受什麼影響':'舉歪了'}`,FEAT.press.col);return -PRESS_PEN*(1-g);}
 
+// ---- 針對同一個對手的記號（掛在防守的人身上，只對解鎖的那個人打過來的球有效，用一次就沒了）----
+export const GRUDGE_Q=.38;    // 彈開：接那個人的扣球，品質扣多少
+export const HUNT_Q=.3;       // 盯上：接那個人的發球，品質扣多少
+export const TOOL_BLK=6;      // 破手：攔那個人的扣球，攔網強度扣多少
+const from=(m,q)=>m&&q&&m.by===q.id;
 // 接球品質加減（第一下接對方打過來的球）：天花板發球扣、沒被攔到的破牆球加、被看穿的扣球加
 export function featRecv(p,fresh){if(!fresh)return 0;const B=WORLD.ball;let d=0;
   if(skyBall())d-=SKY_PEN*(1-skyGuard(p));
+  if(B.atk&&!B.tip&&from(p.grudge,B.attacker)){p.grudge=null;d-=GRUDGE_Q;pop(p,'彈開！',FEAT.grudge.col);say(`${B.attacker.ch.name} 的球把 ${p.ch.name} 的手彈開了（接球 −${Math.round(GRUDGE_Q*100)}%）`,FEAT.grudge.col,true);}
+  if(B.serve&&from(p.hunt,B.lastP)){p.hunt=null;d-=HUNT_Q;pop(p,'被盯上',FEAT.hunt.col);say(`${B.lastP.ch.name} 的發球又找上 ${p.ch.name}（接球 −${Math.round(HUNT_Q*100)}%）`,FEAT.hunt.col,true);}
   if(B.atk&&!B.blockTouch&&live('brkT'))d+=BRK_DIG;
   if(B.atk&&live('seenT'))d+=SEEN_DIG;
   if(!B.tip&&(B.atk||B.serve)&&featUse(p,'iron')){d+=IRON_Q;pop(p,'鐵壁',FEAT.iron.col);}
@@ -89,6 +96,7 @@ export function featRecv(p,fresh){if(!fresh)return 0;const B=WORLD.ball;let d=0;
 
 // 攔網強度加減：超快攻（讀得到的人只扣一點）、破牆
 export function featBlock(b){let d=0;
+  if(from(b.tool,WORLD.ball.attacker)){b.tool=null;d-=TOOL_BLK;pop(b,'手型被看破',FEAT.tool.col);say(`${WORLD.ball.attacker.ch.name} 看破了 ${b.ch.name} 的手型（攔網 −${TOOL_BLK}）`,FEAT.tool.col,true);}
   if(live('linkT')){if(reads(b)){pop(b,'讀到了！',FEAT.link.col);d-=LINK_READ;}else d-=LINK_BLK;}
   if(live('brkT')){d-=BRK_BLK;pop(b,'被撞開！',FEAT.brk.col);}
   return d;}

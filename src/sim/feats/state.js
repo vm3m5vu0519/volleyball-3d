@@ -4,7 +4,7 @@
 //   對外：featInit（開賽）、featTouch（每次碰球）、featSnap（對方碰球前記下這一球）、featWin（扣球／發球／攔網得分）、featNote（記一次事件）、featHas／featUse、featPoint（每分結束）、featSet（測試用：指定條件）
 import { rnd } from '../../core/math.js';
 import { COL } from '../../data/court.js';
-import { FEAT, FEATS, FEAT_AWAKE, FEAT_POOL, featType } from '../../data/feats.js';
+import { FEAT, FEATS, FEAT_AWAKE, FEAT_CARD, FEAT_POOL, FEAT_ROW, FEAT_TG, featType } from '../../data/feats.js';
 import { isQ } from '../../data/sets.js';
 import { say } from '../feedback.js';
 import { MATCH } from '../modes/config.js';
@@ -21,14 +21,17 @@ export const RUN_N=3;     // 球隊連得幾分算一次
 export const LOCK_PTS=6;
 // 掛在別人身上的記號（p[id]={by,n}）
 export const MARKS=FEATS.filter(f=>f.mark).map(f=>f.id);
+// 掛在防守的人身上、只對某一個對手有效的記號（彈開、破手、盯上）
+export const DMARKS=FEATS.filter(f=>f.dmark).map(f=>f.id);
+export const LONG_N=8;    // 「長回合」：這一球兩隊加起來碰了幾下以上
 
 // 能量灌滿：加多少、最多存到多少（跟 sim/skills/runtime.js 的 SK_COST、SK_MAX 一樣；這裡不 import 它，免得兩個模組互相依賴）
 export const CHARGE=100,CHARGE_MAX=300;
-// 從這種球員的三個池子各抽一個（弱、中、強）：同一場不會抽到兩個一樣的條件
+// 從這種球員的三個池子各抽一張卡（弱、中、強）：同一場不會抽到兩個一樣的條件
 export function featDeal(p){const P=FEAT_POOL[featType(p)]||{},L=[];
-  for(const tier of [1,2,3]){const left=(P[tier]||[]).filter(e=>!L.some(x=>x.ev===e[0]));if(!left.length)continue;const [ev,need,id]=left[Math.floor(rnd()*left.length)];L.push({ev,need,id,n:0,tier});}return L;}
-export const featSet=(p,list)=>{p.ft={type:featType(p),list:list.map(([ev,need,id])=>({ev,need,id,n:0,tier:FEAT[id].t})),has:{}};};
-export function featInit(){WORLD.ftRun={t:-1,n:0};for(const p of WORLD.players){p.ft={type:featType(p),list:featDeal(p),has:{}};for(const m of MARKS)p[m]=null;}}
+  for(const tier of [1,2,3]){const left=(P[tier]||[]).map(id=>FEAT_CARD[id]).filter(c=>c&&!L.some(x=>x.ev===c.ev));if(!left.length)continue;const c=left[Math.floor(rnd()*left.length)];L.push({card:c.id,name:c.name,ev:c.ev,need:c.need,id:c.give,n:0,tier});}return L;}
+export const featSet=(p,list)=>{p.ft={type:featType(p),list:list.map(([ev,need,id])=>({ev,need,id,n:0,tier:FEAT[id].t,name:''})),has:{}};};
+export function featInit(){WORLD.ftRun={t:-1,n:0};for(const p of WORLD.players){p.ft={type:featType(p),list:featDeal(p),has:{}};for(const m of MARKS)p[m]=null;for(const m of DMARKS)p[m]=null;}WORLD.ftTouch=0;}
 export const featHas=(p,id)=>!!(p&&p.ft&&p.ft.has[id]);
 export function featUse(p,id){if(!featHas(p,id))return false;p.ft.has[id]--;return true;}
 // 大絕覺醒：這個人發動 id 這張主動技能時，是不是升級版（回傳 FEAT_AWAKE 的那一筆，不是就 null）
@@ -37,25 +40,38 @@ export const featAwake=(p,id)=>featHas(p,'awake')&&FEAT_AWAKE[id]||null;
 export function featAwakeGive(p,id){const A=featAwake(p,id);if(!A)return null;for(const k of A.give)p.ft.has[k]=Math.max(p.ft.has[k]|0,FEAT[k].uses||1);return A;}
 // 記一次事件。只算這個人這一場抽到的條件；已經解鎖還沒用完的時候不再累積；用掉之後從 0 重新算。arg：攔網時是被攔到的攻手
 export function featNote(p,ev,arg){if(!p||!p.ft||MATCH.mode==='train')return;
-  for(const e of p.ft.list){if(e.ev!==ev||p.ft.has[e.id])continue;if(++e.n<e.need)continue;e.n=0;const F=FEAT[e.id];
+  for(const e of p.ft.list){if(e.ev!==ev||p.ft.has[e.id])continue;const F=FEAT[e.id];
+    if(FEAT_TG.includes(ev)){if(!arg||arg.team===p.team)continue;const T=e.tn||(e.tn={});T[arg.id]=(T[arg.id]|0)+1;e.n=Math.max(...Object.values(T));if(T[arg.id]<e.need)continue;T[arg.id]=0;e.n=Math.max(0,...Object.values(T));   // 針對同一個對手：每個人各算各的，畫面上顯示最接近的那個
+      if(F.dmark){arg[F.id]={by:p.id,n:LOCK_PTS};e.done=(e.done|0)+1;say(`${p.ch.name}「${e.name||F.name}」→ ${arg.ch.name} ${F.name}`,F.col,true);continue;}}
+    else{if(++e.n<e.need)continue;e.n=0;}
     if(F.mark){if(!arg||arg.team===p.team){e.n=e.need-1;continue;}for(const m of MARKS)arg[m]=null;arg[F.id]={by:p.id,n:LOCK_PTS};e.done=(e.done|0)+1;say(`${p.ch.name} ${F.name} ${arg.ch.name}！`,F.col,true);continue;} // 鎖死、看穿：解鎖當下就掛在剛被攔到的人身上
     e.done=(e.done|0)+1;if(F.now){p.sk=Math.min(CHARGE_MAX,(p.sk||0)+CHARGE);say(`${COL[p.team].name} ${p.ch.name}「${F.name}」`,F.col,true);continue;}
     p.ft.has[F.id]=F.uses||1;if(F.id==='sky'&&p.human)p.srvType='sky';
     say(`${COL[p.team].name} ${p.ch.name} 解鎖「${F.name}」`,F.col,true);}}
 // 每次碰球（sim/actions/pass.js 的 touch）。first＝第一下接對方打過來的球，srvP＝這球是誰發的（不是發球就是 null），atk＝接的是扣球
-export function featTouch(p,act,q,first,srvP,atk){
-  if(first&&srvP){if(q<SRVP_Q)featNote(srvP,'srvp');if(q>=RECV_Q)featNote(p,'recv');}
-  if(first&&atk&&q>=DIG_Q)featNote(p,'dig');
+export function featTouch(p,act,q,first,srvP,atk){WORLD.ftTouch=(WORLD.ftTouch|0)+1;const A=first&&atk&&WORLD.ball.ftSnap&&WORLD.ball.ftSnap.atkP||null;
+  if(first&&srvP){if(q<SRVP_Q){featNote(srvP,'srvp');featNote(srvP,'srvSame',p);featBreak(p,'recvRow');}if(q>=RECV_Q){featNote(p,'recv');featNote(p,'recvRow');}}
+  if(first&&atk&&q>=DIG_Q){featNote(p,'dig');if(p.dive>0)featNote(p,'save');if(A&&A.team!==p.team){featNote(p,'digSame',A);featNote(A,'dugBy',p);featBreak(A,'killRow');}}
+  if(act==='set'&&WORLD.ball.ftSnap)WORLD.ball.ftSnap=null;
   if(q<FEAT_Q)return;if(act==='pass'&&first)featNote(p,'pass');else if(act==='set')featNote(p,'set');}
 // 拿分（rules/rally.js：扣球、發球直接落地；duel/attackBlock.js：攔網得分）。kind：kill／tipk（吊球直接落地）／ace／stuff；arg：攔網時是被攔到的攻手
 // 對方第一下碰球之前，把這一球的樣子記下來（碰了之後球上的記號會被清掉；沒接起來時 featWin 要看）
-export function featSnap(){const B=WORLD.ball;B.ftSnap={tip:B.tip,perfect:B.perfect,heavy:B.heavy,setInfo:B.setInfo,prevP:B.prevP};}
+export function featSnap(){const B=WORLD.ball;B.ftSnap={tip:B.tip,perfect:B.perfect,heavy:B.heavy,setInfo:B.setInfo,prevP:B.prevP,atkP:B.atk?B.attacker:null};}
+// 攔到球（攔死或攔回）：b 攔的人、a 被攔的攻手
+export function featBlkd(b,a){featNote(b,'blk',a);featNote(b,'blkSame',a);if(a){featNote(a,'blkBy',b);featBreak(a,'killRow');}}
+// 連續型的條件中斷：歸零
+export function featBreak(p,ev){if(p&&p.ft)for(const e of p.ft.list)if(e.ev===ev&&!p.ft.has[e.id])e.n=0;}
+// 舉球員舉給誰（sim/feats/effects.js 的 linkSet 呼叫）：連續三球舉給三個不同的人算一次
+export function featSetTo(setter,h){if(!setter||!setter.ft||!h||h===setter)return;const L=setter.ft.sv||(setter.ft.sv=[]);L.push(h.id);if(L.length>3)L.shift();if(L.length===3&&new Set(L).size===3){setter.ft.sv=[];featNote(setter,'setVar');}}
 export function featWin(p,kind,arg,snap){if(!p||!p.ft)return;const B=snap||WORLD.ball,sc=WORLD.score,t=p.team;if(kind==='kill'&&B.tip)kind='tipk';featNote(p,kind,arg);
   if(Math.max(sc[0],sc[1])>=LATE_PT)featNote(p,'late');
   if(kind!=='kill')return;
+  featNote(p,'killRow');if(sc[t]-1<=sc[1-t]-3)featNote(p,'behind3');
   if(B.perfect)featNote(p,'perfk');if(B.heavy)featNote(p,'heavyk');if(B.setInfo&&isQ(B.setInfo.type))featNote(p,'quickk');
   if(sc[t]-1<sc[1-t])featNote(p,'behind'); // 這一分已經加上去了，所以要減回來看
   if(B.prevP&&B.prevP!==p&&B.prevP.team===t)featNote(B.prevP,'ast');}
 // 每分結束（w＝贏的那一隊）：記號倒數、球隊連續得分
-export function featPoint(w){for(const p of WORLD.players)for(const m of MARKS)if(p[m]&&--p[m].n<=0)p[m]=null;
+export function featPoint(w){for(const p of WORLD.players)for(const m of MARKS.concat(DMARKS))if(p[m]&&--p[m].n<=0)p[m]=null;
+  if((WORLD.ftTouch|0)>=LONG_N)for(const p of team(w))featNote(p,'long');WORLD.ftTouch=0;   // 長回合：贏的那一隊每個人算一次
+  {const sv=WORLD.server;if(sv&&sv.ft){if(sv.team===w)featNote(sv,'srvRun');else featBreak(sv,'srvRun');}}
   const R=WORLD.ftRun||(WORLD.ftRun={t:-1,n:0});if(R.t===w)R.n++;else{R.t=w;R.n=1;}if(R.n%RUN_N===0)for(const p of team(w))featNote(p,'run');}

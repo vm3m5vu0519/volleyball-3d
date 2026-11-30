@@ -1,7 +1,7 @@
 // 攻防核心：攻擊力 vs 攔網牆判定
 import { clamp, lerp, rnd } from '../../core/math.js';
 import { featBlock } from '../feats/effects.js';
-import { featNote, featWin } from '../feats/state.js';
+import { featBlkd, featWin } from '../feats/state.js';
 import { BR, HANDUP, LINES, M, NETH } from '../../data/court.js';
 import { TS, pr, skM, skRk } from '../../model/loadout.js';
 import { attackPowerBase, blockHalfWidth, blockReach, blockStrengthBase } from '../../model/mechanics.js';
@@ -82,8 +82,8 @@ export function blockResolve(zc,yc,atkT,defT){
   if(smash)pop(WORLD.ball.attacker||b,'完美擊球！','#ffd23f');
   // 結果：看球彈到哪裡（落點用同一套飛行模擬預測）
   if(back&&f>.6&&WORLD.ball.vy<-1){WORLD.ball.drive=true;WORLD.ball.atk=true;WORLD.ball.power=6;freeze(b.human?.1:.06);
-    perf(b,'block');trainEv('block',b,'stuff');say('攔網得分！','#7af0c0',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'stuff');pop(b,'BLOCK!','#7af0c0');talk(b,LINES.block);fxAt('#7af0c0',22);doShake(.4);slowmo(.12);IO.SFX.stuff();res('stuff');featNote(b,'blk',WORLD.ball.blkAtk);featWin(b,'stuff',WORLD.ball.blkAtk);return true;}
-  if(back){say(Math.abs(vz)>4?'碰手彈開！':'攔回！',Math.abs(vz)>4?'#ffb347':'#7af0c0',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'back');pop(b,'BLOCK','#7af0c0');fxAt('#7af0c0',14);doShake(.25);IO.SFX.block();res('back');featNote(b,'blk',WORLD.ball.blkAtk);return true;}
+    perf(b,'block');trainEv('block',b,'stuff');say('攔網得分！','#7af0c0',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'stuff');pop(b,'BLOCK!','#7af0c0');talk(b,LINES.block);fxAt('#7af0c0',22);doShake(.4);slowmo(.12);IO.SFX.stuff();res('stuff');featBlkd(b,WORLD.ball.blkAtk);featWin(b,'stuff',WORLD.ball.blkAtk);return true;}
+  if(back){say(Math.abs(vz)>4?'碰手彈開！':'攔回！',Math.abs(vz)>4?'#ffb347':'#7af0c0',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'back');pop(b,'BLOCK','#7af0c0');fxAt('#7af0c0',14);doShake(.25);IO.SFX.block();res('back');featBlkd(b,WORLD.ball.blkAtk);return true;}
   const L=landOf(WORLD.ball),out=!L||Math.abs(L.z)>M.wid||Math.abs(L.x)>M.half;
   if(out){say(smash?'撞飛攔網！':'打手出界！','#ff8a2a',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'tool');doShake(.3);fxAt('#ff8a2a',12);IO.SFX.block();res('toolOut');return true;}
   if(k==='tip'){say('擦到手！','#c9f0ff');fxAt('#c9f0ff',8);IO.SFX.block();res('tip');return true;}
