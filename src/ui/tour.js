@@ -9,7 +9,7 @@ import { TACTICS, TAC_KEYS } from '../data/playstyles.js';
 import { RATE_N, SCHOOLS, SCHOOL_ORDER, SCOUT, TIERS, roundOf, tierOf } from '../data/tournament.js';
 import { TRAITS } from '../data/traits.js';
 import { normLo, profCur, slotsOf } from '../model/profile.js';
-import { tourCleared, tourDone, tourNext, tourOf, tourOpen, tourReco } from '../model/tournament.js';
+import { tourCleared, tourDone, tourNext, tourOf, tourOpen, tourReco, tourRollAll } from '../model/tournament.js';
 import { MATCH } from '../sim/modes/config.js';
 import { openProfile } from './profile.js';
 import { show, toMenu } from './screens.js';
@@ -22,7 +22,10 @@ const fmt=s=>s.sets>1?`${s.win} 分・三局兩勝`:`${s.win} 分一局`;
 // 校徽：盾牌＋校名第一個字，用學校的代表色（ink＝字的顏色）
 export const crest=(s,w,bg,ink)=>`<svg class="crest" width="${w}" height="${Math.round(w*60/52)}" viewBox="0 0 52 60" aria-hidden="true"><path d="M2 2h48v34c0 12-10 18-24 22C12 54 2 48 2 36z" fill="${bg||s.col}"/><text x="26" y="36" text-anchor="middle" fill="${ink||'#0e1420'}">${esc(s.name[0])}</text></svg>`;
 const first=t=>String(t).split(/[；。]/)[0];
-export function renderTour(){const pf=profCur(),box=$('tuMap');if(!box)return;const n=SCHOOL_ORDER.filter(id=>tourCleared(pf,id)).length,nx=tourNext(pf);
+// 「怎麼贏」：第一條照學校固定的戰術（原本的第一條），其餘照這一次抽到的王牌特質寫（對策技能的名字）；固定有三條
+function tipsOf(s,K){const L=[(K.tips||[])[0]].filter(Boolean);for(const x of s.stars||[]){const t=x.traits[0],c=TRAITS[t]&&(TRAITS[t].counter||[]).map(k=>TS[k]&&TS[k].name).filter(Boolean)[0];L.push(ROLE[x.role].name+"是「"+TRAITS[t].name+"」"+(c?"：帶「"+c+"」來對付":""));}
+  while(L.length<3)L.push("輸了可以換技能卡重打，對手會重新抽");return L.slice(0,3);}
+export function renderTour(){tourRollAll(profCur());const pf=profCur(),box=$('tuMap');if(!box)return;const n=SCHOOL_ORDER.filter(id=>tourCleared(pf,id)).length,nx=tourNext(pf);
   $('tuWho').innerHTML=pf?`<b></b>・打贏 ${n} / ${SCHOOL_ORDER.length} 所${tourDone(pf)?'・<em>全國冠軍！</em>':''}`:'先到「我的球隊」建立角色';
   if(pf)$('tuWho').querySelector('b').textContent=pf.name;
   const sc=TU.view==='scout'&&SCHOOLS[TU.sel];box.hidden=!!sc;$('tuBack').textContent=sc?'← 路線圖':'← 主選單';
@@ -48,7 +51,7 @@ export function renderIntel(){const pf=profCur(),id=TU.sel,s=SCHOOLS[id],el=$('t
     <div class="srG"><div class="sec srC"><h4>這一隊怎麼打</h4>${RATE_N.map((n2,i)=>`<div class="srLv"><span>${n2}</span><i>${[1,2,3,4,5].map(v=>`<u class="${v<=(K.rate[i]|0)?'f':''}"></u>`).join('')}</i></div>`).join('')}
         <div class="srTac">${TAC_KEYS.map(k=>{const o=TACTICS[k].opts[K.tac[k]||'bal'];return`<div><span>${TACTICS[k].name.slice(0,2)}</span><b>${o[0]}</b><small>${o[1]}</small></div>`;}).join('')}</div></div>
       <div class="sec srC"><h4>要注意的人</h4>${s.stars.map(star).join('')}</div>
-      <div class="srR"><div class="sec srC"><h4>怎麼贏</h4>${(K.tips||[]).map((t,i)=>`<div class="srTip"><b>${i+1}</b><span>${esc(t)}</span></div>`).join('')}
+      <div class="srR"><div class="sec srC"><h4>怎麼贏</h4>${tipsOf(s,K).map((t,i)=>`<div class="srTip"><b>${i+1}</b><span>${esc(t)}</span></div>`).join('')}
           <div class="srSk"><span>建議帶的技能</span>${reco.map(c=>`<div>${TS[c].name}<em class="${have.has(c)?'got':''}">${have.has(c)?'已經帶了':'沒帶'}</em></div>`).join('')}</div>
           <button class="tb" id="tuSkill">換技能卡</button></div>
         <button class="mb big" id="tuGo" ${open?'':'disabled'}>出賽</button><small class="srHist">${hist}</small></div></div>`;

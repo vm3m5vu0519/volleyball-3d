@@ -4,7 +4,7 @@ import { COL } from '../../data/court.js';
 import { DIFF } from '../../data/difficulty.js';
 import { SCHOOLS } from '../../data/tournament.js';
 import { profCur } from '../../model/profile.js';
-import { tourRecord } from '../../model/tournament.js';
+import { tourRecord, tourRoll } from '../../model/tournament.js';
 import { prep } from '../../model/lineup.js';
 import { S } from '../../model/settings.js';
 import { say } from '../feedback.js';
@@ -26,7 +26,7 @@ export function endMatch(){WORLD.state='over';if(IO.NET.on){IO.netOver();return;
 export const winPts=()=>MATCH.mode==='tour'?(lastSet()?15:(SCHOOLS[MATCH.school]||{win:21}).win):MATCH.mode==='net'?MATCH.win:MATCH.mode==='train'?999:+S.win;
 export function matchSetup(){const opp=1-prep.side;MATCH.diff=['normal','normal'];MATCH.teamSize=+S.team===6?6:4;
   const DB={easy:-1,normal:0,hard:1,hell:2};MATCH.bonus=[0,0];MATCH.sets=1;
-  if(MATCH.mode==='tour'){const sc=SCHOOLS[MATCH.school];MATCH.bonus[opp]=sc?sc.bonus:0;MATCH.sets=sc&&sc.sets>1?sc.sets:1;}
+  if(MATCH.mode==='tour'){tourRoll(profCur(),MATCH.school);const sc=SCHOOLS[MATCH.school];MATCH.bonus[opp]=sc?sc.bonus:0;MATCH.sets=sc&&sc.sets>1?sc.sets:1;}
   else{MATCH.diff[opp]=S.diff in DIFF?S.diff:'normal';MATCH.bonus[opp]=DB[MATCH.diff[opp]];}}
 // 每場每隊隨機一位王牌：屬性 +2（可以超過 10，最多 12）
 // 王牌人數：自由比賽照對手強度（困難 2、地獄 3）；大賽的對手用學校的特殊敵人（不另外抽）

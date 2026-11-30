@@ -15,7 +15,7 @@ export function addTraits(p,ids){p.traits=(ids||[]).filter(id=>TRAITS[id]);const
 export function applySchool(){const S=school();if(!S)return;const opp=team(1-WORLD.ME),used=new Set();
   for(const s of S.stars||[]){const p=opp.find(x=>x.role===s.role&&!used.has(x));if(!p)continue;used.add(p);
     p.ch=Object.assign({},findChar(s.look),{name:s.name});p.name=s.name;p.ace=true;p.star={title:s.title||'',quote:s.quote||'',school:S.name};
-    const sk=CHAR_SKIN[s.look];if(sk)p.skinId=sk;addTraits(p,s.traits);}}
+    addTraits(p,s.traits);}}   // 外觀不指定：跟其他對手一樣每場隨機（view/character/skins.js 看 WORLD.look）
 // 多局制：這一局打完，比賽結束了嗎？還沒 → 換下一局（比分歸零，輸的那隊發球）
 export function setOver(){const n=MATCH.sets||1;if(n<=1)return true;const w=WORLD.score[0]>WORLD.score[1]?0:1;
   WORLD.sets=WORLD.sets||[0,0];WORLD.sets[w]++;if(WORLD.sets[w]>=Math.ceil(n/2))return true;
