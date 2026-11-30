@@ -104,7 +104,7 @@ export function featSpike(p){const B=WORLD.ball,o={spd:1,pow:0,react:0,col:null}
   if(p.seen){p.seen=null;B.seenT=WORLD.time;o.react=-1;pop(p,'被看穿',FEAT.seen.col);}
   return o;}
 
-// 吊球那一刻：解開身上的記號（剋鎖死、看穿）；舉球員有二次進攻就用掉，對方晚一拍（前排有人讀得到就幾乎不晚）
+// 吊球那一刻：解開身上的記號（剋鎖死、看穿）；手上有二次進攻就用掉，對方晚一拍（前排有人讀得到就幾乎不晚）
 export function featTip(p){const B=WORLD.ball;B.link=null;B.linkT=B.brkT=B.seenT=0;
   for(const m of MARKS)if(p[m]){p[m]=null;say(`${p.ch.name} 用吊球解開了${FEAT[m].name}`,'#5cff8a');}
-  if(p.role==='set'&&featUse(p,'dump')){const rd=team(1-p.team).some(b=>Math.abs(b.x)<3&&reads(b));B.reactT=WORLD.time+(rd?DUMP_READ:DUMP_REACT);B.trailC=FEAT.dump.col;pop(p,'二次進攻！',FEAT.dump.col);if(rd)say('二次進攻被讀到了',FEAT.dump.col);}}
+  if(featUse(p,'dump')){const rd=team(1-p.team).some(b=>Math.abs(b.x)<3&&reads(b));B.reactT=WORLD.time+(rd?DUMP_READ:DUMP_REACT);B.trailC=FEAT.dump.col;pop(p,'二次進攻！',FEAT.dump.col);if(rd)say('二次進攻被讀到了',FEAT.dump.col);}}

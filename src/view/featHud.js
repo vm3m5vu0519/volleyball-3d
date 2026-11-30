@@ -1,6 +1,6 @@
-// 場上解鎖的畫面提示（左上角，不擋球場中間）：你是哪一種球員、這一場抽到的條件和進度、已經解鎖可以用的、你被掛上的記號、其他人手上有什麼
-import { COL } from '../data/court.js';
-import { FEAT, FEATS, FEAT_EV, featTypeName } from '../data/feats.js';
+// 場上解鎖的畫面提示（左上角，不擋球場中間）：這一場抽到的三個條件（弱／中／強各一格），每格一個進度環＋兩行短字
+//   2026-11-30 使用者：「介面文字太多，不太好用」→ 不寫句子：環裡是「幾／幾」，旁邊只有「拿到什麼」和「要做什麼」；其他人只列對方手上有什麼（要防的）
+import { FEAT, FEATS, FEAT_EV, FEAT_TIER } from '../data/feats.js';
 import { MARKS as MK } from '../sim/feats/state.js';
 import { MATCH } from '../sim/modes/config.js';
 import { WORLD } from '../sim/world.js';
@@ -8,14 +8,15 @@ import { T2, rr } from './hud.js';
 
 const marks=()=>FEATS.filter(f=>MK.includes(f.id));
 export function drawFeats(g,cw,ch,sc){const h=WORLD.human;if(!h||!h.ft||!h.ft.list||MATCH.mode==='train'||!(WORLD.state==='play'||WORLD.state==='serve'||WORLD.state==='point'))return;
-  const rows=[[`${featTypeName(h.ft.type)}　這一場的條件`,'#9fb0c8',0,3]];
-  for(const e of h.ft.list){const F=FEAT[e.id],u=h.ft.has[e.id];if(u)rows.push([`${F.name}　可以用${u>1?' ×'+u:''}`,F.col,1,1]);else rows.push([`${FEAT_EV[e.ev]} ${e.n}／${e.need}　→ ${F.name}`,F.col,e.n/e.need,0]);}
-  for(const F of marks())if(h[F.id])rows.push([F.warn,'#ff7a7a',1,1]);
-  for(const p of WORLD.players){if(p===h||!p.ft)continue;const mine=p.team===h.team;
-    for(const F of FEATS)if(p.ft.has[F.id])rows.push([`${mine?'隊友':'對方'} ${p.ch.name}：${F.name}`,mine?COL[p.team].ui:'#ff9a9a',0,2]);
-    if(mine)for(const F of marks())if(p[F.id])rows.push([`隊友 ${p.ch.name} 被${F.name}`,'#ff9a9a',0,2]);}
-  const x=10*sc,w=226*sc,rh=20*sc;let y=10*sc;g.save();
-  for(const [tx,col,k,st] of rows){if(st!==3)rr(g,x,y,w,rh-3*sc,5,st===1?'rgba(8,22,30,.88)':'rgba(8,22,30,.6)');
-    if(st<2){g.fillStyle=col;g.globalAlpha=st?1:.75;g.fillRect(x,y+rh-5*sc,w*Math.max(0,Math.min(1,k)),2*sc);g.globalAlpha=1;}
-    T2(g,tx,x+7*sc,y+(rh-3*sc)/2,11*sc,st===1||st===2||st===3?col:'#d6dfec','left');y+=rh;}
+  const x0=10*sc,y0=10*sc,cwid=118*sc,chh=38*sc,gap=5*sc,R=13*sc;g.save();
+  h.ft.list.forEach((e,i)=>{const F=FEAT[e.id],T=FEAT_TIER[e.tier||F.t]||FEAT_TIER[1],u=h.ft.has[e.id],x=x0+i*(cwid+gap),k=u?1:e.n/e.need,cx=x+6*sc+R,cy=y0+chh/2;
+    rr(g,x,y0,cwid,chh,7,u?'rgba(8,22,30,.9)':'rgba(8,22,30,.62)');g.fillStyle=T.col;g.fillRect(x,y0+5*sc,2.5*sc,chh-10*sc);   // 左邊一條＝哪個池子
+    g.lineWidth=3*sc;g.strokeStyle='rgba(255,255,255,.14)';g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);g.stroke();
+    if(k>0){g.strokeStyle=F.col;g.globalAlpha=u?.7+.3*Math.sin(WORLD.time*6):1;g.beginPath();g.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,k));g.stroke();g.globalAlpha=1;}
+    T2(g,u?(F.keep?'★':u>1?'×'+u:'OK'):`${e.n}/${e.need}`,cx,cy,10*sc,u?F.col:'#e8f1ff','center');
+    T2(g,F.name,cx+R+7*sc,y0+13*sc,11.5*sc,F.col,'left');T2(g,`${T.name}・${FEAT_EV[e.ev]}`,cx+R+7*sc,y0+27*sc,9.5*sc,'#9fb0c8','left');});
+  let y=y0+chh+gap;const pill=(tx,col)=>{g.font=`700 ${10.5*sc}px "Noto Sans TC",sans-serif`;const w=g.measureText(tx).width+14*sc;rr(g,x0,y,w,18*sc,9,'rgba(8,22,30,.72)');T2(g,tx,x0+7*sc,y+9*sc,10.5*sc,col,'left');y+=21*sc;};
+  for(const F of marks())if(h[F.id])pill(F.warn,'#ff7a7a');
+  const opp=[];for(const p of WORLD.players)if(p.team!==h.team&&p.ft)for(const F of FEATS)if(p.ft.has[F.id]&&!opp.includes(F.name))opp.push(F.name);
+  if(opp.length)pill('對方：'+opp.join('・'),'#ff9a9a');
   g.restore();}

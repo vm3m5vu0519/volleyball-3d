@@ -5,6 +5,7 @@ import { TS } from '../../model/loadout.js';
 import { pop, say, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
 import { winPts } from '../modes/match.js';
+import { featAwake, featAwakeGive } from '../feats/state.js';
 import { IO } from '../ports.js';
 import { WORLD, team } from '../world.js';
 import { pr } from '../../model/loadout.js';
@@ -22,12 +23,14 @@ export const skHas=(p,id)=>!!(p&&p.skS&&p.skS[id]);
 export const skStock=p=>Math.floor((p&&p.sk||0)/SK_COST);
 // 發動中就是發動的那張，不然是第 1 張
 export function skOf(p){return p?(p.skOn&&TS[p.skOn])||(p.eq?TS[p.eq]:null):null;}
+// 這張技能現在叫什麼（覺醒了就是升級版的名字）
+export const skName=(p,S)=>{const A=S&&featAwake(p,S.id);return A?A.name:S?S.name:'';};
 export function skGain(p,n){if(!p||!skOf(p))return;const was=p.sk||0;const sc=WORLD.score,beh=sc[1-p.team]-sc[p.team]>=3,bonus=(sc[0]+sc[1]<8?.25*pr(p,'p_hot'):0)+(beh?.2*pr(p,'p_comeback'):0);p.sk=Math.min(SK_MAX,was+n*skRate()*(teamLead(p.team)?1.15:1)*(1+bonus)*(WORLD.surge&&WORLD.surge[p.team]>0?1.5:1));
   if(skStock({sk:was})<skStock(p)&&p===WORLD.human){say('技能存了 '+skStock(p)+' 格！按 '+IO.k1('skill')+' 發動「'+TS[p.eq].name+'」'+(p.eq2&&TS[p.eq2]?'，或按 '+IO.k1('skill2')+'「'+TS[p.eq2].name+'」':''),'#ffd23f');if(IO.SFX.call)IO.SFX.call();}}
 // 回傳 true＝發動了；'on'＝這張已經在發動中；false＝能量不夠
 export function skActivate(p,slot){if(!p||WORLD.state==='over')return false;const S2=slot?TS[p.eq2]:TS[p.eq];if(!S2)return false;if(skHas(p,S2.id))return'on';if((p.sk||0)<SK_COST)return false;
-  p.sk-=SK_COST;(p.skS||(p.skS={}))[S2.id]=1;p.skOn=S2.id;p.skSeq=(p.skSeq|0)+1;p.skT=0;(p.skN||(p.skN={}))[S2.id]=(p.skN[S2.id]|0)+1; /* skN：這場比賽每張卡發動幾次（賽後算卡片熟練度） */pop(p,S2.name,S2.col);talk(p,'看我的！');
-  HOOKS.burst(p.x,1.2+p.y,p.z,S2.col,12,2.2);if(IO.SFX.call)IO.SFX.call();if(p.human)say('技能發動：'+S2.name,S2.col);
+  p.sk-=SK_COST;(p.skS||(p.skS={}))[S2.id]=1;p.skOn=S2.id;p.skSeq=(p.skSeq|0)+1;p.skT=0;(p.skN||(p.skN={}))[S2.id]=(p.skN[S2.id]|0)+1; /* skN：這場比賽每張卡發動幾次（賽後算卡片熟練度） */const AW=featAwakeGive(p,S2.id),nm=AW?AW.name:S2.name;pop(p,nm,S2.col);talk(p,'看我的！'); /* AW：場上解鎖「大絕覺醒」→ 升級版（sim/feats） */
+  HOOKS.burst(p.x,1.2+p.y,p.z,S2.col,AW?28:12,AW?3.4:2.2);if(IO.SFX.call)IO.SFX.call();if(p.human||AW)say((AW?'覺醒大絕：':'技能發動：')+nm+(AW?'（'+AW.sh+'）':''),AW?'#ff5ad1':S2.col,!!AW);
   // 喊暫停：按了馬上生效（不留著）
   if(S2.id==='timeout'){delete p.skS.timeout;p.skOn=Object.keys(p.skS)[0]||null;for(const q of WORLD.players)if(q.team!==p.team)q.sk=Math.max(0,(q.sk||0)-40);WORLD.tmo={t:p.team};if(WORLD.mom){const o=1-p.team;WORLD.mom[o]=Math.max(0,WORLD.mom[o]-35);if(WORLD.surge[o]>0){WORLD.surge[o]=0;WORLD.mom[o]=Math.min(WORLD.mom[o],40);}}say(`${p.ch.name} 喊暫停：對方的技能能量被打斷！`,S2.col,true);HOOKS.skillUse(p,'timeout');}
   return true;}

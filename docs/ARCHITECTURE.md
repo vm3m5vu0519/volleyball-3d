@@ -455,3 +455,4 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 | `view/featHud.js` | 畫面提示 | 不改狀態 |
 
 其他模組只在固定的點各呼叫一個函式（都有註解標明「場上解鎖」）：`rules/rally.js`（開賽 `featInit`、每分 `featPoint`、得分 `featWin`）、`actions/pass.js`（`featSnap`、`featTouch`、`featRecv`、`skyMiss`、`pressSet`）、`actions/serve.js`（`skyKind`、`SKY_APEX`、`srvOrder`）、`actions/set.js`（`linkSet`）、`actions/attack.js`（`featSpike`、`featTip`、`lockDodge`）、`duel/attackBlock.js`（`featBlock`、`featNote`、`featWin`）、`ai/brain.js`（`brkSkip`、`dumpWant`）、`step.js`（電腦發球選 `sky`）。每種球員（12 種）有自己的一組條件（`data/feats.js` 的 `FEAT_POOL`），開賽時 `featInit` 每人隨機抽 `FEAT_N` 個放進 `p.ft.list`，`featNote` 只算抽到的。要加新的條件：在 `FEAT_EV` 加名字、在 `state.js` 寫什麼時候算一次、放進某幾種球員的條件組。要加新的解鎖：在 `data/feats.js` 加一筆定義，效果寫進 `effects.js`，再到對應的動作加一個呼叫點。
+`skills/runtime.js` 發動主動技能時呼叫 `featAwakeGive`（大絕覺醒：升級版多拿的解鎖）、`skName`（畫面上的技能名稱）。
