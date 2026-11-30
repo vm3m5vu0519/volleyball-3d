@@ -17,6 +17,7 @@ export function drawFeats(g,cw,ch,sc){const h=WORLD.human;if(!h||!h.ft||!h.ft.li
     T2(g,F.name,cx+R+7*sc,yy+13*sc,11.5*sc,F.col,'left');T2(g,`${T.name}・${FEAT_EV[e.ev]}`,cx+R+7*sc,yy+27*sc,Math.max(10,10*sc),'#b9c6d8','left');});
   let y=y0+(nar?3:1)*(chh+gap);const pill=(tx,col)=>{g.font=`700 ${10.5*sc}px "Noto Sans TC",sans-serif`;const w=g.measureText(tx).width+14*sc;rr(g,x0,y,w,18*sc,9,'rgba(8,22,30,.72)');T2(g,tx,x0+7*sc,y+9*sc,10.5*sc,col,'left');y+=21*sc;};
   for(const F of marks())if(h[F.id])pill(F.warn,'#ff7a7a');
+  {const mine=FEATS.filter(F=>!F.keep&&h.ft.has[F.id]).map(F=>F.name+(h.ft.has[F.id]>1?'×'+h.ft.has[F.id]:''));if(mine.length)pill('下一球：'+mine.join('＋'),'#ffe27a');}
   const opp=[];for(const p of WORLD.players)if(p.team!==h.team&&p.ft)for(const F of FEATS)if(p.ft.has[F.id]&&!opp.includes(F.name))opp.push(F.name);
   if(opp.length)pill('對方：'+opp.join('・'),'#ff9a9a');
   g.restore();}

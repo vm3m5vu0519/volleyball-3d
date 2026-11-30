@@ -3244,7 +3244,7 @@ function featBlock(b) {
   return d;
 }
 function featSpike(p) {
-  const B = WORLD.ball, o = { spd: 1, pow: 0, react: 0, col: null };
+  const B = WORLD.ball, o = { spd: 1, pow: 0, react: 0, col: null }, U = [];
   B.linkT = B.brkT = B.seenT = 0;
   if (B.link === p) {
     o.spd *= LINK_SPD;
@@ -3257,6 +3257,7 @@ function featSpike(p) {
     B.brkT = WORLD.time;
     o.col = FEAT.brk.col;
     pop(p, "破牆！", FEAT.brk.col);
+    U.push(`破牆（攔網 −${BRK_BLK}）`);
   }
   if (featUse(p, "edge")) {
     const g = edgeGuard(1 - p.team);
@@ -3265,6 +3266,7 @@ function featSpike(p) {
     o.col = FEAT.edge.col;
     pop(p, "死角！", FEAT.edge.col);
     if (g >= 0.8) say("對方防守沒有被騙到", FEAT.edge.col);
+    U.push(`死角（對方晚 ${(EDGE_REACT * (1 - g)).toFixed(2)} 秒）`);
   }
   if (featUse(p, "fire")) {
     const dbl = blockers(p) >= 2;
@@ -3272,6 +3274,7 @@ function featSpike(p) {
     if (!dbl) o.pow += FIRE_POW;
     o.col = FEAT.fire.col;
     pop(p, dbl ? "火力被兩人擋住" : "火力全開！", FEAT.fire.col);
+    U.push(dbl ? "火力全開（被雙人攔網擋掉大半）" : `火力全開（攻擊力 +${FIRE_POW}）`);
   }
   if (p.lock) {
     p.lock = null;
@@ -3285,6 +3288,7 @@ function featSpike(p) {
     o.react = -1;
     pop(p, "被看穿", FEAT.seen.col);
   }
+  if (U.length && (p.human || WORLD.human && p.team !== WORLD.human.team)) say(`${p.human ? "這一球" : p.ch.name + " 這一球"}：球速 +${Math.round((o.spd - 1) * 100)}%　${U.join("　")}`, o.col || "#ffd23f", true);
   return o;
 }
 function featTip(p) {
@@ -13078,6 +13082,23 @@ function init_view_camera() {
 }
 
 // src/view/fx/impact.js
+var IMP = { size: 0.62, alpha: 0.6, life: 0.85, mine: 0.8, glow: 0.35 };
+function show2(L, x, y, z, mine2) {
+  const k = IMP.size * (mine2 ? IMP.mine : 1);
+  for (const o of L) {
+    if (!o.flat) {
+      o.s0 = (o.s0 || 0.3) * k;
+      if (o.s1 != null) o.s1 *= k;
+      if (o.u) o.u *= k;
+      if (o.v) o.v *= k;
+      if (o.vu) o.vu *= k;
+      if (o.vv) o.vv *= k;
+    }
+    o.a = (o.a ?? 1) * IMP.alpha * (o.tex === "glow" && (o.s0 || 0) > 0.5 ? IMP.glow : 1) * (o.flat ? 1.2 : 1);
+    o.life = (o.life || 0.4) * IMP.life;
+  }
+  play(L, x, y, z);
+}
 var seed2 = 97531;
 var R = () => {
   seed2 = seed2 * 1664525 + 1013904223 >>> 0;
@@ -13126,13 +13147,13 @@ function spikeSpec(ang, c0, k, pf) {
 function spikeFx(p, q) {
   if (!cam) return false;
   const b = WORLD.ball, pf = q > 0.82, heavy = !!b.heavy;
-  play(spikeSpec(dirAng(p), COL[p.team].ui, (pf ? 1.25 : 0.85) * (heavy ? 1.15 : 1), pf), b.x, b.y, b.z);
+  show2(spikeSpec(dirAng(p), COL[p.team].ui, (pf ? 1.25 : 0.85) * (heavy ? 1.15 : 1), pf), b.x, b.y, b.z, p.human);
   if (p.human) {
-    FX2.imp = pf ? 1 : 0.6;
-    FX2.ca = pf ? 1 : 0.55;
-    FX2.lines = pf ? 0.45 : 0.16;
-    FX2.lineCol = pf ? "#ffe27a" : W2;
-  } else if (pf) FX2.ca = 0.35;
+    FX2.imp = pf ? 0.45 : 0.2;
+    FX2.ca = pf ? 0.6 : 0.3;
+    FX2.lines = pf ? 0.3 : 0;
+    FX2.lineCol = "#ffe27a";
+  }
   return true;
 }
 var AW = FEAT.awake.col;
@@ -13154,25 +13175,21 @@ function awakeSpec(c) {
 }
 function awakeFx(p, S2) {
   if (S.gfx < 1 && !p.human) return;
-  play(awakeSpec(S2.col), p.x, p.y + 1, p.z);
-  doShake(0.45);
+  show2(awakeSpec(S2.col), p.x, p.y + 1, p.z, p.human);
+  doShake(0.3);
   if (p.human) {
-    FX2.imp = 0.9;
-    FX2.ca = 0.9;
-    FX2.lines = 0.5;
-    FX2.lineCol = AW;
-  } else FX2.ca = Math.max(FX2.ca, 0.4);
+    FX2.imp = 0.35;
+    FX2.ca = 0.5;
+  }
 }
 function awakeAura(p, x, y, z) {
-  if (R() < 0.6) play([{ tex: "spark4", col: R() < 0.5 ? AW : W2, u: (R() - 0.5) * 0.9, v: R() * 1.5 - 0.8, vv: 1.2 + R(), s0: 0.04, s1: 0.3, life: 0.5, fade: "in-out", rot: R() * 2, spin: 2 }], x, y + 1, z);
+  if (R() < 0.35) play([{ tex: "spark4", col: R() < 0.5 ? AW : W2, u: (R() - 0.5) * 0.9, v: R() * 1.5 - 0.8, vv: 1.2 + R(), s0: 0.04, s1: 0.3, life: 0.5, fade: "in-out", rot: R() * 2, spin: 2 }], x, y + 1, z);
   if (R() < 0.08) play([{ tex: "sigil", flat: true, col: AW, s0: 1.6, s1: 1.9, life: 0.6, spin: 1.5, fade: "in-out", a: 0.55 }], x, y, z);
 }
 function awakeUseSpec(c, ang) {
   const L = [], A = (o) => L.push(o), pick2 = () => [AW, c, W2][Math.floor(R() * 3)];
   A({ tex: "glow", col: W2, s0: 1.3, s1: 0.3, life: 0.09, a: 0.9 });
   A({ tex: "glow", col: AW, s0: 2.4, s1: 1, life: 0.32, a: 0.4 });
-  A({ tex: "sigil", col: AW, s0: 0.7, s1: 3.8, life: 0.6, spin: 3, fade: "late", a: 0.9 });
-  A({ tex: "sigil", col: c, s0: 0.4, s1: 2.2, life: 0.5, spin: -4, fade: "late", a: 0.8, d: 0.04 });
   [0, 2.1, 1.05].forEach((da, i) => {
     const a = ang + da, sp2 = (i % 2 ? -1 : 1) * 2.5, d = i * 0.045;
     A({ tex: "slash", col: [AW, c, W2][i], s0: 0.7, s1: 4.2 - i * 0.5, life: 0.3, rot: a, spin: sp2, d });
@@ -13190,12 +13207,12 @@ function awakeUseSpec(c, ang) {
 function awakeUse(p, S2) {
   if (S.gfx < 1 && !p.human) return;
   const b = WORLD.ball;
-  play(awakeUseSpec(S2.col, dirAng(p)), b.x, b.y, b.z);
-  doShake(0.6);
-  FX2.imp = 1;
-  FX2.ca = 1;
+  show2(awakeUseSpec(S2.col, dirAng(p)), b.x, b.y, b.z, p.human);
+  doShake(0.4);
+  FX2.imp = Math.max(FX2.imp, 0.4);
+  FX2.ca = Math.max(FX2.ca, 0.6);
   if (p.human) {
-    FX2.lines = 0.5;
+    FX2.lines = 0.3;
     FX2.lineCol = AW;
   }
 }
@@ -13230,8 +13247,9 @@ function setSpec(c, pf) {
 function touchFx(p, act2, q, k, hard) {
   if (!cam) return;
   const b = WORLD.ball, pf = q > 0.82, c = pf ? PFC : COL[p.team].ui;
-  if (act2 === "set" || k === "over") play(setSpec(c, pf), b.x, b.y, b.z);
-  else if (q > 0.5 || hard) play(recvSpec(c, pf, hard), b.x, b.y, b.z);
+  if (act2 === "set" || k === "over") {
+    if (pf) show2(setSpec(c, pf), b.x, b.y, b.z, p.human);
+  } else if (pf || hard) show2(recvSpec(c, pf, hard), b.x, b.y, b.z, p.human);
 }
 function blockSpec(kind, c) {
   const L = [], A = (o) => L.push(o), DN = -UP;
@@ -13259,7 +13277,8 @@ function blockSpec(kind, c) {
 }
 function blockFx2(x, y, z, kind) {
   if (!cam) return;
-  play(blockSpec(kind, kind === "stuff" ? "#7af0c0" : kind === "tool" ? "#ff8a2a" : "#c9f0ff"), x, y, z);
+  if (kind !== "stuff" && kind !== "tool") return;
+  show2(blockSpec(kind, kind === "stuff" ? "#7af0c0" : "#ff8a2a"), x, y, z, false);
 }
 function landSpec(c, big) {
   const L = [], A = (o) => L.push(o);
@@ -13279,7 +13298,7 @@ function landSpec(c, big) {
 function landFx2(x, z, v, heavy) {
   if (!cam || !heavy) return;
   const b = WORLD.ball, c = b && b.atk && b.attacker ? COL[b.attacker.team].ui : "#ffe7a0";
-  play(landSpec(c, Math.max(1, Math.min(1.6, v / 18))), x, 0.05, z);
+  show2(landSpec(c, Math.max(1, Math.min(1.6, v / 18))), x, 0.05, z, false);
 }
 function init_view_fx_impact() {
   FX2.spikeFx = spikeFx;
@@ -13507,6 +13526,10 @@ function drawFeats(g, cw, ch, sc) {
     y += 21 * sc;
   };
   for (const F of marks()) if (h[F.id]) pill(F.warn, "#ff7a7a");
+  {
+    const mine2 = FEATS.filter((F) => !F.keep && h.ft.has[F.id]).map((F) => F.name + (h.ft.has[F.id] > 1 ? "×" + h.ft.has[F.id] : ""));
+    if (mine2.length) pill("下一球：" + mine2.join("＋"), "#ffe27a");
+  }
   const opp = [];
   for (const p of WORLD.players) if (p.team !== h.team && p.ft) {
     for (const F of FEATS) if (p.ft.has[F.id] && !opp.includes(F.name)) opp.push(F.name);
@@ -16586,7 +16609,7 @@ function cutinOf(id, custom2) {
 // src/view/cutin.js
 var host = null;
 var CSS = `
-.cutin{position:fixed;left:0;right:0;top:74%;height:min(30vh,260px);transform:translateY(-50%);z-index:60;pointer-events:none;overflow:hidden;
+.cutin{position:fixed;left:0;right:0;top:80%;height:min(21vh,180px);transform:translateY(-50%);z-index:60;pointer-events:none;overflow:hidden;
   clip-path:polygon(0 18%,100% 0,100% 82%,0 100%);animation:ciBand var(--d) cubic-bezier(.2,.9,.2,1) both;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
 .cutin .ciBg{position:absolute;inset:0;background:linear-gradient(100deg,#07070d 0%,#12121e 38%,var(--c) 39%,var(--c) 41%,#12121e 42%,#07070d 100%)}
 .cutin.burst .ciBg{background:repeating-conic-gradient(from 0deg at 72% 50%,#0a0a14 0deg 5deg,#3a3a4a 5deg 7deg)}
@@ -16709,7 +16732,8 @@ function cutinFor(p) {
   custom = custom || load("v3d-cutin", {}) || {};
   const c = cutinOf(sk.id, custom);
   const full = +S.cutin === 1 && p === WORLD.human && !NET.on, dur = full ? Math.min(+c.dur || 1.25, 1.1) : 1.6;
-  playCutin({ name: `${COL[p.team].name}　${p.ch.name}`, skill: c.text || sk.name, col: c.col || sk.col, col2: c.col2, tag: c.tag, style: c.style, dur, img: ((r) => r && r.g && shots.get(r.g) || null)(rigs[WORLD.players.indexOf(p)]), right: p.team !== WORLD.ME, mini: !full });
+  const AWK = featAwake(p, sk.id);
+  playCutin({ name: `${COL[p.team].name}　${p.ch.name}`, skill: AWK ? AWK.name : c.text || sk.name, col: AWK ? "#ff5ad1" : c.col || sk.col, col2: AWK ? sk.col : c.col2, tag: AWK ? "覺醒　" + AWK.sh : c.tag, style: c.style, dur, img: ((r) => r && r.g && shots.get(r.g) || null)(rigs[WORLD.players.indexOf(p)]), right: p.team !== WORLD.ME, mini: !full });
 }
 var warmed = false;
 var intro = /* @__PURE__ */ new WeakSet();
@@ -17409,13 +17433,13 @@ function touchFrame() {
   touchSt.raf = TCH.on ? requestAnimationFrame(touchFrame) : 0;
   const el2 = touchSt.el;
   if (!el2) return;
-  const h = WORLD.human, show2 = TCH.on && inMatch() && !PRES.paused && !(NET.on && NET.menu) && !!h;
-  if (show2 !== touchSt.shown) {
-    touchSt.shown = show2;
-    el2.hidden = !show2;
-    if (!show2) touchRelease();
+  const h = WORLD.human, show3 = TCH.on && inMatch() && !PRES.paused && !(NET.on && NET.menu) && !!h;
+  if (show3 !== touchSt.shown) {
+    touchSt.shown = show3;
+    el2.hidden = !show3;
+    if (!show3) touchRelease();
   }
-  if (!show2) return;
+  if (!show3) return;
   if (innerHeight > innerWidth && !NET.on) {
     togglePause();
     return;

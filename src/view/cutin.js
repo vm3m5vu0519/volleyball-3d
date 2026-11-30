@@ -3,7 +3,7 @@
 // playCutin({name:角色名, skill:技能名, col:主色, col2:副色, tag:小字, style, dur, img:角色特寫圖（可以沒有）, right:從右邊進場})
 let host=null;
 const CSS=`
-.cutin{position:fixed;left:0;right:0;top:74%;height:min(30vh,260px);transform:translateY(-50%);z-index:60;pointer-events:none;overflow:hidden;
+.cutin{position:fixed;left:0;right:0;top:80%;height:min(21vh,180px);transform:translateY(-50%);z-index:60;pointer-events:none;overflow:hidden;
   clip-path:polygon(0 18%,100% 0,100% 82%,0 100%);animation:ciBand var(--d) cubic-bezier(.2,.9,.2,1) both;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
 .cutin .ciBg{position:absolute;inset:0;background:linear-gradient(100deg,#07070d 0%,#12121e 38%,var(--c) 39%,var(--c) 41%,#12121e 42%,#07070d 100%)}
 .cutin.burst .ciBg{background:repeating-conic-gradient(from 0deg at 72% 50%,#0a0a14 0deg 5deg,#3a3a4a 5deg 7deg)}

@@ -95,13 +95,15 @@ export function featBlock(b){let d=0;
 
 // 扣球那一刻：回傳球速倍率 spd、攻擊力加減 pow、對方反應時間加幾秒 react（−1＝完全不用反應）、尾跡顏色 col
 //   順便在球上記下這一球帶了什麼（linkT／brkT／seenT，攔網和接球看這個）
-export function featSpike(p){const B=WORLD.ball,o={spd:1,pow:0,react:0,col:null};B.linkT=B.brkT=B.seenT=0;
+export function featSpike(p){const B=WORLD.ball,o={spd:1,pow:0,react:0,col:null},U=[];B.linkT=B.brkT=B.seenT=0;
   if(B.link===p){o.spd*=LINK_SPD;o.react+=LINK_REACT;o.col=FEAT.link.col;B.linkT=WORLD.time;}B.link=null;
-  if(featUse(p,'brk')){B.brkT=WORLD.time;o.col=FEAT.brk.col;pop(p,'破牆！',FEAT.brk.col);}
-  if(featUse(p,'edge')){const g=edgeGuard(1-p.team);o.spd*=EDGE_SPD;o.react+=EDGE_REACT*(1-g);o.col=FEAT.edge.col;pop(p,'死角！',FEAT.edge.col);if(g>=.8)say('對方防守沒有被騙到',FEAT.edge.col);}
-  if(featUse(p,'fire')){const dbl=blockers(p)>=2;o.spd*=dbl?FIRE_DBL:FIRE_SPD;if(!dbl)o.pow+=FIRE_POW;o.col=FEAT.fire.col;pop(p,dbl?'火力被兩人擋住':'火力全開！',FEAT.fire.col);}
+  if(featUse(p,'brk')){B.brkT=WORLD.time;o.col=FEAT.brk.col;pop(p,'破牆！',FEAT.brk.col);U.push(`破牆（攔網 −${BRK_BLK}）`);}
+  if(featUse(p,'edge')){const g=edgeGuard(1-p.team);o.spd*=EDGE_SPD;o.react+=EDGE_REACT*(1-g);o.col=FEAT.edge.col;pop(p,'死角！',FEAT.edge.col);if(g>=.8)say('對方防守沒有被騙到',FEAT.edge.col);U.push(`死角（對方晚 ${(EDGE_REACT*(1-g)).toFixed(2)} 秒）`);}
+  if(featUse(p,'fire')){const dbl=blockers(p)>=2;o.spd*=dbl?FIRE_DBL:FIRE_SPD;if(!dbl)o.pow+=FIRE_POW;o.col=FEAT.fire.col;pop(p,dbl?'火力被兩人擋住':'火力全開！',FEAT.fire.col);U.push(dbl?'火力全開（被雙人攔網擋掉大半）':`火力全開（攻擊力 +${FIRE_POW}）`);}
   if(p.lock){p.lock=null;o.spd*=LOCK_SPD;o.pow-=LOCK_POW;pop(p,'被鎖死',FEAT.lock.col);}
   if(p.seen){p.seen=null;B.seenT=WORLD.time;o.react=-1;pop(p,'被看穿',FEAT.seen.col);}
+  // 這一球到底多了什麼，講出來（使用者：「看不出來覺醒後的大絕起到甚麼作用」）
+  if(U.length&&(p.human||WORLD.human&&p.team!==WORLD.human.team))say(`${p.human?'這一球':p.ch.name+' 這一球'}：球速 +${Math.round((o.spd-1)*100)}%　${U.join('　')}`,o.col||'#ffd23f',true);
   return o;}
 
 // 吊球那一刻：解開身上的記號（剋鎖死、看穿）；手上有二次進攻就用掉，對方晚一拍（前排有人讀得到就幾乎不晚）

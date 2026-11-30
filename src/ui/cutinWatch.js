@@ -6,6 +6,7 @@ import { cutinOf } from '../data/cutins.js';
 import { S } from '../model/settings.js';
 import { NET } from '../net/session.js';
 import { skOf } from '../sim/skills/runtime.js';
+import { featAwake } from '../sim/feats/state.js';
 import { WORLD } from '../sim/world.js';
 import { rigs } from '../view/character/rig.js';
 import { cutinWarm, playCutin } from '../view/cutin.js';
@@ -37,7 +38,8 @@ export function cutinPortrait(p){if(!renderer||!scene)return null;try{const N=32
 // 隊友、對手發動，或多人連線（不能停格）時用精簡版：側邊小標籤，不擋球場。設定「大招演出」可以改成全部精簡或關掉。
 export function cutinFor(p){const sk=skOf(p);if(!sk)return;custom=custom||load('v3d-cutin',{})||{};const c=cutinOf(sk.id,custom);
   const full=+S.cutin===1&&p===WORLD.human&&!NET.on,dur=full?Math.min(+c.dur||1.25,1.1):1.6;
-  playCutin({name:`${COL[p.team].name}　${p.ch.name}`,skill:c.text||sk.name,col:c.col||sk.col,col2:c.col2,tag:c.tag,style:c.style,dur,img:(r=>r&&r.g&&shots.get(r.g)||null)(rigs[WORLD.players.indexOf(p)]),right:p.team!==WORLD.ME,mini:!full});}
+  const AWK=featAwake(p,sk.id);   // 大絕覺醒：橫幅換成升級後的名字，小字寫多了什麼
+  playCutin({name:`${COL[p.team].name}　${p.ch.name}`,skill:AWK?AWK.name:c.text||sk.name,col:AWK?'#ff5ad1':c.col||sk.col,col2:AWK?sk.col:c.col2,tag:AWK?'覺醒　'+AWK.sh:c.tag,style:c.style,dur,img:(r=>r&&r.g&&shots.get(r.g)||null)(rigs[WORLD.players.indexOf(p)]),right:p.team!==WORLD.ME,mini:!full});}
 let warmed=false;
 // 全國大賽：對手王牌第一次輪到發球時（還沒有人介紹過就先介紹第一位）跳一張登場字卡：學校、名字、稱號、特質、台詞
 const intro=new WeakSet();let introAny=null;
