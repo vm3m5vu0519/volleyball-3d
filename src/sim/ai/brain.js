@@ -1,6 +1,7 @@
 // 隊伍 AI：接發分配、跑位、進攻、防守
 import { psOf } from '../../data/playstyles.js';
 import { blkMul } from './mood.js';
+import { brkSkip, dumpWant } from '../feats/effects.js';
 import { clamp, rnd } from '../../core/math.js';
 import { BUMPY, HANDUP, LINES, M, OVERY, PG } from '../../data/court.js';
 import { D } from '../../data/difficulty.js';
@@ -55,7 +56,7 @@ export function brain(t){
         go(b,free?1.9:.5,clamp(bz+e+(fOrd.indexOf(b)-(front.length-1)/2)*.84,-M.wid+.4,M.wid-.4));if(free)return;
         // 起跳時機：讓攔網手的最高點對上攻手的最高點（攔網跳得比較低，要晚一點跳），誤差看攔網能力
         if(hh&&hh.y>.05&&hh.vy>0&&b.blockTried!==WORLD.ball.serial&&b.y===0&&Math.abs(b.x)<1.4){b.blockTried=WORLD.ball.serial;
-          if(rnd()<D(b).blk*aiBlockJumpMul(b)*(psOf(b).blk||1)*blkMul(b)){const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*aiBlockTimingSpread(b)/D(b).read);}}});
+          if(rnd()<D(b).blk*aiBlockJumpMul(b)*(psOf(b).blk||1)*blkMul(b)*brkSkip(hh)){ /* 場上解鎖：對方攻手有「破牆」時少跳，留在地上防守 */const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*aiBlockTimingSpread(b)/D(b).read);}}});
       // 沒攔網的人分區防守（ai/defense.js）：照攔網擋住哪裡、攻手習慣、玩家站哪裡，每一格重算
       const B=WORLD.ball;if(!B.defz||B.defz.s!==B.serial)B.defz={s:B.serial,m:[null,null]};
       const DP=defPlan(t,hz,front.filter(b=>!b.human||Math.abs(b.x)<1.6),mine.filter(p=>!front.includes(p)),{TD,free,memo:B.defz.m[t],tac:WORLD.tac&&WORLD.tac[t].def});
@@ -93,7 +94,7 @@ export function brain(t){
       if(st&&!st.human&&st.jsetS!==WORLD.ball.serial){st.jsetS=WORLD.ball.serial;st.jset=null;const hi=predict(OVERY+.55);
         const mg=magicSetter(t); // 魔術舉球：常跳舉、常二次吊
         if(hi&&Ls&&!WORLD.ball.bumpSet&&WORLD.ball.passQ>(mg?.48:.55)&&Math.abs(Ls.x)<2.2&&hi.t>.45&&rnd()<(mg?.65:.45)){const near=team(1-t).filter(b=>Math.abs(b.x)<1.6&&Math.abs(b.z-Ls.z)<1.3).length;
-          st.jset=!backRow(st)&&((near===0&&rnd()<(mg?.45:.4))||rnd()<(mg?.12:.1))?'dump':'set';}} // 後排舉球員不能吊二次球（後排攻擊犯規）
+          st.jset=!backRow(st)&&(dumpWant(st)||(near===0&&rnd()<(mg?.45:.4))||rnd()<(mg?.12:.1))?'dump':'set';}} // 後排舉球員不能吊二次球（後排攻擊犯規）
       if(st&&st.jset&&st.y===0&&!st.human){const hi=predict(OVERY+.55),J=jumpProf(st,0);if(hi&&hi.t<=J.tApex+.02&&Math.hypot(st.x-hi.x,st.z-hi.z)<.7){st.vx=st.vz=0;doJump(st,false,0);if(st.jset==='set')JSTAT.jset=(JSTAT.jset||0)+1;else JSTAT.dump=(JSTAT.dump||0)+1;}}
       const SY=syncOn(t)?syncers(t).filter(p=>p!==WORLD.ball.lastP):null;
       ai.forEach(p=>{if(p===st){if(Ls)go(p,Math.max(.4,Math.abs(Ls.x)+(WORLD.ball.bumpSet?.42:.12)),Ls.z);} /* 低手舉球：站在落點後面 0.42 公尺，球掉在身體前面的手臂上（以前站在正下方，球會穿過頭和身體掉到腰） */

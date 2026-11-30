@@ -454,4 +454,4 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 | `sim/feats/effects.js` | 解鎖之後對球場計算的所有影響（常數都在最上面）和各自的剋制條件 | 不計數 |
 | `view/featHud.js` | 畫面提示 | 不改狀態 |
 
-其他模組只在固定的點各呼叫一個函式（都有註解標明「場上解鎖」）：`rules/rally.js`（開賽 `featInit`、每分 `featPoint`）、`actions/pass.js`（`featTouch`、`skyRecv`、`skyMiss`）、`actions/serve.js`（`skyKind`、`SKY_APEX`、`srvOrder`）、`actions/set.js`（`linkSet`）、`actions/attack.js`（`featSpike`、`lockDodge`、`lockTip`）、`duel/attackBlock.js`（`linkBlock`、`featNote`）、`step.js`（電腦發球選 `sky`）。要加新的解鎖：在 `data/feats.js` 加一筆定義，效果寫進 `effects.js`，再到對應的動作加一個呼叫點。
+其他模組只在固定的點各呼叫一個函式（都有註解標明「場上解鎖」）：`rules/rally.js`（開賽 `featInit`、每分 `featPoint`、扣球得分 `featNote`）、`actions/pass.js`（`featTouch`、`featRecv`、`skyMiss`、`pressSet`）、`actions/serve.js`（`skyKind`、`SKY_APEX`、`srvOrder`）、`actions/set.js`（`linkSet`）、`actions/attack.js`（`featSpike`、`featTip`、`lockDodge`）、`duel/attackBlock.js`（`featBlock`、`featNote`）、`ai/brain.js`（`brkSkip`、`dumpWant`）、`step.js`（電腦發球選 `sky`）。同一個條件每個位置拿到的東西不一樣：`data/feats.js` 每一筆的 `roles` 寫哪個位置、要幾次，`featNote` 只算這個位置有的項目。要加新的解鎖：在 `data/feats.js` 加一筆定義，效果寫進 `effects.js`，再到對應的動作加一個呼叫點。

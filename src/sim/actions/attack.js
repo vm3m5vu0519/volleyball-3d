@@ -11,7 +11,7 @@ import { spinFrom } from './spin.js';
 import { aiPlan, planAim, replan, softShot } from '../ai/planner.js';
 import { noteAtk } from '../ai/react.js';
 import { SURGE_SPK } from '../ai/mood.js';
-import { LINK_REACT, featSpike, lockDodge, lockTip } from '../feats/effects.js';
+import { featSpike, featTip, lockDodge } from '../feats/effects.js';
 import { aiReadBlock } from '../ai/readBlock.js';
 import { driveTo, lobTo } from '../ball/physics.js';
 import { attackPower } from '../duel/attackBlock.js';
@@ -48,7 +48,7 @@ export function doSpike(p,q,late=0){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow
   WORLD.ball.atk=true;WORLD.ball.attacker=p;WORLD.ball.reactT=WORLD.time+(is6()?DEF6.react+rnd()*.12:.07+rnd()*.08)*tg('react'); /* 對方 AI 看到扣球出手後要一點反應時間才起步（以前球一出手就知道落點） */WORLD.ball.toolAim=!!(plan&&plan.k==='tool');WORLD.ball.power=attackPower(p,q,SK)-3*late+1.5*open;
   // 完美擊球：完整助跑＋時機 PERFECT＋接近最高點 → 碰到攔網時有機會把手撞開（見 duel/attackBlock.js）
   WORLD.ball.perfect=(p.app||0)>=.8&&q>=.85&&late<.15||SK==='pierce';WORLD.ball.skPower=SK==='power'||SK==='pierce';WORLD.ball.trailC=SK==='power'?'#ff9a3c':SK==='precise'?'#5ad1ff':SK==='pierce'?'#ff4f6a':SK==='curve'?'#c9bde0':null;
-  WORLD.ball.power+=FT.pow;if(FT.link){WORLD.ball.reactT+=LINK_REACT;WORLD.ball.trailC='#ffd23f';}
+  WORLD.ball.power+=FT.pow;WORLD.ball.reactT=FT.react<0?WORLD.time:WORLD.ball.reactT+FT.react;if(FT.col)WORLD.ball.trailC=FT.col; // 場上解鎖：攻擊力、對方反應時間、尾跡顏色
   if(p.zone){WORLD.ball.perfect=true;WORLD.ball.power+=8;WORLD.ball.trailC='#ffd23f';WORLD.ball.reactT+=.3;} // 覺醒的扣球：一定是完美擊球（撞得開攔網）、攻擊力大增、金色尾跡
   else if(surge){WORLD.ball.power+=3;if(!WORLD.ball.trailC)WORLD.ball.trailC='#ff9a3c';} // 氣勢爆發：全隊（包含玩家）扣球變快變重、橘色尾跡
   if(q>.5)sigFx(p,p.sig&&p.sig.spk?'spk':'pen',WORLD.ball);
@@ -60,9 +60,9 @@ export function doSpike(p,q,late=0){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow
   talk(p,LINES.spike);}
 // 輕打：把球輕輕推過攔網，落在準星位置（AI：攔網後方的空檔）
 // long＝長吊（AI）：弧線越過攔網，落在中後場沒人的地方
-export function doTip(p,q=.6,long){lockTip(p);WORLD.ball.link=null;WORLD.ball.linkT=0;WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow',1);
+export function doTip(p,q=.6,long){WORLD.ball.hitK='atk';ms(p,'atk');pfx(p,'pow',1);
   const t=p.team,so=sd(1-t);let d,z;
   if(p.human){const a=humanAim(t);d=clamp(a.d,1,M.half-.6);z=clamp(a.z,-M.wid+.4,M.wid-.4);}else if(p.tipAim){d=p.tipAim.d;z=p.tipAim.z;p.tipAim=null;}else{d=1.2+rnd()*2.4;z=(rnd()-.5)*2*(M.wid-.8);}
   const FE=skTake(p,['feint']);if(FE){q=1;WORLD.ball.reactT=WORLD.time+(.28+.1*skRk(p,'feint'))*skM(p,'feint');WORLD.ball.trailC='#ffb3e6';pop(p,'假扣真吊！','#ffb3e6');IO.skillFx(p,'feint');}
-  d+=(rnd()-.5)*(1-q)*.8;noteAtk(p,d,z);lobTo(so*d,0,z,Math.max(WORLD.ball.y+.45,NETH+.8));WORLD.ball.tip=true;pop(p,long?'長吊':'輕打','#ffffff');IO.SFX.hit();}
+  featTip(p); /* 場上解鎖：吊球解開鎖死／看穿、舉球員的二次進攻（sim/feats/effects.js） */d+=(rnd()-.5)*(1-q)*.8;noteAtk(p,d,z);lobTo(so*d,0,z,Math.max(WORLD.ball.y+.45,NETH+.8));WORLD.ball.tip=true;pop(p,long?'長吊':'輕打','#ffffff');IO.SFX.hit();}
 export function doOver(p,q){const so=sd(1-p.team),a=!p.human&&rnd()<.5?aiAim(p.team,true):null; /* AI 推過網：一半會找對方後場沒人的地方 */lobTo(so*(a?Math.min(a.d,7.6):4+rnd()*3.5),0,a?a.z:(rnd()-.5)*2*(M.wid-1),4.0);WORLD.ball.free=true;talk(p,'過去！');IO.SFX.hit();}

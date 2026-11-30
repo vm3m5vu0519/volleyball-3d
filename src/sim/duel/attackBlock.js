@@ -1,6 +1,6 @@
 // 攻防核心：攻擊力 vs 攔網牆判定
 import { clamp, lerp, rnd } from '../../core/math.js';
-import { linkBlock } from '../feats/effects.js';
+import { featBlock } from '../feats/effects.js';
 import { featNote } from '../feats/state.js';
 import { BR, HANDUP, LINES, M, NETH } from '../../data/court.js';
 import { TS, pr, skM, skRk } from '../../model/loadout.js';
@@ -56,7 +56,7 @@ export function blockResolve(zc,yc,atkT,defT){
     steep=clamp(-WORLD.ball.vy/v,0,1),hpos=clamp((yc-r.hb)/(r.top-r.hb),0,1);
   const P=WORLD.ball.tip?2:(WORLD.ball.power||6)+clamp((v-22)*.12,-1,1.5);   // 球越快攔網越難控制
   let B=blockStrength(r,R,zc+sh)-(au*au*1.5+hpos*1.2+Math.sin(ang)*3)+1.5;    // 打在手邊、指尖、斜著打到手：攔網比較不穩（+1.5：打在手中間時強度和上一版差不多）
-  B+=linkBlock(b); // 場上解鎖：超快攻連動，攔網手來不及壓（讀得到的人不受影響；sim/feats/effects.js）
+  B+=featBlock(b); // 場上解鎖：超快攻連動（讀得到的人不受影響）、破牆（sim/feats/effects.js）
   if(skTake(b,['kill'])){B+=3*skM(b,'kill');pop(b,'攔死！',TS.kill.col);}
   b.swing=.4;b.pose='block';b.touchFx=.8;b.touchN='攔';WORLD.ball.cool=.12;WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.letGo=null;WORLD.ball.spS=0;WORLD.ball.spT=0;WORLD.ball.trail=[];WORLD.PC={};
   const fxAt=(c,n)=>{HOOKS.burst(0,yc,zc,c,n,3);};

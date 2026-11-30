@@ -4,7 +4,7 @@ import { SRV_ULT } from '../../data/skilltree.js';
 import { syncReady, syncUse, syncers } from '../skills/team.js';
 import { COL } from '../../data/court.js';
 import { clamp, rnd } from '../../core/math.js';
-import { skyMiss, skyRecv } from '../feats/effects.js';
+import { featRecv, pressSet, skyMiss } from '../feats/effects.js';
 import { featTouch } from '../feats/state.js';
 import { BR, BUMPY, HANDUP, M, NETH, OVERY } from '../../data/court.js';
 import { D } from '../../data/difficulty.js';
@@ -66,7 +66,7 @@ export function missChance(p){
 export function touch(p,z,intent){
   const t=p.team;let q=z.q;const fresh=WORLD.ball.lastTeam!==t;
   {const sc=WORLD.score;let b=skHas(p,'focus')?(.06+.02*skRk(p,'focus'))*skM(p,'focus'):0;if(Math.max(sc[0],sc[1])>=20)b+=.03*pr(p,'p_clutch');if(fresh&&sc[1-t]-sc[t]>=3)b+=.03*pr(p,'p_comeback');
-    if(fresh&&WORLD.ball.serve&&WORLD.tmo&&WORLD.tmo.t===t){b+=.15;WORLD.tmo=null;}if(WORLD.surge&&WORLD.surge[t]>0)b+=.04;if(p.zone)b+=.45; /* 覺醒：什麼球都接得到位 */if(b)q=Math.min(1,q+b);q=clamp(q+skyRecv(p,fresh),0,1); /* 場上解鎖（sim/feats/effects.js）：天花板發球比較難接到位 */}
+    if(fresh&&WORLD.ball.serve&&WORLD.tmo&&WORLD.tmo.t===t){b+=.15;WORLD.tmo=null;}if(WORLD.surge&&WORLD.surge[t]>0)b+=.04;if(p.zone)b+=.45; /* 覺醒：什麼球都接得到位 */if(b)q=Math.min(1,q+b);q=clamp(q+featRecv(p,fresh),0,1); /* 場上解鎖（sim/feats/effects.js）：天花板發球比較難接、沒被攔到的破牆球和被看穿的扣球比較好接 */}
   if(!fresh&&WORLD.ball.lastP===p&&!WORLD.ball.blockTouch){blame(p);fault(1-t,'連擊犯規');return;}
   const srvK=fresh&&WORLD.ball.serve?WORLD.ball.srvKind:null,srvP=srvK?WORLD.ball.lastP:null,wasAtk=fresh&&(WORLD.ball.atk||WORLD.ball.serve),heavy=fresh&&WORLD.ball.heavy,v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz);
   // 攻擊發球犯規（正式規則）：人在前區（離網 3 公尺內），整顆球高於網頂時直接扣或吊對方的發球；後區跳起來扣、球低於網頂打過去都合法
@@ -117,6 +117,7 @@ export function touch(p,z,intent){
   else if(intent==='tip'&&(z.k==='air'||WORLD.ball.touches===3||fresh===false&&WORLD.ball.touches>=2))act='tip';
   else if(z.k==='air'&&(intent==='atk'||intent==='tip'||(!p.human&&WORLD.ball.touches>=2&&p!==WORLD.ball.setter)))act=intent==='tip'?'tip':'spike';
   else act=WORLD.ball.touches===1?'pass':WORLD.ball.touches===2?'set':'over';
+  if(act==='set')q=clamp(q+pressSet(p),0,1); // 場上解鎖：對方中間手的「壓迫」讓這一次舉球舉歪（sim/feats/effects.js）
   p.pose=act==='spike'||act==='tip'&&z.k==='air'?'spike':z.k==='over'||act==='set'&&z.k!=='bump'?'over':z.k==='dig'?'dig':'bump';
   p.hit={k:p.pose,x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,t:WORLD.time}; // 碰球的種類、位置、時間：畫面用來把手（前臂）對到球上（view/character/contact.js）
   if(p.pose==='bump')IO.actKey(p,'bump',.06);else if(p.pose==='over')IO.actKey(p,'set',.08);
