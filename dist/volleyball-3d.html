@@ -5278,14 +5278,17 @@ function hitFx$fn(p, act2, q, k, v, wasAtk) {
       FX2.ca = 0.35;
     }
   } else if (act2 === "tip") {
+    if (FX2.touchFx) FX2.touchFx(p, "set", q, "over", false);
     fxSpawn({ tex: "ring", col: "#c9f0ff", x, y, z, s0: 0.15, s1: 0.9, life: 0.25, a: 0.8 });
     fxSparks(x, y, z, "#ffffff", 5, 2);
   } else if (act2 === "set" || k === "over") {
+    if (FX2.touchFx) FX2.touchFx(p, "set", q, k, false);
     fxSpawn({ tex: "ring", col: perfect ? "#ffe680" : "#d9f6ff", x, y, z, s0: 0.15, s1: 1.1, life: 0.3, a: 0.8 });
     fxSpawn({ tex: "glow", col: "#fff8e8", x, y, z, s0: 0.45, s1: 0.15, life: 0.12, a: 0.55 });
     if (perfect) for (let i = 0; i < 6; i++) fxSpawn({ tex: "star", col: "#fff3b0", x: x + (rnd() - 0.5) * 0.5, y: y + (rnd() - 0.2) * 0.5, z: z + (rnd() - 0.5) * 0.5, s0: 0.05, s1: 0.28, life: 0.4, fade: "in-out", rot: rnd() * 6, spin: 2 });
   } else {
     const hard = wasAtk && v > 14, col = perfect ? "#ffe27a" : q > 0.5 ? "#bff3ff" : "#c8ccd6", big = hard ? 1.35 : 1;
+    if (FX2.touchFx) FX2.touchFx(p, act2, q, k, hard);
     fxSpawn({ tex: "ring", col, x, y, z, s0: 0.2, s1: 1.4 * big, life: 0.3, a: 0.8 });
     fxSpawn({ tex: "glow", col: "#fff8e8", x, y, z, s0: 0.5 * big, s1: 0.15, life: 0.12, a: 0.55 });
     for (let i = 0; i < (hard ? 5 : 3); i++) fxSpawn({ tex: "puff", add: false, col: "#e9e4dc", x: x + (rnd() - 0.5) * 0.3, y: y + (rnd() - 0.5) * 0.2, z: z + (rnd() - 0.5) * 0.3, vx: (rnd() - 0.5) * 1.4, vy: rnd() * 0.8, vz: (rnd() - 0.5) * 1.4, drag: 3, s0: 0.2, s1: 0.6 + rnd() * 0.3, life: 0.4 + rnd() * 0.15, a: 0.22, rot: rnd() * 6 });
@@ -5303,6 +5306,7 @@ function hitFx$fn(p, act2, q, k, v, wasAtk) {
   }
 }
 function blockFx$fn(x, y, z, kind) {
+  if (FX2.blockFx) FX2.blockFx(x, y, z, kind);
   const col = kind === "stuff" ? "#7af0c0" : kind === "tool" ? "#ff8a2a" : "#c9f0ff";
   fxImpact(x, y, z, col, kind === "stuff" ? 1.7 : 1.1);
   fxSparks(x, y, z, col, kind === "stuff" ? 20 : 10, 5);
@@ -5313,6 +5317,7 @@ function blockFx$fn(x, y, z, kind) {
   }
 }
 function landFx$fn(x, z, v, heavy) {
+  if (FX2.landFx) FX2.landFx(x, z, v, heavy);
   const big = heavy ? clamp(v / 18, 1, 1.8) : 0.7;
   fxSpawn({ tex: "ring", flat: true, col: heavy ? "#ffe7a0" : "#ffffff", x, y: 0.03, z, s0: 0.3, s1: (heavy ? 3.4 : 1.6) * big, life: heavy ? 0.5 : 0.35, a: heavy ? 0.9 : 0.5 });
   if (heavy) {
@@ -13094,16 +13099,16 @@ function dirAng(p) {
   _u2.set(0, 1, 0).applyQuaternion(cam.quaternion);
   return Math.atan2(vx * _u2.x + vy * _u2.y + vz * _u2.z, vx * _r2.x + vy * _r2.y + vz * _r2.z);
 }
-function spikeSpec(ang, c, k, pf) {
-  const L = [], A = (o) => L.push(o), ca = Math.cos(ang), sa = Math.sin(ang), c2 = pf ? "#ffd23f" : W2, pick2 = () => R() < 0.5 ? c : c2;
-  A({ tex: "glow", col: W2, s0: 1.5 * k, s1: 0.2, life: 0.09, a: 1 });
-  A({ tex: "glow", col: c, s0: 2.3 * k, s1: 0.8, life: 0.28, a: 0.5 });
-  A({ tex: "line", col: W2, s0: 2, s1: 7.5 * k, life: 0.14, rot: 0, a: 0.95 });
-  A({ tex: "line", col: c2, s0: 1.5, s1: 5 * k, life: 0.2, rot: ang + Math.PI / 2, a: 0.8 });
+function spikeSpec(ang, c0, k, pf) {
+  const L = [], A = (o) => L.push(o), ca = Math.cos(ang), sa = Math.sin(ang), c = pf ? "#ffd23f" : c0, c2 = pf ? c0 : W2, pick2 = () => R() < 0.5 ? c : c2;
+  A({ tex: "glow", col: W2, s0: 1 * k, s1: 0.2, life: 0.08, a: 0.9 });
+  A({ tex: "glow", col: c, s0: 1.9 * k, s1: 0.8, life: 0.26, a: 0.4 });
+  A({ tex: "line", col: W2, s0: 1.6, s1: (pf ? 5.2 : 3.6) * k, life: 0.13, rot: 0, a: 0.7 });
+  if (pf) A({ tex: "line", col: c2, s0: 1.5, s1: 4.5 * k, life: 0.2, rot: ang + Math.PI / 2, a: 0.8 });
   A({ tex: "ring", col: W2, s0: 0.2, s1: 2.4 * k, life: 0.2, a: 0.9 });
   A({ tex: "ring", col: c, s0: 0.2, s1: 3.8 * k, life: 0.36, a: 0.7, d: 0.04 });
-  [0, 0.05].forEach((d, i) => A({ tex: "slash", col: i ? c : W2, u: ca * 0.2, v: sa * 0.2, vu: ca * (7 - i * 2), vv: sa * (7 - i * 2), drag: 5, s0: 0.8 * k, s1: (2.4 + i * 0.9) * k, life: 0.24 + i * 0.07, rot: ang, d, a: 0.9 }));
-  for (let i = 0; i < Math.round((pf ? 20 : 13) * k); i++) {
+  (pf ? [0, 0.05] : [0]).forEach((d, i) => A({ tex: "slash", col: i ? c : W2, u: ca * 0.2, v: sa * 0.2, vu: ca * (7 - i * 2), vv: sa * (7 - i * 2), drag: 5, s0: 0.8 * k, s1: (2.4 + i * 0.9) * k, life: 0.24 + i * 0.07, rot: ang, d, a: 0.9 }));
+  for (let i = 0; i < Math.round((pf ? 20 : 9) * k); i++) {
     const a = ang + (R() - 0.5) * 1.1, s = 8 + R() * 11;
     A({ tex: "shard", col: pick2(), vu: Math.cos(a) * s, vv: Math.sin(a) * s, drag: 4, s0: 0.5 + R() * 0.6, s1: 0.05, life: 0.2 + R() * 0.22, rot: a, a: 0.95 });
   }
@@ -13121,12 +13126,12 @@ function spikeSpec(ang, c, k, pf) {
 function spikeFx(p, q) {
   if (!cam) return false;
   const b = WORLD.ball, pf = q > 0.82, heavy = !!b.heavy;
-  play(spikeSpec(dirAng(p), COL[p.team].ui, (pf ? 1.25 : 1) * (heavy ? 1.15 : 1), pf), b.x, b.y, b.z);
+  play(spikeSpec(dirAng(p), COL[p.team].ui, (pf ? 1.25 : 0.85) * (heavy ? 1.15 : 1), pf), b.x, b.y, b.z);
   if (p.human) {
     FX2.imp = pf ? 1 : 0.6;
     FX2.ca = pf ? 1 : 0.55;
-    FX2.lines = pf ? 0.45 : 0.3;
-    FX2.lineCol = pf ? "#fff2b0" : W2;
+    FX2.lines = pf ? 0.45 : 0.16;
+    FX2.lineCol = pf ? "#ffe27a" : W2;
   } else if (pf) FX2.ca = 0.35;
   return true;
 }
@@ -13136,13 +13141,13 @@ function awakeSpec(c) {
   A({ tex: "sigil", flat: true, col: AW, s0: 1.2, s1: 4.2, life: 1.3, spin: 1.6, fade: "late" });
   A({ tex: "sigil", flat: true, col: c, s0: 0.6, s1: 2.6, life: 1.1, spin: -2.4, fade: "late", d: 0.05 });
   A({ tex: "ring", flat: true, col: W2, s0: 0.4, s1: 6, life: 0.55, a: 0.8 });
-  [[0, W2, 1], [-0.18, AW, 0.8], [0.18, c, 0.8]].forEach(([u, col, a], i) => A({ tex: "line", col, u, v: 0.6, s0: 3, s1: 11, life: 0.55, rot: Math.PI / 2, a, d: i * 0.03 }));
-  A({ tex: "glow", col: W2, v: 0, s0: 2.6, s1: 0.4, life: 0.16, a: 0.9 });
-  A({ tex: "glow", col: AW, v: 0, s0: 3.4, s1: 1.2, life: 0.45, a: 0.5 });
+  [[0, W2, 1], [-0.18, AW, 0.8], [0.18, c, 0.8]].forEach(([u, col, a], i) => A({ tex: "line", col, u, v: 0.9, s0: 2.5, s1: 6.5, life: 0.5, rot: Math.PI / 2, a: a * 0.8, d: i * 0.03 }));
+  A({ tex: "glow", col: W2, v: -0.6, s0: 1.4, s1: 0.3, life: 0.12, a: 0.7 });
+  A({ tex: "glow", col: AW, v: -0.4, s0: 2.2, s1: 1, life: 0.4, a: 0.3 });
   [-0.7, 0, 0.7].forEach((v, i) => A({ tex: "ring", col: i % 2 ? W2 : AW, v, vv: 2.5, s0: 0.3, s1: 2.6, life: 0.4, a: 0.85, d: 0.06 + i * 0.07 }));
   for (let i = 0; i < 18; i++) {
     const a = (i + R()) / 18 * TAU2, s = 5 + R() * 6;
-    A({ tex: "shard", col: pick2(), vu: Math.cos(a) * s, vv: Math.sin(a) * s, drag: 4, s0: 0.6 + R() * 0.5, s1: 0.05, life: 0.3 + R() * 0.25, rot: a, d: 0.04 });
+    A({ tex: "shard", col: pick2(), u: Math.cos(a) * 0.7, v: Math.sin(a) * 0.7, vu: Math.cos(a) * s, vv: Math.sin(a) * s, drag: 4, s0: 0.6 + R() * 0.5, s1: 0.05, life: 0.3 + R() * 0.25, rot: a, d: 0.04 });
   }
   for (let i = 0; i < 16; i++) A({ tex: "spark4", col: pick2(), u: (R() - 0.5) * 1.6, v: -1 + R() * 1.2, vv: 1.5 + R() * 3, s0: 0.05, s1: 0.55, life: 0.7 + R() * 0.4, fade: "in-out", d: 0.1 + R() * 0.5, rot: R() * 2, spin: 2 });
   return L;
@@ -13164,8 +13169,8 @@ function awakeAura(p, x, y, z) {
 }
 function awakeUseSpec(c, ang) {
   const L = [], A = (o) => L.push(o), pick2 = () => [AW, c, W2][Math.floor(R() * 3)];
-  A({ tex: "glow", col: W2, s0: 2.2, s1: 0.3, life: 0.1, a: 1 });
-  A({ tex: "glow", col: AW, s0: 3.2, s1: 1, life: 0.35, a: 0.55 });
+  A({ tex: "glow", col: W2, s0: 1.3, s1: 0.3, life: 0.09, a: 0.9 });
+  A({ tex: "glow", col: AW, s0: 2.4, s1: 1, life: 0.32, a: 0.4 });
   A({ tex: "sigil", col: AW, s0: 0.7, s1: 3.8, life: 0.6, spin: 3, fade: "late", a: 0.9 });
   A({ tex: "sigil", col: c, s0: 0.4, s1: 2.2, life: 0.5, spin: -4, fade: "late", a: 0.8, d: 0.04 });
   [0, 2.1, 1.05].forEach((da, i) => {
@@ -13173,7 +13178,7 @@ function awakeUseSpec(c, ang) {
     A({ tex: "slash", col: [AW, c, W2][i], s0: 0.7, s1: 4.2 - i * 0.5, life: 0.3, rot: a, spin: sp2, d });
     A({ tex: "slash", col: W2, s0: 0.5, s1: 3 - i * 0.4, life: 0.18, rot: a, spin: sp2, d, a: 0.9 });
   });
-  for (let i = 0; i < 6; i++) A({ tex: "line", col: i % 2 ? W2 : AW, s0: 2, s1: 8, life: 0.16, rot: ang + i / 6 * Math.PI, d: i * 0.012, a: 0.85 });
+  for (let i = 0; i < 6; i++) A({ tex: "line", col: i % 2 ? W2 : AW, s0: 2, s1: 5.5, life: 0.16, rot: ang + i / 6 * Math.PI, d: i * 0.012, a: 0.85 });
   for (let i = 0; i < 3; i++) A({ tex: "ring", col: [W2, AW, c][i], s0: 0.2, s1: 3 + i * 1.6, life: 0.3 + i * 0.1, a: 0.9 - i * 0.2, d: i * 0.04 });
   for (let i = 0; i < 26; i++) {
     const a = ang + (R() - 0.5) * (i < 16 ? 1.2 : TAU2), s = 8 + R() * 12;
@@ -13194,8 +13199,93 @@ function awakeUse(p, S2) {
     FX2.lineCol = AW;
   }
 }
+var UP = Math.PI / 2, PFC = "#ffd23f";
+function recvSpec(c, pf, hard) {
+  const L = [], A = (o) => L.push(o), k = hard ? 1.25 : 1;
+  A({ tex: "line", col: W2, s0: 1.2, s1: 4.2 * k, life: 0.14, rot: 0, a: 0.85 });
+  A({ tex: "slash", col: c, v: 0.1, vv: 4, drag: 5, s0: 0.6, s1: 1.9 * k, life: 0.26, rot: UP, a: 0.85 });
+  A({ tex: "slash", col: W2, v: 0.1, vv: 5, drag: 5, s0: 0.4, s1: 1.3 * k, life: 0.18, rot: UP, a: 0.8 });
+  if (hard) {
+    A({ tex: "hex", col: c, s0: 0.6, s1: 2.2, life: 0.34, spin: 0.8, a: 0.8 });
+    for (let i = 0; i < 9; i++) {
+      const a = UP + (R() - 0.5) * 2.4, s = 4 + R() * 6;
+      A({ tex: "shard", col: R() < 0.5 ? c : W2, vu: Math.cos(a) * s, vv: Math.sin(a) * s, drag: 4, s0: 0.4 + R() * 0.4, s1: 0.05, life: 0.2 + R() * 0.2, rot: a });
+    }
+  }
+  if (pf) {
+    A({ tex: "spark4", col: W2, s0: 0.5, s1: 2.6, life: 0.2, rot: 0.4 });
+    A({ tex: "ring", col: PFC, s0: 0.2, s1: 2.8, life: 0.36, a: 0.6, d: 0.05 });
+    for (let i = 0; i < 6; i++) A({ tex: "spark4", col: i % 2 ? W2 : PFC, u: (R() - 0.5) * 1.6, v: (R() - 0.2) * 1.4, vv: 1, s0: 0.05, s1: 0.4, life: 0.4, fade: "in-out", d: 0.06 + R() * 0.2, rot: R() * 2, spin: 2 });
+  }
+  return L;
+}
+function setSpec(c, pf) {
+  const L = [], A = (o) => L.push(o);
+  A({ tex: "line", col: W2, s0: 0.8, s1: 3.4, life: 0.2, rot: UP, a: 0.8 });
+  A({ tex: "line", col: c, s0: 0.6, s1: 2.2, life: 0.16, rot: 0, a: 0.6 });
+  [0, 0.07].forEach((d, i) => A({ tex: "ring", col: i ? W2 : c, vv: 2.2, s0: 0.15, s1: 1.2 - i * 0.3, life: 0.32, a: 0.8, d }));
+  if (pf) for (let i = 0; i < 7; i++) A({ tex: "spark4", col: i % 2 ? W2 : PFC, u: (R() - 0.5) * 1.2, v: (R() - 0.3) * 1.2, vv: 1.5, s0: 0.05, s1: 0.38, life: 0.45, fade: "in-out", d: R() * 0.2, rot: R() * 2, spin: 2 });
+  return L;
+}
+function touchFx(p, act2, q, k, hard) {
+  if (!cam) return;
+  const b = WORLD.ball, pf = q > 0.82, c = pf ? PFC : COL[p.team].ui;
+  if (act2 === "set" || k === "over") play(setSpec(c, pf), b.x, b.y, b.z);
+  else if (q > 0.5 || hard) play(recvSpec(c, pf, hard), b.x, b.y, b.z);
+}
+function blockSpec(kind, c) {
+  const L = [], A = (o) => L.push(o), DN = -UP;
+  A({ tex: "glow", col: W2, s0: kind === "stuff" ? 1.8 : 1, s1: 0.2, life: 0.1, a: 0.95 });
+  A({ tex: "line", col: W2, s0: 1.5, s1: kind === "stuff" ? 4.2 : 2.6, life: 0.16, rot: UP, a: 0.85 });
+  if (kind === "stuff") {
+    A({ tex: "hex", col: c, s0: 0.8, s1: 3.4, life: 0.45, spin: 0.6, a: 0.9 });
+    A({ tex: "hex", col: W2, s0: 0.5, s1: 2, life: 0.25, rot: 0.5, a: 0.8 });
+    [-0.5, 0.5].forEach((u) => A({ tex: "line", col: c, u, s0: 1.5, s1: 3.6, life: 0.24, rot: UP, a: 0.7, d: 0.03 }));
+    [0, 0.05].forEach((d, i) => A({ tex: "slash", col: i ? c : W2, vv: -6, drag: 5, s0: 0.8, s1: 2.8 + i, life: 0.26 + i * 0.06, rot: DN, d, a: 0.9 }));
+    for (let i = 0; i < 18; i++) {
+      const a = DN + (R() - 0.5) * 1.3, s = 7 + R() * 10;
+      A({ tex: "shard", col: R() < 0.5 ? c : W2, vu: Math.cos(a) * s, vv: Math.sin(a) * s, drag: 4, s0: 0.5 + R() * 0.5, s1: 0.05, life: 0.22 + R() * 0.22, rot: a });
+    }
+    A({ tex: "ring", col: c, s0: 0.3, s1: 4.4, life: 0.4, a: 0.6, d: 0.05 });
+  } else {
+    const side = kind === "tool" ? R() < 0.5 ? 0 : Math.PI : UP;
+    A({ tex: "ring", col: c, s0: 0.2, s1: 2.2, life: 0.28, a: 0.8 });
+    for (let i = 0; i < (kind === "tool" ? 12 : 6); i++) {
+      const a = side + (R() - 0.5) * 1.2, s = 5 + R() * 7;
+      A({ tex: "shard", col: R() < 0.5 ? c : W2, vu: Math.cos(a) * s, vv: Math.sin(a) * s, drag: 4, s0: 0.4 + R() * 0.4, s1: 0.05, life: 0.2 + R() * 0.2, rot: a });
+    }
+  }
+  return L;
+}
+function blockFx2(x, y, z, kind) {
+  if (!cam) return;
+  play(blockSpec(kind, kind === "stuff" ? "#7af0c0" : kind === "tool" ? "#ff8a2a" : "#c9f0ff"), x, y, z);
+}
+function landSpec(c, big) {
+  const L = [], A = (o) => L.push(o);
+  for (let i = 0; i < 8; i++) A({ tex: "line", flat: true, col: i % 2 ? W2 : c, s0: 2.4, s1: (6 + R() * 2.5) * big, life: 0.36 + R() * 0.12, rot: i / 8 * Math.PI + R() * 0.2, a: 0.8 });
+  A({ tex: "ring", flat: true, col: c, s0: 0.4, s1: 6.5 * big, life: 0.6, a: 0.5, d: 0.05 });
+  A({ tex: "ring", flat: true, col: W2, s0: 0.8, s1: 4 * big, life: 0.3, a: 0.85 });
+  A({ tex: "spark4", col: W2, v: 0.25, s0: 1, s1: 3.4 * big, life: 0.2, rot: 0.4, a: 0.9 });
+  A({ tex: "slash", col: c, v: 0.2, vv: 5, drag: 5, s0: 0.8, s1: 2.6 * big, life: 0.28, rot: UP, a: 0.85 });
+  A({ tex: "line", col: W2, v: 0.6, s0: 1.2, s1: 3 * big, life: 0.2, rot: UP, a: 0.8 });
+  A({ tex: "glow", col: c, v: 0.2, s0: 2 * big, s1: 0.5, life: 0.28, a: 0.55 });
+  for (let i = 0; i < 22; i++) {
+    const a = UP + (R() - 0.5) * 2.4, s = 6 + R() * 9;
+    A({ tex: "shard", col: R() < 0.5 ? c : W2, v: 0.1, vu: Math.cos(a) * s, vv: Math.sin(a) * s, g: 9, drag: 2.5, s0: 0.4 + R() * 0.5, s1: 0.05, life: 0.3 + R() * 0.25, rot: a });
+  }
+  return L;
+}
+function landFx2(x, z, v, heavy) {
+  if (!cam || !heavy) return;
+  const b = WORLD.ball, c = b && b.atk && b.attacker ? COL[b.attacker.team].ui : "#ffe7a0";
+  play(landSpec(c, Math.max(1, Math.min(1.6, v / 18))), x, 0.05, z);
+}
 function init_view_fx_impact() {
   FX2.spikeFx = spikeFx;
+  FX2.touchFx = touchFx;
+  FX2.blockFx = blockFx2;
+  FX2.landFx = landFx2;
 }
 
 // src/view/fx/skillFx.js

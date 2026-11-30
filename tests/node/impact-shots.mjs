@@ -17,6 +17,10 @@ await ev(`(()=>{${put}spikeFx(h,.95);})()`); await two('2-perfect');
 await ev(`(()=>{${put}awakeFx(h,TS.power);})()`); await two('3-awake');
 await ev(`(()=>{${put}awakeUse(h,TS.power);})()`); await two('4-awake-use');
 // 真的走一次流程：覺醒後發動 → 身上有演出；用掉那一刻有演出
+await ev(`(()=>{${put}touchFx(h,'pass',.95,'dig',true);})()`); await two('6-recv');
+await ev(`(()=>{${put}b.x=0;blockFx2(0,2.6,h.z,'stuff');})()`); await two('7-stuff');
+await ev(`(()=>{const h=WORLD.human;landFx2(-h.x*.6,h.z,22,true);fxSpawn({tex:'ring',flat:true,col:'#ffe7a0',x:-h.x*.6,y:.03,z:h.z,s0:.3,s1:4,life:.5,a:.9});})()`); await two('8-land');
+ok(await ev('["touchFx","blockFx","landFx"].every(k=>typeof FX2[k]==="function")'), '接球、攔網、落地的新演出有掛上');
 await ev('window.__slow=1'); console.log('  畫質設定：' + await ev('S.gfx')); await ev('S.gfx=Math.max(1,S.gfx)');
 const F = JSON.parse(await ev('(()=>{const h=WORLD.human;h.eq="power";h.skS={};h.skOn=null;h.sk=200;featSet(h,[["dig",1,"iron"],["kill",1,"edge"],["pass",1,"awake"]]);featNote(h,"pass");const a=FX2.live.length;skActivate(h,0);return JSON.stringify({aw:featHas(h,"awake"),a});})()'));
 await page.waitForTimeout(120); let n1 = 0; for (let i = 0; i < 12 && n1 <= F.a + 15; i++) { await page.waitForTimeout(80); n1 = Math.max(n1, await ev('FX2.live.length')); } const _n1 = await ev('FX2.live.length'); ok(F.aw && n1 > F.a + 15, `覺醒後發動大絕：腳下有演出（面片 ${F.a} → ${n1}）`); await page.screenshot({ path: path.join(OUT, 'im-5-flow.png') });

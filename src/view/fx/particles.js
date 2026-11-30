@@ -46,21 +46,21 @@ export function hitFx$fn(p,act,q,k,v,wasAtk){if(S.gfx<1&&!p.human)return;const x
   if(act==='spike'&&FX2.spikeFx&&FX2.spikeFx(p,q)){}   // 新的擊球演出（view/fx/impact.js）；沒掛上時用下面舊的
   else if(act==='spike'){const col=perfect?'#ffd23f':'#ffffff',big=perfect?1.6:1.15;fxImpact(x,y,z,col,big);fxSparks(x,y,z,perfect?'#ffcf4a':'#ffffff',perfect?22:12,6);
     if(me){FX2.imp=perfect?1:.6;FX2.ca=perfect?1:.55;FX2.lines=perfect?.45:.3;FX2.lineCol=perfect?'#fff2b0':'#ffffff';}else if(perfect){FX2.ca=.35;}}
-  else if(act==='tip'){fxSpawn({tex:'ring',col:'#c9f0ff',x,y,z,s0:.15,s1:.9,life:.25,a:.8});fxSparks(x,y,z,'#ffffff',5,2);}
-  else if(act==='set'||k==='over'){// 舉球：手指輕觸，一圈柔和光環加幾顆閃光
+  else if(act==='tip'){if(FX2.touchFx)FX2.touchFx(p,'set',q,'over',false);fxSpawn({tex:'ring',col:'#c9f0ff',x,y,z,s0:.15,s1:.9,life:.25,a:.8});fxSparks(x,y,z,'#ffffff',5,2);}
+  else if(act==='set'||k==='over'){if(FX2.touchFx)FX2.touchFx(p,'set',q,k,false);// 舉球：手指輕觸，一圈柔和光環加幾顆閃光
     fxSpawn({tex:'ring',col:perfect?'#ffe680':'#d9f6ff',x,y,z,s0:.15,s1:1.1,life:.3,a:.8});fxSpawn({tex:'glow',col:'#fff8e8',x,y,z,s0:.45,s1:.15,life:.12,a:.55});
     if(perfect)for(let i=0;i<6;i++)fxSpawn({tex:'star',col:'#fff3b0',x:x+(rnd()-.5)*.5,y:y+(rnd()-.2)*.5,z:z+(rnd()-.5)*.5,s0:.05,s1:.28,life:.4,fade:'in-out',rot:rnd()*6,spin:2});}
   else{// 接球（墊球、救球）：前臂接觸的悶擊，白色衝擊環＋粉塵；接重球時更大；完美接球帶金色
-    const hard=wasAtk&&v>14,col=perfect?'#ffe27a':q>.5?'#bff3ff':'#c8ccd6',big=hard?1.35:1;
+    const hard=wasAtk&&v>14,col=perfect?'#ffe27a':q>.5?'#bff3ff':'#c8ccd6',big=hard?1.35:1;if(FX2.touchFx)FX2.touchFx(p,act,q,k,hard);
     fxSpawn({tex:'ring',col,x,y,z,s0:.2,s1:1.4*big,life:.3,a:.8});fxSpawn({tex:'glow',col:'#fff8e8',x,y,z,s0:.5*big,s1:.15,life:.12,a:.55});
     for(let i=0;i<(hard?5:3);i++)fxSpawn({tex:'puff',add:false,col:'#e9e4dc',x:x+(rnd()-.5)*.3,y:y+(rnd()-.5)*.2,z:z+(rnd()-.5)*.3,vx:(rnd()-.5)*1.4,vy:rnd()*.8,vz:(rnd()-.5)*1.4,drag:3,s0:.2,s1:.6+rnd()*.3,life:.4+rnd()*.15,a:.22,rot:rnd()*6});
     if(perfect){fxSparks(x,y,z,'#ffd23f',10,3);fxSpawn({tex:'star',col:'#ffe27a',x,y,z,s0:.3,s1:1.1,life:.22,rot:rnd()*6,spin:2,depth:false});}
     if(k==='dig'){fxSpawn({tex:'ring',flat:true,col:'#ffffff',x:p.x,y:.03,z:p.z,s0:.4,s1:2.2,life:.4,a:.6});}
     if(me&&hard){FX2.imp=.35;FX2.ca=.3;}}}
-export function blockFx$fn(x,y,z,kind){const col=kind==='stuff'?'#7af0c0':kind==='tool'?'#ff8a2a':'#c9f0ff';fxImpact(x,y,z,col,kind==='stuff'?1.7:1.1);fxSparks(x,y,z,col,kind==='stuff'?20:10,5);
+export function blockFx$fn(x,y,z,kind){if(FX2.blockFx)FX2.blockFx(x,y,z,kind);const col=kind==='stuff'?'#7af0c0':kind==='tool'?'#ff8a2a':'#c9f0ff';fxImpact(x,y,z,col,kind==='stuff'?1.7:1.1);fxSparks(x,y,z,col,kind==='stuff'?20:10,5);
   if(typeof netHit==='function')netHit(z,y-.3,(WORLD.ball.vx>0?1:-1)*4);if(kind==='stuff'){FX2.imp=.7;FX2.ca=.6;}}
 // 落地：重球打到地板＝地面衝擊環、灰塵、裂痕；輕球只有一點粉塵
-export function landFx$fn(x,z,v,heavy){const big=heavy?clamp(v/18,1,1.8):.7;
+export function landFx$fn(x,z,v,heavy){if(FX2.landFx)FX2.landFx(x,z,v,heavy);const big=heavy?clamp(v/18,1,1.8):.7;
   fxSpawn({tex:'ring',flat:true,col:heavy?'#ffe7a0':'#ffffff',x,y:.03,z,s0:.3,s1:(heavy?3.4:1.6)*big,life:heavy?.5:.35,a:heavy?.9:.5});
   if(heavy){fxSpawn({tex:'ring',flat:true,col:'#ffffff',x,y:.035,z,s0:.2,s1:5*big,life:.7,a:.4});fxSpawn({tex:'crack',flat:true,add:false,col:'#ffffff',x,y:.02,z,s0:1.1*big,s1:1.25*big,life:3.2,a:.75,fade:'late'});
     fxSpawn({tex:'star',col:'#ffffff',x,y:.2,z,s0:.5,s1:2*big,life:.2,rot:rnd()*6,depth:false});fxSparks(x,.15,z,'#fff2c0',14,5,1.4);}
