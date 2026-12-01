@@ -38,7 +38,7 @@ export function rtcMsg(m){
   else if(m.ice){const r=NET.rtc.get(0);if(r)r.pc.addIceCandidate(m.ice).catch(()=>{});}}
 export function netSend(o){
   if(NET.client){const r=NET.rtc.get(0);if(o.t==='in'&&dcOk(r)){r.dc.send(JSON.stringify(o));return;}wsSend(o);return;}
-  if(!NET.host||o.t==='lock'||o.t==='meta'||o.to!==undefined||!NET.rtc.size){wsSend(o);return;}
+  if(!NET.host||o.t==='lock'||o.t==='meta'||o.t==='diag'||o.to!==undefined||!NET.rtc.size){wsSend(o);return;}
   // 房主廣播：直連的人走直連，其他人經伺服器個別送
   let s=null,any=false;for(const r of NET.rtc.values()){if(dcOk(r)&&!r.use&&!NET.started)r.use=true;if(r.use&&dcOk(r))any=true;}
   if(!any){wsSend(o);return;}

@@ -4388,14 +4388,14 @@ function crossNet(px, py, pz) {
 
 // src/sim/modes/training.js
 function trainStart(k) {
-  const D2 = DRILLS[k];
+  const D22 = DRILLS[k];
   MATCH.mode = "train";
   MATCH.drill = k;
   MATCH.trainT = TRAIN_T;
   MATCH.trainN = 0;
   MATCH.trainTry = 0;
   const keep = prep.role;
-  prep.role = D2.role(prep.role);
+  prep.role = D22.role(prep.role);
   MATCH.trainRole = prep.role;
   IO.show(null);
   newGame();
@@ -4456,11 +4456,11 @@ function trainTick(dt) {
   }
 }
 function trainEnd() {
-  const D2 = DRILLS[MATCH.drill];
-  pfx(WORLD.human, D2.stat, MATCH.trainN * 3);
+  const D22 = DRILLS[MATCH.drill];
+  pfx(WORLD.human, D22.stat, MATCH.trainN * 3);
   const R2 = settleProf(false);
-  $("resT").textContent = D2.name + " 結束";
-  $("resS").textContent = `${MATCH.trainN} 次${D2.unit}`;
+  $("resT").textContent = D22.name + " 結束";
+  $("resS").textContent = `${MATCH.trainN} 次${D22.unit}`;
   $("resN").textContent = R2 ? `${R2.name} 的熟練度` : "";
   {
     const rs = $("resStat");
@@ -7382,13 +7382,13 @@ function tickAct(p, dt) {
     p.act = null;
     return 0;
   }
-  const D2 = clipDur(c);
+  const D3 = clipDur(c);
   if (a.hold != null) a.t += (a.hold - a.t) * Math.min(1, dt * 14);
   else {
     a.t += dt * a.rate;
-    if (a.loop && a.t > D2) a.t = a.t % D2;
+    if (a.loop && a.t > D3) a.t = a.t % D3;
   }
-  const ending = a.stop || !a.loop && a.hold == null && a.t > D2 - 0.12 || a.until != null && a.until();
+  const ending = a.stop || !a.loop && a.hold == null && a.t > D3 - 0.12 || a.until != null && a.until();
   a.w = ending ? a.w - dt / 0.12 : Math.min(1, a.w + dt / 0.08);
   if (a.w <= 0 && ending) {
     p.act = null;
@@ -7653,7 +7653,7 @@ function solve(C, eff, T) {
   C.u.getWorldPosition(V.s);
   C.f.getWorldPosition(V.e);
   eff(V.p);
-  const l1 = V.s.distanceTo(V.e), l2 = V.e.distanceTo(V.p), D2 = V.s.distanceTo(T), d = clamp(D2, Math.abs(l1 - l2) + 0.01, l1 + l2 - 2e-3);
+  const l1 = V.s.distanceTo(V.e), l2 = V.e.distanceTo(V.p), D3 = V.s.distanceTo(T), d = clamp(D3, Math.abs(l1 - l2) + 0.01, l1 + l2 - 2e-3);
   V.a.subVectors(V.s, V.e).normalize();
   V.b.subVectors(V.p, V.e).normalize();
   const a0 = Math.acos(clamp(V.a.dot(V.b), -1, 1)), a1 = Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
@@ -7672,21 +7672,21 @@ function solve(C, eff, T) {
   V.b.subVectors(T, V.s).normalize();
   V.q.setFromUnitVectors(V.a, V.b);
   rotW(C.u, V.q);
-  return Math.max(0, D2 - (l1 + l2 - 2e-3));
+  return Math.max(0, D3 - (l1 + l2 - 2e-3));
 }
 function tangent(C, c, rho, s, p, w) {
   C.f.getWorldPosition(V.e);
   C.h.getWorldPosition(V.p);
   V.a.subVectors(c, V.e);
-  const D2 = V.a.length();
-  if (D2 < rho + 0.01) return;
-  V.a.multiplyScalar(1 / D2);
+  const D3 = V.a.length();
+  if (D3 < rho + 0.01) return;
+  V.a.multiplyScalar(1 / D3);
   const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
   V.n.set(fz * s * 0.4, -1, -fx * s * 0.4);
   V.n.addScaledVector(V.a, -V.n.dot(V.a));
   if (V.n.lengthSq() < 1e-6) return;
   V.n.normalize();
-  const th = Math.asin(clamp(rho / D2, 0, 1));
+  const th = Math.asin(clamp(rho / D3, 0, 1));
   V.b.copy(V.a).multiplyScalar(Math.cos(th)).addScaledVector(V.n, Math.sin(th));
   V.a.subVectors(V.p, V.e).normalize();
   V.q.setFromUnitVectors(V.a, V.b);
@@ -7953,10 +7953,10 @@ function contactIK(p, R2, dt) {
     const C = CH[j], eff = effOf(C, mode, UU[i]), L = reachOf(C, eff);
     C.u.getWorldPosition(V.s);
     V.a.subVectors(V.T[i], V.s);
-    const D2 = V.a.length();
-    if (D2 > L && D2 - L > need) {
-      need = D2 - L;
-      V.sh.copy(V.a).multiplyScalar((D2 - L) / D2);
+    const D3 = V.a.length();
+    if (D3 > L && D3 - L > need) {
+      need = D3 - L;
+      V.sh.copy(V.a).multiplyScalar((D3 - L) / D3);
     }
   });
   if (need > 2e-3) {
@@ -8074,11 +8074,11 @@ function armReach(R2, i, T, wx, wy, wz, k, straight) {
   _rm.copy(sp2.matrixWorld).invert();
   _rv.set(wx, wy, wz).applyMatrix4(_rm).sub(A.sh.position);
   const UA = 0.3, FA = 0.36;
-  let D2 = _rv.length();
-  if (D2 < 1e-3) return;
-  const dx = _rv.x / D2, dy = _rv.y / D2, dz = _rv.z / D2;
-  D2 = clamp(D2, 0.15, UA + FA - 4e-3);
-  const e = -(Math.PI - Math.acos(clamp((UA * UA + FA * FA - D2 * D2) / (2 * UA * FA), -1, 1))), al = Math.acos(clamp((UA * UA + D2 * D2 - FA * FA) / (2 * UA * D2), -1, 1));
+  let D3 = _rv.length();
+  if (D3 < 1e-3) return;
+  const dx = _rv.x / D3, dy = _rv.y / D3, dz = _rv.z / D3;
+  D3 = clamp(D3, 0.15, UA + FA - 4e-3);
+  const e = -(Math.PI - Math.acos(clamp((UA * UA + FA * FA - D3 * D3) / (2 * UA * FA), -1, 1))), al = Math.acos(clamp((UA * UA + D3 * D3 - FA * FA) / (2 * UA * D3), -1, 1));
   let x = Math.atan2(-dz, -dy) + (straight ? 0 : al);
   if (x > 1.2) x -= 2 * Math.PI;
   const z = Math.asin(clamp(dx, -1, 1));
@@ -10009,37 +10009,37 @@ function retarget(R2) {
   P.hLL.set(1, 0, 0).applyQuaternion(gR.th.getWorldQuaternion(RT.q3));
   P.hRL.set(1, 0, 0).applyQuaternion(gL.th.getWorldQuaternion(RT.q3));
   if (R2.mw > 0 && R2.pl && R2.pl.act) blendMocap(R2, P, R2.pl, R2.mw);
-  const D2 = (a, b) => RT.d.subVectors(P[a], P[b]);
+  const D22 = (a, b) => RT.d.subVectors(P[a], P[b]);
   const dirOf = (n) => {
     switch (n) {
       case "Hips":
-        return D2("neck", "hips");
+        return D22("neck", "hips");
       case "Spine":
-        return D2("neck", "spine");
+        return D22("neck", "spine");
       case "LeftArm":
-        return D2("Le", "Ls");
+        return D22("Le", "Ls");
       case "LeftForeArm":
-        return D2("Lw", "Le");
+        return D22("Lw", "Le");
       case "LeftHand":
-        return D2("Lt", "Lw");
+        return D22("Lt", "Lw");
       case "RightArm":
-        return D2("Re", "Rs");
+        return D22("Re", "Rs");
       case "RightForeArm":
-        return D2("Rw", "Re");
+        return D22("Rw", "Re");
       case "RightHand":
-        return D2("Rt", "Rw");
+        return D22("Rt", "Rw");
       case "LeftUpLeg":
-        return D2("Lk", "Lh");
+        return D22("Lk", "Lh");
       case "LeftLeg":
-        return D2("La", "Lk");
+        return D22("La", "Lk");
       case "LeftFoot":
-        return D2("Lo", "La");
+        return D22("Lo", "La");
       case "RightUpLeg":
-        return D2("Rk", "Rh");
+        return D22("Rk", "Rh");
       case "RightLeg":
-        return D2("Ra", "Rk");
+        return D22("Ra", "Rk");
       case "RightFoot":
-        return D2("Ro", "Ra");
+        return D22("Ro", "Ra");
     }
     return null;
   };
@@ -11199,7 +11199,7 @@ function netSend(o) {
     wsSend(o);
     return;
   }
-  if (!NET.host || o.t === "lock" || o.t === "meta" || o.to !== void 0 || !NET.rtc.size) {
+  if (!NET.host || o.t === "lock" || o.t === "meta" || o.t === "diag" || o.to !== void 0 || !NET.rtc.size) {
     wsSend(o);
     return;
   }
@@ -13951,7 +13951,7 @@ function drawReq(g, cw, ch, sc, x1, y0) {
 }
 function drawTrain(g, cw, ch, sc) {
   if (MATCH.mode !== "train") return;
-  const D2 = DRILLS[MATCH.drill], s = Math.ceil(MATCH.trainT), tx = `${D2.name}　剩 ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}　${D2.unit} ${MATCH.trainN}`;
+  const D22 = DRILLS[MATCH.drill], s = Math.ceil(MATCH.trainT), tx = `${D22.name}　剩 ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}　${D22.unit} ${MATCH.trainN}`;
   g.font = `800 ${15 * sc}px "Noto Sans TC",sans-serif`;
   const tw = g.measureText(tx).width + 28;
   rr(g, cw / 2 - tw / 2, 58 * sc, tw, 30 * sc, 15, "rgba(8,22,30,.75)");
@@ -14631,9 +14631,13 @@ function predictMe(d) {
       NET.perrMax = Math.max(NET.perrMax || 0, pe);
       NET.perrSum = (NET.perrSum || 0) + pe;
       NET.perrN = (NET.perrN || 0) + 1;
+      NET.dpS = (NET.dpS || 0) + pe;
+      NET.dpN = (NET.dpN || 0) + 1;
+      NET.dpM = Math.max(NET.dpM || 0, pe);
       if (pe > 1.5) {
         NET.pd = s;
         NET.psnap = (NET.psnap || 0) + 1;
+        NET.dpK = (NET.dpK || 0) + 1;
       } else {
         const k = Math.min(1, d * 10);
         P2.x += ex * k;
@@ -14727,6 +14731,62 @@ function netClientFrame(d) {
     NET.overShown = true;
     netOver();
   }
+}
+
+// src/net/diag.js
+var EVERY = 10, D2 = { last: 0, t0: 0, n: 0, max: 0, slow: 0, code: "" };
+var r1 = (v) => Math.round(v * 10) / 10, r3 = (v) => Math.round(v * 1e3) / 1e3;
+function netDiagFrame() {
+  if (!NET.on || !NET.started) {
+    D2.last = 0;
+    return;
+  }
+  const now = performance.now();
+  if (!D2.last) {
+    D2.last = D2.t0 = now;
+    D2.n = D2.max = D2.slow = 0;
+    return;
+  }
+  const d = now - D2.last;
+  D2.last = now;
+  D2.n++;
+  if (d > D2.max) D2.max = d;
+  if (d > 50) D2.slow++;
+  if (now - D2.t0 < EVERY * 1e3) return;
+  const o = { ms: r1((now - D2.t0) / D2.n), mx: Math.round(D2.max), slow: D2.slow, gfx: +S.gfx, sc: WORLD.score ? WORLD.score.join("-") : "", st: WORLD.state, hid: document.hidden ? 1 : 0, rtc: rtcCount() };
+  try {
+    const m = performance.memory;
+    if (m) o.heap = Math.round(m.usedJSHeapSize / 1048576);
+  } catch (e) {
+  }
+  try {
+    o.tex = renderer.info.memory.textures;
+    o.geo = renderer.info.memory.geometries;
+  } catch (e) {
+  }
+  if (NET.client) {
+    const A = NET.au || {};
+    o.buf = Math.round(NET.buf || 0);
+    o.dev = Math.round(A.dev || 0);
+    o.q = NET.q.length;
+    o.pe = NET.dpN ? r3(NET.dpS / NET.dpN) : 0;
+    o.pm = r3(NET.dpM || 0);
+    o.pk = NET.dpK || 0;
+    NET.dpS = NET.dpN = NET.dpM = NET.dpK = 0;
+  } else o.n = Object.keys(NET.peers).length;
+  if (D2.code !== NET.code + ":" + NET.id) {
+    D2.code = NET.code + ":" + NET.id;
+    const dv = { mem: navigator.deviceMemory || 0, cpu: navigator.hardwareConcurrency || 0, w: innerWidth, h: innerHeight, dpr: r1(devicePixelRatio || 1), touch: navigator.maxTouchPoints > 0 ? 1 : 0 };
+    try {
+      const g = renderer.getContext(), e = g.getExtension("WEBGL_debug_renderer_info");
+      if (e) dv.gl = String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)).slice(0, 120);
+    } catch (e) {
+    }
+    o.dv = dv;
+  }
+  D2.t0 = now;
+  D2.n = D2.max = D2.slow = 0;
+  netSend({ t: "diag", d: o });
 }
 
 // src/sim/actions/pass.js
@@ -15727,7 +15787,7 @@ function bodyParts(p) {
 }
 function segSeg(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz) {
   const ux = bx - ax, uy = by - ay, uz = bz - az, vx = dx - cx, vy = dy - cy, vz = dz - cz, wx = ax - cx, wy = ay - cy, wz = az - cz;
-  const a = ux * ux + uy * uy + uz * uz, b = ux * vx + uy * vy + uz * vz, c = vx * vx + vy * vy + vz * vz, d = ux * wx + uy * wy + uz * wz, e = vx * wx + vy * wy + vz * wz, D2 = a * c - b * b;
+  const a = ux * ux + uy * uy + uz * uz, b = ux * vx + uy * vy + uz * vz, c = vx * vx + vy * vy + vz * vz, d = ux * wx + uy * wy + uz * wz, e = vx * wx + vy * wy + vz * wz, D3 = a * c - b * b;
   let s, t;
   if (a < 1e-9 && c < 1e-9) {
     s = t = 0;
@@ -15738,7 +15798,7 @@ function segSeg(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz) {
     t = 0;
     s = clamp(-d / a, 0, 1);
   } else {
-    s = D2 > 1e-9 ? clamp((b * e - c * d) / D2, 0, 1) : 0;
+    s = D3 > 1e-9 ? clamp((b * e - c * d) / D3, 0, 1) : 0;
     t = (b * s + e) / c;
     if (t < 0) {
       t = 0;
@@ -16580,9 +16640,9 @@ function mcFrame(dt) {
   const R2 = MCX.rig, p = MCX.dp;
   R2.g.updateMatrixWorld(true);
   if (MCX.clip) {
-    const D2 = clipDur(MCX.clip);
-    MCX.t = (MCX.t + dt) % (D2 + 0.4);
-    p.act = { slot: "__prev", t: Math.min(MCX.t, D2), w: 1 };
+    const D3 = clipDur(MCX.clip);
+    MCX.t = (MCX.t + dt) % (D3 + 0.4);
+    p.act = { slot: "__prev", t: Math.min(MCX.t, D3), w: 1 };
     MOCAP.__prev = MCX.clip;
     R2.mw = 1;
   } else {
@@ -16875,16 +16935,16 @@ function cutinPortrait(p) {
     if (!R2) return null;
     rt = rt || new TH.WebGLRenderTarget(N, N);
     pc2 = pc2 || new TH.PerspectiveCamera(30, 1, 0.05, 60);
-    const yaw = R2.g.rotation.y, hx = R2.g.position.x, hy = R2.g.position.y + 1.45, hz = R2.g.position.z, D2 = 1.25;
+    const yaw = R2.g.rotation.y, hx = R2.g.position.x, hy = R2.g.position.y + 1.45, hz = R2.g.position.z, D3 = 1.25;
     let a = yaw + 0.5;
     for (const d of [0.5, -0.5, 1.1, -1.1, 1.7, -1.7]) {
-      const cx = hx + Math.sin(yaw + d) * D2;
+      const cx = hx + Math.sin(yaw + d) * D3;
       if (cx * hx > 0 && Math.abs(cx) > 0.25) {
         a = yaw + d;
         break;
       }
     }
-    pc2.position.set(hx + Math.sin(a) * D2, hy + 0.08, hz + Math.cos(a) * D2);
+    pc2.position.set(hx + Math.sin(a) * D3, hy + 0.08, hz + Math.cos(a) * D3);
     pc2.lookAt(hx, hy, hz);
     pc2.updateMatrixWorld(true);
     const old = renderer.getRenderTarget();
@@ -17364,6 +17424,7 @@ function loop(ts) {
     NET.lagMs = acc / (PRES.slowT > 0 ? 0.3 : Math.max(0.2, (+S.pace || 0.85) * TUNE.speed)) * 1e3;
     netHostFrame(d);
   }
+  netDiagFrame();
   const t1 = performance.now();
   render(PRES.paused ? 0 : d);
   mcFrame(d);
@@ -17857,9 +17918,9 @@ function renderTrain() {
   if (!L) return;
   L.innerHTML = "";
   for (const k in DRILLS) {
-    const D2 = DRILLS[k], r = D2.role(prep.role), pf = profCur(), b = document.createElement("button");
+    const D22 = DRILLS[k], r = D22.role(prep.role), pf = profCur(), b = document.createElement("button");
     b.className = "stg";
-    b.innerHTML = `<span class="sn">${D2.name}</span><span class="so">練 ${PK_N[D2.stat]}${D2.stat2 ? "・" + PK_N[D2.stat2] : ""}・${ROLE[r].name}・${pf ? pf.name : ""}</span><span class="sd">${D2.desc}</span><span class="so">目前${PK_N[D2.stat]}熟練度 Lv ${pfLv(pf, D2.stat)}・每次 60 秒</span>`;
+    b.innerHTML = `<span class="sn">${D22.name}</span><span class="so">練 ${PK_N[D22.stat]}${D22.stat2 ? "・" + PK_N[D22.stat2] : ""}・${ROLE[r].name}・${pf ? pf.name : ""}</span><span class="sd">${D22.desc}</span><span class="so">目前${PK_N[D22.stat]}熟練度 Lv ${pfLv(pf, D22.stat)}・每次 60 秒</span>`;
     b.onclick = () => trainStart(k);
     L.appendChild(b);
   }

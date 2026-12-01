@@ -52,7 +52,7 @@ export function predictMe(d){const me=WORLD.human,A=NET.au,R=NET.raw;if(!me||!R)
   if(free&&cur){const rate=A.rate===undefined?.85:A.rate;while(H.length&&H[0].n<A.ack)H.shift();
     const s={x:A.x,z:A.z,vx:A.vx||0,vz:A.vz||0};let skip=Math.max(0,A.age||0)/1000;
     for(const r of H){let t=r.d;if(r.n===A.ack){if(skip>=t){skip-=t;continue;}t-=skip;skip=0;}stepMe(s,r,t*rate,me,A);}
-    const P=NET.pd;if(!P)NET.pd=s;else{stepMe(P,cur,d*rate,me,A);const ex=s.x-P.x,ez=s.z-P.z,pe=Math.hypot(ex,ez);NET.perrMax=Math.max(NET.perrMax||0,pe);NET.perrSum=(NET.perrSum||0)+pe;NET.perrN=(NET.perrN||0)+1; /* 量測用：本機預測跟房主差多少（tests/node/net-soak.mjs） */if(pe>1.5){NET.pd=s;NET.psnap=(NET.psnap||0)+1;}else{const k=Math.min(1,d*10);P.x+=ex*k;P.z+=ez*k;P.vx+=(s.vx-P.vx)*k;P.vz+=(s.vz-P.vz)*k;}}}
+    const P=NET.pd;if(!P)NET.pd=s;else{stepMe(P,cur,d*rate,me,A);const ex=s.x-P.x,ez=s.z-P.z,pe=Math.hypot(ex,ez);NET.perrMax=Math.max(NET.perrMax||0,pe);NET.perrSum=(NET.perrSum||0)+pe;NET.perrN=(NET.perrN||0)+1;NET.dpS=(NET.dpS||0)+pe;NET.dpN=(NET.dpN||0)+1;NET.dpM=Math.max(NET.dpM||0,pe); /* 給伺服器紀錄用（diag.js） */ /* 量測用：本機預測跟房主差多少（tests/node/net-soak.mjs） */if(pe>1.5){NET.pd=s;NET.psnap=(NET.psnap||0)+1;NET.dpK=(NET.dpK||0)+1;}else{const k=Math.min(1,d*10);P.x+=ex*k;P.z+=ez*k;P.vx+=(s.vx-P.vx)*k;P.vz+=(s.vz-P.vz)*k;}}}
   const P=NET.pd,w=NET.pw*NET.pw*(3-2*NET.pw),a=PRES.ALPHA,by=angLerp(R.oyaw??R.yaw,R.yaw,a);
   if(!P||w<=0){NET.py=by;if(!free)NET.pd=null;return;}
   me.x=me.ox=lerp(lerp(R.ox,R.x,a),P.x,w);me.z=me.oz=lerp(lerp(R.oz,R.z,a),P.z,w);me.vx=lerp(R.vx,P.vx,w);me.vz=lerp(R.vz,P.vz,w);
