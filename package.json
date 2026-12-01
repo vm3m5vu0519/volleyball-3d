@@ -6,7 +6,8 @@
     "stage": "node tools/stage-server.mjs",
     "compare": "node tests/node/compare.mjs",
     "compare:quick": "node tests/node/compare.mjs ui smoke",
-    "test:studio": "node tests/node/studio.mjs"
+    "test:studio": "node tests/node/studio.mjs",
+    "soak": "node tests/node/net-soak.mjs"
   },
   "dependencies": {
     "three": "0.128.0"

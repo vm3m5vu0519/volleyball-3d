@@ -10100,7 +10100,27 @@ function headLook(R2, G2) {
   hb.quaternion.copy(HL.pq.invert().multiply(HL.q));
   hb.updateMatrixWorld(true);
 }
+function freeRig(r) {
+  const sk = /* @__PURE__ */ new Set(), mt = /* @__PURE__ */ new Set();
+  r.g.traverse((o) => {
+    if (o.isSkinnedMesh && o.skeleton) sk.add(o.skeleton);
+    if (o.isMesh && o.material && !Array.isArray(o.material) && o.userData.ownMat) mt.add(o.material);
+  });
+  sk.forEach((x) => {
+    try {
+      x.dispose();
+    } catch (e) {
+    }
+  });
+  mt.forEach((x) => {
+    try {
+      x.dispose();
+    } catch (e) {
+    }
+  });
+}
 function rebuildRigs() {
+  const old = rigs;
   rigs.forEach((r) => scene.remove(r.g));
   rigs = WORLD.players.map((p) => buildRig(p));
   buildBlobs();
@@ -10109,12 +10129,16 @@ function rebuildRigs() {
     if (o.isSkinnedMesh || o.isMesh && o.material && o.material.isMeshToonMaterial) o.castShadow = true;
   }));
   rigs.forEach((Rg) => Rg.g.traverse((o) => {
-    if (o.isMesh && o !== Rg.aura && o.material && !Array.isArray(o.material)) o.material = o.material.clone();
+    if (o.isMesh && o !== Rg.aura && o.material && !Array.isArray(o.material)) {
+      o.material = o.material.clone();
+      o.userData.ownMat = 1;
+    }
   }));
   if (renderer) try {
     renderer.compile(scene, cam);
   } catch (e) {
   }
+  old.forEach(freeRig);
 }
 var blobs = [];
 function buildBlobs() {

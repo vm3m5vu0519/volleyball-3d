@@ -160,10 +160,16 @@ export function headLook(R,G){const hb=G.B.Head;if(!hb)return;if(!G.h0)G.h0=hb.q
   R.hl=R.hl||{y:0,p:0};R.hl.y+=(ay*w-R.hl.y)*.25;R.hl.p+=(pit*w-R.hl.p)*.25;
   HL.qy.setFromAxisAngle(HL.up,R.hl.y);HL.ax.set(Math.cos(yaw+R.hl.y),0,-Math.sin(yaw+R.hl.y));HL.qp.setFromAxisAngle(HL.ax,-R.hl.p);
   hb.getWorldQuaternion(HL.q);HL.q.premultiply(HL.qy).premultiply(HL.qp);hb.parent.getWorldQuaternion(HL.pq);hb.quaternion.copy(HL.pq.invert().multiply(HL.q));hb.updateMatrixWorld(true);}
-export function rebuildRigs(){rigs.forEach(r=>scene.remove(r.g));rigs=WORLD.players.map(p=>buildRig(p));buildBlobs();blobs.forEach(b=>b.visible=!(S.gfx>=1));rigs.forEach(r=>r.g.traverse(o=>{if(o.isSkinnedMesh||o.isMesh&&o.material&&o.material.isMeshToonMaterial)o.castShadow=true;}));
-  rigs.forEach(Rg=>Rg.g.traverse(o=>{if(o.isMesh&&o!==Rg.aura&&o.material&&!Array.isArray(o.material))o.material=o.material.clone();}));
+// 舊角色要釋放（2026-12-01 多人連線長時間測試 tests/node/net-soak.mjs 量到：每換一場顯示卡上多 174 張貼圖，一直不還）：
+//   每個有骨架的網格在顯示卡上有一張「骨頭貼圖」，從場景拿掉不會自動釋放，要呼叫 skeleton.dispose()；每個角色自己複製的材質也一起釋放。
+//   幾何和圖片貼圖是所有角色共用同一份（模型快取），不能釋放。先建好新的、編譯完，才釋放舊的，著色器才不會被丟掉又重編。
+function freeRig(r){const sk=new Set(),mt=new Set();r.g.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)sk.add(o.skeleton);if(o.isMesh&&o.material&&!Array.isArray(o.material)&&o.userData.ownMat)mt.add(o.material);});
+  sk.forEach(x=>{try{x.dispose();}catch(e){}});mt.forEach(x=>{try{x.dispose();}catch(e){}});}
+export function rebuildRigs(){const old=rigs;rigs.forEach(r=>scene.remove(r.g));rigs=WORLD.players.map(p=>buildRig(p));buildBlobs();blobs.forEach(b=>b.visible=!(S.gfx>=1));rigs.forEach(r=>r.g.traverse(o=>{if(o.isSkinnedMesh||o.isMesh&&o.material&&o.material.isMeshToonMaterial)o.castShadow=true;}));
+  rigs.forEach(Rg=>Rg.g.traverse(o=>{if(o.isMesh&&o!==Rg.aura&&o.material&&!Array.isArray(o.material)){o.material=o.material.clone();o.userData.ownMat=1;}}));
   // 預先編譯著色器，避免第一次看到角色時頓一下
-  if(renderer)try{renderer.compile(scene,cam);}catch(e){}}export let blobs=[];
+  if(renderer)try{renderer.compile(scene,cam);}catch(e){}
+  old.forEach(freeRig);}export let blobs=[];
 export function buildBlobs(){blobs.forEach(b=>scene.remove(b));blobs=WORLD.players.map(()=>{const m=new TH.Mesh(BLOBG,BLOBM);m.rotation.x=-Math.PI/2;m.renderOrder=1;scene.add(m);return m;});}
 
 export function init_view_character_rig(){

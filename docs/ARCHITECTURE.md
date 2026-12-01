@@ -463,3 +463,16 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 - 對手每場隨機：`sim/rules/rally.js` 開賽抽 `WORLD.look`、呼叫 `sim/modes/roster.js` 的 `oppVary`（能力）；外觀由 `view/character/skins.js` 的 `oppLook` 照 `WORLD.look` 挑。
 - `src/view/character/toon.js`：自訂角色的動漫風著色和描邊（`animeMat`、`animeOutline`、`toonKind`），只被 `view/character/rig.js` 的 `attachGLB` 呼叫。
 - `src/view/fx/impact.js`：扣球擊中和大絕覺醒的演出（`spikeFx`、`awakeFx`、`awakeAura`、`awakeUse`）；被 `view/fx/particles.js`（`FX2.spikeFx`）和 `view/fx/skillFx.js` 呼叫。
+
+## 多人連線長時間測試（2026-12-01）
+
+使用者回報「多人模式玩到一半有一方會開始卡頓」。`tests/node/net-soak.mjs`（`npm run soak -- --min 10`，先 build 和 stage）：
+
+- 自己開一個伺服器（`out/soak/srv`，埠 8799，存檔資料庫跟正式的分開），房主和每位成員各開一個獨立的瀏覽器，用真的顯示卡。
+- 每個人都由網頁裡的腳本玩家用鍵盤事件操作（走位、接球、起跳、扣球、攔網、發球、技能、偶爾開暫停選單），打完自動再來一場／回房間重開。
+- 每 10 秒記一次：JS 記憶體（強制回收後）、瀏覽器各程序記憶體、DOM 節點、three.js 幾何／貼圖／著色器／場景物件、每格時間、模擬／畫圖／介面耗時、快照大小和間隔、成員端積的快照、伺服器記憶體。結束時比前段和後段，會變大的標 ▲；圖表在 `out/soak/report-<tag>.html`。
+- 參數：`--clients N`、`--team 6`、`--ws`（不直連，全部經伺服器）、`--win 5`（短場次，多測換場）、`--gfx 2`、`--soft`（沒有顯示卡時）。
+
+第一次量到的問題（已修）：`rebuildRigs()` 把舊角色從場景拿掉但沒釋放，每個有骨架的網格在顯示卡上的骨頭貼圖一直留著，每重建一次（開賽、再來一場、換畫質、自動降畫質）多 174 張；進第一場之前就已經累積到 1368 張。現在先建新的、編譯完再釋放舊的骨架和各角色自己的材質（`freeRig`），維持在 370 張左右。幾何和圖片貼圖是共用的模型快取，不釋放。
+
+單場之內、同一台電腦上，沒有量到會一直變大的東西（記憶體、每格時間、快照大小、成員端積的快照都是平的），所以「打到一半才卡」如果修完還在，下一步要看真實網路（延遲、掉速）和比較弱的電腦／手機。
