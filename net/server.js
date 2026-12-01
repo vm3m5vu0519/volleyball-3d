@@ -25,6 +25,7 @@ if(process.argv[2]==='log'){const N=+process.argv[3]||10,L=[];try{for(const f of
     for(const id of [...new Set(D.map(x=>x.id))]){const P=D.filter(x=>x.id===id),d=P.map(x=>x.d),dvr=L.find(x=>x.room===R[0].room&&x.id===id&&x.d&&x.d.dv),dv=dvr&&dvr.d.dv,g=q=>d.map(x=>+x[q]||0),a=d[0],z=d[d.length-1];
       console.log('  '+(P[0].host?'房主':'成員')+' '+P[0].name+'（'+P.length*10+' 秒'+(dv?'；'+(dv.touch?'觸控':'電腦')+' '+dv.w+'x'+dv.h+'　記憶體 '+(dv.mem||'?')+'GB　'+dv.cpu+' 核　'+(dv.gl||''):'')+'）');
       console.log('    每格 平均 '+avg(g('ms')).toFixed(1)+'ms　最慢 '+mx(g('mx'))+'ms　超過 50ms 的 '+sum(g('slow'))+' 格｜JS 記憶體 '+(a.heap??'?')+'→'+(z.heap??'?')+'MB｜貼圖 '+a.tex+'→'+z.tex+'｜畫質 '+a.gfx+'→'+z.gfx+(g('hid').some(Boolean)?'｜曾經切到背景':''));
+      if(z.ice)console.log('    沒連成直連：'+z.ice);
       if(!P[0].host)console.log('    '+(z.rtc?'直連':'經伺服器')+'｜畫面延遲 平均 '+avg(g('buf')).toFixed(0)+'ms｜抖動 平均 '+avg(g('dev')).toFixed(0)+'　最大 '+mx(g('dev'))+'ms｜積快照 最多 '+mx(g('q'))+'｜走位誤差 平均 '+avg(g('pe')).toFixed(2)+'　最大 '+mx(g('pm')).toFixed(2)+' 公尺，被直接拉回 '+sum(g('pk'))+' 次');}
     for(const x of R.filter(x=>x.ev==='leave'))console.log('  '+x.ts.slice(11,19)+' '+x.name+' 離開');}
   if(!M.size)console.log('還沒有紀錄');process.exit(0);}
@@ -86,14 +87,14 @@ server.on('upgrade',(req,sock)=>{
   c.onmsg=s=>{let m;try{m=JSON.parse(s);}catch(e){return;}
     if(!c.room){
       if(m.t==='create'){const code=code4(),r={code,host:c,peers:new Map(),at:Date.now()};rooms.set(code,r);c.room=r;c.name=String(m.name||'房主').slice(0,16);
-        c.send(JSON.stringify({t:'room',code,id:c.id,host:true}));log('建立房間',code,c.name);netlog(r,c,'create',{ua:String(req.headers['user-agent']||'').slice(0,200)});}
+        c.send(JSON.stringify({t:'room',code,id:c.id,host:true}));log('建立房間',code,c.name);netlog(r,c,'create',{ua:String(req.headers['user-agent']||'').slice(0,200),via:String(req.headers.host||'').slice(0,80)});}
       else if(m.t==='join'){const r=rooms.get(String(m.code||'').toUpperCase());
         if(!r){c.send(JSON.stringify({t:'err',msg:'找不到這個房間代碼'}));return;}
         if(r.peers.size>=7){c.send(JSON.stringify({t:'err',msg:'房間已滿（最多 8 人）'}));return;}
         if(r.locked){c.send(JSON.stringify({t:'err',msg:'比賽已經開始，等這場打完再加入'}));return;}
         c.room=r;c.name=String(m.name||'玩家').slice(0,16);r.peers.set(c.id,c);
         c.send(JSON.stringify({t:'room',code:r.code,id:c.id,host:false,hostId:r.host.id}));
-        r.host.send(JSON.stringify({t:'peer+',id:c.id,name:c.name}));log('加入房間',r.code,c.name);netlog(r,c,'join',{ua:String(req.headers['user-agent']||'').slice(0,200)});}
+        r.host.send(JSON.stringify({t:'peer+',id:c.id,name:c.name}));log('加入房間',r.code,c.name);netlog(r,c,'join',{ua:String(req.headers['user-agent']||'').slice(0,200),via:String(req.headers.host||'').slice(0,80)});}
       return;}
     const r=c.room;
     if(m.t==='diag'){const now=Date.now();if(now-(c.diagAt||0)<3000||!m.d||typeof m.d!=='object'||s.length>1500)return;c.diagAt=now;netlog(r,c,'diag',{d:m.d});return;} /* 每個人自己回報的狀況：只記錄，不轉送 */

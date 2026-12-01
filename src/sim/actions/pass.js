@@ -24,7 +24,7 @@ import { PRES } from '../pres.js';
 import { fault } from '../rules/rally.js';
 import { skHas, skTake, skTouch, teamLead } from '../skills/runtime.js';
 import { DEF6, backRow, frontZoneTakeoff, is6 } from '../rules/rotation.js';
-import { WORLD, sd, team, tnet } from '../world.js';
+import { WORLD, sd, team, tnet, zm } from '../world.js';
 
 
 // 發球壓力：一傳品質直接扣的量（再乘上發球時機、接球的人的站位和調整面板的「發球影響力」）
@@ -155,7 +155,7 @@ export function doPass(p,q,wasAtk,z){
   const st=team(t).find(x=>x.role==='set'&&x!==p&&x.stun<=0);
   const off={A:.25*rnd(),B:1+rnd(),C:2.2+rnd()*1.8,D:3+rnd()*3}[g];
   const a=(g==='B'||g==='C')&&rnd()<.2?Math.PI*(.75+rnd()*.5):(rnd()-.5)*Math.PI*1.2; // 0＝往後場、±π/2＝往兩側、π＝貼網
-  let tx=sdt*clamp(ss.d+off*Math.cos(a),.4,M.half+.5),tz=clamp(ss.z+off*Math.sin(a),-M.wid-(g==='D'?.8:-.3),M.wid+(g==='D'?.8:-.3));
+  let tx=sdt*clamp(ss.d+off*Math.cos(a),.4,M.half+.5),tz=clamp(ss.z*zm(t)+off*Math.sin(a),-M.wid-(g==='D'?.8:-.3),M.wid+(g==='D'?.8:-.3));
   const UH=WORLD.ball.ultHit;WORLD.ball.ultHit=null;
   if(UH==='jf'){tz=clamp(tz+(tz>0?-1:1)*(1.6+rnd()*.8),-M.wid+.3,M.wid-.3);tx=sdt*clamp(Math.abs(tx)+.8,.4,M.half);} // 蛇行跳飄：一傳被帶歪
   if(UH==='jump'&&!pr(p,'c_absorb')){p.stun=Math.max(p.stun||0,.55);p.vx=-tnet(t)*1.6;} // 隕石跳發：接球的人被震開（卸力可以擋）

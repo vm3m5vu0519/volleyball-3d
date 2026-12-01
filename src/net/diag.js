@@ -2,10 +2,11 @@
 //   2026-12-01 使用者：「應該讓 server 紀錄每一場多人的情況」——有人卡的時候，事後看得到是誰卡、卡在格數、記憶體還是網路。
 //   內容：每格時間（平均／最慢／超過 50 毫秒的格數）、JS 記憶體、貼圖和幾何數、畫質、比分；
 //         成員另外有：播放緩衝、網路抖動、積著的快照、走位預測誤差（平均／最大／被直接拉回幾次）、直連還是經伺服器。
+//   沒連成直連時多一欄 ice：ICE 狀態和兩邊找到的路徑種類（2026-12-01 實測兩場都沒連成直連，全程經伺服器，要知道原因）。
 //   每次連線第一筆多帶裝置資訊（記憶體、核心數、畫面大小、顯示卡名稱）。不含 IP、不含角色檔案。
 import { S } from '../model/settings.js';
 import { NET } from './session.js';
-import { netSend, rtcCount } from './transport.js';
+import { netSend, rtcCount, rtcInfo } from './transport.js';
 import { WORLD } from '../sim/world.js';
 import { renderer } from '../view/renderer.js';
 
@@ -16,6 +17,7 @@ export function netDiagFrame(){if(!NET.on||!NET.started){D.last=0;return;}const 
   const o={ms:r1((now-D.t0)/D.n),mx:Math.round(D.max),slow:D.slow,gfx:+S.gfx,sc:WORLD.score?WORLD.score.join('-'):'',st:WORLD.state,hid:document.hidden?1:0,rtc:rtcCount()};
   try{const m=performance.memory;if(m)o.heap=Math.round(m.usedJSHeapSize/1048576);}catch(e){}
   try{o.tex=renderer.info.memory.textures;o.geo=renderer.info.memory.geometries;}catch(e){}
+  if(!o.rtc)try{o.ice=rtcInfo();}catch(e){} /* 沒連成直連：記下卡在哪 */
   if(NET.client){const A=NET.au||{};o.buf=Math.round(NET.buf||0);o.dev=Math.round(A.dev||0);o.q=NET.q.length;o.pe=NET.dpN?r3(NET.dpS/NET.dpN):0;o.pm=r3(NET.dpM||0);o.pk=NET.dpK||0;NET.dpS=NET.dpN=NET.dpM=NET.dpK=0;}
   else o.n=Object.keys(NET.peers).length;
   if(D.code!==NET.code+':'+NET.id){D.code=NET.code+':'+NET.id;const dv={mem:navigator.deviceMemory||0,cpu:navigator.hardwareConcurrency||0,w:innerWidth,h:innerHeight,dpr:r1(devicePixelRatio||1),touch:navigator.maxTouchPoints>0?1:0};

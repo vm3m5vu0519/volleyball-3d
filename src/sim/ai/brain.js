@@ -18,7 +18,7 @@ import { JSTAT, b0read, doJump } from '../player/jump.js';
 import { jumpProf, spd } from '../player/motion.js';
 import { spot } from '../rules/rally.js';
 import { DEF6, backRow, is6 } from '../rules/rotation.js';
-import { WORLD, sd, team } from '../world.js';
+import { WORLD, sd, team, zm } from '../world.js';
 import { hasT, leftyFools } from '../traits.js';
 import { SYNC_LATE, syncOn, syncers } from '../skills/team.js';
 
@@ -99,7 +99,7 @@ export function brain(t){
       const SY=syncOn(t)?syncers(t).filter(p=>p!==WORLD.ball.lastP):null;
       ai.forEach(p=>{if(p===st){if(Ls)go(p,Math.max(.4,Math.abs(Ls.x)+(WORLD.ball.bumpSet?.42:.12)),Ls.z);} /* 低手舉球：站在落點後面 0.42 公尺，球掉在身體前面的手臂上（以前站在正下方，球會穿過頭和身體掉到腰） */
         // 全員進攻（sim/skills/team.js）：前排攻手全部跑到自己的攻擊點、舉球前起跳（中間手打快攻、邊線打半快）
-        else if(p===WORLD.ball.quickMB||SY&&SY.includes(p)){const P=WORLD.ball.setPlan,QL=P&&P.h===p&&(isQ(P.type)||!SY)?laneFor(p,P.type):SY?laneFor(p,p.role==='mb'?'quick':'half'):{d:.7,z:.25},qd=QL.d+.1;if(SY)p.approach=true; /* A快／B快／背快：跑到各自的攻擊點、舉球前起跳 */go(p,qd,QL.z);const wg=SY&&p.role!=='mb',J=jumpProf(p,wg?.6:.4); /* 全員進攻的邊線攻手：球要多飛 2 公尺才到，晚 0.2 秒跳（太早跳球到的時候人已經在往下掉，量到得分率只有 11%） */if(Ls&&p.y===0&&Ls.t<J.tApex-.04-(wg?SYNC_LATE:0)&&Math.hypot(p.x-sdt*qd,p.z-QL.z)<1){p.vx=p.vz=0;doJump(p,wg,wg?.6:.4);planAtk(p);}}
+        else if(p===WORLD.ball.quickMB||SY&&SY.includes(p)){const P=WORLD.ball.setPlan,QL=P&&P.h===p&&(isQ(P.type)||!SY)?laneFor(p,P.type):SY?laneFor(p,p.role==='mb'?'quick':'half'):{d:.7,z:.25*zm(p.team)},qd=QL.d+.1;if(SY)p.approach=true; /* A快／B快／背快：跑到各自的攻擊點、舉球前起跳 */go(p,qd,QL.z);const wg=SY&&p.role!=='mb',J=jumpProf(p,wg?.6:.4); /* 全員進攻的邊線攻手：球要多飛 2 公尺才到，晚 0.2 秒跳（太早跳球到的時候人已經在往下掉，量到得分率只有 11%） */if(Ls&&p.y===0&&Ls.t<J.tApex-.04-(wg?SYNC_LATE:0)&&Math.hypot(p.x-sdt*qd,p.z-QL.z)<1){p.vx=p.vz=0;doJump(p,wg,wg?.6:.4);planAtk(p);}}
         // 玩家舉球選了平快：左右攻提早往前站（平快飛行時間短，從後場助跑會來不及）
         else{const s=spot(p,'a'),fastW=(p.role==='oh'||p.role==='op')&&(st===WORLD.human&&WORLD.human.human&&(isFastT(WORLD.human.setType)||WORLD.human.setType==='quick')||WORLD.ball.fastPlan);go(p,fastW?Math.min(s.d,2.5):s.d,s.z);}});}
     else if(tc===2){const h=WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter;

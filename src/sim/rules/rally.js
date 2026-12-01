@@ -23,12 +23,13 @@ import { IO } from '../ports.js';
 import { PRES } from '../pres.js';
 import { skPoint } from '../skills/runtime.js';
 import { LINEUP6, assignPos, atPos, formation6, is6, rotate, spot6 } from './rotation.js';
-import { WORLD, sd, team } from '../world.js';
+import { WORLD, sd, team, zm } from '../world.js';
 
 
 // Free Ball：接發球時玩家站後排中間；原本站中間的人換到玩家的位置
 // 站位：每個人照自己位置站（左攻左、右攻右、中間中、舉球員網前）。以前玩家會跟中間手換到中間接球，玩家選右攻也站中間，已取消
-export const spot=(p,k)=>is6()?spot6(p,k):SPOT[p.role][k];
+// 回傳的 z 是場地座標（藍隊已經左右鏡射，見 world.js zm）
+export const spot=(p,k)=>{const s=is6()?spot6(p,k):SPOT[p.role][k];return p.team?{d:s.d,z:-s.z}:s;};
 // 一隊的位置清單：4 人制照 ROLES；6 人制照輪轉順序（舉球、主攻、中柱、對角、主攻、中柱）
 export const teamRoles=n=>n===6?LINEUP6:ROLES;
 export const NUMS={4:[4,1,7,3],6:[1,4,7,9,10,12]};

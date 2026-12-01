@@ -6,7 +6,7 @@
 // 得到發球權（對方發球時得分）就順時鐘轉一格：2 號位的人轉到 1 號位發球。
 // p.slot＝在輪轉順序裡的第幾個（0～5），p.pos＝現在的位置號碼（每次發球前更新，連線會自動同步給其他玩家）。
 import { clamp } from '../../core/math.js';
-import { WORLD, team } from '../world.js';
+import { WORLD, team, zm } from '../world.js';
 
 export const LINEUP6=['set','oh','mb','op','oh','mb'];
 // 6 人制的防守：場上人多，AI 防守改用比較接近真人的數值（4 人制要一個人顧很大的範圍，飛撲範圍和反應故意放大，回合才打得起來）
@@ -26,6 +26,7 @@ const COLS=[[2,1],[3,6],[4,5]],ROWS=[[4,3,2],[5,6,1]];
 export function rotate(t){WORLD.rot[t]=(WORLD.rot[t]+1)%6;}
 export function assignPos(){for(const p of WORLD.players)if(p.slot!==undefined)p.pos=((p.slot-WORLD.rot[p.team])%6+6)%6+1;}
 
+// 這個檔案裡的 z（COLZ、p.fz、spot6 的回傳值）都是「自己面向網子的左右」（負＝左）；換成場地座標在 rally.js 的 spot()（藍隊乘 −1）。
 // 發球前的站位（p.fd 離網距離、p.fz 左右）：照角色和前後排站到有利的位置，再照重疊規則修正成合法
 //   發球方：前排貼網準備攔網、後排站深防守
 //   接發方：舉球員往網前靠（球一發出去就跑到舉球位置）；前排主攻退後接發，中柱、對角貼網；後排主攻、中柱接發，對角站深
@@ -48,7 +49,7 @@ export function formation6(t){const serving=WORLD.serveTeam===t,F={};
 // 發球那一刻站位重疊的隊伍（沒有就回傳 null）。AI 看的是它要去的站位（一定合法），玩家看實際位置
 export function overlapTeam(){for(const t of [0,1])if(overlapOf(t))return t;return null;}
 export function overlapOf(t){const F={};
-  for(const p of team(t)){if(p===WORLD.server)continue;F[p.pos]=p.human?{d:Math.abs(p.x),z:p.z,h:1}:{d:p.fd,z:p.fz};}
+  for(const p of team(t)){if(p===WORLD.server)continue;F[p.pos]=p.human?{d:Math.abs(p.x),z:p.z*zm(t),h:1}:{d:p.fd,z:p.fz};}
   const e=(A,B)=>A.h||B.h?.15:0; // 玩家站在邊界上不吹（差 15 公分以內不算）
   for(const [f,b] of COLS){const A=F[f],B=F[b];if(A&&B&&B.d<=A.d-e(A,B))return[f,b];}
   for(const row of ROWS)for(let i=0;i<2;i++){const A=F[row[i]],B=F[row[i+1]];if(A&&B&&B.z<=A.z-e(A,B))return[row[i],row[i+1]];}

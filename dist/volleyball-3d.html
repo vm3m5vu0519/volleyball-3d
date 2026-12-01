@@ -1149,6 +1149,7 @@ function init_model_settings() {
 var WORLD = { players: [], human: null, ball: null, state: "menu", score: [0, 0], serveTeam: 0, serverIdx: [0, 0], rot: [0, 0], served: [false, false], server: null, ME: 0, stT: 0, time: 0, PID: 0, SERIAL: 0, PC: {}, lastLand: { x: 0, z: 0 } };
 var inMatch = () => ["serve", "play", "point"].includes(WORLD.state);
 var sd = (t) => t ? 1 : -1;
+var zm = (t) => t ? -1 : 1;
 var tnet = (t) => -sd(t);
 var team = (t) => WORLD.players.filter((p) => p.team === t);
 var roleOf = (t, r) => WORLD.players.find((p) => p.team === t && p.role === r);
@@ -2684,7 +2685,7 @@ function overlapOf(t) {
   const F = {};
   for (const p of team(t)) {
     if (p === WORLD.server) continue;
-    F[p.pos] = p.human ? { d: Math.abs(p.x), z: p.z, h: 1 } : { d: p.fd, z: p.fz };
+    F[p.pos] = p.human ? { d: Math.abs(p.x), z: p.z * zm(t), h: 1 } : { d: p.fd, z: p.fz };
   }
   const e = (A, B) => A.h || B.h ? 0.15 : 0;
   for (const [f, b] of COLS) {
@@ -4187,7 +4188,10 @@ function mkP(t, role, ch, isH) {
 }
 
 // src/sim/rules/rally.js
-var spot = (p, k) => is6() ? spot6(p, k) : SPOT[p.role][k];
+var spot = (p, k) => {
+  const s = is6() ? spot6(p, k) : SPOT[p.role][k];
+  return p.team ? { d: s.d, z: -s.z } : s;
+};
 var teamRoles = (n) => n === 6 ? LINEUP6 : ROLES;
 var NUMS = { 4: [4, 1, 7, 3], 6: [1, 4, 7, 9, 10, 12] };
 function pickChars(rs, mine2, avoid) {
@@ -11081,6 +11085,16 @@ var wsSend = (o) => {
 };
 var ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 var dcOk = (r) => !!r && !!r.dc && r.dc.readyState === "open";
+var candT = (r, k, c) => {
+  const m = / typ (\w+)/.exec(c && c.candidate || "");
+  if (m) (r[k] = r[k] || /* @__PURE__ */ new Set()).add(m[1]);
+};
+var rtcInfo = () => {
+  if (typeof RTCPeerConnection === "undefined") return "瀏覽器不支援";
+  if (S.netDirect === false) return "設定關閉";
+  if (!NET.rtc || !NET.rtc.size) return "沒有發起";
+  return [...NET.rtc.values()].map((r) => r.pc.iceConnectionState + "/" + (r.dc ? r.dc.readyState : "-") + " 自己:" + [...r.lc || []].join("+") + " 對方:" + [...r.rc || []].join("+")).join(" | ").slice(0, 160);
+};
 var rtcCount = () => {
   let n = 0;
   if (NET.rtc) {
@@ -11121,7 +11135,10 @@ function rtcOffer(id) {
   const dc = pc3.createDataChannel("g"), r = { pc: pc3, dc, use: false };
   NET.rtc.set(id, r);
   pc3.onicecandidate = (e) => {
-    if (e.candidate) wsSend({ t: "rtc", to: id, ice: e.candidate });
+    if (e.candidate) {
+      candT(r, "lc", e.candidate);
+      wsSend({ t: "rtc", to: id, ice: e.candidate });
+    }
   };
   dc.onopen = () => {
     if (!NET.started) renderNet();
@@ -11147,8 +11164,11 @@ function rtcMsg(m) {
     if (!r) return;
     if (m.sdp) r.pc.setRemoteDescription(m.sdp).catch(() => {
     });
-    else if (m.ice) r.pc.addIceCandidate(m.ice).catch(() => {
-    });
+    else if (m.ice) {
+      candT(r, "rc", m.ice);
+      r.pc.addIceCandidate(m.ice).catch(() => {
+      });
+    }
     return;
   }
   if (m.sdp) {
@@ -11163,7 +11183,10 @@ function rtcMsg(m) {
     const r = { pc: pc3, dc: null, use: true };
     NET.rtc.set(0, r);
     pc3.onicecandidate = (e) => {
-      if (e.candidate) wsSend({ t: "rtc", ice: e.candidate });
+      if (e.candidate) {
+        candT(r, "lc", e.candidate);
+        wsSend({ t: "rtc", ice: e.candidate });
+      }
     };
     pc3.ondatachannel = (e) => {
       const dc = r.dc = e.channel;
@@ -11185,8 +11208,11 @@ function rtcMsg(m) {
     });
   } else if (m.ice) {
     const r = NET.rtc.get(0);
-    if (r) r.pc.addIceCandidate(m.ice).catch(() => {
-    });
+    if (r) {
+      candT(r, "rc", m.ice);
+      r.pc.addIceCandidate(m.ice).catch(() => {
+      });
+    }
   }
 }
 function netSend(o) {
@@ -12173,7 +12199,10 @@ var syncOn = (t) => {
 var SYNC_LATE = 0.12;
 
 // src/sim/actions/set.js
-var BACK_LANE = (h) => ({ d: 4.4, z: h.role === "op" ? 2.6 : clamp(h.z, -2, 1) });
+var BACK_LANE = (h) => {
+  const m = zm(h.team);
+  return { d: 4.4, z: m * (h.role === "op" ? 2.6 : clamp(h.z * m, -2, 1)) };
+};
 var passK = (pq) => pq > 0.72 ? 0 : pq > 0.48 ? 1 : pq > 0.24 ? 2 : 3;
 var SET_SHAPE = { apex: [0, 0.12, 0.3, 0.45], err: [0.4, 0.75, 1.1, 1.4], bumpApex: 0.6, bumpErr: 1.7, bumpD: 0.45 };
 var BUMP_P = [0, 0.05, 0.45, 0.85];
@@ -12185,8 +12214,12 @@ var APX_ME = { quick: 0.5, bq: 0.65, bkq: 0.6, fast: 0.4, half: 0.7, safe: 0.45,
 var apexOf = (type, hitY, back, me) => back ? 4.6 : Math.max(hitY + (me ? APX_ME : APX_AI)[type], (me ? APX_MIN_ME : APX_MIN_AI)[type]);
 function laneFor(h, type) {
   if (backRow(h)) return BACK_LANE(h);
-  const side = h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(h.human ? spot(h, "a").z : h.z, -2, 2);
-  if (type === "quick") return h.role === "mb" || h.role === "set" ? { d: 0.7, z: clamp(h.human ? spot(h, "a").z : h.z, -1, 1.2) } : { d: 0.8, z: side * 0.5 };
+  const m = zm(h.team), L = laneL(h, type, (h.human ? spot(h, "a").z : h.z) * m);
+  return { d: L.d, z: L.z * m };
+}
+function laneL(h, type, hz) {
+  const side = h.role === "oh" ? -3.4 : h.role === "op" ? 3.4 : clamp(hz, -2, 2);
+  if (type === "quick") return h.role === "mb" || h.role === "set" ? { d: 0.7, z: clamp(hz, -1, 1.2) } : { d: 0.8, z: side * 0.5 };
   if (type === "bq") return { d: 0.8, z: SET_Z - 2.2 };
   if (type === "bkq") return { d: 0.7, z: SET_Z + 1.1 };
   if (type === "half") return h.role === "op" ? { d: 0.9, z: SET_Z + 1.8 } : { d: 0.9, z: side * 0.65 };
@@ -12344,8 +12377,8 @@ function doSet(p, q, z) {
         if (wantT !== "auto") sayTo(p, "低手舉球，改托高球", "#a9b0cc");
       }
       if (!SKs && wantT !== "auto" && type2 === "safe" && wantT !== "safe") sayTo(p, "一傳不好，改托修正高球", "#a9b0cc");
-      const side = h2.role === "oh" ? -3.4 : h2.role === "op" ? 3.4 : clamp(spot(h2, "a").z, -2, 2);
-      let lane2 = type2 === "quick" ? { d: 0.7, z: h2.role === "mb" ? clamp(spot(h2, "a").z, -1, 1.2) : clamp(p.z + Math.sign(side - p.z || 1) * 1.3, -M.wid + 0.6, M.wid - 0.6) } : type2 === "bq" ? { d: 0.8, z: clamp(p.z - 2.2, -M.wid + 0.6, M.wid - 0.6) } : type2 === "bkq" ? { d: 0.7, z: clamp(p.z + 1.1, -M.wid + 0.6, M.wid - 0.6) } : (
+      const mz = zm(t), side = mz * (h2.role === "oh" ? -3.4 : h2.role === "op" ? 3.4 : clamp(spot(h2, "a").z * mz, -2, 2));
+      let lane2 = type2 === "quick" ? { d: 0.7, z: h2.role === "mb" ? mz * clamp(spot(h2, "a").z * mz, -1, 1.2) : clamp(p.z + Math.sign(side - p.z || 1) * 1.3, -M.wid + 0.6, M.wid - 0.6) } : type2 === "bq" ? { d: 0.8, z: clamp(p.z - 2.2 * mz, -M.wid + 0.6, M.wid - 0.6) } : type2 === "bkq" ? { d: 0.7, z: clamp(p.z + 1.1 * mz, -M.wid + 0.6, M.wid - 0.6) } : (
         /* B快／背快：照玩家舉球員實際的位置往前 2.2、往後 1.1 公尺 */
         type2 === "half" ? laneFor(h2, "half") : type2 === "safe" ? { d: 1.6, z: clamp(h2.z, -3, 3) } : type2 === "fast" ? { d: 1, z: side * 0.92 } : { d: 1.05, z: side }
       );
@@ -14764,6 +14797,10 @@ function netDiagFrame() {
     o.geo = renderer.info.memory.geometries;
   } catch (e) {
   }
+  if (!o.rtc) try {
+    o.ice = rtcInfo();
+  } catch (e) {
+  }
   if (NET.client) {
     const A = NET.au || {};
     o.buf = Math.round(NET.buf || 0);
@@ -15124,7 +15161,7 @@ function doPass(p, q, wasAtk, z) {
   const st2 = team(t).find((x) => x.role === "set" && x !== p && x.stun <= 0);
   const off2 = { A: 0.25 * rnd(), B: 1 + rnd(), C: 2.2 + rnd() * 1.8, D: 3 + rnd() * 3 }[g];
   const a = (g === "B" || g === "C") && rnd() < 0.2 ? Math.PI * (0.75 + rnd() * 0.5) : (rnd() - 0.5) * Math.PI * 1.2;
-  let tx = sdt * clamp(ss.d + off2 * Math.cos(a), 0.4, M.half + 0.5), tz = clamp(ss.z + off2 * Math.sin(a), -M.wid - (g === "D" ? 0.8 : -0.3), M.wid + (g === "D" ? 0.8 : -0.3));
+  let tx = sdt * clamp(ss.d + off2 * Math.cos(a), 0.4, M.half + 0.5), tz = clamp(ss.z * zm(t) + off2 * Math.sin(a), -M.wid - (g === "D" ? 0.8 : -0.3), M.wid + (g === "D" ? 0.8 : -0.3));
   const UH = WORLD.ball.ultHit;
   WORLD.ball.ultHit = null;
   if (UH === "jf") {
@@ -15505,7 +15542,7 @@ function brain(t) {
         if (p === st2) {
           if (Ls) go(p, Math.max(0.4, Math.abs(Ls.x) + (WORLD.ball.bumpSet ? 0.42 : 0.12)), Ls.z);
         } else if (p === WORLD.ball.quickMB || SY && SY.includes(p)) {
-          const P = WORLD.ball.setPlan, QL = P && P.h === p && (isQ(P.type) || !SY) ? laneFor(p, P.type) : SY ? laneFor(p, p.role === "mb" ? "quick" : "half") : { d: 0.7, z: 0.25 }, qd = QL.d + 0.1;
+          const P = WORLD.ball.setPlan, QL = P && P.h === p && (isQ(P.type) || !SY) ? laneFor(p, P.type) : SY ? laneFor(p, p.role === "mb" ? "quick" : "half") : { d: 0.7, z: 0.25 * zm(p.team) }, qd = QL.d + 0.1;
           if (SY) p.approach = true;
           go(p, qd, QL.z);
           const wg = SY && p.role !== "mb", J = jumpProf(p, wg ? 0.6 : 0.4);

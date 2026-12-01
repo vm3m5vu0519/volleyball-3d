@@ -18,7 +18,7 @@ import { IO } from '../ports.js';
 import { spot } from '../rules/rally.js';
 import { skTake } from '../skills/runtime.js';
 import { backRow } from '../rules/rotation.js';
-import { WORLD, sd, team } from '../world.js';
+import { WORLD, sd, team, zm } from '../world.js';
 import { hasT } from '../traits.js';
 import { psOf } from '../../data/playstyles.js';
 import { wantMul } from '../ai/mood.js';
@@ -26,7 +26,7 @@ import { linkSet } from '../feats/effects.js';
 import { syncSetOn } from '../skills/team.js';
 
 // 6 人制後排攻擊（中間 pipe、右邊 D 球）：托在三公尺線後面一點，攻手在線後起跳
-export const BACK_LANE=h=>({d:4.4,z:h.role==='op'?2.6:clamp(h.z,-2,1)});
+export const BACK_LANE=h=>{const m=zm(h.team);return{d:4.4,z:m*(h.role==='op'?2.6:clamp(h.z*m,-2,1))};};
 // 各球路的最高點（公尺）。三種球路要一眼看得出來：快攻 約 0.4 秒到、平快 約 0.6 秒（低平、橫著飛）、高球 約 1.1 秒（高高拋起）
 //   hitY＝攻手跳起來的擊球高度；平快只比擊球點高一點點，快攻托在舉球員身邊
 //   me＝托給玩家：快攻只比擊球點高一點（球一出手馬上到，跟平快拉開）；AI 中間手照舊（太低會掛網）
@@ -43,9 +43,11 @@ export const apexOf=(type,hitY,back,me)=>back?4.6:Math.max(hitY+(me?APX_ME:APX_A
 // 托球位置（d＝離網、z＝左右）：照攻手的定位（左攻／右攻／攔中）托到他前方固定的攻擊點，不管人現在站哪
 //   一傳偏掉只影響準度（舉球誤差），不會改位置；玩家照暗號的圈跑過去就對了
 //   快攻：中間手＝舉球員旁邊；左右攻選快攻＝往舉球員那側收一半的短快球
-export function laneFor(h,type){if(backRow(h))return BACK_LANE(h);
-  const side=h.role==='oh'?-3.4:h.role==='op'?3.4:clamp(h.human?spot(h,'a').z:h.z,-2,2);
-  if(type==='quick')return h.role==='mb'||h.role==='set'?{d:.7,z:clamp(h.human?spot(h,'a').z:h.z,-1,1.2)}:{d:.8,z:side*.5};
+//   裡面先用「自己面向網子的左右」算（負＝左），最後乘 zm 換成場地座標（藍隊左右鏡射）
+export function laneFor(h,type){if(backRow(h))return BACK_LANE(h);const m=zm(h.team),L=laneL(h,type,(h.human?spot(h,'a').z:h.z)*m);return{d:L.d,z:L.z*m};}
+function laneL(h,type,hz){
+  const side=h.role==='oh'?-3.4:h.role==='op'?3.4:clamp(hz,-2,2);
+  if(type==='quick')return h.role==='mb'||h.role==='set'?{d:.7,z:clamp(hz,-1,1.2)}:{d:.8,z:side*.5};
   if(type==='bq')return{d:.8,z:SET_Z-2.2};   // B 快：舉球員前方約 2 公尺
   if(type==='bkq')return{d:.7,z:SET_Z+1.1};  // 背快：舉球員背後約 1 公尺
   if(type==='half')return h.role==='op'?{d:.9,z:SET_Z+1.8}:{d:.9,z:side*.65}; // 半快：左攻打網前偏中間、右攻打舉球員背後
@@ -130,9 +132,9 @@ export function doSet(p,q,z){
     if(bump&&!SKs&&tempoT(type)){type='high';if(wantT!=='auto')sayTo(p,'低手舉球，改托高球','#a9b0cc');}
     if(!SKs&&wantT!=='auto'&&type==='safe'&&wantT!=='safe')sayTo(p,'一傳不好，改托修正高球','#a9b0cc');
     // 各攻擊方式：高球＝高、攻手助跑完整；平快＝低平快、攔網來不及，準度要求高；快攻＝托在舉球手身邊、攻手第一時間打
-    const side=h.role==='oh'?-3.4:h.role==='op'?3.4:clamp(spot(h,'a').z,-2,2);
-    let lane=type==='quick'?{d:.7,z:h.role==='mb'?clamp(spot(h,'a').z,-1,1.2):clamp(p.z+Math.sign(side-p.z||1)*1.3,-M.wid+.6,M.wid-.6)}:
-      type==='bq'?{d:.8,z:clamp(p.z-2.2,-M.wid+.6,M.wid-.6)}:type==='bkq'?{d:.7,z:clamp(p.z+1.1,-M.wid+.6,M.wid-.6)}: /* B快／背快：照玩家舉球員實際的位置往前 2.2、往後 1.1 公尺 */
+    const mz=zm(t),side=mz*(h.role==='oh'?-3.4:h.role==='op'?3.4:clamp(spot(h,'a').z*mz,-2,2)); /* side 是場地座標（藍隊鏡射） */
+    let lane=type==='quick'?{d:.7,z:h.role==='mb'?mz*clamp(spot(h,'a').z*mz,-1,1.2):clamp(p.z+Math.sign(side-p.z||1)*1.3,-M.wid+.6,M.wid-.6)}:
+      type==='bq'?{d:.8,z:clamp(p.z-2.2*mz,-M.wid+.6,M.wid-.6)}:type==='bkq'?{d:.7,z:clamp(p.z+1.1*mz,-M.wid+.6,M.wid-.6)}: /* B快／背快：照玩家舉球員實際的位置往前 2.2、往後 1.1 公尺 */
       type==='half'?laneFor(h,'half'):type==='safe'?{d:1.6,z:clamp(h.z,-3,3)}:type==='fast'?{d:1.0,z:side*.92}:{d:1.05,z:side};
     if(backRow(h)){type='high';lane=BACK_LANE(h);} // 6 人制後排攻手：托到三公尺線後面
     const shp=setShape(type,WORLD.ball.passQ??.7,bump);if(SKs)shp.apex=shp.d=0;
