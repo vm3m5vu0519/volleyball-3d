@@ -478,3 +478,10 @@
 - 規則和數字見 `docs/SPEC.md`「場上解鎖」最上面「第六輪」那一段；量測工具 `tests/node/feats-reach.mjs`。
 - 模組：卡片和解鎖定義在 `data/feats.js`（發球類的解鎖多 `srv`／`base`／`spin` 欄位，`SRV_FEATS`）；次數照比賽長度縮、發球類解鎖換人在 `sim/feats/state.js`（`featNeed`、`featSrv`、`featSkyOf`、`featSkyGive`、`featBlkT`）；換發球權在 `rules/rally.js`；旋球跳發的飛行在 `actions/serve.js`（`spinDrive` 照旋轉反推瞄準點）；接球扣分在 `feats/effects.js`（`SPIN_PEN`）。
 - 還沒做：新發球的專屬動作和特效；真人數據。
+
+### 實作紀錄 2026-12-01（十九）：每個池子 10 張（暫時版）
+
+使用者：「卡片張數能增加到 10 張」（每種球員的弱、中、強池子各 10 張）。
+
+- 卡片 73 張、條件 39 種；規則和數字見 `docs/SPEC.md`「場上解鎖」最上面「第七輪」。
+- 模組：卡片、`CARD_R`（哪些位置抽得到）、池子的組法（`POOL_CORE` 核心＋自動補到 `POOL_N`）在 `data/feats.js`；新條件的計數在 `sim/feats/state.js`（`featTouch`、`featWin`、`featPoint`；「這一分贏了才算」的用 `WORLD.ftR` 記這一球誰做了什麼）。

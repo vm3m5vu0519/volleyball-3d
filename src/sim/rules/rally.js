@@ -56,6 +56,7 @@ export function setupServe(t){if(MATCH.mode==='train'){if(trainSetup(t))return;t
   // 輪發：四個人照順序輪流發球（舉球員也要發；他發球時由別人代舉）；6 人制上面已經照輪轉選好
   if(!is6()){const order=team(t);WORLD.server=order[WORLD.serverIdx[t]%order.length];}
   else featSkyGive(featSkyOf(t),WORLD.server); // 6 人制發球照輪轉，不能換人：隊友拿到的天花板發球交給輪到的人發
+  (WORLD.ftLastSrv||(WORLD.ftLastSrv=[-1,-1]))[t]=WORLD.server.id;
   WORLD.server.x=sd(t)*(M.half+1.4);WORLD.server.z=WORLD.server.human?0:(rnd()-.5)*3;WORLD.server.tx=WORLD.server.x;WORLD.server.tz=WORLD.server.z;
   WORLD.ball=newBall();WORLD.ball.held=WORLD.server;placeHeld();WORLD.ball.ox=WORLD.ball.x;WORLD.ball.oy=WORLD.ball.y;WORLD.ball.oz=WORLD.ball.z;
   WORLD.players.forEach(p=>{p.ox=p.x;p.oy=p.y;p.oz=p.z;});WORLD.PC={};}
@@ -64,7 +65,7 @@ export function point$fn(w,why){
   if(WORLD.ball.lastTeam===w&&!WORLD.ball.blockTouch){if(WORLD.ball.atk&&WORLD.ball.attacker){perf(WORLD.ball.attacker,'kill');featWin(WORLD.ball.attacker,'kill'); /* 場上解鎖：扣球得分 */trainEv('kill',WORLD.ball.attacker);}else if(WORLD.ball.serve&&WORLD.ball.lastP){perf(WORLD.ball.lastP,'ace');featWin(WORLD.ball.lastP,'ace');}else if(WORLD.ball.tip&&WORLD.ball.lastP)featWin(WORLD.ball.lastP,'tipk');}
   else if(WORLD.ball.lastTeam!==w){const ph=WORLD.ball.prevHit,k=WORLD.ball.hitK;if(WORLD.ball.touches===1&&ph&&ph.p&&ph.p.team===w&&k!=='atk'&&k!=='srv'&&(ph.k==='kill'||ph.k==='ace'))featWin(ph.p,ph.k,null,WORLD.ball.ftSnap);} // 場上解鎖：對方第一下碰到但沒接起來，也算扣球／發球得分（跟賽後數據同一個算法）
   say(why||`${COL[w].name}得分！`,COL[w].ui,true);IO.SFX.point();PRES.flash=.12;
-  if(w!==WORLD.serveTeam){if(WORLD.served[w])WORLD.serverIdx[w]++;WORLD.served[w]=true;{const k=is6()?-1:team(w).indexOf(featSkyOf(w));if(k>=0)WORLD.serverIdx[w]=k;} /* 4 人制：拿到天花板發球的人，這次發球權直接換他發（2026-12-01 使用者：整場只輪到一次，拿到也用不到） */if(is6())rotate(w);}WORLD.serveTeam=w; // 6 人制：得到發球權的隊伍輪轉一格
+  if(w!==WORLD.serveTeam){if(WORLD.served[w])WORLD.serverIdx[w]++;WORLD.served[w]=true;{const k=is6()?-1:team(w).indexOf(featSkyOf(w,(WORLD.ftLastSrv||[])[w]));if(k>=0)WORLD.serverIdx[w]=k;} /* 4 人制：拿到天花板發球的人，這次發球權直接換他發（2026-12-01 使用者：整場只輪到一次，拿到也用不到） */if(is6())rotate(w);}WORLD.serveTeam=w; // 6 人制：得到發球權的隊伍輪轉一格
   window.ptWin=w;
   talk(pick(team(w)),LINES.win);}
 export const fault=(w,why)=>HOOKS.point(w,why);

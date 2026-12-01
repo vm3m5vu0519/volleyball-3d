@@ -17,11 +17,14 @@ export const FEAT_EV={
   dugBy:'被同一人接起',blkBy:'被同一人攔到',srvSame:'發球打亂同一人',digSame:'接起同一人的扣球',blkSame:'攔到同一人',
   killRow:'連續扣球得分',recvRow:'連續接發到位',srvRun:'自己發球時拿分（連續）',
   blkT:'攔網摸到球',
+  // 2026-12-01 第七輪（每個池子 10 張）新增的條件
+  touch:'碰球',rcvAny:'第一下接球',pt:'我方得分',sideout:'對方發球時拿分',tie:'平手時由你得分',comeback:'落後 3 分追平',setRow:'連續完美舉球',
+  digWin:'接起扣球並拿下該分',recvWin:'接發到位並拿下該分',saveWin:'飛撲救起並拿下該分',blkWin:'攔網摸到並拿下該分',astq:'助攻快攻',asth:'助攻重扣',toolk:'借攔網的手得分',
   kill:'扣球得分',heavyk:'重扣得分',quickk:'快攻得分',behind3:'落後 3 分時扣球得分',dig:'接起扣球',save:'飛撲救起',blk:'攔到球',stuff:'攔網得分',
   set:'完美舉球',ast:'助攻',setVar:'連三球舉給不同人',srvp:'發球破壞一傳',ace:'發球得分',late:'比賽後段拿分',long:'贏下長回合',
   pass:'完美一傳',recv:'接發球到位',behind:'落後時扣球得分',run:'球隊連得 3 分',perfk:'完美扣球得分',tipk:'吊球得分'};   // 最後一行是舊條件（卡片沒有用，測試還會用到）
 export const FEAT_TG=['dugBy','blkBy','srvSame','digSame','blkSame'];   // 針對同一個對手：每個對手各算各的
-export const FEAT_ROW=['killRow','recvRow','srvRun'];                    // 連續：中斷就歸零
+export const FEAT_ROW=['killRow','recvRow','srvRun','setRow'];                    // 連續：中斷就歸零
 export const FEAT_ROLE={oh:'主攻',op:'對角',mb:'中間',set:'舉球'};
 // 三個池子：弱＝容易達成、東西小；中＝要打出自己的打法；強＝很難，但拿到的東西會改變比賽
 export const FEAT_TIER={1:{name:'弱',col:'#9fb0c8'},2:{name:'中',col:'#5ad1ff'},3:{name:'強',col:'#ffd23f'}};
@@ -91,7 +94,7 @@ export const FEAT_CARDS=[
   {id:'w_quick',t:1,name:'先聲奪人',ev:'quickk',need:1,give:'press'},
   {id:'w_run',t:1,name:'順風球',ev:'srvRun',need:1,give:'hookR'},
   {id:'w_spinL',t:1,name:'手腕熱了',ev:'kill',need:2,give:'hookL'},
-  {id:'w_spinR',t:1,name:'抓到手感',ev:'recv',need:2,give:'hookR'},
+  {id:'w_spinR',t:1,name:'抓到手感',ev:'recv',need:1,give:'hookR'},
   {id:'w_drop',t:1,name:'壓腕',ev:'long',need:2,give:'drop'},
   {id:'w_dropB',t:1,name:'攔出信心',ev:'blkT',need:1,give:'drop'},
   {id:'w_skyS',t:1,name:'抬頭看',ev:'set',need:4,give:'sky'},
@@ -106,10 +109,10 @@ export const FEAT_CARDS=[
   {id:'m_back',t:2,name:'逆風',ev:'behind3',need:1,give:'brk'},
   {id:'m_heavy',t:2,name:'重砲校正',ev:'heavyk',need:2,give:'brk'},
   {id:'m_quick',t:2,name:'速攻節拍',ev:'quickk',need:2,give:'edge'},
-  {id:'m_ast',t:2,name:'默契',ev:'ast',need:3,give:'link'},
-  {id:'m_set',t:2,name:'掌控節奏',ev:'set',need:6,give:'link'},
-  {id:'m_var',t:2,name:'二段變速',ev:'setVar',need:5,give:'dump'},
-  {id:'m_dig',t:2,name:'反擊起點',ev:'dig',need:3,give:'edge'},
+  {id:'m_ast',t:2,name:'默契',ev:'ast',need:5,give:'link'},
+  {id:'m_set',t:2,name:'掌控節奏',ev:'set',need:8,give:'link'},
+  {id:'m_var',t:2,name:'二段變速',ev:'setVar',need:6,give:'dump'},
+  {id:'m_dig',t:2,name:'反擊起點',ev:'dig',need:2,give:'edge'},
   // ---- 強：很難，拿到會改變比賽 ----
   {id:'s_row',t:3,name:'火熱',ev:'killRow',need:3,give:'fire'},
   {id:'s_stuff',t:3,name:'一夫當關',ev:'stuff',need:1,give:'awake'},
@@ -117,19 +120,55 @@ export const FEAT_CARDS=[
   {id:'s_ace',t:3,name:'發球機器',ev:'srvp',need:2,give:'charge'},
   {id:'s_late',t:3,name:'關鍵先生',ev:'late',need:2,give:'charge'},
   {id:'s_ast',t:3,name:'指揮家',ev:'ast',need:12,give:'awake'},
-  {id:'s_dig',t:3,name:'地板不存在',ev:'dig',need:4,give:'awake'},
+  {id:'s_dig',t:3,name:'地板不存在',ev:'dig',need:3,give:'awake'},
   {id:'s_long',t:3,name:'消耗戰',ev:'long',need:8,give:'charge'},
-  {id:'s_rival',t:3,name:'宿敵',ev:'digSame',need:3,give:'awake'},
+  {id:'s_rival',t:3,name:'宿敵',ev:'digSame',need:2,give:'awake'},
   {id:'s_set',t:3,name:'絕對精準',ev:'set',need:15,give:'awake'},
   {id:'s_heavy',t:3,name:'破壞王',ev:'heavyk',need:3,give:'fire'},
   {id:'s_run',t:3,name:'連莊王',ev:'srvRun',need:3,give:'charge'},
-  {id:'s_blk',t:3,name:'銅牆鐵壁',ev:'blk',need:2,give:'awake'},
-  {id:'s_revenge',t:3,name:'報仇雪恨',ev:'blkBy',need:1,give:'fire'}];
+  {id:'s_blk',t:3,name:'銅牆鐵壁',ev:'blk',need:1,give:'awake'},
+  {id:'s_revenge',t:3,name:'報仇雪恨',ev:'blkBy',need:1,give:'fire'},
+  // ---- 2026-12-01 第七輪：每個池子擴到 10 張（使用者：「卡片張數能增加到 10 張」→ 每種球員的弱、中、強池子各 10 張）----
+  {id:'w_touch',t:1,name:'暖身完畢',ev:'touch',need:12,give:'iron'},
+  {id:'w_pt',t:1,name:'氣勢',ev:'pt',need:8,give:'press'},
+  {id:'w_side',t:1,name:'一攻到位',ev:'sideout',need:3,give:'press'},
+  {id:'w_any',t:1,name:'球感',ev:'rcvAny',need:5,give:'iron'},
+  {id:'w_digw',t:1,name:'守住再說',ev:'digWin',need:1,give:'drop'},
+  {id:'w_setrow',t:1,name:'穩定輸出',ev:'setRow',need:2,give:'sky'},
+  {id:'w_recvw',t:1,name:'一傳一攻',ev:'recvWin',need:1,give:'iron'},
+  {id:'m_setrow',t:2,name:'行雲流水',ev:'setRow',need:3,give:'link'},
+  {id:'m_astq',t:2,name:'快攻搭檔',ev:'astq',need:2,give:'link'},
+  {id:'m_asth',t:2,name:'餵球',ev:'asth',need:2,give:'dump'},
+  {id:'m_sideS',t:2,name:'一攻機器',ev:'sideout',need:9,give:'link'},
+  {id:'m_runS',t:2,name:'掌舵',ev:'run',need:2,give:'dump'},
+  {id:'m_comeS',t:2,name:'逆轉節奏',ev:'comeback',need:1,give:'link'},
+  {id:'m_side',t:2,name:'穩定火力',ev:'sideout',need:9,give:'edge'},
+  {id:'m_come',t:2,name:'逆轉',ev:'comeback',need:1,give:'brk'},
+  {id:'m_toolk',t:2,name:'借手',ev:'toolk',need:2,give:'brk'},
+  {id:'m_tie',t:2,name:'關鍵一擊',ev:'tie',need:1,give:'edge'},
+  {id:'m_digw',t:2,name:'防守反擊',ev:'digWin',need:2,give:'edge'},
+  {id:'m_blkw',t:2,name:'攔出氣勢',ev:'blkWin',need:1,give:'brk'},
+  {id:'m_run',t:2,name:'乘勝追擊',ev:'run',need:2,give:'edge'},
+  {id:'m_pass',t:2,name:'完美一傳',ev:'pass',need:2,give:'edge'},
+  {id:'s_setrow',t:3,name:'入定',ev:'setRow',need:4,give:'awake'},
+  {id:'s_astq',t:3,name:'光速連線',ev:'astq',need:3,give:'awake'},
+  {id:'s_come',t:3,name:'不死鳥',ev:'comeback',need:1,give:'charge'},
+  {id:'s_tie',t:3,name:'大心臟',ev:'tie',need:2,give:'fire'},
+  {id:'s_side',t:3,name:'滴水不漏',ev:'sideout',need:13,give:'charge'},
+  {id:'s_quick',t:3,name:'閃電',ev:'quickk',need:4,give:'fire'},
+  {id:'s_toolk',t:3,name:'借力使力',ev:'toolk',need:3,give:'fire'},
+  {id:'s_savew',t:3,name:'絕境',ev:'saveWin',need:2,give:'awake'}];
+// 哪些位置抽得到這張卡（沒寫＝四個位置都可以）：照條件做不做得到、拿到的東西用不用得到（超快攻連動、二次進攻只有舉球員；死角、破牆、火力全開要會扣球）
+const A3='oh,mb,op',W2='oh,op',ST='set';
+export const CARD_R={w_recv:A3,w_save:W2,w_set:ST,w_var:ST,w_kill:A3,w_quick:'mb',w_ast:ST,w_spinL:A3,w_spinR:W2,w_skyS:ST,w_any:A3,w_blk:A3,w_dropB:A3,w_setrow:ST,w_recvw:A3,
+  m_lock:A3,m_grudge:A3,m_tool:A3,m_seen:A3,m_row:A3,m_back:A3,m_heavy:W2,m_quick:'mb',m_ast:ST,m_set:ST,m_var:ST,m_dig:A3,m_setrow:ST,m_astq:ST,m_asth:ST,m_sideS:ST,m_runS:ST,m_comeS:ST,m_side:A3,m_come:A3,m_toolk:A3,m_tie:A3,m_digw:A3,m_blkw:A3,m_run:A3,m_pass:W2,
+  s_stuff:A3,s_blk:A3,s_row:A3,s_kill:A3,s_ast:ST,s_dig:A3,s_rival:W2,s_set:ST,s_heavy:W2,s_revenge:A3,s_setrow:ST,s_astq:ST,s_tie:A3,s_quick:'mb',s_toolk:A3,s_savew:W2};
+export const POOL_N=10;
 export const FEAT_CARD={};for(const c of FEAT_CARDS)FEAT_CARD[c.id]=c;
 
 // 每種球員自己的三個池子：{1:弱, 2:中, 3:強}，每個池子至少 4 張卡（FEAT_CARDS 的 id）；開賽時每個池子各抽一張
 //   照這種球員的打法挑（重砲型靠重扣、防守型靠接球、高牆型靠攔網⋯）
-export const FEAT_POOL={
+const POOL_CORE={
   oh1:{1:['w_kill','w_recv','w_long','w_srvp','w_spinL'],2:['m_grudge','m_tool','m_heavy','m_back','m_row'],3:['s_kill','s_heavy','s_row','s_revenge']},
   oh2:{1:['w_kill','w_blk','w_dig','w_long','w_spinL','w_dropB'],2:['m_tool','m_grudge','m_row','m_lock','m_back'],3:['s_kill','s_row','s_stuff','s_late']},
   oh3:{1:['w_recv','w_dig','w_kill','w_save','w_spinR','w_drop'],2:['m_grudge','m_seen','m_hunt','m_dig','m_row'],3:['s_kill','s_dig','s_long','s_late']},
@@ -142,6 +181,10 @@ export const FEAT_POOL={
   s1:{1:['w_set','w_var','w_ast','w_dig','w_skyS','w_drop'],2:['m_set','m_ast','m_var','m_hunt'],3:['s_set','s_ast','s_long','s_late']},
   s2:{1:['w_ast','w_blk','w_var','w_dig','w_dropB','w_run'],2:['m_var','m_ast','m_lock','m_hunt'],3:['s_ast','s_stuff','s_ace','s_run']},
   s3:{1:['w_ast','w_var','w_set','w_run','w_skyS'],2:['m_ast','m_set','m_var','m_hunt'],3:['s_ast','s_set','s_run','s_ace']}};
+// 每個池子補到 POOL_N 張：先放上面照打法挑的（核心），不夠的從這個位置抽得到的同一級卡片補；同位置的三種球員從不同的地方開始補，補進來的才不會都一樣
+export const FEAT_POOL={};for(const k in POOL_CORE){const role=k[0]==='s'?'set':k.slice(0,2),no=+k.slice(-1)-1;FEAT_POOL[k]={};
+  for(const t of [1,2,3]){const L=[...POOL_CORE[k][t]],C=FEAT_CARDS.filter(c=>c.t===t&&!L.includes(c.id)&&(!CARD_R[c.id]||CARD_R[c.id].split(',').includes(role)));
+    for(let i=0;i<C.length&&L.length<POOL_N;i++)L.push(C[(i+no*Math.ceil(C.length/3))%C.length].id);FEAT_POOL[k][t]=L;}}
 // 這位球員是哪一種：照他用的角色模板（data/characters.js 的 id）；模板跟現在打的位置不合，就照位置給第一種
 const TYPE={};for(const r in CHARS)for(const c of CHARS[r])TYPE[c.id]={role:r,name:c.type};
 export const featType=p=>{const id=p&&p.ch&&p.ch.id,r=p&&p.role;if(FEAT_POOL[id]&&(!CHARS[r]||TYPE[id].role===r))return id;return (CHARS[r]||CHARS.oh)[0].id;};
