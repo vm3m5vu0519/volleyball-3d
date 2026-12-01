@@ -15,7 +15,7 @@ import { aceSay, applyBonus, matchSetup, pickAces, winPts } from '../modes/match
 import { applyProfile, applyStyles, treeApply, oppVary } from '../modes/roster.js';
 import { applySchool, school } from '../modes/tour.js';
 import { initMood, moodPoint } from '../ai/mood.js';
-import { featInit, featPoint, featWin } from '../feats/state.js';
+import { featInit, featPoint, featSkyGive, featSkyOf, featWin } from '../feats/state.js';
 import { perf, perfReset, statPoint } from '../modes/stats.js';
 import { trainEv, trainSetup } from '../modes/training.js';
 import { mkP } from '../player/factory.js';
@@ -43,7 +43,7 @@ export function newGame(){
   const N=MATCH.mode!=='train'&&MATCH.teamSize===6?6:4,rs=teamRoles(N);
   for(const t of [0,1]){const cs=t===WORLD.ME?pickChars(rs,prep.chars):pickChars(rs,null,prep.chars);let me=false;
     rs.forEach((r,i)=>{const hu=t===WORLD.ME&&!me&&r===prep.role;if(hu)me=true;const p=mkP(t,r,cs[i],hu);if(N===6)p.slot=i;if(hu)WORLD.human=p;WORLD.players.push(p);});}
-  WORLD.players.forEach((p,i)=>p.num=NUMS[N][i%N]+(p.team?(N===6?12:8):0));WORLD.rot=[rnd()*6|0,rnd()*6|0];WORLD.look=1+Math.floor(rnd()*1e9);oppVary();applyBonus();applySchool();{const S=school(),n=[null,null];if(S){n[1-WORLD.ME]=S.name;n[WORLD.ME]='我方';}teamNames(n[0],n[1]);}applyProfile();pickAces();applyStyles();initMood();featInit();treeApply();WORLD.profDone=false;WORLD.sets=[0,0];WORLD.setNo=1;WORLD.setLog=[];
+  WORLD.players.forEach((p,i)=>p.num=NUMS[N][i%N]+(p.team?(N===6?12:8):0));WORLD.rot=[rnd()*6|0,rnd()*6|0];WORLD.look=1+Math.floor(rnd()*1e9);oppVary();applyBonus();applySchool();{const S=school(),n=[null,null];if(S){n[1-WORLD.ME]=S.name;n[WORLD.ME]='我方';}teamNames(n[0],n[1]);}applyProfile();pickAces();applyStyles();initMood();featInit(winPts());treeApply();WORLD.profDone=false;WORLD.sets=[0,0];WORLD.setNo=1;WORLD.setLog=[];
   WORLD.score=[0,0];WORLD.served=[false,false];WORLD.serverIdx=[0,0];PRES.msgs=[];PRES.parts=[];
   WORLD.serveTeam=rnd()<.5?0:1;WORLD.served[WORLD.serveTeam]=true;IO.rebuildRigs();
   IO.CAMC.camYaw=IO.CAMC.camYawT=WORLD.ME?-Math.PI/2:Math.PI/2;IO.CAMC.camPitch=IO.CAMC.camPitchT=.3;setupServe(WORLD.serveTeam);say(`${COL[WORLD.serveTeam].name}先發球`,COL[WORLD.serveTeam].ui,true);aceSay();IO.SFX.whistle();}
@@ -55,6 +55,7 @@ export function setupServe(t){if(MATCH.mode==='train'){if(trainSetup(t))return;t
     p.yaw=p.team?-Math.PI/2:Math.PI/2;p.tx=sd(p.team)*s.d;p.tz=s.z;p.blockTried=-1;p.act=null;p.swingReq=null;p.charging=false;p.approach=false;});
   // 輪發：四個人照順序輪流發球（舉球員也要發；他發球時由別人代舉）；6 人制上面已經照輪轉選好
   if(!is6()){const order=team(t);WORLD.server=order[WORLD.serverIdx[t]%order.length];}
+  else featSkyGive(featSkyOf(t),WORLD.server); // 6 人制發球照輪轉，不能換人：隊友拿到的天花板發球交給輪到的人發
   WORLD.server.x=sd(t)*(M.half+1.4);WORLD.server.z=WORLD.server.human?0:(rnd()-.5)*3;WORLD.server.tx=WORLD.server.x;WORLD.server.tz=WORLD.server.z;
   WORLD.ball=newBall();WORLD.ball.held=WORLD.server;placeHeld();WORLD.ball.ox=WORLD.ball.x;WORLD.ball.oy=WORLD.ball.y;WORLD.ball.oz=WORLD.ball.z;
   WORLD.players.forEach(p=>{p.ox=p.x;p.oy=p.y;p.oz=p.z;});WORLD.PC={};}
@@ -63,7 +64,7 @@ export function point$fn(w,why){
   if(WORLD.ball.lastTeam===w&&!WORLD.ball.blockTouch){if(WORLD.ball.atk&&WORLD.ball.attacker){perf(WORLD.ball.attacker,'kill');featWin(WORLD.ball.attacker,'kill'); /* 場上解鎖：扣球得分 */trainEv('kill',WORLD.ball.attacker);}else if(WORLD.ball.serve&&WORLD.ball.lastP){perf(WORLD.ball.lastP,'ace');featWin(WORLD.ball.lastP,'ace');}else if(WORLD.ball.tip&&WORLD.ball.lastP)featWin(WORLD.ball.lastP,'tipk');}
   else if(WORLD.ball.lastTeam!==w){const ph=WORLD.ball.prevHit,k=WORLD.ball.hitK;if(WORLD.ball.touches===1&&ph&&ph.p&&ph.p.team===w&&k!=='atk'&&k!=='srv'&&(ph.k==='kill'||ph.k==='ace'))featWin(ph.p,ph.k,null,WORLD.ball.ftSnap);} // 場上解鎖：對方第一下碰到但沒接起來，也算扣球／發球得分（跟賽後數據同一個算法）
   say(why||`${COL[w].name}得分！`,COL[w].ui,true);IO.SFX.point();PRES.flash=.12;
-  if(w!==WORLD.serveTeam){if(WORLD.served[w])WORLD.serverIdx[w]++;WORLD.served[w]=true;if(is6())rotate(w);}WORLD.serveTeam=w; // 6 人制：得到發球權的隊伍輪轉一格
+  if(w!==WORLD.serveTeam){if(WORLD.served[w])WORLD.serverIdx[w]++;WORLD.served[w]=true;{const k=is6()?-1:team(w).indexOf(featSkyOf(w));if(k>=0)WORLD.serverIdx[w]=k;} /* 4 人制：拿到天花板發球的人，這次發球權直接換他發（2026-12-01 使用者：整場只輪到一次，拿到也用不到） */if(is6())rotate(w);}WORLD.serveTeam=w; // 6 人制：得到發球權的隊伍輪轉一格
   window.ptWin=w;
   talk(pick(team(w)),LINES.win);}
 export const fault=(w,why)=>HOOKS.point(w,why);

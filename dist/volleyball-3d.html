@@ -2856,7 +2856,8 @@ var FEAT_EV = {
   blkSame: "攔到同一人",
   killRow: "連續扣球得分",
   recvRow: "連續接發到位",
-  srvRun: "自己發球連續得分",
+  srvRun: "自己發球時拿分（連續）",
+  blkT: "攔網摸到球",
   kill: "扣球得分",
   heavyk: "重扣得分",
   quickk: "快攻得分",
@@ -2870,7 +2871,7 @@ var FEAT_EV = {
   setVar: "連三球舉給不同人",
   srvp: "發球破壞一傳",
   ace: "發球得分",
-  late: "20 分後拿分",
+  late: "比賽後段拿分",
   long: "贏下長回合",
   pass: "完美一傳",
   recv: "接發球到位",
@@ -2887,14 +2888,19 @@ var FEATS = [
   { id: "iron", t: 1, uses: 2, name: "鐵壁", col: "#3ddc97", get: "接下來兩次接對方打過來的球，品質都比較好", counter: "吊球：鐵壁對吊球沒有用（也不會被消耗）" },
   { id: "press", t: 1, name: "壓迫", col: "#b0c8ff", get: "對方下一次舉球會舉歪", counter: "舉球能力高、練了「舉球精準」專精的舉球員不太受影響" },
   { id: "seen", t: 1, mark: 1, name: "看穿", col: "#8fe3c0", get: "看穿剛被你攔到的那位攻手：他下一次扣球，你們全隊馬上起步、比較好接", counter: "被看穿的人改吊球就解開；或者換別人打，過幾分自己會解開", warn: "被看穿：吊球解開" },
-  { id: "sky", t: 1, name: "天花板發球", col: "#7ad7ff", get: "下次發球多一個「天花板」：打到快碰天花板再垂直掉下來，很難接到位", counter: "讓接球能力高、練了「一傳」專精的人去接" },
+  // srv＝解鎖的是一種發球（輪到發球時多一個選項，發出去就用掉）；base＝沒跳起來、或解鎖不在手上時退回哪一種
+  //   2026-12-01 使用者：「發球類卡片可以多幾種，像是右旋跳發左旋跳發之類的」→ 右旋跳發、左旋跳發、下墜跳發（暫時版）
+  { id: "hookR", t: 1, srv: 1, base: "jump", spin: { s: 0.75, t: 0 }, name: "右旋跳發", col: "#ff9a5a", get: "下一次我方拿到發球權換你發球，多一個「右旋跳發」：跳發的球速，往你的右邊彎進去，落點還是準星的位置", counter: "看球的弧線提早移動；接球能力高、練了「一傳」專精的人影響小" },
+  { id: "hookL", t: 1, srv: 1, base: "jump", spin: { s: -0.75, t: 0 }, name: "左旋跳發", col: "#5ad1ff", get: "下一次我方拿到發球權換你發球，多一個「左旋跳發」：跳發的球速，往你的左邊彎進去，落點還是準星的位置", counter: "看球的弧線提早移動；接球能力高、練了「一傳」專精的人影響小" },
+  { id: "drop", t: 1, srv: 1, base: "jump", spin: { s: 0, t: 1.5 }, name: "下墜跳發", col: "#c89bff", get: "下一次我方拿到發球權換你發球，多一個「下墜跳發」：過網之後突然往下掉，看起來會出界的球掉進場內", counter: "不要太早判斷出界；接球能力高、練了「一傳」專精的人影響小" },
+  { id: "sky", t: 1, srv: 1, base: "stand", name: "天花板發球", col: "#7ad7ff", get: "下一次我方拿到發球權換你發球，多一個「天花板」：打到快碰天花板再垂直掉下來，很難接到位", counter: "讓接球能力高、練了「一傳」專精的人去接" },
   { id: "edge", t: 2, name: "死角", col: "#ffb020", get: "下一次扣球更快，對方防守晚一拍才起步", counter: "對方有接球能力高、練了「防重扣」專精的人，就幾乎不會晚" },
   { id: "brk", t: 2, name: "破牆", col: "#ff4f6a", get: "下一次扣球撞開攔網：攔網的手擋不住", counter: "不要攔，退後防守：沒被攔網碰到的破牆球比較好接" },
   { id: "link", t: 2, only: "set", name: "超快攻連動", col: "#ffd23f", get: "下一次舉球變成超快攻：攻手扣得更快，對方攔網手來不及壓", counter: "攔網判讀高的人（「攔網判讀」專精、特質「讀心」）照樣攔得住" },
   { id: "lock", t: 2, mark: 1, name: "鎖死", col: "#c89bff", get: "鎖住剛被你攔到的那位攻手：他下一次扣球變慢、變輕", counter: "被鎖的人改吊球就解開；或者換別人打，過幾分自己會解開", warn: "被鎖死：吊球解開" },
   { id: "grudge", t: 2, dmark: 1, name: "彈開", col: "#ff6b3d", get: "那個一直接起你的人：下一次接你的扣球會被彈開、接不好", counter: "換別人去接你的球；或者過幾分自己會解開", warn: "你被盯上：接他的球會彈開" },
   { id: "tool", t: 2, dmark: 1, name: "破手", col: "#ff9a3c", get: "那個一直攔到你的人：下一次攔你的扣球，手擋不住（容易打手出界）", counter: "換別人去攔他；或者乾脆不跳、退後防守", warn: "你被看破手型：攔他會擋不住" },
-  { id: "hunt", t: 2, dmark: 1, name: "盯上", col: "#b0e0ff", get: "那個被你發球打亂的人：下一次接你的發球品質更差", counter: "換別人去接他的發球", warn: "你被發球盯上" },
+  { id: "hunt", t: 2, dmark: 1, name: "盯上", col: "#b0e0ff", get: "那個被你發球打亂的人：下一次接你們隊的發球品質更差", counter: "換別人去接發球", warn: "你被發球盯上" },
   { id: "dump", t: 2, only: "set", name: "二次進攻", col: "#ff9ad5", get: "下一次吊球對方防守來不及反應", counter: "對方前排有攔網判讀高的人就騙不到" },
   { id: "fire", t: 3, name: "火力全開", col: "#ff7a2a", get: "下一次扣球更快、更重", counter: "兩個人一起攔：有雙人攔網在面前就只剩一點點" },
   { id: "charge", t: 3, now: 1, name: "能量灌滿", col: "#fff06a", get: "技能能量馬上多一格（可以立刻放大絕）", counter: "對方喊暫停可以把能量打掉" },
@@ -2902,6 +2908,7 @@ var FEATS = [
 ];
 var FEAT = {};
 for (const f of FEATS) FEAT[f.id] = f;
+var SRV_FEATS = FEATS.filter((f) => f.srv).map((f) => f.id);
 var FEAT_AWAKE = {
   power: { name: "隕石重砲", give: ["fire", "brk"], sh: "＋火力全開＋破牆" },
   precise: { name: "穿針", give: ["edge"], sh: "＋死角" },
@@ -2922,24 +2929,29 @@ var FEAT_AWAKE = {
 };
 var FEAT_CARDS = [
   // ---- 弱：打幾球就會碰到 ----
-  { id: "w_recv", t: 1, name: "穩住陣腳", ev: "recvRow", need: 2, give: "iron" },
-  { id: "w_dig", t: 1, name: "撿球魂", ev: "dig", need: 2, give: "iron" },
+  { id: "w_recv", t: 1, name: "穩住陣腳", ev: "recv", need: 1, give: "iron" },
+  { id: "w_dig", t: 1, name: "撿球魂", ev: "dig", need: 1, give: "iron" },
   { id: "w_save", t: 1, name: "魚躍", ev: "save", need: 1, give: "press" },
-  { id: "w_blk", t: 1, name: "摸到了", ev: "blk", need: 1, give: "seen" },
+  { id: "w_blk", t: 1, name: "摸到了", ev: "blkT", need: 1, give: "seen" },
   { id: "w_set", t: 1, name: "手感來了", ev: "set", need: 4, give: "press" },
   { id: "w_var", t: 1, name: "聲東擊西", ev: "setVar", need: 3, give: "press" },
-  { id: "w_srvp", t: 1, name: "發球壓制", ev: "srvp", need: 2, give: "sky" },
+  { id: "w_srvp", t: 1, name: "發球壓制", ev: "srvp", need: 1, give: "sky" },
   { id: "w_kill", t: 1, name: "開張", ev: "kill", need: 2, give: "iron" },
   { id: "w_long", t: 1, name: "纏鬥", ev: "long", need: 2, give: "iron" },
   { id: "w_quick", t: 1, name: "先聲奪人", ev: "quickk", need: 1, give: "press" },
-  { id: "w_run", t: 1, name: "連莊", ev: "srvRun", need: 2, give: "sky" },
+  { id: "w_run", t: 1, name: "順風球", ev: "srvRun", need: 1, give: "hookR" },
+  { id: "w_spinL", t: 1, name: "手腕熱了", ev: "kill", need: 2, give: "hookL" },
+  { id: "w_spinR", t: 1, name: "抓到手感", ev: "recv", need: 2, give: "hookR" },
+  { id: "w_drop", t: 1, name: "壓腕", ev: "long", need: 2, give: "drop" },
+  { id: "w_dropB", t: 1, name: "攔出信心", ev: "blkT", need: 1, give: "drop" },
+  { id: "w_skyS", t: 1, name: "抬頭看", ev: "set", need: 4, give: "sky" },
   { id: "w_ast", t: 1, name: "穿針引線", ev: "ast", need: 2, give: "iron" },
   // ---- 中：跟某個對手的恩怨、打出自己的節奏 ----
-  { id: "m_grudge", t: 2, name: "記仇", ev: "dugBy", need: 3, give: "grudge" },
+  { id: "m_grudge", t: 2, name: "記仇", ev: "dugBy", need: 2, give: "grudge" },
   { id: "m_tool", t: 2, name: "看破手型", ev: "blkBy", need: 1, give: "tool" },
-  { id: "m_hunt", t: 2, name: "盯上你了", ev: "srvSame", need: 2, give: "hunt" },
+  { id: "m_hunt", t: 2, name: "盯上你了", ev: "srvSame", need: 1, give: "hunt" },
   { id: "m_seen", t: 2, name: "摸透了", ev: "digSame", need: 2, give: "seen" },
-  { id: "m_lock", t: 2, name: "同一招沒用", ev: "blkSame", need: 2, give: "lock" },
+  { id: "m_lock", t: 2, name: "同一招沒用", ev: "blkSame", need: 1, give: "lock" },
   { id: "m_row", t: 2, name: "手感發燙", ev: "killRow", need: 2, give: "edge" },
   { id: "m_back", t: 2, name: "逆風", ev: "behind3", need: 1, give: "brk" },
   { id: "m_heavy", t: 2, name: "重砲校正", ev: "heavyk", need: 2, give: "brk" },
@@ -2952,33 +2964,33 @@ var FEAT_CARDS = [
   { id: "s_row", t: 3, name: "火熱", ev: "killRow", need: 3, give: "fire" },
   { id: "s_stuff", t: 3, name: "一夫當關", ev: "stuff", need: 1, give: "awake" },
   { id: "s_kill", t: 3, name: "王牌的責任", ev: "kill", need: 5, give: "awake" },
-  { id: "s_ace", t: 3, name: "一發入魂", ev: "ace", need: 1, give: "charge" },
+  { id: "s_ace", t: 3, name: "發球機器", ev: "srvp", need: 2, give: "charge" },
   { id: "s_late", t: 3, name: "關鍵先生", ev: "late", need: 2, give: "charge" },
-  { id: "s_ast", t: 3, name: "指揮家", ev: "ast", need: 8, give: "awake" },
+  { id: "s_ast", t: 3, name: "指揮家", ev: "ast", need: 12, give: "awake" },
   { id: "s_dig", t: 3, name: "地板不存在", ev: "dig", need: 4, give: "awake" },
-  { id: "s_long", t: 3, name: "消耗戰", ev: "long", need: 6, give: "charge" },
-  { id: "s_rival", t: 3, name: "宿敵", ev: "digSame", need: 4, give: "awake" },
-  { id: "s_set", t: 3, name: "絕對精準", ev: "set", need: 12, give: "awake" },
+  { id: "s_long", t: 3, name: "消耗戰", ev: "long", need: 8, give: "charge" },
+  { id: "s_rival", t: 3, name: "宿敵", ev: "digSame", need: 3, give: "awake" },
+  { id: "s_set", t: 3, name: "絕對精準", ev: "set", need: 15, give: "awake" },
   { id: "s_heavy", t: 3, name: "破壞王", ev: "heavyk", need: 3, give: "fire" },
   { id: "s_run", t: 3, name: "連莊王", ev: "srvRun", need: 3, give: "charge" },
-  { id: "s_blk", t: 3, name: "銅牆鐵壁", ev: "blkSame", need: 3, give: "awake" },
-  { id: "s_revenge", t: 3, name: "報仇雪恨", ev: "blkBy", need: 2, give: "fire" }
+  { id: "s_blk", t: 3, name: "銅牆鐵壁", ev: "blk", need: 2, give: "awake" },
+  { id: "s_revenge", t: 3, name: "報仇雪恨", ev: "blkBy", need: 1, give: "fire" }
 ];
 var FEAT_CARD = {};
 for (const c of FEAT_CARDS) FEAT_CARD[c.id] = c;
 var FEAT_POOL = {
-  oh1: { 1: ["w_kill", "w_recv", "w_long", "w_srvp"], 2: ["m_grudge", "m_tool", "m_heavy", "m_back", "m_row"], 3: ["s_kill", "s_heavy", "s_row", "s_revenge"] },
-  oh2: { 1: ["w_kill", "w_blk", "w_dig", "w_long"], 2: ["m_tool", "m_grudge", "m_row", "m_lock", "m_back"], 3: ["s_kill", "s_row", "s_stuff", "s_late"] },
-  oh3: { 1: ["w_recv", "w_dig", "w_kill", "w_save"], 2: ["m_grudge", "m_seen", "m_hunt", "m_dig", "m_row"], 3: ["s_kill", "s_dig", "s_long", "s_late"] },
-  mb1: { 1: ["w_blk", "w_quick", "w_long", "w_kill"], 2: ["m_lock", "m_seen", "m_quick", "m_tool"], 3: ["s_stuff", "s_blk", "s_row", "s_late"] },
-  mb2: { 1: ["w_quick", "w_kill", "w_blk", "w_run"], 2: ["m_quick", "m_row", "m_tool", "m_lock", "m_grudge"], 3: ["s_row", "s_kill", "s_ace", "s_stuff"] },
-  mb3: { 1: ["w_blk", "w_dig", "w_quick", "w_recv"], 2: ["m_lock", "m_seen", "m_quick", "m_dig"], 3: ["s_stuff", "s_kill", "s_late", "s_long"] },
-  op1: { 1: ["w_dig", "w_save", "w_srvp", "w_recv"], 2: ["m_hunt", "m_seen", "m_dig", "m_grudge", "m_back"], 3: ["s_dig", "s_rival", "s_ace", "s_long"] },
-  op2: { 1: ["w_kill", "w_blk", "w_long", "w_srvp"], 2: ["m_heavy", "m_tool", "m_lock", "m_grudge", "m_row"], 3: ["s_kill", "s_heavy", "s_stuff", "s_revenge"] },
-  op3: { 1: ["w_recv", "w_dig", "w_save", "w_long"], 2: ["m_seen", "m_dig", "m_hunt", "m_grudge"], 3: ["s_dig", "s_rival", "s_long", "s_late"] },
-  s1: { 1: ["w_set", "w_var", "w_ast", "w_dig"], 2: ["m_set", "m_ast", "m_var", "m_hunt"], 3: ["s_set", "s_ast", "s_long", "s_late"] },
-  s2: { 1: ["w_ast", "w_blk", "w_var", "w_dig"], 2: ["m_var", "m_ast", "m_lock", "m_hunt"], 3: ["s_ast", "s_stuff", "s_ace", "s_run"] },
-  s3: { 1: ["w_ast", "w_var", "w_set", "w_run"], 2: ["m_ast", "m_set", "m_var", "m_hunt"], 3: ["s_ast", "s_set", "s_run", "s_ace"] }
+  oh1: { 1: ["w_kill", "w_recv", "w_long", "w_srvp", "w_spinL"], 2: ["m_grudge", "m_tool", "m_heavy", "m_back", "m_row"], 3: ["s_kill", "s_heavy", "s_row", "s_revenge"] },
+  oh2: { 1: ["w_kill", "w_blk", "w_dig", "w_long", "w_spinL", "w_dropB"], 2: ["m_tool", "m_grudge", "m_row", "m_lock", "m_back"], 3: ["s_kill", "s_row", "s_stuff", "s_late"] },
+  oh3: { 1: ["w_recv", "w_dig", "w_kill", "w_save", "w_spinR", "w_drop"], 2: ["m_grudge", "m_seen", "m_hunt", "m_dig", "m_row"], 3: ["s_kill", "s_dig", "s_long", "s_late"] },
+  mb1: { 1: ["w_blk", "w_quick", "w_long", "w_kill", "w_dropB"], 2: ["m_lock", "m_seen", "m_quick", "m_tool"], 3: ["s_stuff", "s_blk", "s_row", "s_late"] },
+  mb2: { 1: ["w_quick", "w_kill", "w_blk", "w_run", "w_spinL"], 2: ["m_quick", "m_row", "m_tool", "m_lock", "m_grudge"], 3: ["s_row", "s_kill", "s_ace", "s_stuff"] },
+  mb3: { 1: ["w_blk", "w_dig", "w_quick", "w_recv", "w_drop"], 2: ["m_lock", "m_seen", "m_quick", "m_dig"], 3: ["s_stuff", "s_kill", "s_late", "s_long"] },
+  op1: { 1: ["w_dig", "w_save", "w_srvp", "w_recv", "w_spinR"], 2: ["m_hunt", "m_seen", "m_dig", "m_grudge", "m_back"], 3: ["s_dig", "s_rival", "s_ace", "s_long"] },
+  op2: { 1: ["w_kill", "w_blk", "w_long", "w_srvp", "w_spinL", "w_drop"], 2: ["m_heavy", "m_tool", "m_lock", "m_grudge", "m_row"], 3: ["s_kill", "s_heavy", "s_stuff", "s_revenge"] },
+  op3: { 1: ["w_recv", "w_dig", "w_save", "w_long", "w_spinR", "w_drop"], 2: ["m_seen", "m_dig", "m_hunt", "m_grudge"], 3: ["s_dig", "s_rival", "s_long", "s_late"] },
+  s1: { 1: ["w_set", "w_var", "w_ast", "w_dig", "w_skyS", "w_drop"], 2: ["m_set", "m_ast", "m_var", "m_hunt"], 3: ["s_set", "s_ast", "s_long", "s_late"] },
+  s2: { 1: ["w_ast", "w_blk", "w_var", "w_dig", "w_dropB", "w_run"], 2: ["m_var", "m_ast", "m_lock", "m_hunt"], 3: ["s_ast", "s_stuff", "s_ace", "s_run"] },
+  s3: { 1: ["w_ast", "w_var", "w_set", "w_run", "w_skyS"], 2: ["m_ast", "m_set", "m_var", "m_hunt"], 3: ["s_ast", "s_set", "s_run", "s_ace"] }
 };
 var TYPE = {};
 for (const r in CHARS) for (const c of CHARS[r]) TYPE[c.id] = { role: r, name: c.type };
@@ -3005,30 +3017,32 @@ var FEAT_Q = 0.82;
 var RECV_Q = 0.6;
 var DIG_Q = 0.5;
 var SRVP_Q = 0.4;
-var LATE_PT = 20;
+var LATE_K = 0.6;
+var featNeed = (n, win) => Math.max(1, Math.round(n * Math.min(1, Math.max(0.4, (win || 25) / 25))));
 var RUN_N = 3;
 var LOCK_PTS = 6;
 var MARKS = FEATS.filter((f) => f.mark).map((f) => f.id);
 var DMARKS = FEATS.filter((f) => f.dmark).map((f) => f.id);
 var LONG_N = 8;
 var CHARGE = 100, CHARGE_MAX = 300;
-function featDeal(p) {
+function featDeal(p, win) {
   const P = FEAT_POOL[featType(p)] || {}, L = [];
   for (const tier of [1, 2, 3]) {
     const left = (P[tier] || []).map((id) => FEAT_CARD[id]).filter((c2) => c2 && !L.some((x) => x.ev === c2.ev));
     if (!left.length) continue;
     const c = left[Math.floor(rnd() * left.length)];
-    L.push({ card: c.id, name: c.name, ev: c.ev, need: c.need, id: c.give, n: 0, tier });
+    L.push({ card: c.id, name: c.name, ev: c.ev, need: featNeed(c.need, win), id: c.give, n: 0, tier });
   }
   return L;
 }
 var featSet = (p, list) => {
   p.ft = { type: featType(p), list: list.map(([ev, need, id]) => ({ ev, need, id, n: 0, tier: FEAT[id].t, name: "" })), has: {} };
 };
-function featInit() {
+function featInit(win) {
   WORLD.ftRun = { t: -1, n: 0 };
+  WORLD.ftLate = Math.ceil((win || 25) * LATE_K);
   for (const p of WORLD.players) {
-    p.ft = { type: featType(p), list: featDeal(p), has: {} };
+    p.ft = { type: featType(p), list: featDeal(p, win), has: {} };
     for (const m of MARKS) p[m] = null;
     for (const m of DMARKS) p[m] = null;
   }
@@ -3088,7 +3102,7 @@ function featNote(p, ev, arg) {
       continue;
     }
     p.ft.has[F.id] = F.uses || 1;
-    if (F.id === "sky" && p.human) p.srvType = "sky";
+    if (F.srv && p.human) p.srvType = F.id;
     say(`${COL[p.team].name} ${p.ch.name} 解鎖「${F.name}」`, F.col, true);
   }
 }
@@ -3124,12 +3138,28 @@ function featSnap() {
   const B = WORLD.ball;
   B.ftSnap = { tip: B.tip, perfect: B.perfect, heavy: B.heavy, setInfo: B.setInfo, prevP: B.prevP, atkP: B.atk ? B.attacker : null };
 }
+function featBlkT(b, a) {
+  featNote(b, "blkT", a);
+}
 function featBlkd(b, a) {
+  featNote(b, "blkT", a);
   featNote(b, "blk", a);
   featNote(b, "blkSame", a);
   if (a) {
     featNote(a, "blkBy", b);
     featBreak(a, "killRow");
+  }
+}
+var featSrv = (p) => SRV_FEATS.find((k) => featHas(p, k)) || null;
+var featSkyOf = (t) => team(t).find((p) => featSrv(p)) || null;
+function featSkyGive(from2, to) {
+  if (!from2 || !to || from2 === to || !to.ft) return;
+  for (const k of SRV_FEATS) {
+    if (!featHas(from2, k)) continue;
+    from2.ft.has[k] = 0;
+    if (from2.srvType === k) from2.srvType = "stand";
+    to.ft.has[k] = 1;
+    if (to.human) to.srvType = k;
   }
 }
 function featBreak(p, ev) {
@@ -3152,7 +3182,7 @@ function featWin(p, kind, arg, snap2) {
   const B = snap2 || WORLD.ball, sc = WORLD.score, t = p.team;
   if (kind === "kill" && B.tip) kind = "tipk";
   featNote(p, kind, arg);
-  if (Math.max(sc[0], sc[1]) >= LATE_PT) featNote(p, "late");
+  if (Math.max(sc[0], sc[1]) >= (WORLD.ftLate || 15)) featNote(p, "late");
   if (kind !== "kill") return;
   featNote(p, "killRow");
   if (sc[t] - 1 <= sc[1 - t] - 3) featNote(p, "behind3");
@@ -3287,7 +3317,9 @@ var SKY_PEN = 0.32;
 var SKY_MISS = 0.14;
 var skyGuard = (p) => clamp((st(p, "rcv") - 5) / 5 * 0.6 + sp(p, "pass") * 0.15, 0, 0.9);
 var skyBall = () => WORLD.ball.serve && WORLD.ball.srvKind === "sky";
-var skyKind = (p, kind) => kind === "sky" && !featUse(p, "sky") ? "stand" : kind;
+var skyKind = (p, kind) => FEAT[kind] && FEAT[kind].srv && !featUse(p, kind) ? FEAT[kind].base : kind;
+var SPIN_PEN = 0.2;
+var spinBall = () => WORLD.ball.serve && !!WORLD.ball.srvFx;
 var skyMiss = (p) => skyBall() ? SKY_MISS * (1 - skyGuard(p)) : 0;
 var LINK_SPD = 1.1;
 var LINK_BLK = 3;
@@ -3340,13 +3372,17 @@ function featRecv(p, fresh) {
   const B = WORLD.ball;
   let d = 0;
   if (skyBall()) d -= SKY_PEN * (1 - skyGuard(p));
+  if (spinBall()) {
+    d -= SPIN_PEN * (1 - skyGuard(p));
+    pop(p, FEAT[B.srvFx].name, FEAT[B.srvFx].col);
+  }
   if (B.atk && !B.tip && from(p.grudge, B.attacker)) {
     p.grudge = null;
     d -= GRUDGE_Q;
     pop(p, "彈開！", FEAT.grudge.col);
     say(`${B.attacker.ch.name} 的球把 ${p.ch.name} 的手彈開了（接球 −${Math.round(GRUDGE_Q * 100)}%）`, FEAT.grudge.col, true);
   }
-  if (B.serve && from(p.hunt, B.lastP)) {
+  if (B.serve && p.hunt && B.lastP && B.lastP.team !== p.team) {
     p.hunt = null;
     d -= HUNT_Q;
     pop(p, "被盯上", FEAT.hunt.col);
@@ -3459,11 +3495,13 @@ function placeHeld() {
   }
   WORLD.ball.vx = WORLD.ball.vy = WORLD.ball.vz = 0;
 }
-var jumpSrv = (k) => k === "jump" || k === "jf";
+var spinSrv = (k) => !!(FEAT[k] && FEAT[k].srv && FEAT[k].base === "jump");
+var isJ = (k) => k === "jump" || spinSrv(k);
+var jumpSrv = (k) => isJ(k) || k === "jf";
 function srvContact(p, kind) {
   const f = tnet(p.team), side = p.hitS && Math.abs(p.hitS.z - p.z) > 0.03 ? Math.sign(p.hitS.z - p.z) : -f;
   if (kind === "jf") return { x: p.x + f * 1.05, y: HANDUP + 0.12 + p.jumpH * 0.6, z: p.z + side * 0.3 };
-  return { x: p.x + f * (kind === "jump" ? 1.75 : 0.3), y: kind === "jump" ? HANDUP + 0.15 + p.jumpH * 0.85 : HANDUP + 0.12, z: p.z + side * 0.3 };
+  return { x: p.x + f * (isJ(kind) ? 1.75 : 0.3), y: isJ(kind) ? HANDUP + 0.15 + p.jumpH * 0.85 : HANDUP + 0.12, z: p.z + side * 0.3 };
 }
 function startToss(p, kind) {
   WORLD.ball.held = p;
@@ -3471,16 +3509,37 @@ function startToss(p, kind) {
   WORLD.ball.held = null;
   WORLD.ball.toss = true;
   WORLD.ball.tossKind = kind;
-  const vy = kind === "jump" ? 7.2 : kind === "jf" ? 6.3 : 5.4, c = srvContact(p, kind), y0 = WORLD.ball.y, a = 0.5 * G, b = -vy, cc = c.y - y0, disc2 = b * b - 4 * a * cc, t = disc2 > 0 ? (-b + Math.sqrt(disc2)) / (2 * a) : 0.9;
+  const vy = isJ(kind) ? 7.2 : kind === "jf" ? 6.3 : 5.4, c = srvContact(p, kind), y0 = WORLD.ball.y, a = 0.5 * G, b = -vy, cc = c.y - y0, disc2 = b * b - 4 * a * cc, t = disc2 > 0 ? (-b + Math.sqrt(disc2)) / (2 * a) : 0.9;
   WORLD.ball.vy = vy;
   WORLD.ball.vx = (c.x - WORLD.ball.x) / t;
   WORLD.ball.vz = (c.z - WORLD.ball.z) / t;
   WORLD.ball.tossT = t;
   p.tossAt = WORLD.time;
 }
-var SERVEN = { stand: "飄球", jump: "跳發", jfloat: "平飄", jf: "跳飄", sky: "天花板" };
+var SERVEN = { stand: "飄球", jump: "跳發", jfloat: "平飄", jf: "跳飄", sky: "天花板", hookR: "右旋跳發", hookL: "左旋跳發", drop: "下墜跳發" };
+function spinDrive(tx, tz, speed) {
+  const B = WORLD.ball;
+  let ax = tx, az = tz;
+  for (let i = 0; i < 6; i++) {
+    driveTo(ax, az, speed);
+    if (!B.spS && !B.spT) return;
+    const b = { x: B.x, y: B.y, z: B.z, vx: B.vx, vy: B.vy, vz: B.vz, spS: B.spS, spT: B.spT, spX: B.spX };
+    for (let k = 0; k < 400 && b.y > BR; k++) stepB(b, 1 / 60);
+    ax += (tx - b.x) * 0.9;
+    az += (tz - b.z) * 0.9;
+  }
+}
+var setSpin = (fx, t) => {
+  const B = WORLD.ball, S2 = fx && FEAT[fx].spin;
+  B.spS = S2 ? S2.s : 0;
+  B.spT = S2 ? S2.t : 0;
+  B.spX = sd(t);
+};
 var srvApex = (kind, y) => kind === "sky" ? SKY_APEX : kind === "jf" ? Math.max(y + 0.08, NETH + 0.75) : kind === "jfloat" ? Math.max(y + 0.25, 3.15) : Math.max(y + 0.5, 3.7);
-var srvOrder = (p) => featHas(p, "sky") ? [...SRV_ORDER, "sky"] : SRV_ORDER;
+var srvOrder = (p) => {
+  const L = SRV_FEATS.filter((k) => featHas(p, k));
+  return L.length ? [...SRV_ORDER, ...L] : SRV_ORDER;
+};
 var SRV_ORDER = ["stand", "jump", "jfloat", "jf"];
 function srvStep(p, dir) {
   const L = srvOrder(p), i = Math.max(0, L.indexOf(p.srvType || "stand"));
@@ -3501,7 +3560,9 @@ function netY() {
 }
 function doServe(p, kind, q) {
   kind = skyKind(p, kind);
-  if (p.srvType === "sky") p.srvType = "stand";
+  if (FEAT[p.srvType] && !featHas(p, p.srvType)) p.srvType = "stand";
+  const fx = spinSrv(kind) ? kind : null;
+  if (fx) kind = "jump";
   p.hit = { k: "serve", x: WORLD.ball.x, y: WORLD.ball.y, z: WORLD.ball.z, t: WORLD.time };
   const t = p.team, so = sd(1 - t);
   WORLD.ball.toss = false;
@@ -3563,13 +3624,21 @@ function doServe(p, kind, q) {
   d += (rnd() - 0.5) * sc;
   z += (rnd() - 0.5) * sc * 0.8;
   const sv = (1 + 0.02 * pr(p, "s_serve")) * (1 + 0.1 * am) * (hasT2(p, "server") ? 1.07 : 1);
+  WORLD.ball.srvFx = fx;
+  if (fx) {
+    d = clamp(d, 4, 8.2);
+    z = clamp(z, -M.wid + 0.7, M.wid - 0.7);
+    say(`${p.ch.name}：${FEAT[fx].name}！`, FEAT[fx].col, true);
+    WORLD.ball.trailC = FEAT[fx].col;
+  }
   if (kind === "jump") {
-    let spd2 = jumpServeSpeedBase(p) * (0.85 + 0.25 * q) * sv;
-    driveTo(so * d, z, spd2);
+    let spd2 = jumpServeSpeedBase(p) * (0.85 + 0.25 * q) * sv * (fx ? 0.92 : 1);
+    setSpin(fx, t);
+    spinDrive(so * d, z, spd2);
     if (!p.human) for (let i = 0; i < 6 && netY() < NETH + 0.3; i++) {
       spd2 *= 0.95;
       d = Math.min(d + 0.25, 8.6);
-      driveTo(so * d, z, spd2);
+      spinDrive(so * d, z, spd2);
     }
     WORLD.ball.power = servePower(p);
     HOOKS.burst(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z, "#ffd23f", 12, 3);
@@ -3622,7 +3691,7 @@ function doServe(p, kind, q) {
   IO.actKey(p, "serve", 0.1);
   if (q > 0.5) sigFx(p, "srv", WORLD.ball);
   const lab = q > 0.82 ? ["PERFECT", "#ffd23f"] : q > 0.5 ? ["GOOD", "#3ee0a0"] : ["BAD", "#a9b0cc"];
-  pop(p, SERVEN[kind] + " " + lab[0], lab[1]);
+  pop(p, SERVEN[fx || kind] + " " + lab[0], lab[1]);
   if (is6()) {
     const bt = overlapTeam();
     if (bt !== null) {
@@ -3650,8 +3719,16 @@ function srvPreview(p, kind) {
   B.float = 0;
   B.spS = 0;
   B.spT = 0;
-  if (kind === "jump") driveTo(so * d, z, jumpServeSpeedBase(p) * 1.1 * k);
-  else {
+  const fx = spinSrv(kind) && featHas(p, kind) ? kind : null, spX0 = B.spX;
+  if (spinSrv(kind)) kind = "jump";
+  if (fx) {
+    d = clamp(d, 4, 8.2);
+    z = clamp(z, -M.wid + 0.7, M.wid - 0.7);
+  }
+  if (kind === "jump") {
+    setSpin(fx, t);
+    spinDrive(so * d, z, jumpServeSpeedBase(p) * 1.1 * k * (fx ? 0.92 : 1));
+  } else {
     d = Math.max(d, 2.5);
     driveTo(so * d, z, floatServeSpeedBase(p) * k);
     let ap = srvApex(kind, B.y);
@@ -3663,7 +3740,8 @@ function srvPreview(p, kind) {
       ap += 0.2;
     }
   }
-  const b = { x: B.x, y: B.y, z: B.z, vx: B.vx, vy: B.vy, vz: B.vz }, path = [];
+  const b = { x: B.x, y: B.y, z: B.z, vx: B.vx, vy: B.vy, vz: B.vz, spS: B.spS, spT: B.spT, spX: B.spX }, path = [];
+  B.spX = spX0;
   for (let i = 0; i < 400; i++) {
     stepB(b, 1 / 60);
     if (i % 2 === 0) path.push({ x: b.x, y: b.y, z: b.z });
@@ -3850,6 +3928,7 @@ function blockResolve(zc, yc, atkT, defT) {
     fxAt("#c9f0ff", 8);
     IO.SFX.block();
     res("tip");
+    featBlkT(b, WORLD.ball.blkAtk);
     return true;
   }
   if (f < 0.2) {
@@ -3865,6 +3944,7 @@ function blockResolve(zc, yc, atkT, defT) {
   fxAt("#c9f0ff", 12);
   IO.SFX.block();
   res(Math.abs(vz) > 4 ? "toolIn" : "soft");
+  featBlkT(b, WORLD.ball.blkAtk);
   return true;
 }
 function landOf(b02) {
@@ -4247,7 +4327,7 @@ function newGame() {
   pickAces();
   applyStyles();
   initMood();
-  featInit();
+  featInit(winPts());
   treeApply();
   WORLD.profDone = false;
   WORLD.sets = [0, 0];
@@ -4310,7 +4390,7 @@ function setupServe(t) {
   if (!is6()) {
     const order = team(t);
     WORLD.server = order[WORLD.serverIdx[t] % order.length];
-  }
+  } else featSkyGive(featSkyOf(t), WORLD.server);
   WORLD.server.x = sd(t) * (M.half + 1.4);
   WORLD.server.z = WORLD.server.human ? 0 : (rnd() - 0.5) * 3;
   WORLD.server.tx = WORLD.server.x;
@@ -4356,6 +4436,10 @@ function point$fn(w, why) {
   if (w !== WORLD.serveTeam) {
     if (WORLD.served[w]) WORLD.serverIdx[w]++;
     WORLD.served[w] = true;
+    {
+      const k = is6() ? -1 : team(w).indexOf(featSkyOf(w));
+      if (k >= 0) WORLD.serverIdx[w] = k;
+    }
     if (is6()) rotate(w);
   }
   WORLD.serveTeam = w;
@@ -11752,7 +11836,7 @@ function netStartLocal(serveT, rot) {
     pickAces();
     applyStyles();
     initMood();
-    featInit();
+    featInit(MATCH.win);
     treeApply();
   }
   WORLD.profDone = false;
@@ -16289,7 +16373,7 @@ function update0(dt) {
       return;
     }
     if (!s.human && !WORLD.ball.toss && WORLD.stT > 2.6) {
-      s.tk = featHas(s, "sky") ? "sky" : hasT2(s, "floater") ? rnd() < 0.6 ? "jf" : "jfloat" : rnd() < aiJumpServeChance(s) * (hasT2(s, "server") ? 2.2 : 1) * (psOf(s).jsrv || 1) * jsrvMul(s) * (WORLD.tac && WORLD.tac[s.team].srv === "bomb" ? 1.8 : 1) ? "jump" : rnd() < 0.35 ? "jf" : rnd() < 0.35 ? "jfloat" : "stand";
+      s.tk = featSrv(s) || (hasT2(s, "floater") ? rnd() < 0.6 ? "jf" : "jfloat" : rnd() < aiJumpServeChance(s) * (hasT2(s, "server") ? 2.2 : 1) * (psOf(s).jsrv || 1) * jsrvMul(s) * (WORLD.tac && WORLD.tac[s.team].srv === "bomb" ? 1.8 : 1) ? "jump" : rnd() < 0.35 ? "jf" : rnd() < 0.35 ? "jfloat" : "stand");
       startToss(s, s.tk);
       if (jumpSrv(s.tk)) {
         s.tx = srvContact(s, s.tk).x - tnet(s.team) * 0.3;

@@ -1,7 +1,7 @@
 // 攻防核心：攻擊力 vs 攔網牆判定
 import { clamp, lerp, rnd } from '../../core/math.js';
 import { featBlock } from '../feats/effects.js';
-import { featBlkd, featWin } from '../feats/state.js';
+import { featBlkT, featBlkd, featWin } from '../feats/state.js';
 import { BR, HANDUP, LINES, M, NETH } from '../../data/court.js';
 import { TS, pr, skM, skRk } from '../../model/loadout.js';
 import { attackPowerBase, blockHalfWidth, blockReach, blockStrengthBase } from '../../model/mechanics.js';
@@ -86,9 +86,9 @@ export function blockResolve(zc,yc,atkT,defT){
   if(back){say(Math.abs(vz)>4?'碰手彈開！':'攔回！',Math.abs(vz)>4?'#ffb347':'#7af0c0',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'back');pop(b,'BLOCK','#7af0c0');fxAt('#7af0c0',14);doShake(.25);IO.SFX.block();res('back');featBlkd(b,WORLD.ball.blkAtk);return true;}
   const L=landOf(WORLD.ball),out=!L||Math.abs(L.z)>M.wid||Math.abs(L.x)>M.half;
   if(out){say(smash?'撞飛攔網！':'打手出界！','#ff8a2a',true);if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'tool');doShake(.3);fxAt('#ff8a2a',12);IO.SFX.block();res('toolOut');return true;}
-  if(k==='tip'){say('擦到手！','#c9f0ff');fxAt('#c9f0ff',8);IO.SFX.block();res('tip');return true;}
+  if(k==='tip'){say('擦到手！','#c9f0ff');fxAt('#c9f0ff',8);IO.SFX.block();res('tip');featBlkT(b,WORLD.ball.blkAtk);return true;}
   if(f<.2){say(smash?'撞穿攔網！':'打穿攔網！','#ff8a2a');if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'tool');fxAt('#ff8a2a',10);IO.SFX.block();res('through');return true;}
-  say(Math.abs(vz)>4?'碰手彈開！':'撐起！','#c9f0ff');if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'soft');fxAt('#c9f0ff',12);IO.SFX.block();res(Math.abs(vz)>4?'toolIn':'soft');return true;}
+  say(Math.abs(vz)>4?'碰手彈開！':'撐起！','#c9f0ff');if(typeof HOOKS.blockFx==='function')HOOKS.blockFx(0,yc,zc,'soft');fxAt('#c9f0ff',12);IO.SFX.block();res(Math.abs(vz)>4?'toolIn':'soft');featBlkT(b,WORLD.ball.blkAtk);return true;}
 // 球的落點（照現在的速度、含旋轉，模擬到落地）
 export function landOf(b0){const b={x:b0.x,y:b0.y,z:b0.z,vx:b0.vx,vy:b0.vy,vz:b0.vz,spS:b0.spS||0,spT:b0.spT||0,spX:b0.spX||0};for(let i=0;i<600;i++){stepB(b,1/60);if(b.y<=BR)return{x:b.x,z:b.z};}return null;}
 export let BSTAT={};

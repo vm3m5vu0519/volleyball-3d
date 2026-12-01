@@ -24,7 +24,10 @@ export const SKY_MISS=.14;   // 電腦直接漏接的機率最多加多少
 // 剋它：接球能力和「一傳」專精。回傳 0～.9＝抵銷掉幾成（接球 10＝六成；一傳專精每「等同 1 點能力」再多一成半）
 export const skyGuard=p=>clamp((st(p,'rcv')-5)/5*.6+sp(p,'pass')*.15,0,.9);
 const skyBall=()=>WORLD.ball.serve&&WORLD.ball.srvKind==='sky';
-export const skyKind=(p,kind)=>kind==='sky'&&!featUse(p,'sky')?'stand':kind;
+// 解鎖的發球：手上有才發得出來（發出去就用掉），沒有就退回一般的（天花板→飄球、旋球跳發→跳發）
+export const skyKind=(p,kind)=>FEAT[kind]&&FEAT[kind].srv&&!featUse(p,kind)?FEAT[kind].base:kind;
+export const SPIN_PEN=.2;    // 右旋／左旋／下墜跳發：接球品質最多扣多少（跟天花板一樣，接球能力高的人影響小）
+const spinBall=()=>WORLD.ball.serve&&!!WORLD.ball.srvFx;
 export const skyMiss=p=>skyBall()?SKY_MISS*(1-skyGuard(p)):0;
 
 // ---- 超快攻連動（舉球員） ----
@@ -87,8 +90,9 @@ const from=(m,q)=>m&&q&&m.by===q.id;
 // 接球品質加減（第一下接對方打過來的球）：天花板發球扣、沒被攔到的破牆球加、被看穿的扣球加
 export function featRecv(p,fresh){if(!fresh)return 0;const B=WORLD.ball;let d=0;
   if(skyBall())d-=SKY_PEN*(1-skyGuard(p));
+  if(spinBall()){d-=SPIN_PEN*(1-skyGuard(p));pop(p,FEAT[B.srvFx].name,FEAT[B.srvFx].col);}
   if(B.atk&&!B.tip&&from(p.grudge,B.attacker)){p.grudge=null;d-=GRUDGE_Q;pop(p,'彈開！',FEAT.grudge.col);say(`${B.attacker.ch.name} 的球把 ${p.ch.name} 的手彈開了（接球 −${Math.round(GRUDGE_Q*100)}%）`,FEAT.grudge.col,true);}
-  if(B.serve&&from(p.hunt,B.lastP)){p.hunt=null;d-=HUNT_Q;pop(p,'被盯上',FEAT.hunt.col);say(`${B.lastP.ch.name} 的發球又找上 ${p.ch.name}（接球 −${Math.round(HUNT_Q*100)}%）`,FEAT.hunt.col,true);}
+  if(B.serve&&p.hunt&&B.lastP&&B.lastP.team!==p.team){ /* 盯上：對方隊任何人的發球都算（以前只算掛的那個人，4 人制他幾乎不會再發到） */p.hunt=null;d-=HUNT_Q;pop(p,'被盯上',FEAT.hunt.col);say(`${B.lastP.ch.name} 的發球又找上 ${p.ch.name}（接球 −${Math.round(HUNT_Q*100)}%）`,FEAT.hunt.col,true);}
   if(B.atk&&!B.blockTouch&&live('brkT'))d+=BRK_DIG;
   if(B.atk&&live('seenT'))d+=SEEN_DIG;
   if(!B.tip&&(B.atk||B.serve)&&featUse(p,'iron')){d+=IRON_Q;pop(p,'鐵壁',FEAT.iron.col);}
