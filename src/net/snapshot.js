@@ -1,5 +1,6 @@
 // 比賽狀態序列化（房主送出的快照）
 import { NET } from './session.js';
+import { spd } from '../sim/player/motion.js';
 import { WORLD } from '../sim/world.js';
 export let NET_SKIP;
 
@@ -22,7 +23,7 @@ export function netSnap(){const P=[];
   const B={};if(WORLD.ball)for(const k in WORLD.ball){if(k==='trail'||k==='ox'||k==='oy'||k==='oz')continue;const s=ser(WORLD.ball[k],1);if(s!==undefined)B[k]=s;}
   const G={};for(const k of NET_G){let v;try{v=(0,eval)(k);}catch(e){continue;}G[k]=ser(v,1);}
   // ak：每位遠端玩家「房主已經收到他的第幾筆輸入、收到後過了幾毫秒」，成員端用來預測自己的移動（client.js predictMe）
-  const now=performance.now()-(NET.lagMs||0),ak={};for(const p of WORLD.players)if(p.rc&&p.rc.n!==undefined)ak[p.owner]=[p.rc.n,Math.round(now-p.rc.at)];
+  const now=performance.now()-(NET.lagMs||0),ak={};for(const p of WORLD.players)if(p.rc&&p.rc.n!==undefined)ak[p.owner]=[p.rc.n,Math.round(now-p.rc.at),Math.round(spd(p)*1000)/1000]; /* 第三個：房主算出來這個人現在的跑速。能力值（st）不在快照裡，房主開賽時又會加王牌、技能樹的加成，成員自己算會不一樣，預測就一直被修正 */
   const ev=NET.ev;NET.ev=[];return{t:'s',ht:Math.round(now*10)/10,P,B,G,ev,ak};}
 
 export function init_net_snapshot(){NET_SKIP=new Set(['ch','st','ox','oy','oz','oyaw','holdP','hitS','rc','owner','pname','rolls','diveAim']);

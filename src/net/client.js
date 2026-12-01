@@ -43,7 +43,7 @@ export function netApply(m){
 //   畫面上的位置每格先照本機輸入走，再把跟預測位置的差慢慢修掉（差超過 1.5 公尺直接對齊），所以房主修正時不會跳。
 // 判定還是房主說了算：預測只影響自己看到的自己，別人、球都照房主的畫面。
 const RAWK=['x','z','ox','oz','vx','vz','yaw','oyaw'];
-function stepMe(s,r,dt,me,A){const sp=spd(me)*(r.rd?.62:1)*(A.loadT>0?.3:1)*(A.landT>0?.45:1),k=Math.min(1,dt*24);s.vx+=(r.mx*sp-s.vx)*k;s.vz+=(r.mz*sp-s.vz)*k;s.x+=s.vx*dt;s.z+=s.vz*dt;
+function stepMe(s,r,dt,me,A){const sp=(A.sp||spd(me))*(r.rd?.62:1)*(A.loadT>0?.3:1)*(A.landT>0?.45:1),k=Math.min(1,dt*24);s.vx+=(r.mx*sp-s.vx)*k;s.vz+=(r.mz*sp-s.vz)*k;s.x+=s.vx*dt;s.z+=s.vz*dt;
   const lim=M.half+7,sg=sd(me.team),zl=M.wid+6.5;s.x=sg<0?clamp(s.x,-lim,-.3):clamp(s.x,.3,lim);s.z=clamp(s.z,-zl,zl);
   if(A.state==='serve'&&A.srv===WORLD.players.indexOf(me)&&!A.toss)s.x=sg<0?Math.min(s.x,-(M.half+.4)):Math.max(s.x,M.half+.4);}
 export function predictMe(d){const me=WORLD.human,A=NET.au,R=NET.raw;if(!me||!R)return;
@@ -52,7 +52,7 @@ export function predictMe(d){const me=WORLD.human,A=NET.au,R=NET.raw;if(!me||!R)
   if(free&&cur){const rate=A.rate===undefined?.85:A.rate;while(H.length&&H[0].n<A.ack)H.shift();
     const s={x:A.x,z:A.z,vx:A.vx||0,vz:A.vz||0};let skip=Math.max(0,A.age||0)/1000;
     for(const r of H){let t=r.d;if(r.n===A.ack){if(skip>=t){skip-=t;continue;}t-=skip;skip=0;}stepMe(s,r,t*rate,me,A);}
-    const P=NET.pd;if(!P)NET.pd=s;else{stepMe(P,cur,d*rate,me,A);const ex=s.x-P.x,ez=s.z-P.z;if(Math.hypot(ex,ez)>1.5)NET.pd=s;else{const k=Math.min(1,d*10);P.x+=ex*k;P.z+=ez*k;P.vx+=(s.vx-P.vx)*k;P.vz+=(s.vz-P.vz)*k;}}}
+    const P=NET.pd;if(!P)NET.pd=s;else{stepMe(P,cur,d*rate,me,A);const ex=s.x-P.x,ez=s.z-P.z,pe=Math.hypot(ex,ez);NET.perrMax=Math.max(NET.perrMax||0,pe);NET.perrSum=(NET.perrSum||0)+pe;NET.perrN=(NET.perrN||0)+1; /* 量測用：本機預測跟房主差多少（tests/node/net-soak.mjs） */if(pe>1.5){NET.pd=s;NET.psnap=(NET.psnap||0)+1;}else{const k=Math.min(1,d*10);P.x+=ex*k;P.z+=ez*k;P.vx+=(s.vx-P.vx)*k;P.vz+=(s.vz-P.vz)*k;}}}
   const P=NET.pd,w=NET.pw*NET.pw*(3-2*NET.pw),a=PRES.ALPHA,by=angLerp(R.oyaw??R.yaw,R.yaw,a);
   if(!P||w<=0){NET.py=by;if(!free)NET.pd=null;return;}
   me.x=me.ox=lerp(lerp(R.ox,R.x,a),P.x,w);me.z=me.oz=lerp(lerp(R.oz,R.z,a),P.z,w);me.vx=lerp(R.vx,P.vx,w);me.vz=lerp(R.vz,P.vz,w);

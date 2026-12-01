@@ -6,6 +6,7 @@
 //   最後算每一項「後三分之一 ÷ 前三分之一」，會一直變大的列出來。結果：out/soak/report.json、out/soak/report.html
 // 用法：npm run build && npm run stage，然後
 //   node tests/node/net-soak.mjs [--min 10] [--clients 1] [--team 4] [--ws] [--gpu|--soft] [--every 10] [--win 15] [--no-pause] [--gfx 2]
+//   --solo 60：成員先自己打 60 秒單人賽再加入連線（使用者回報的情境）；--lag 80 --jitter 60：每個人收到的訊息都晚 80～140 毫秒（模擬真實網路）
 //   --ws：關掉直連，全部經伺服器中轉（朋友之間直連不上時走的路）；--gfx：固定畫質（不給就照遊戲自己的自動畫質）
 import { chromium } from '@playwright/test';
 import { spawn, execFile } from 'node:child_process';
@@ -15,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 const H = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; }, has = k => argv.includes(k);
 const MIN = +opt('--min', 10), NC = +opt('--clients', 1), TEAM = +opt('--team', 4), EVERY = +opt('--every', 10), WIN = +opt('--win', 15), PORT = +opt('--port', 8799);
+const SOLO = +opt('--solo', 0), LAG = +opt('--lag', 0), JIT = +opt('--jitter', 0);
 const WS_ONLY = has('--ws'), SOFT = has('--soft'), PAUSE = !has('--no-pause'), GFX = opt('--gfx', ''), TAG = opt('--tag', WS_ONLY ? 'ws' : 'rtc');
 const OUT = path.join(H, 'out', 'soak'), SRV = path.join(OUT, 'srv'), PLAY = path.join(H, 'out', 'play');
 if (!fs.existsSync(path.join(PLAY, 'index.html'))) { console.error('找不到 out/play：先 npm run build && npm run stage'); process.exit(2); }
@@ -43,7 +45,7 @@ function inPage(cfg) {
   for (const C of [window.WebSocket, window.RTCDataChannel]) { if (!C) continue; const P = C.prototype, send = P.send;
     P.send = function (s) { const n = s.length || s.byteLength || 0; ST.tx += n; ST.txN++; if (n > ST.txMax) ST.txMax = n; return send.call(this, s); };
     const d = Object.getOwnPropertyDescriptor(P, 'onmessage');
-    Object.defineProperty(P, 'onmessage', { configurable: true, get() { return d.get.call(this); }, set(f) { d.set.call(this, f && function (e) { const n = e.data.length || 0, now = performance.now(); ST.rx += n; ST.rxN++; if (n > ST.rxMax) ST.rxMax = n; if (n > 200) { if (ST.lastRx) ST.gaps.push(now - ST.lastRx); ST.lastRx = now; } return f.call(this, e); }); } }); }
+    Object.defineProperty(P, 'onmessage', { configurable: true, get() { return d.get.call(this); }, set(f) { let rel = 0; const real = f; if (f && (cfg.lag || cfg.jit)) f = function (e) { const at = Math.max(rel, performance.now() + cfg.lag + Math.random() * cfg.jit); rel = at; setTimeout(() => real.call(this, e), at - performance.now()); }; d.set.call(this, f && function (e) { const n = e.data.length || 0, now = performance.now(); ST.rx += n; ST.rxN++; if (n > ST.rxMax) ST.rxMax = n; if (n > 200) { if (ST.lastRx) ST.gaps.push(now - ST.lastRx); ST.lastRx = now; } return f.call(this, e); }); } }); }
   // 音效節點建立了幾個
   for (const AC of [window.AudioContext, window.webkitAudioContext]) { if (!AC) continue; for (const k of ['createOscillator', 'createBufferSource', 'createGain', 'createBiquadFilter']) { const f = AC.prototype[k]; if (f) AC.prototype[k] = function () { ST.au++; return f.apply(this, arguments); }; } }
   const pct = (a, p) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 0;
@@ -55,6 +57,7 @@ function inPage(cfg) {
     try { o.pfSim = PF.n ? PF.sim / PF.n : 0; o.pfRen = PF.n ? PF.ren / PF.n : 0; o.pfHud = PF.n ? PF.hud / PF.n : 0; o.pfWorst = PF.worst; PF.sim = PF.ren = PF.hud = PF.n = PF.worst = 0; } catch (e) {}
     try { const I = renderer.info; o.geo = I.memory.geometries; o.tex = I.memory.textures; o.prog = I.programs ? I.programs.length : 0; o.calls = I.render.calls; o.tris = I.render.triangles; let n = 0, vis = 0; scene.traverse(x => { n++; if (x.visible) vis++; }); o.objs = n; o.vis = vis; } catch (e) {}
     try { o.state = WORLD.state; o.score = WORLD.score.join('-'); o.players = WORLD.players.length; o.parts = PRES.parts.length; o.msgs = PRES.msgs.length; o.gfx = +S.gfx; o.keysP = WORLD.players[0] ? Object.keys(WORLD.players[0]).length : 0; o.keysB = WORLD.ball ? Object.keys(WORLD.ball).length : 0;
+      o.perr = NET.perrMax || 0; o.perrAvg = NET.perrN ? NET.perrSum / NET.perrN : 0; o.psnap = NET.psnap || 0; NET.perrMax = NET.perrSum = NET.perrN = NET.psnap = 0; o.ace = WORLD.human && WORLD.human.ace ? 1 : 0; o.spd = WORLD.human ? +spd(WORLD.human).toFixed(3) : 0; o.spdH = NET.au && NET.au.sp || 0;
       o.q = NET.q.length; o.ev = NET.ev.length; o.buf = NET.buf || 0; o.hist = NET.hist ? NET.hist.length : 0; o.rtc = rtcCount(); o.started = NET.started ? 1 : 0; o.lastKeys = Object.keys(NET.last).length; } catch (e) {}
     o.dom = document.getElementsByTagName('*').length; o.canv = document.getElementsByTagName('canvas').length; o.hidden = document.hidden ? 1 : 0;
     return o; };
@@ -91,7 +94,7 @@ async function open(name, i) { const dir = path.join(OUT, `prof-${stamp}-${i}`);
   const ctx = await chromium.launchPersistentContext(dir, { headless: true, args, viewport: { width: 1280, height: 720 } });
   const p = ctx.pages()[0] || await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 200)); }); p.on('crash', () => errs.push('分頁當掉'));
-  await p.addInitScript(inPage, { pause: PAUSE });
+  await p.addInitScript(inPage, { pause: PAUSE, lag: LAG, jit: JIT });
   if (WS_ONLY || GFX !== '') await p.addInitScript(([ws, g]) => { const t = setInterval(() => { try { if (typeof S === 'object' && S) { if (ws) S.netDirect = false; if (g !== '') { S.gfx = +g; try { applyGfx(); } catch (e) {} } clearInterval(t); } } catch (e) {} }, 50); }, [WS_ONLY, GFX]);
   await p.goto(URL, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => typeof NET === 'object' && document.getElementById('mNet'), null, { timeout: 90000 }); await p.waitForTimeout(1500);
   const cdp = await ctx.newCDPSession(p); await cdp.send('Performance.enable'); await cdp.send('HeapProfiler.enable');
@@ -100,6 +103,11 @@ const host = await open('房主', 0); const clients = []; for (let i = 0; i < NC
 const gl = await host.p.evaluate(() => { try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; } catch (e) { return String(e); } });
 console.log(`畫圖裝置：${gl}`);
 
+// 成員先打單人（走真的選單：比賽 → 開始比賽），打完用暫停選單回主選單
+if (SOLO) { for (const c of clients) { await c.p.evaluate(() => { newGame(); }); }
+  console.log(`成員先打單人 ${SOLO} 秒…`); await clients[0].p.waitForTimeout(SOLO * 1000);
+  for (const c of clients) { const s = await c.p.evaluate(() => ({ st: WORLD.state, sc: WORLD.score.join('-'), tex: renderer.info.memory.textures })); console.log(`  ${c.name} 單人打到 ${s.sc}，貼圖 ${s.tex}`);
+    await c.p.evaluate(() => { dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); }); await c.p.waitForTimeout(400); await c.p.evaluate(() => document.getElementById('bTitle').click()); await c.p.waitForTimeout(800); } }
 // ── 開房、坐下、開賽 ──
 await host.p.click('#mNet'); await host.p.fill('#nName', '房主'); await host.p.click('#nCreate'); await host.p.waitForFunction(() => NET.on && NET.code, null, { timeout: 15000 });
 const code = await host.p.evaluate(() => NET.code);
@@ -138,7 +146,7 @@ while (Date.now() < END) { await new Promise(r => setTimeout(r, EVERY * 1000)); 
 
 // ── 分析：前三分之一和後三分之一比 ──
 const KEYS = [['heap', 'JS 記憶體（MB，回收後）'], ['memAll', '瀏覽器全部程序（MB）'], ['memRender', '網頁程序（MB）'], ['memGpu', '顯示程序（MB）'], ['nodes', 'DOM 節點'], ['listeners', '事件監聽'], ['geo', 'three.js 幾何'], ['tex', 'three.js 貼圖'], ['prog', '著色器程式'], ['objs', '場景物件'], ['calls', '每格畫幾次'],
-  ['ftAvg', '每格平均（ms）'], ['ftP95', '每格 95%（ms）'], ['ftMax', '每格最慢（ms）'], ['ft50', '超過 50ms 的格數'], ['pfSim', '模擬／連線（ms）'], ['pfRen', '畫圖（ms）'], ['pfHud', '介面（ms）'], ['tx', '送出位元組'], ['txMax', '最大一筆送出'], ['rx', '收到位元組'], ['rxMax', '最大一筆收到'], ['gapMax', '快照最長間隔（ms）'], ['q', '積著沒播的快照'], ['buf', '播放緩衝（ms）'], ['keysP', '球員欄位數'], ['msgs', '畫面訊息數'], ['parts', '粒子數'], ['au', '音效節點建立數'], ['srv', '伺服器記憶體（MB）']];
+  ['ftAvg', '每格平均（ms）'], ['ftP95', '每格 95%（ms）'], ['ftMax', '每格最慢（ms）'], ['ft50', '超過 50ms 的格數'], ['pfSim', '模擬／連線（ms）'], ['pfRen', '畫圖（ms）'], ['pfHud', '介面（ms）'], ['tx', '送出位元組'], ['txMax', '最大一筆送出'], ['rx', '收到位元組'], ['rxMax', '最大一筆收到'], ['gapMax', '快照最長間隔（ms）'], ['perrAvg', '走位預測誤差平均（公尺）'], ['perr', '走位預測誤差最大（公尺）'], ['psnap', '走位被直接拉回的次數'], ['q', '積著沒播的快照'], ['buf', '播放緩衝（ms）'], ['keysP', '球員欄位數'], ['msgs', '畫面訊息數'], ['parts', '粒子數'], ['au', '音效節點建立數'], ['srv', '伺服器記憶體（MB）']];
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 const report = { tag: TAG, minutes: MIN, team: TEAM, clients: NC, wsOnly: WS_ONLY, gl, matches, events, peers: [] }; let flags = 0;
 for (const o of peers) { const R = o.rows.filter(r => !r.err && r.started), n = R.length, A = R.slice(Math.floor(n * .1), Math.floor(n * .4)), Z = R.slice(Math.floor(n * .7)), trend = [];

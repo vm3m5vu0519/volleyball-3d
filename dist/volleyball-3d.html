@@ -4770,7 +4770,7 @@ function netSnap() {
     G2[k] = ser(v, 1);
   }
   const now = performance.now() - (NET.lagMs || 0), ak = {};
-  for (const p of WORLD.players) if (p.rc && p.rc.n !== void 0) ak[p.owner] = [p.rc.n, Math.round(now - p.rc.at)];
+  for (const p of WORLD.players) if (p.rc && p.rc.n !== void 0) ak[p.owner] = [p.rc.n, Math.round(now - p.rc.at), Math.round(spd(p) * 1e3) / 1e3];
   const ev = NET.ev;
   NET.ev = [];
   return { t: "s", ht: Math.round(now * 10) / 10, P, B, G: G2, ev, ak };
@@ -11662,6 +11662,7 @@ function netSeen(m) {
   if (k) {
     A.ack = k[0];
     A.age = k[1];
+    A.sp = k[2];
   }
 }
 function netStart() {
@@ -11679,6 +11680,9 @@ function netStart() {
   netStartLocal(serve, rot);
 }
 function netStartLocal(serveT, rot) {
+  PRES.paused = false;
+  PRES.slowT = 0;
+  PRES.hitstop = 0;
   NET.started = true;
   NET.overShown = false;
   NET.q = [];
@@ -14586,7 +14590,7 @@ function netApply(m) {
 }
 var RAWK = ["x", "z", "ox", "oz", "vx", "vz", "yaw", "oyaw"];
 function stepMe(s, r, dt, me, A) {
-  const sp2 = spd(me) * (r.rd ? 0.62 : 1) * (A.loadT > 0 ? 0.3 : 1) * (A.landT > 0 ? 0.45 : 1), k = Math.min(1, dt * 24);
+  const sp2 = (A.sp || spd(me)) * (r.rd ? 0.62 : 1) * (A.loadT > 0 ? 0.3 : 1) * (A.landT > 0 ? 0.45 : 1), k = Math.min(1, dt * 24);
   s.vx += (r.mx * sp2 - s.vx) * k;
   s.vz += (r.mz * sp2 - s.vz) * k;
   s.x += s.vx * dt;
@@ -14623,9 +14627,14 @@ function predictMe(d) {
     if (!P2) NET.pd = s;
     else {
       stepMe(P2, cur, d * rate2, me, A);
-      const ex = s.x - P2.x, ez = s.z - P2.z;
-      if (Math.hypot(ex, ez) > 1.5) NET.pd = s;
-      else {
+      const ex = s.x - P2.x, ez = s.z - P2.z, pe = Math.hypot(ex, ez);
+      NET.perrMax = Math.max(NET.perrMax || 0, pe);
+      NET.perrSum = (NET.perrSum || 0) + pe;
+      NET.perrN = (NET.perrN || 0) + 1;
+      if (pe > 1.5) {
+        NET.pd = s;
+        NET.psnap = (NET.psnap || 0) + 1;
+      } else {
         const k = Math.min(1, d * 10);
         P2.x += ex * k;
         P2.z += ez * k;

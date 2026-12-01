@@ -82,12 +82,13 @@ function netSeen(m){if(m.ht===undefined)return;const A=NET.au||(NET.au={}),i=WOR
     const e=Math.abs(now-m.ht-A.off);A.off+=(now-m.ht-A.off)*.05;A.dev+=(e-A.dev)*(e>A.dev?.25:.01);A.gap+=(gap-A.gap)*(gap>A.gap?.25:.01);
     NET.buf=clamp(A.gap*1.2+A.dev*2.2+8,40,160);}
   else if(A.ht===undefined){A.off=now-m.ht;A.dev=12;A.gap=25;}
-  A.ht=m.ht;if('time' in G)A.time=G.time;const k=m.ak&&m.ak[NET.id];if(k){A.ack=k[0];A.age=k[1];}}
+  A.ht=m.ht;if('time' in G)A.time=G.time;const k=m.ak&&m.ak[NET.id];if(k){A.ack=k[0];A.age=k[1];A.sp=k[2];}}
 // 開賽：房主和每個人都用同一張座位表建立球員（id 順序一致），之後只有房主在跑比賽
 export function netStart(){if(!NET.host)return;NET.frozen=false;PRES.paused=false;const empty=Object.keys(NET.peers).filter(id=>!NET.slots.some(s=>s.owner===+id));
   if(empty.length){netStatus('還有人沒選位置：'+empty.map(id=>NET.peers[id]).join('、'),true);return;}
   const serve=rnd()<.5?0:1,rot=[rnd()*6|0,rnd()*6|0];netSend({t:'lock',v:true});netSend({t:'start',slots:NET.slots,win:NET.win,diff:NET.diff,team:NET.team,serve,rot});netStartLocal(serve,rot);}
 export function netStartLocal(serveT,rot){
+  PRES.paused=false;PRES.slowT=0;PRES.hitstop=0; /* 單人賽留下來的暫停、慢動作不能帶進連線（成員端暫停著的話按鍵全部不收、畫面時間不走） */
   NET.started=true;NET.overShown=false;NET.q=[];NET.acc=0;NET.rt=NET.aht=NET.pht=undefined;NET.au=null;NET.raw=null;NET.pd=null;NET.pw=0;NET.hist=[];/* NET.seq 不歸零：輸入編號只能一直往上。以前每次開賽歸零，房主如果先收到歸零前送出的大編號，之後的小編號全被當成過期輸入丟掉，成員就動不了 */NET.hk='';NET.buf=undefined;NET.last={};NET.ev=[];
   MATCH.mode='net';MATCH.win=NET.win;MATCH.teamSize=netN();show(null);const N=netN();
   WORLD.players=[];WORLD.PID=0;WORLD.human=null;const my=NET.slots.findIndex(s=>s.owner===NET.id);WORLD.ME=my>=0?Math.floor(my/N):0;
