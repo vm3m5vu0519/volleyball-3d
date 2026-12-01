@@ -29,7 +29,7 @@ sun=new TH.DirectionalLight('#fff8ec',.55);sun.position.set(3,20,5);scene.add(su
 sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-15,right:15,top:12,bottom:-12,near:2,far:60});sun.shadow.bias=-.0006;
 // 室內體育館：楓木地板（整片木頭，場內顏色略深）、白線、深藍色防撞牆、淺色牆面與高窗、天花板桁架和燈板
 (function(){
-  const W=M.wid,HF=M.half,GW=W+6,GL=HF+7,GH=11;   // 牆：|z|=GW、|x|=GL，天花板高 GH
+  const W=M.wid,HF=M.half,GW=W+M.gz,GL=HF+M.gx,GH=11;   // 牆：|z|=GW、|x|=GL，天花板高 GH
   // 木質體育館地板（2026-11-24 使用者：場地色系用木質的體育館，整體看起來清楚）：整片楓木條，球場內顏色深一階，線是白的
   //   一張貼圖 4×4 公尺：16 排木條（每條 25 公分寬），每條深淺略有不同、接縫錯開、加一點木紋
   const wood=(rgb,seed)=>{let r=seed;const Rn=()=>(r=(r*16807)%2147483647)/2147483647;return ctex(1024,1024,(c,w,h)=>{const rows=16,ph=h/rows;

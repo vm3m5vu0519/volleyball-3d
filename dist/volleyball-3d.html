@@ -1156,7 +1156,7 @@ var roleOf = (t, r) => WORLD.players.find((p) => p.team === t && p.role === r);
 var has = () => false;
 
 // src/data/court.js
-var M = { half: 9, wid: 4.5, per: 4 };
+var M = { half: 9, wid: 4.5, per: 4, gz: 9, gx: 10 };
 var NETH = 2.43;
 var G = 9.8;
 var PG = 14;
@@ -4633,8 +4633,20 @@ function crossNet(px, py, pz) {
     WORLD.PC = {};
     HOOKS.burst(0, Math.max(0.3, yc), zc, "#ffffff", 6, 2);
     IO.SFX.net();
-    if (WORLD.ball.lastTeam !== null) fault(1 - WORLD.ball.lastTeam, "掛網！");
-    else say("掛網！", "#a9b0cc");
+    const B = WORLD.ball;
+    if (B.lastTeam === null) {
+      say("掛網！", "#a9b0cc");
+      return;
+    }
+    if (B.serve || B.touches >= 3) {
+      fault(1 - B.lastTeam, "掛網！");
+      return;
+    }
+    B.netLive = B.serial;
+    B.serve = false;
+    B.tip = false;
+    B.reactT = WORLD.time + 0.12;
+    say("掛網，球還活著！", "#ffe08a");
   }
 }
 
@@ -5347,7 +5359,7 @@ function init_view_crowd() {
       cv.height = 256;
       const tx = new TH.CanvasTexture(cv);
       const m = new TH.Mesh(new TH.PlaneGeometry(6.2, 3), new TH.MeshBasicMaterial({ map: tx, fog: false }));
-      const G_ = window.GYM || { L: HF + 7 };
+      const G_ = window.GYM || { L: HF + M.gx };
       m.position.set(s * (G_.L - 0.12), 6.4, 0);
       m.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2;
       {
@@ -5477,7 +5489,7 @@ function init_view_post() {
         }
       }
     };
-    const G_ = window.GYM || { W: W4 + 6 };
+    const G_ = window.GYM || { W: W4 + M.gz };
     if (window.CROWD_OFF !== 0) return;
     for (let k = 0; k < 4; k++) {
       const d = G_.W - 0.4 - (4 - k) * 0.8, y = 0.45 * (k + 1);
@@ -11199,12 +11211,13 @@ function renderNet() {
   for (const t of [0, 1]) {
     const col = document.createElement("div");
     col.className = "nTeam";
-    col.innerHTML = `<h4 style="color:${COL[t].ui}">${COL[t].name}</h4>`;
+    const cap = netCaptain(t), capN = cap ? cap === NET.id ? "你" : NET.peers[cap] || "玩家" : "";
+    col.innerHTML = `<h4 style="color:${COL[t].ui}">${COL[t].name}</h4><p class="sub" style="margin:0 0 6px;font-size:11.5px">${cap ? `隊長：${capN}（最先坐下的人，決定 AI 隊友）` : "還沒有人坐：AI 由房主決定"}</p>`;
     slotRoles().forEach((r, k) => {
       const i = t * netN() + k, s = NET.slots[i] || {}, me = s.owner === NET.id, b = document.createElement("button");
       b.className = "nSlot" + (me ? " me" : s.owner ? " taken" : "");
       const ch = CHARS[r].find((c) => c.id === s.ch) || CHARS[r][0];
-      b.innerHTML = `<span class="nr">${ROLE[r].name}</span><span class="nn">${s.owner ? (me ? "你・" : "") + s.name : "AI"}</span><span class="nc">${ch.name}</span>`;
+      b.innerHTML = `<span class="nr">${ROLE[r].name}</span><span class="nn">${s.owner ? (me ? "你・" : "") + s.name + (s.owner === cap ? "（隊長）" : "") : "AI"}</span><span class="nc">${s.owner ? ch.name : ch.type}</span>`;
       b.disabled = !!s.owner && !me;
       b.onclick = () => {
         const pf = profNet(profCur()), chId = pf && CHARS[r].some((c) => c.id === pf.look) ? pf.look : prep.chars[r], sk0 = pf && pf.skin || (prep.skinPin && prep.skinPin[r] ? prep.skins[r] : ""), sk = netSkinOk(sk0) ? sk0 : "";
@@ -11212,7 +11225,28 @@ function renderNet() {
         else netSend({ t: "seat", i, ch: chId, skin: sk, pf });
       };
       col.appendChild(b);
-      const can = me || NET.host && !s.owner, sel = document.createElement("select");
+      const aiCan = netAiCan(NET.id, i), row = s.owner ? col : col.appendChild(Object.assign(document.createElement("div"), { style: "display:flex;gap:6px" }));
+      if (!s.owner) {
+        const ts = document.createElement("select");
+        ts.className = "slotSkin";
+        ts.disabled = !aiCan;
+        ts.title = "AI 隊友是哪一種球員（隊長決定）";
+        CHARS[r].forEach((c) => {
+          const e = document.createElement("option");
+          e.value = c.id;
+          e.textContent = `AI：${c.type}`;
+          e.title = c.note;
+          ts.appendChild(e);
+        });
+        ts.value = ch.id;
+        ts.title = "AI 隊友是哪一種球員（隊長決定）：" + ch.note;
+        ts.onchange = () => {
+          if (NET.host) netAiCh(NET.id, i, ts.value);
+          else netSend({ t: "ai", i, ch: ts.value });
+        };
+        row.appendChild(ts);
+      }
+      const can = me || aiCan, sel = document.createElement("select");
       sel.className = "slotSkin";
       sel.disabled = !can;
       sel.title = "這個位置的角色外觀";
@@ -11230,7 +11264,7 @@ function renderNet() {
         if (NET.host) netSkin(NET.id, i, sel.value);
         else netSend({ t: "skin", i, skin: sel.value });
       };
-      col.appendChild(sel);
+      row.appendChild(sel);
     });
     g.appendChild(col);
   }
@@ -11734,15 +11768,39 @@ function netInitSlots() {
   });
   const seated = old.map((s, i) => ({ s, t: oldN ? Math.floor(i / oldN) : 0, r: teamRoles(oldN)[oldN ? i % oldN : 0] })).filter((x) => x.s && x.s.owner);
   if (!seated.length) seated.push({ s: { owner: NET.id, name: NET.name, ch: prep.chars[prep.role] }, t: 0, r: prep.role });
+  seated.forEach((x) => {
+    if (!x.s.at) x.s.at = NET.seatN = (NET.seatN | 0) + 1;
+  });
   for (const x of seated) {
     const k = NET.slots.findIndex((s, i) => !s.owner && Math.floor(i / netN()) === x.t && rs[i % netN()] === x.r);
     if (k >= 0) NET.slots[k] = { ...x.s, skin: x.s.skin || NET.slots[k].skin };
   }
 }
 var netSkinOk = (v) => typeof v === "string" && /^b-[\w-]{1,60}$/.test(v);
+function netCaptain(t) {
+  const N = netN();
+  let best = null;
+  NET.slots.forEach((s, i) => {
+    if (s && s.owner && Math.floor(i / N) === t && (!best || (s.at || 0) < (best.at || 0))) best = s;
+  });
+  return best ? best.owner : null;
+}
+var netAiCan = (id, i) => {
+  const s = NET.slots[i];
+  if (!s || s.owner) return false;
+  const c = netCaptain(Math.floor(i / netN()));
+  return c ? c === id : NET.host && id === NET.id;
+};
+function netAiCh(id, i, ch) {
+  if (!NET.host || !netAiCan(id, i)) return;
+  const r = slotRoles()[i % netN()];
+  if (!CHARS[r].some((c) => c.id === ch)) return;
+  NET.slots[i].ch = ch;
+  netLobby();
+}
 function netSkin(id, i, skin) {
   const s = NET.slots[i];
-  if (!s || (s.owner ? s.owner !== id : id !== NET.id) || !NET.host) return;
+  if (!s || !NET.host || (s.owner ? s.owner !== id : !netAiCan(id, i))) return;
   s.skin = netSkinOk(skin) ? skin : "";
   netLobby();
 }
@@ -11750,14 +11808,18 @@ function netSeat(id, name, i, ch, skin, pf) {
   if (i < 0 || i >= NET.slots.length) return;
   const s = NET.slots[i];
   if (s.owner && s.owner !== id) return;
-  NET.slots.forEach((x) => {
+  let at = 0;
+  NET.slots.forEach((x, k) => {
     if (x.owner === id) {
+      if (Math.floor(k / netN()) === Math.floor(i / netN())) at = x.at || 0;
       x.owner = null;
       x.name = "";
       x.pf = null;
+      x.at = 0;
     }
   });
   s.owner = id;
+  s.at = at || (NET.seatN = (NET.seatN | 0) + 1);
   s.name = name;
   s.pf = netPfOk(pf);
   if (netSkinOk(skin)) s.skin = skin;
@@ -11815,6 +11877,7 @@ function netMsg(m) {
         if (x.owner === m.id) {
           x.owner = null;
           x.name = "";
+          x.at = 0;
         }
       });
       for (const p of WORLD.players) if (p.owner === m.id) {
@@ -11833,6 +11896,10 @@ function netMsg(m) {
     }
     if (m.t === "skin") {
       netSkin(m.from, m.i, m.skin);
+      return;
+    }
+    if (m.t === "ai") {
+      netAiCh(m.from, m.i, m.ch);
       return;
     }
     if (m.t === "npause") {
@@ -12969,7 +13036,7 @@ function init_view_renderer_2() {
   Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 12, bottom: -12, near: 2, far: 60 });
   sun.shadow.bias = -6e-4;
   (function() {
-    const W4 = M.wid, HF = M.half, GW = W4 + 6, GL = HF + 7, GH = 11;
+    const W4 = M.wid, HF = M.half, GW = W4 + M.gz, GL = HF + M.gx, GH = 11;
     const wood = (rgb, seed3) => {
       let r = seed3;
       const Rn = () => (r = r * 16807 % 2147483647) / 2147483647;
@@ -13505,8 +13572,8 @@ function updateCamera(dt) {
   cam.position.set(camS.p.x + (rnd() - 0.5) * s, camS.p.y + (rnd() - 0.5) * s, camS.p.z + (rnd() - 0.5) * s);
   cam.position.y -= PRES.camKick * Math.sin(Math.min(1, PRES.camKick / 0.11) * Math.PI);
   if (WORLD.human && WORLD.state !== "menu" && WORLD.state !== "over") {
-    cam.position.x = clamp(cam.position.x, -M.half - 6.5, M.half + 6.5);
-    cam.position.z = clamp(cam.position.z, -M.wid - 5.5, M.wid + 5.5);
+    cam.position.x = clamp(cam.position.x, -M.half - M.gx + 0.5, M.half + M.gx - 0.5);
+    cam.position.z = clamp(cam.position.z, -M.wid - M.gz + 0.5, M.wid + M.gz - 0.5);
     cam.position.y = Math.min(cam.position.y, 10.6);
   }
   cam.lookAt(camS.l);
@@ -14876,7 +14943,7 @@ function stepMe(s, r, dt, me, A) {
   s.vz += (r.mz * sp2 - s.vz) * k;
   s.x += s.vx * dt;
   s.z += s.vz * dt;
-  const lim = M.half + 7, sg = sd(me.team), zl = M.wid + 6.5;
+  const lim = M.half + M.gx - 1, sg = sd(me.team), zl = M.wid + M.gz - 1;
   s.x = sg < 0 ? clamp(s.x, -lim, -0.3) : clamp(s.x, 0.3, lim);
   s.z = clamp(s.z, -zl, zl);
   if (A.state === "serve" && A.srv === WORLD.players.indexOf(me) && !A.toss) s.x = sg < 0 ? Math.min(s.x, -(M.half + 0.4)) : Math.max(s.x, M.half + 0.4);
@@ -15663,7 +15730,8 @@ function brain(t) {
     return;
   }
   if (WORLD.state !== "play") return;
-  const ours = WORLD.ball.lastTeam === t && WORLD.ball.touches > 0;
+  const netSave = WORLD.ball.netLive === WORLD.ball.serial && WORLD.ball.lastTeam === t && WORLD.ball.touches < 3;
+  const ours = WORLD.ball.lastTeam === t && WORLD.ball.touches > 0 && !netSave;
   WORLD.ball.call[t] = null;
   if (!ours) {
     const o = 1 - t, oT = WORLD.ball.lastTeam === o ? WORLD.ball.touches : 0, onTheirSide = Math.sign(WORLD.ball.x) !== sdt;
@@ -15721,7 +15789,7 @@ function brain(t) {
     const far = mineTouched ? 6 : 0;
     const react = WORLD.time < (WORLD.ball.reactT || 0) && (WORLD.ball.blockTouch || WORLD.ball.lastTeam !== t);
     if (!react && !letGo && L && Math.sign(L.x) === sdt && WORLD.ball.lastTeam !== null && Math.abs(L.x) < M.half + 3.5 + far && Math.abs(L.z) < M.wid + 3 + far) {
-      const cand = mine2.filter((p) => p.stun <= 0 && p.rec <= 0 && p.y < 0.3);
+      const cand = mine2.filter((p) => p.stun <= 0 && p.rec <= 0 && p.y < 0.3 && !(netSave && p === WORLD.ball.lastP && !WORLD.ball.blockTouch));
       const arr = (p) => Math.hypot(p.x - L.x, p.z - L.z) / spd(p) + (p.y > 0 ? Math.max(0, (p.vy + Math.sqrt(p.vy * p.vy + 2 * PG * p.y)) / PG) : 0) - (p.human ? 0.2 : 0);
       const cost = (p) => arr(p) + (p.role === "set" && cand.some((q) => q !== p && q.role !== "set" && arr(q) < L.t - 0.05) ? 0.9 : 0);
       if (cand.length) {
@@ -15944,7 +16012,7 @@ function ballCollide(b, dt, dead) {
       }
     }
   }
-  const G_ = window.GYM || { W: W4 + 6, L: HF + 7, H: 11 }, wz = G_.W - BRV - 0.16, wx = G_.L - BRV - 0.16;
+  const G_ = window.GYM || { W: W4 + M.gz, L: HF + M.gx, H: 11 }, wz = G_.W - BRV - 0.16, wx = G_.L - BRV - 0.16;
   if (Math.abs(b.z) > wz && Math.abs(b.pz ?? b.z) <= wz + 0.01) {
     const v = Math.abs(b.vz), e = b.y < 2.2 ? 0.4 : 0.6;
     b.z = Math.sign(b.z) * wz;
@@ -16441,7 +16509,7 @@ function updatePlayer(p, dt) {
     const toward = p.vx * tnet(p.team);
     p.run = toward > 1.6 ? Math.min(1, p.run + dt * 2.2) : Math.max(0, p.run - dt * 3);
   }
-  const lim = M.half + 6, s = sd(p.team), zl = M.wid + 5;
+  const lim = M.half + M.gx - 1, s = sd(p.team), zl = M.wid + M.gz - 1;
   p.x = s < 0 ? clamp(p.x, -lim, -0.3) : clamp(p.x, 0.3, lim);
   p.z = clamp(p.z, -zl, zl);
   if (WORLD.state === "serve" && p === WORLD.server && !WORLD.ball.toss) p.x = s < 0 ? Math.min(p.x, -(M.half + 0.4)) : Math.max(p.x, M.half + 0.4);
@@ -16728,7 +16796,7 @@ function update0(dt) {
     spinRoll(WORLD.ball);
     PRES.bounceSnd = WORLD.time;
     const inside = Math.abs(WORLD.ball.x) <= M.half + BR && Math.abs(WORLD.ball.z) <= M.wid + BR;
-    if (inside) HOOKS.point(WORLD.ball.x < 0 ? 1 : 0);
+    if (inside) HOOKS.point(WORLD.ball.x < 0 ? 1 : 0, WORLD.ball.netLive === WORLD.ball.serial && Math.sign(WORLD.ball.x) === sd(WORLD.ball.lastTeam) ? "掛網！" : void 0);
     else HOOKS.point(WORLD.ball.lastTeam === null ? 1 - WORLD.serveTeam : 1 - WORLD.ball.lastTeam, "出界！");
   }
   INTENT.local.consume();

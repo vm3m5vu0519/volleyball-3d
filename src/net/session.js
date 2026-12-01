@@ -39,13 +39,20 @@ export function netInitSlots(){const old=NET.slots||[],oldN=old.length/2;NET.slo
   for(const t of [0,1])rs.forEach((r,k)=>{const c=CHARS[r][(t*2+k)%CHARS[r].length];NET.slots.push({owner:null,name:'',ch:c.id,skin:X.length?X[(t*rs.length+k)%X.length]:''});});
   const seated=old.map((s,i)=>({s,t:oldN?Math.floor(i/oldN):0,r:teamRoles(oldN)[oldN?i%oldN:0]})).filter(x=>x.s&&x.s.owner);
   if(!seated.length)seated.push({s:{owner:NET.id,name:NET.name,ch:prep.chars[prep.role]},t:0,r:prep.role});
+  seated.forEach(x=>{if(!x.s.at)x.s.at=NET.seatN=(NET.seatN|0)+1;}); /* 房主一開房就坐下：他是紅隊隊長 */
   for(const x of seated){const k=NET.slots.findIndex((s,i)=>!s.owner&&Math.floor(i/netN())===x.t&&rs[i%netN()]===x.r);if(k>=0)NET.slots[k]={...x.s,skin:x.s.skin||NET.slots[k].skin};}}
 // 座位的外觀（s.skin）：只收內建和伺服器上的角色（b- 開頭），大家的電腦才都有；存在自己瀏覽器的上傳模型別人看不到
 export const netSkinOk=v=>typeof v==='string'&&/^b-[\w-]{1,60}$/.test(v);
-// 換外觀：坐在那個位置的人可以換自己的；沒人坐的位置（AI）由房主換
-export function netSkin(id,i,skin){const s=NET.slots[i];if(!s||(s.owner?s.owner!==id:id!==NET.id)||!NET.host)return;s.skin=netSkinOk(skin)?skin:'';netLobby();}
+// 隊長：每一隊最早坐下的人（s.at＝坐下的順序；同隊換位置不會變）。這一隊沒人坐的位置（AI 隊友）由隊長決定用哪一種球員、什麼外觀；整隊都沒人就由房主決定。
+//   2026-12-01 使用者：「多人遊戲兩邊第一個加入的人可以調整 ai 隊友，看要哪一個哪一種類型的」
+export function netCaptain(t){const N=netN();let best=null;NET.slots.forEach((s,i)=>{if(s&&s.owner&&Math.floor(i/N)===t&&(!best||(s.at||0)<(best.at||0)))best=s;});return best?best.owner:null;}
+export const netAiCan=(id,i)=>{const s=NET.slots[i];if(!s||s.owner)return false;const c=netCaptain(Math.floor(i/netN()));return c?c===id:NET.host&&id===NET.id;};
+// AI 隊友換球員類型（角色模板，data/characters.js：每個位置三種）
+export function netAiCh(id,i,ch){if(!NET.host||!netAiCan(id,i))return;const r=slotRoles()[i%netN()];if(!CHARS[r].some(c=>c.id===ch))return;NET.slots[i].ch=ch;netLobby();}
+// 換外觀：坐在那個位置的人可以換自己的；沒人坐的位置（AI）由那一隊的隊長換
+export function netSkin(id,i,skin){const s=NET.slots[i];if(!s||!NET.host||(s.owner?s.owner!==id:!netAiCan(id,i)))return;s.skin=netSkinOk(skin)?skin:'';netLobby();}
 export function netSeat(id,name,i,ch,skin,pf){if(i<0||i>=NET.slots.length)return;const s=NET.slots[i];if(s.owner&&s.owner!==id)return;
-  NET.slots.forEach(x=>{if(x.owner===id){x.owner=null;x.name='';x.pf=null;}});s.owner=id;s.name=name;s.pf=netPfOk(pf);if(netSkinOk(skin))s.skin=skin;if(ch&&CHARS[slotRoles()[i%netN()]].some(c=>c.id===ch))s.ch=ch;netLobby();}
+  let at=0;NET.slots.forEach((x,k)=>{if(x.owner===id){if(Math.floor(k/netN())===Math.floor(i/netN()))at=x.at||0;x.owner=null;x.name='';x.pf=null;x.at=0;}});s.owner=id;s.at=at||(NET.seatN=(NET.seatN|0)+1);s.name=name;s.pf=netPfOk(pf);if(netSkinOk(skin))s.skin=skin;if(ch&&CHARS[slotRoles()[i%netN()]].some(c=>c.id===ch))s.ch=ch;netLobby();}
 export function netLobby(){if(!NET.host)return;netSend({t:'lobby',slots:NET.slots,win:NET.win,diff:NET.diff,team:NET.team,peers:NET.peers});renderNet();}
 export function netMsg(m){
   if(m.t==='room'){NET.on=true;NET.id=m.id;NET.code=m.code;NET.host=m.host;NET.client=!m.host;
@@ -55,11 +62,12 @@ export function netMsg(m){
   if(m.t==='closed'){netReset();toMenu('vNet');netStatus('房主離開了，房間已關閉',true);renderNet();return;}
   if(NET.host){
     if(m.t==='peer+'){NET.peers[m.id]=m.name;netLobby();rtcOffer(m.id);return;}
-    if(m.t==='peer-'){rtcDrop(m.id);delete NET.peers[m.id];NET.slots.forEach(x=>{if(x.owner===m.id){x.owner=null;x.name='';}});
+    if(m.t==='peer-'){rtcDrop(m.id);delete NET.peers[m.id];NET.slots.forEach(x=>{if(x.owner===m.id){x.owner=null;x.name='';x.at=0;}});
       for(const p of WORLD.players)if(p.owner===m.id){p.owner=null;p.human=false;p.rc=null;p.pname='';if(WORLD.state!=='menu')say(`${m.name||'有玩家'}離線，由 AI 接手`,'#a9b0cc');}
       netLobby();return;}
     if(m.t==='seat'){netSeat(m.from,NET.peers[m.from]||'玩家',m.i,m.ch,m.skin,m.pf);return;}
     if(m.t==='skin'){netSkin(m.from,m.i,m.skin);return;}
+    if(m.t==='ai'){netAiCh(m.from,m.i,m.ch);return;}
     if(m.t==='npause'){netPauseSet(!!m.v,NET.peers[m.from]||'玩家');return;}
     if(m.t==='in'){const p=WORLD.players.find(x=>x.owner===m.from&&x.rc);if(!p)return;const rc=p.rc;if(m.n<rc.n)return; /* 換線時晚到的舊輸入 */rc.held=new Set(m.h||[]);(m.tr||[]).forEach(a=>rc.trig.add(a));
       if(m.n!==undefined){rc.n=m.n;rc.at=performance.now();}rc.cy=+m.cy||0;rc.cp=+m.cp||0;rc.cf=m.cf||[1,0];rc.cg=m.cg||[0,0,false];rc.sp=m.sp||[0,0];return;}

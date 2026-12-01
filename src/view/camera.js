@@ -92,7 +92,7 @@ export function updateCamera(dt){
   // （原本鏡頭快速移動時用 CSS 模糊整個畫面，瀏覽器重繪很重、會造成卡頓，拿掉）
   if(PRES.camKick>0)PRES.camKick=Math.max(0,PRES.camKick-dt*.6);if(PRES.fovKick>0)PRES.fovKick=Math.max(0,PRES.fovKick-dt*30);
   const s=PRES.shake>0?PRES.shake*.15:0;cam.position.set(camS.p.x+(rnd()-.5)*s,camS.p.y+(rnd()-.5)*s,camS.p.z+(rnd()-.5)*s);cam.position.y-=PRES.camKick*Math.sin(Math.min(1,PRES.camKick/.11)*Math.PI);
-  if(WORLD.human&&WORLD.state!=='menu'&&WORLD.state!=='over'){cam.position.x=clamp(cam.position.x,-M.half-6.5,M.half+6.5);cam.position.z=clamp(cam.position.z,-M.wid-5.5,M.wid+5.5);cam.position.y=Math.min(cam.position.y,10.6);}   // 比賽中鏡頭留在場館裡（牆 |x|=half+7、|z|=wid+6、天花板 11）
+  if(WORLD.human&&WORLD.state!=='menu'&&WORLD.state!=='over'){cam.position.x=clamp(cam.position.x,-M.half-M.gx+.5,M.half+M.gx-.5);cam.position.z=clamp(cam.position.z,-M.wid-M.gz+.5,M.wid+M.gz-.5);cam.position.y=Math.min(cam.position.y,10.6);}   // 比賽中鏡頭留在場館裡（牆 |x|=half+7、|z|=wid+6、天花板 11）
   cam.lookAt(camS.l);
   {const nr=mode===3&&WORLD.human&&WORLD.state!=='menu'&&WORLD.state!=='over'?.32:.1;if(cam.near!==nr){cam.near=nr;cam.updateProjectionMatrix();}}   // 第一人稱：貼在臉旁邊的肩膀、衣領不畫（不然會被切成一大塊擋住畫面），伸出去的手照畫
   const f=fov-(PRES.slowT>0||PRES.bulletT>0?4:0);baseFov+=(f-baseFov)*Math.min(1,dt*8);const nf=baseFov+PRES.fovKick;if(Math.abs(cam.fov-nf)>.01){cam.fov=nf;cam.updateProjectionMatrix();}

@@ -33,7 +33,7 @@ export function updatePlayer(p,dt){
   if(p.y>0||p.vy>0){p.vy-=PG*pGravK(p.vy,p.hangT,p.jk)*dt;p.y+=p.vy*dt;
     if(p.y<=0){p.y=0;p.vy=0;p.app=0;p.plan=null;p.jset=null;p.assist=false;p.landT=p.jk==='blk'?.1:.2;p.jk='';p.charging=false;p.swingReq=null;if(!p.act||['jump','spike','block','serve'].includes(p.act.slot))IO.actKey(p,'land',.02);}}
   else{const toward=p.vx*tnet(p.team);p.run=toward>1.6?Math.min(1,p.run+dt*2.2):Math.max(0,p.run-dt*3);}
-  const lim=M.half+6,s=sd(p.team),zl=M.wid+5;   /* 牆在 |x|=half+7、|z|=wid+6：以前可以走到牆上甚至穿過去（z 到 wid+6.5），鏡頭跟到牆外就看到牆的背面，整個畫面全黑 */p.x=s<0?clamp(p.x,-lim,-.3):clamp(p.x,.3,lim);p.z=clamp(p.z,-zl,zl);
+  const lim=M.half+M.gx-1,s=sd(p.team),zl=M.wid+M.gz-1;   /* 牆在 |x|=half+7、|z|=wid+6：以前可以走到牆上甚至穿過去（z 到 wid+6.5），鏡頭跟到牆外就看到牆的背面，整個畫面全黑 */p.x=s<0?clamp(p.x,-lim,-.3):clamp(p.x,.3,lim);p.z=clamp(p.z,-zl,zl);
   if(WORLD.state==='serve'&&p===WORLD.server&&!WORLD.ball.toss)p.x=s<0?Math.min(p.x,-(M.half+.4)):Math.max(p.x,M.half+.4);
   const toNet=p.team?-Math.PI/2:Math.PI/2,sp=Math.hypot(p.vx,p.vz);let want=toNet;
   if(p.dive>0)want=Math.atan2(p.vx,p.vz);

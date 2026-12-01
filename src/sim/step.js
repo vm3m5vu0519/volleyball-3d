@@ -121,5 +121,5 @@ export function update0(dt){
     // 落地後照真實反彈繼續動（得分鏡頭裡看得到球彈起、滾走）
     WORLD.ball.vy=v*BALL_E;WORLD.ball.vx*=.85;WORLD.ball.vz*=.85;spinRoll(WORLD.ball);PRES.bounceSnd=WORLD.time;
     const inside=Math.abs(WORLD.ball.x)<=M.half+BR&&Math.abs(WORLD.ball.z)<=M.wid+BR;
-    if(inside)HOOKS.point(WORLD.ball.x<0?1:0);else HOOKS.point(WORLD.ball.lastTeam===null?1-WORLD.serveTeam:1-WORLD.ball.lastTeam,'出界！');}
+    if(inside)HOOKS.point(WORLD.ball.x<0?1:0,WORLD.ball.netLive===WORLD.ball.serial&&Math.sign(WORLD.ball.x)===sd(WORLD.ball.lastTeam)?'掛網！':undefined);else HOOKS.point(WORLD.ball.lastTeam===null?1-WORLD.serveTeam:1-WORLD.ball.lastTeam,'出界！');}
   INTENT.local.consume();}

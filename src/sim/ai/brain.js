@@ -30,7 +30,9 @@ export function brain(t){
   if(WORLD.state==='serve'){ai.forEach(p=>{if(p!==WORLD.server){const s=spot(p,'r');go(p,s.d,s.z);}});return;}
   if(WORLD.state!=='play')return;
   // 攔網碰到球之後（自己隊 touches=0）跟對方打過來的球一樣：要去救，不能當成自己的球而呆站
-  const ours=WORLD.ball.lastTeam===t&&WORLD.ball.touches>0;WORLD.ball.call[t]=null;
+  // 掛網但球還活著（rules/rally.js 的 netLive）：自己隊還有次數，跟對方打過來的球一樣去救（剛碰過球的人不能連擊，不派他）
+  const netSave=WORLD.ball.netLive===WORLD.ball.serial&&WORLD.ball.lastTeam===t&&WORLD.ball.touches<3;
+  const ours=WORLD.ball.lastTeam===t&&WORLD.ball.touches>0&&!netSave;WORLD.ball.call[t]=null;
   if(!ours){
     const o=1-t,oT=WORLD.ball.lastTeam===o?WORLD.ball.touches:0,onTheirSide=Math.sign(WORLD.ball.x)!==sdt;
     // 對方在組織進攻：兩個網前的人攔網，其他人照攻手的位置分區防守
@@ -71,7 +73,7 @@ export function brain(t){
     // 反應時間：球剛碰到攔網（方向突然改變，兩隊都要反應約 0.24 秒）、對方剛扣球出手（4 人制約 0.07～0.15 秒、6 人制約 0.18～0.3 秒）時，AI 還不會重新判斷、起步或飛撲
     const react=WORLD.time<(WORLD.ball.reactT||0)&&(WORLD.ball.blockTouch||WORLD.ball.lastTeam!==t);
     if(!react&&!letGo&&L&&Math.sign(L.x)===sdt&&WORLD.ball.lastTeam!==null&&Math.abs(L.x)<M.half+3.5+far&&Math.abs(L.z)<M.wid+3+far){
-      const cand=mine.filter(p=>p.stun<=0&&p.rec<=0&&p.y<.3);
+      const cand=mine.filter(p=>p.stun<=0&&p.rec<=0&&p.y<.3&&!(netSave&&p===WORLD.ball.lastP&&!WORLD.ball.blockTouch));
       // 誰去接：先看誰來得及（跑到落點的時間＋還在空中的時間）。舉球員盡量留給第二球，但只有別人來得及時才讓；都來不及就派最快到的
       const arr=p=>Math.hypot(p.x-L.x,p.z-L.z)/spd(p)+(p.y>0?Math.max(0,(p.vy+Math.sqrt(p.vy*p.vy+2*PG*p.y))/PG):0)-(p.human?.2:0);
       const cost=p=>arr(p)+(p.role==='set'&&cand.some(q=>q!==p&&q.role!=='set'&&arr(q)<L.t-.05)?.9:0);

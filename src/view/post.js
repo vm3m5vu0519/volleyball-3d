@@ -37,7 +37,7 @@ export function init_view_post(){
 (function crowd(){const W=M.wid,HF=M.half,seats=[];
   const addRows=(len,dist,side,rows,axis)=>{for(let k=0;k<rows;k++){const d=dist+k*.95-.12,y=.5+k*.5;for(let u=-len/2+.5;u<len/2-.5;u+=.62){if(rnd()<.32)continue;
     const j=(rnd()-.5)*.12;seats.push(axis==='z'?{x:u+j,z:side*d,y}:{x:side*d,z:u+j,y});}}};
-  const G_=window.GYM||{W:W+6};if(window.CROWD_OFF!==0)return;for(let k=0;k<4;k++){const d=G_.W-.4-(4-k)*.8,y=.45*(k+1);for(let u=-8.5;u<8.5;u+=.62){if(rnd()<.72)continue;seats.push({x:u+(rnd()-.5)*.12,z:d,y});}}
+  const G_=window.GYM||{W:W+M.gz};if(window.CROWD_OFF!==0)return;for(let k=0;k<4;k++){const d=G_.W-.4-(4-k)*.8,y=.45*(k+1);for(let u=-8.5;u<8.5;u+=.62){if(rnd()<.72)continue;seats.push({x:u+(rnd()-.5)*.12,z:d,y});}}
   const n=seats.length,bodyG=new TH.CylinderGeometry(.15,.21,.62,6),headG=new TH.SphereGeometry(.115,8,6);bodyG.translate(0,.31,0);headG.translate(0,.74,0);
   const bm=new TH.MeshLambertMaterial({color:'#ffffff'}),hm=new TH.MeshLambertMaterial({color:'#ffffff'});
   const B=new TH.InstancedMesh(bodyG,bm,n),H=new TH.InstancedMesh(headG,hm,n);B.instanceMatrix.setUsage(TH.DynamicDrawUsage);H.instanceMatrix.setUsage(TH.DynamicDrawUsage);

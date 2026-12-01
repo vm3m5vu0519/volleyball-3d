@@ -25,7 +25,7 @@ export function ballCollide(b,dt,dead){let ev=null;const W=M.wid,HF=M.half;
   for(const s of[-1,1]){const dz=b.z-s*(W+.9),dx=b.x,d=Math.hypot(dx,dz),R=.06+BRV;if(d<R&&b.y<2.6){const nx=dx/(d||1),nz=dz/(d||1),vn=b.vx*nx+b.vz*nz;b.x=nx*R;b.z=s*(W+.9)+nz*R;if(vn<0){b.vx-=(1+.55)*vn*nx;b.vz-=(1+.55)*vn*nz;ballSnd(-vn,'wall');ev='wall';}}}
   // 廣告牆（高 0.9 公尺的軟墊）
   // 體育館的牆（下段軟墊吸收較多，上段硬牆彈得較遠）、天花板
-  const G_=window.GYM||{W:W+6,L:HF+7,H:11},wz=G_.W-BRV-.16,wx=G_.L-BRV-.16;
+  const G_=window.GYM||{W:W+M.gz,L:HF+M.gx,H:11},wz=G_.W-BRV-.16,wx=G_.L-BRV-.16;
   if(Math.abs(b.z)>wz&&Math.abs(b.pz??b.z)<=wz+.01){const v=Math.abs(b.vz),e=b.y<2.2?.4:.6;b.z=Math.sign(b.z)*wz;b.vz*=-e;b.vx*=.85;ballSnd(v,'wall');ev='wall';}
   if(Math.abs(b.x)>wx&&Math.abs(b.px??b.x)<=wx+.01){const v=Math.abs(b.vx),e=b.y<2.2?.4:.6;b.x=Math.sign(b.x)*wx;b.vx*=-e;b.vz*=.85;ballSnd(v,'wall');ev='wall';}
   if(b.y>G_.H-.9-BRV&&b.vy>0){b.y=G_.H-.9-BRV;b.vy*=-.5;ballSnd(Math.abs(b.vy)*2,'wall');ev=ev||'wall';}

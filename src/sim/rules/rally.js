@@ -79,5 +79,9 @@ export function crossNet(px,py,pz){
   if(WORLD.ball.lastTeam===atkT&&yc>NETH-.15&&(WORLD.ball.atk||WORLD.ball.tip)&&blockResolve(zc,yc,atkT,defT))return;
   const nc=netCord(yc,zc);if(nc==='over')return;
   if(nc==='back'||yc<NETH+BR){if(typeof IO.netHit==='function')IO.netHit(zc,yc,clamp(WORLD.ball.vx,-14,14)*.9);WORLD.ball.x=px;WORLD.ball.vx*=-.25;WORLD.ball.vy=Math.min(WORLD.ball.vy,0)*.4;WORLD.ball.vz*=.5;WORLD.ball.atk=false;WORLD.ball.heavy=false;WORLD.PC={};HOOKS.burst(0,Math.max(.3,yc),zc,'#ffffff',6,2);IO.SFX.net();
-    // 掛網：球打到網沒過去，一律算打的那一隊失分（這個遊戲不讓網子上的球繼續打）
-    if(WORLD.ball.lastTeam!==null)fault(1-WORLD.ball.lastTeam,'掛網！');else say('掛網！','#a9b0cc');}}
+    // 掛網：發球掛網、已經碰滿三次才掛網＝直接失分；還有次數的話球是活的，從網上掉下來可以救（真實規則）。
+    //   2026-12-01 使用者：「有時候掛網球，ai 是可以救到的吧，可以盡力去救看看」——以前一律當場判失分。
+    //   netLive＝掛網那一刻的球序號（有人再碰到球序號就變，自動失效）；AI 怎麼救在 ai/brain.js，沒救到落地照一般落地判（step.js 顯示「掛網！」）
+    const B=WORLD.ball;if(B.lastTeam===null){say('掛網！','#a9b0cc');return;}
+    if(B.serve||B.touches>=3){fault(1-B.lastTeam,'掛網！');return;}
+    B.netLive=B.serial;B.serve=false;B.tip=false;B.reactT=WORLD.time+.12;say('掛網，球還活著！','#ffe08a');}}

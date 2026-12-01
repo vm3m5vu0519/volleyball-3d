@@ -2,7 +2,8 @@
 
 
 
-export const M={half:9,wid:4.5,per:4};
+// gz／gx＝體育館的牆離邊線／底線多遠（公尺）。2026-12-01 使用者：「場地放大一點，這樣我攔網出界至少能救到」→ 6／7 改成 9／10（球碰到牆才算出界，場外多 3 公尺可以追）
+export const M={half:9,wid:4.5,per:4,gz:9,gx:10};
 // 球用真實重力、不滯空；人在最高點有一點滯空，扣球比較好抓
 export const NETH=2.43;export const G=9.8;export const PG=14;export const BR=.105;export const HANDUP=2.2;export const BUMPY=.82;export const OVERY=2.05;export const PHANGV=1.6;export const PHANGK=.35;
 export const COL=[{shirt:'#ff5a6a',dark:'#5a1020',band:'#fff6d6',ui:'#ff7a8a',name:'紅隊'},{shirt:'#4a8cff',dark:'#14306e',band:'#ffe066',ui:'#7ab0ff',name:'藍隊'}];

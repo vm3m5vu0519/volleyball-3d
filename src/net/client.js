@@ -44,7 +44,7 @@ export function netApply(m){
 // 判定還是房主說了算：預測只影響自己看到的自己，別人、球都照房主的畫面。
 const RAWK=['x','z','ox','oz','vx','vz','yaw','oyaw'];
 function stepMe(s,r,dt,me,A){const sp=(A.sp||spd(me))*(r.rd?.62:1)*(A.loadT>0?.3:1)*(A.landT>0?.45:1),k=Math.min(1,dt*24);s.vx+=(r.mx*sp-s.vx)*k;s.vz+=(r.mz*sp-s.vz)*k;s.x+=s.vx*dt;s.z+=s.vz*dt;
-  const lim=M.half+7,sg=sd(me.team),zl=M.wid+6.5;s.x=sg<0?clamp(s.x,-lim,-.3):clamp(s.x,.3,lim);s.z=clamp(s.z,-zl,zl);
+  const lim=M.half+M.gx-1,sg=sd(me.team),zl=M.wid+M.gz-1; /* 跟房主（sim/player/motor.js）同一個範圍 */s.x=sg<0?clamp(s.x,-lim,-.3):clamp(s.x,.3,lim);s.z=clamp(s.z,-zl,zl);
   if(A.state==='serve'&&A.srv===WORLD.players.indexOf(me)&&!A.toss)s.x=sg<0?Math.min(s.x,-(M.half+.4)):Math.max(s.x,M.half+.4);}
 export function predictMe(d){const me=WORLD.human,A=NET.au,R=NET.raw;if(!me||!R)return;
   const free=!!A&&A.x!==undefined&&A.ack!==undefined&&A.y===0&&!(A.stun>0)&&!(A.dive>0)&&!(A.rec>0)&&!(A.lungeT>0)&&(A.state==='play'||A.state==='serve')&&!NET.frozen&&S.netPredict!==false;
