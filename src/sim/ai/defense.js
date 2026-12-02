@@ -34,6 +34,8 @@ export function defPlan(t,hz,blk,def,o={}){if(is6())return defPlan6(t,hz,def,o);
     if(o.TD){const dd=Math.hypot(zn.d-o.TD.d,zn.z-o.TD.z);zn.w*=1+o.TD.c*clamp(1-dd/3,0,1);zn.d+=(o.TD.d-zn.d)*o.TD.c*.15;zn.z+=(o.TD.z-zn.z)*o.TD.c*.15;}
     if(o.free){zn.d=Math.min(zn.d,5.6);if(zn.soft)zn.w*=1.5;}
     if(o.memo&&o.memo.includes(zn.k))zn.w*=1.2;}
+  // 猜落點（ai/react.js habGuess）：這位攻手常打的那一格，派一個人先站過去（最優先）
+  for(const g of o.guess?[o.guess,o.guess.g2]:[])if(g)Z.push({k:g===o.guess?'guess':'guess2',d:clamp(g.d,1.5,M.half-.6),z:clamp(g.z,-M.wid+.5,M.wid-.5),w:g===o.guess?3:2.2});
   // 直線被攔網封住：守直線的人不用站那麼深，往前、往場內收，順便防攔網後面的吊球
   const ln=Z.find(z=>z.k==='line');if(ln&&ln.sh){ln.d=4.6;ln.z*=.8;ln.w=Math.max(ln.w,.45);}
   // 玩家在哪一塊附近，那一塊算有人守
@@ -54,6 +56,7 @@ export function defPlan(t,hz,blk,def,o={}){if(is6())return defPlan6(t,hz,def,o);
 //   只加上「玩家站在哪一塊，電腦就去補別塊」和「總跑動距離最短的排法」
 function defPlan6(t,hz,def,o){const sdt=sd(t),Z=[{k:'L',d:7.4,z:clamp(-hz*.3-3,-3.9,-2)},{k:'mid',d:8.1,z:clamp(-hz*.3,-1.4,1.4)},{k:'R',d:7.4,z:clamp(-hz*.3+3,2,3.9)}];
   for(const zn of Z){if(o.TD){zn.d+=(o.TD.d-zn.d)*o.TD.c*.12;zn.z+=(o.TD.z-zn.z)*o.TD.c*.12;}if(o.free)zn.d=Math.min(zn.d,5.6);}
+  for(const g of o.guess?[o.guess,o.guess.g2]:[])if(g){const gd=clamp(g.d,1.5,M.half-.6),gz=clamp(g.z,-M.wid+.5,M.wid-.5);let bi=0,bd=1e9;Z.forEach((zn,i)=>{if(zn.k==='guess')return;const dd=Math.hypot(zn.d-gd,zn.z-gz);if(dd<bd){bd=dd;bi=i;}});Z[bi]={k:'guess',d:gd,z:gz};} /* 猜落點：離那一格最近的後排改站過去 */
   for(const h of def.filter(p=>p.human&&backRow(p))){let bi=-1,bd=CLAIM;Z.forEach((zn,i)=>{const dd=Math.hypot(h.x-sdt*zn.d,h.z-zn.z);if(dd<bd){bd=dd;bi=i;}});if(bi>=0)Z.splice(bi,1);}
   const ai=def.filter(p=>!p.human),bk=ai.filter(backRow).slice(0,Z.length),out=[],a=bk.length?assign(bk,Z,(p,zn)=>Math.hypot(p.x-sdt*zn.d,p.z-zn.z)):null;
   if(a)bk.forEach((p,i)=>{const zn=Z[a[i]];out.push({p,d:zn.d,z:zn.z,k:zn.k});});

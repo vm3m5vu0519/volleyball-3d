@@ -6,7 +6,7 @@ import { createSim, reseed } from '../headless.mjs';
 import { writeFileSync } from 'node:fs';
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
-const TEAM = +opt('--team', 4), NT = +opt('--n', 600), SEED = +opt('--seed', 3), ONLY = JSON.parse(opt('--only', '{}')), DUMP = opt('--dump', ''), FROM = +opt('--from', 0);
+const TEAM = +opt('--team', 4), NT = +opt('--n', 600), SEED = +opt('--seed', 3), ONLY = JSON.parse(opt('--only', '{}')), DUMP = opt('--dump', ''), AIMSEL = opt('--aims', '') ? opt('--aims', '').split(',') : null, REP = +opt('--rep', 0),   /* --rep N：每 N 球重開一場（對方從頭學起） */ FROM = +opt('--from', 0);
 
 const sim = await createSim({ seed: SEED, teamSize: TEAM });
 const { W, imp, HOOKS } = sim;
@@ -169,7 +169,8 @@ const out = [];
 for (let i = FROM; i < FROM + NT; i++) {
   reseed(SEED * 100000 + i);
   const cfg = {}; for (const k in SPACE) cfg[k] = k in ONLY ? ONLY[k] : pick(SPACE[k]);
-  if (W.state === 'over') sim.newMatch({ win: 9999 });
+  if (AIMSEL) cfg.aim = pick(AIMSEL);   // --aims sharp,lineDeep：只在這幾個落點之間隨機挑（看對方學不學得起來）
+  if (W.state === 'over' || REP && i && (i - FROM) % REP === 0) sim.newMatch({ win: 9999 });
   W.score = [0, 0];
   try { out.push(trial(cfg)); } catch (e) { out.push({ cfg, result: 'EXC', flags: ['例外:' + String(e && e.stack || e).slice(0, 300)] }); }
 }

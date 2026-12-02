@@ -10,7 +10,7 @@ import { chooseSetter, laneFor, magicSetter } from '../actions/set.js';
 import { isFastT, isQ } from '../../data/sets.js';
 import { aiPlan, planAim, softShot } from './planner.js';
 import { defPlan } from './defense.js';
-import { biteBlock, commitBlock, freeRead, shoulderZ, tendCross, tendOf } from './react.js';
+import { RSTAT2, biteBlock, commitBlock, habGuess, freeRead, shoulderZ, tendCross, tendOf } from './react.js';
 import { predict, stepB } from '../ball/physics.js';
 import { talk } from '../feedback.js';
 import { startDive } from '../player/dive.js';
@@ -61,7 +61,7 @@ export function brain(t){
           if(rnd()<D(b).blk*aiBlockJumpMul(b)*(psOf(b).blk||1)*blkMul(b)*brkSkip(hh)){ /* 場上解鎖：對方攻手有「破牆」時少跳，留在地上防守 */const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*aiBlockTimingSpread(b)/D(b).read);}}});
       // 沒攔網的人分區防守（ai/defense.js）：照攔網擋住哪裡、攻手習慣、玩家站哪裡，每一格重算
       const B=WORLD.ball;if(!B.defz||B.defz.s!==B.serial)B.defz={s:B.serial,m:[null,null]};
-      const DP=defPlan(t,dz,front.filter(b=>!b.human||Math.abs(b.x)<1.6),mine.filter(p=>!front.includes(p)),{TD:TDd,free:free&&!th,memo:B.defz.m[t],tac:WORLD.tac&&WORLD.tac[t].def});
+      const DP=defPlan(t,dz,front.filter(b=>!b.human||Math.abs(b.x)<1.6),mine.filter(p=>!front.includes(p)),{TD:TDd,free:free&&!th,guess:oT===2&&!free?habGuess(th||hh,t):null,memo:B.defz.m[t],tac:WORLD.tac&&WORLD.tac[t].def});
       B.defz.m[t]=DP.map(x=>x.k);DP.forEach(x=>go(x.p,x.d,x.z));}
     else ai.forEach(p=>{const s=spot(p,'r');go(p,s.d,s.z);});
     // 會出界的球：判斷要不要放掉（偶爾判斷錯）
@@ -80,7 +80,9 @@ export function brain(t){
       if(cand.length){let ch=cand.reduce((a,b)=>cost(a)<cost(b)?a:b);
         if(ch.human&&Math.hypot(ch.x-L.x,ch.z-L.z)/spd(ch)>L.t+.35){const o2=cand.filter(p=>!p.human);if(o2.length)ch=o2.reduce((a,b)=>cost(a)<cost(b)?a:b);}
         WORLD.ball.call[t]=ch;
-        if(!ch.human){go(ch,Math.abs(L.x)+.3,L.z);if(WORLD.ball.callN!==WORLD.ball.serial){talk(ch,LINES.call);WORLD.ball.callN=WORLD.ball.serial;}
+        if(!ch.human){go(ch,Math.abs(L.x)+.3,L.z);if(WORLD.ball.callN!==WORLD.ball.serial){
+          {const g=WORLD.ball.atk&&WORLD.ball.habL&&WORLD.ball.habL[t];if(g&&(Math.hypot(Math.abs(L.x)-g.d,L.z-g.z)<1.7||g.g2&&Math.hypot(Math.abs(L.x)-g.g2.d,L.z-g.g2.z)<1.7)){RSTAT2.guessHit++;talk(ch,['讀到了！','就知道！','又打這裡！']);}} /* 猜中落點（ai/react.js habGuess）：喊出來讓對手知道被看穿了 */
+          talk(ch,LINES.call);WORLD.ball.callN=WORLD.ball.serial;}
           const dd=Math.hypot(L.x-ch.x,L.z-ch.z);
           if(dd/spd(ch)>L.t+.04&&L.t<.7&&ch.dive<=0&&ch.y===0&&ch.rec<=0&&dd<aiDiveRange(ch)-(is6()?DEF6.dive:0)&&dd>.7)startDive(ch,L,Math.min(diveSpeedCap(ch),(dd-.8)/Math.max(.15,L.t-.05)));}}}
     // 閃球：不是自己要接的來球（別人喊了、判斷會出界放掉）照球路會打到身體 → 往球路的側邊讓開。來不及反應的快球還是會被打到（算碰球）

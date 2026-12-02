@@ -2774,7 +2774,7 @@ function heightAfter(p, tt) {
 }
 
 // src/sim/ai/react.js
-var RSTAT2 = { commit: 0, free: 0, replan: 0, setRead: 0, bite: 0, mark: 0 };
+var RSTAT2 = { commit: 0, free: 0, replan: 0, setRead: 0, bite: 0, mark: 0, guess: 0, guessHit: 0 };
 var JB0 = 0.5, JB_UP = 0.4, JB_DN = 0.65, JB_MARK = 0.62;
 var jbOf = (q) => q.jb ?? JB0;
 var biteK = (q) => clamp(jbOf(q) * 2, 0.2, 1.7);
@@ -2822,8 +2822,56 @@ function biteBlock(t, front, hh) {
   }
   return DT.q[t];
 }
+var HAB = { decay: 0.88, pow: 1.5, conf: 0.9, n0: 1, nFull: 5, p2: 0.25 };
+var habCell = (d, z) => (d < 3.6 ? 0 : d < 6.2 ? 1 : 2) * 3 + (z < -1.5 ? 0 : z > 1.5 ? 2 : 1);
+function habNote(p, d, z) {
+  const H = p.hab || (p.hab = { n: 0, c: [0, 0, 0, 0, 0, 0, 0, 0, 0], d: [], z: [] }), k = habCell(d, z);
+  for (let i = 0; i < 9; i++) H.c[i] *= HAB.decay;
+  H.c[k] += 1;
+  if (H.d[k] === void 0) {
+    H.d[k] = d;
+    H.z[k] = z;
+  } else {
+    H.d[k] += (d - H.d[k]) * 0.5;
+    H.z[k] += (z - H.z[k]) * 0.5;
+  }
+  H.n++;
+}
+function habProb(h) {
+  const H = h && h.hab;
+  if (!H) return null;
+  const w = H.c.map((c) => Math.pow(c, HAB.pow)), s = w.reduce((a, b) => a + b, 0) || 1;
+  return w.map((x) => x / s);
+}
+function habGuess(h, t) {
+  const B = WORLD.ball, H = h && h.hab;
+  if (!B.habG || B.habG.s !== B.serial) B.habG = { s: B.serial, h: [null, null], g: [null, null] };
+  const G2 = B.habG;
+  if (G2.h[t] !== h) {
+    G2.h[t] = h;
+    G2.g[t] = null;
+    if (H && H.n > HAB.n0 && rnd() < clamp((H.n - HAB.n0) / (HAB.nFull - HAB.n0), 0, 1) * HAB.conf) {
+      const P = habProb(h);
+      let r = rnd(), k = 0;
+      for (; k < 8; k++) {
+        r -= P[k];
+        if (r <= 0) break;
+      }
+      if (H.d[k] !== void 0) {
+        G2.g[t] = { k, d: H.d[k], z: H.z[k], p: P[k] };
+        RSTAT2.guess++;
+        let k2 = -1;
+        for (let i = 0; i < 9; i++) if (i !== k && P[i] >= HAB.p2 && (k2 < 0 || P[i] > P[k2])) k2 = i;
+        if (k2 >= 0 && H.d[k2] !== void 0) G2.g[t].g2 = { k: k2, d: H.d[k2], z: H.z[k2], p: P[k2] };
+      }
+    }
+    (B.habL || (B.habL = [null, null]))[t] = G2.g[t];
+  }
+  return G2.g[t];
+}
 function noteAtk(p, d, z) {
   jbSettle(p);
+  habNote(p, d, z);
   const T = p.tend || (p.tend = { n: 0, d, z, sp: 3 });
   if (T.n > 0) {
     T.sp += (Math.hypot(d - T.d, z - T.z) - T.sp) * 0.35;
@@ -15964,6 +16012,7 @@ function defPlan(t, hz, blk, def, o = {}) {
     }
     if (o.memo && o.memo.includes(zn.k)) zn.w *= 1.2;
   }
+  for (const g of o.guess ? [o.guess, o.guess.g2] : []) if (g) Z.push({ k: g === o.guess ? "guess" : "guess2", d: clamp(g.d, 1.5, M.half - 0.6), z: clamp(g.z, -M.wid + 0.5, M.wid - 0.5), w: g === o.guess ? 3 : 2.2 });
   const ln = Z.find((z) => z.k === "line");
   if (ln && ln.sh) {
     ln.d = 4.6;
@@ -16026,6 +16075,19 @@ function defPlan6(t, hz, def, o) {
       zn.z += (o.TD.z - zn.z) * o.TD.c * 0.12;
     }
     if (o.free) zn.d = Math.min(zn.d, 5.6);
+  }
+  for (const g of o.guess ? [o.guess, o.guess.g2] : []) if (g) {
+    const gd = clamp(g.d, 1.5, M.half - 0.6), gz = clamp(g.z, -M.wid + 0.5, M.wid - 0.5);
+    let bi = 0, bd = 1e9;
+    Z.forEach((zn, i) => {
+      if (zn.k === "guess") return;
+      const dd = Math.hypot(zn.d - gd, zn.z - gz);
+      if (dd < bd) {
+        bd = dd;
+        bi = i;
+      }
+    });
+    Z[bi] = { k: "guess", d: gd, z: gz };
   }
   for (const h of def.filter((p) => p.human && backRow(p))) {
     let bi = -1, bd = CLAIM;
@@ -16156,7 +16218,7 @@ function brain(t) {
       });
       const B = WORLD.ball;
       if (!B.defz || B.defz.s !== B.serial) B.defz = { s: B.serial, m: [null, null] };
-      const DP = defPlan(t, dz, front.filter((b) => !b.human || Math.abs(b.x) < 1.6), mine2.filter((p) => !front.includes(p)), { TD: TDd, free: free && !th, memo: B.defz.m[t], tac: WORLD.tac && WORLD.tac[t].def });
+      const DP = defPlan(t, dz, front.filter((b) => !b.human || Math.abs(b.x) < 1.6), mine2.filter((p) => !front.includes(p)), { TD: TDd, free: free && !th, guess: oT === 2 && !free ? habGuess(th || hh, t) : null, memo: B.defz.m[t], tac: WORLD.tac && WORLD.tac[t].def });
       B.defz.m[t] = DP.map((x) => x.k);
       DP.forEach((x) => go(x.p, x.d, x.z));
     } else ai.forEach((p) => {
@@ -16186,6 +16248,13 @@ function brain(t) {
         if (!ch.human) {
           go(ch, Math.abs(L.x) + 0.3, L.z);
           if (WORLD.ball.callN !== WORLD.ball.serial) {
+            {
+              const g = WORLD.ball.atk && WORLD.ball.habL && WORLD.ball.habL[t];
+              if (g && (Math.hypot(Math.abs(L.x) - g.d, L.z - g.z) < 1.7 || g.g2 && Math.hypot(Math.abs(L.x) - g.g2.d, L.z - g.g2.z) < 1.7)) {
+                RSTAT2.guessHit++;
+                talk(ch, ["讀到了！", "就知道！", "又打這裡！"]);
+              }
+            }
             talk(ch, LINES.call);
             WORLD.ball.callN = WORLD.ball.serial;
           }
