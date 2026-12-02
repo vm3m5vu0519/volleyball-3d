@@ -115,7 +115,7 @@ const effOf=(C,mode,u)=>mode==='bump'||mode==='dig'||mode==='blockArm'?(o=>foreO
 export function contactIK(p,R,dt){if(!CT.on||!WORLD.ball||window.__noct)return 0;if(!V)init();
   const S=R.ct||(R.ct={w:0,mode:null,rel:new TH.Vector3(),warp:new TH.Vector3()}),B=WORLD.ball,h=p.hit,a=PRES.ALPHA;
   let w=0,mode=null,lock=false;const c=V.c;
-  const age=h?WORLD.time-h.t:9,REL=h&&(h.k==='spike'||h.k==='serve')?.07:h&&h.k==='dig'?.3:h&&h.k==='over'?.13:h&&h.k==='bump'?.28:.1;   /* 墊球放開得慢一點（.1→.2 秒）：身體補位退回去的那一下以前一格就彈回直立 */
+  const age=h?WORLD.time-h.t:9,REL=h&&(h.k==='spike'||h.k==='serve')?.07:h&&h.k==='dig'?.3:h&&h.k==='over'?.13:h&&h.k==='bump'?.18:.1;   /* 墊球放開得慢一點（.1→.2 秒）：身體補位退回去的那一下以前一格就彈回直立 */
   if(h&&age>=-1e-6&&age<REL&&WORLD.state!=='menu'){lock=true;mode=h.k;
     // 碰球那一格（含頓點停格）：球還畫在碰球的位置（內插中）→ 對準畫出來的球；之後球飛走了，手留在碰球點、很快放開
     if(age<1e-6){w=1;c.set(B.ox+(B.x-B.ox)*a,B.oy+(B.y-B.oy)*a,B.oz+(B.z-B.oz)*a);if(B.lastP!==p)c.set(h.x,h.y,h.z);}
@@ -144,7 +144,7 @@ export function contactIK(p,R,dt){if(!CT.on||!WORLD.ball||window.__noct)return 0
   // 站在地上：先記下兩隻腳的位置和方向，身體補位之後用腿的 IK 把腳放回原地（身體可以往後坐、蹲低、側移，腳不會滑、不會陷進地板）
   const LG=ground?[legChain(R,0),legChain(R,1)]:null;if(LG)LG.forEach((C,i)=>{C.h.getWorldPosition(FT[i]);C.h.getWorldQuaternion(FQ[i]);});
   S.warp.set(0,0,0);
-  const shift=()=>{const n=V.sh.length();if(n<.002)return;const left=(ground?Math.min(WM,CT.WARP_GND):WM)-S.warp.length();   /* 站在地上腳是釘住的：身體補位超過 22 公分腿就被拉直、整個人像木板往前倒（2026-12-02 獨立複查 bump1、bump2），所以地上的補位另外設上限 */if(left<=0)return;if(n>left)V.sh.multiplyScalar(left/n);R.g.position.add(V.sh);S.warp.add(V.sh);R.g.updateMatrixWorld(true);};
+  const shift=()=>{const n=V.sh.length();if(n<.002)return;const left=(ground?Math.min(WM,CT.WARP_GND):WM)-S.warp.length();   /* 站在地上腳是釘住的：身體補位超過 22 公分腿就被拉直、整個人像木板往前倒（2026-12-02 獨立複查 bump1、bump2），所以地上的補位另外設上限 */if(left<=0)return;if(n>left)V.sh.multiplyScalar(left/n);if(mode==='dig'&&S.warp.y+V.sh.y>.12)V.sh.y=.12-S.warp.y;   /* 飛撲：身體最多往上補 12 公分，剩下的讓手臂去搆（以前整個人被抬到球的高度，趴著浮在地板上、跟影子分開） */R.g.position.add(V.sh);S.warp.add(V.sh);R.g.updateMatrixWorld(true);};
   // 墊球（站著）：肩膀要在球的後上方，手臂伸直斜向前下（跟水平夾 20°～46°）才放得到球下面。肩膀太高就蹲低、太靠前就往後坐、球偏一邊就側移
   if(mode==='bump'&&ground){const A0=armChain(R,0),A1=armChain(R,1);A0.u.getWorldPosition(V.s);A1.u.getWorldPosition(V.e);V.s.add(V.e).multiplyScalar(.5);
     A0.u.getWorldPosition(V.a);A0.f.getWorldPosition(V.b);A0.h.getWorldPosition(V.p);const L=V.a.distanceTo(V.b)+.72*V.b.distanceTo(V.p),qy=c.y-(r+CT.ARM)*.9,

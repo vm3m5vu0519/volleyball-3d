@@ -11,21 +11,25 @@ import { INIT } from './trace.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'out', 'motions'));
 const SEED = +(process.argv[3] || 5);
+const ANG = +(process.argv[4] || .9);                       // 鏡頭在球員面向的哪一邊（弧度；0＝正前方、1.57＝正側面、3.14＝正後方）
+const ONLY = process.argv[5] ? process.argv[5].split(',') : null;   // 只拍這幾種
 fs.mkdirSync(OUT, { recursive: true });
 
 // 動作：名稱 → [影格數, 每幾格拍一張, 要拍幾次]
-const WANT = { jump: [24, 3, 3], bump: [10, 2, 2], over: [10, 2, 1], dive: [20, 3, 1], serve: [24, 3, 2], run: [16, 2, 1], ready: [8, 4, 1], point: [16, 8, 2] };
+const WANT = { jump: [24, 3, 3], bump: [10, 2, 2], over: [10, 2, 1], dive: [20, 3, 1], serve: [24, 3, 2], run: [16, 2, 1], ready: [8, 4, 1], point: [16, 8, 2], spike: [40, 1, 2] };   // spike＝扣球逐格（起跳離地後每一格都拍）
+if (ONLY) for (const k in WANT) if (!ONLY.includes(k)) delete WANT[k];
 
 const DRIVER = `async (o)=>{
   const CELL=280,COLS=8,out={},left={};for(const k in o.want)left[k]=o.want[k][2];
   const tagOf=p=>p.stun>0?'stun':p.dive>0?'dive':p.rec>0?'getup':p.swing>0?p.pose:p.loadT>0?'load':p.landT>0?'land':p.y>0?'air':p.ready?'ready':Math.hypot(p.vx,p.vz)>.12?'run':'idle';
   const trig=p=>{const sp=Math.hypot(p.vx,p.vz),po=p.swing>0?p.pose:'';
+    if(o.want.spike&&left.spike>0&&p.y>.3&&p.vy<2.6&&ball&&ball.setInfo&&ball.setInfo.hitter===p)return 'spike';
     if(p.loadT>0&&p.y<=0)return 'jump';if(p.dive>0)return 'dive';if(po==='bump'||po==='dig')return 'bump';if(po==='over')return 'over';
     if(state==='serve'&&server===p&&ball&&ball.toss)return 'serve';if(state==='point'&&stT>.4&&stT<.55&&p.team===window.ptWin&&p.y<=0&&p.dive<=0&&p.rec<=0)return 'point';/* 得分慶祝：等撲球、落地這些收完才開始拍，只拍贏的那一隊 */
     if(p.y<=0&&sp>3.2&&state==='play')return 'run';if(p.ready&&p.y<=0&&sp<.3&&state==='play')return 'ready';return null;};
   let cap=null;
-  const shoot=()=>{const p=players[cap.j],a=cap.yaw+.9;render(0);
-    cam.position.set(p.x+Math.sin(a)*4.7,1.15+p.y*.8,p.z+Math.cos(a)*4.7);cam.fov=42;cam.updateProjectionMatrix();cam.lookAt(p.x,1.05+p.y,p.z);/* 2026-12-02：拉遠、跟著跳躍高度，扣球最高點手臂才不會出鏡 */fxRender(0);
+  const shoot=()=>{const p=players[cap.j],a=cap.yaw+o.ang;render(0);
+    const cd=cap.t==='spike'?3.1:4.7,ch=cap.t==='spike'?.35:0;cam.position.set(p.x+Math.sin(a)*cd,1.15+ch+p.y*.8,p.z+Math.cos(a)*cd);cam.fov=42;cam.updateProjectionMatrix();cam.lookAt(p.x,1.05+ch+p.y,p.z);/* 2026-12-02：拉遠、跟著跳躍高度，扣球最高點手臂才不會出鏡 */fxRender(0);
     const i=cap.n,x=(i%COLS)*CELL,y=(i/COLS|0)*CELL,c=cap.ctx,s=Math.min(g3.width,g3.height);
     c.drawImage(g3,(g3.width-s)/2,(g3.height-s)/2,s,s,x,y,CELL,CELL);
     c.fillStyle='#000a';c.fillRect(x,y,CELL,16);c.fillStyle='#fff';c.font='12px sans-serif';c.fillText((i*cap.step/60).toFixed(2)+'s '+tagOf(p),x+4,y+12);cap.n++;};
@@ -58,7 +62,7 @@ for (let k = 0; k < 90; k++) {
 await page.evaluate('S.gfx=1;applyGfx()');
 await page.click('#mStart'); await page.click('#pGo'); await page.waitForTimeout(300);
 await page.evaluate('human.human=false');
-const r = await page.evaluate(`(${DRIVER})(${JSON.stringify({ want: WANT, seed: SEED, steps: 60 * 60 * 6 })})`);
+const r = await page.evaluate(`(${DRIVER})(${JSON.stringify({ want: WANT, ang: ANG, seed: SEED, steps: 60 * 60 * 6 })})`);
 for (const k in r.out) fs.writeFileSync(path.join(OUT, k + '.jpg'), Buffer.from(r.out[k].split(',')[1], 'base64'));
 console.log('已拍：' + Object.keys(r.out).join('、'));
 const miss = Object.entries(r.left).filter(([, v]) => v > 0).map(([k]) => k);

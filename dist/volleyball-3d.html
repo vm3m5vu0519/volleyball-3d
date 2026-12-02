@@ -8108,7 +8108,7 @@ function contactIK(p, R2, dt) {
   const S2 = R2.ct || (R2.ct = { w: 0, mode: null, rel: new TH.Vector3(), warp: new TH.Vector3() }), B = WORLD.ball, h = p.hit, a = PRES.ALPHA;
   let w = 0, mode = null, lock = false;
   const c = V.c;
-  const age = h ? WORLD.time - h.t : 9, REL = h && (h.k === "spike" || h.k === "serve") ? 0.07 : h && h.k === "dig" ? 0.3 : h && h.k === "over" ? 0.13 : h && h.k === "bump" ? 0.28 : 0.1;
+  const age = h ? WORLD.time - h.t : 9, REL = h && (h.k === "spike" || h.k === "serve") ? 0.07 : h && h.k === "dig" ? 0.3 : h && h.k === "over" ? 0.13 : h && h.k === "bump" ? 0.18 : 0.1;
   if (h && age >= -1e-6 && age < REL && WORLD.state !== "menu") {
     lock = true;
     mode = h.k;
@@ -8180,6 +8180,7 @@ function contactIK(p, R2, dt) {
     const left = (ground ? Math.min(WM, CT.WARP_GND) : WM) - S2.warp.length();
     if (left <= 0) return;
     if (n > left) V.sh.multiplyScalar(left / n);
+    if (mode === "dig" && S2.warp.y + V.sh.y > 0.12) V.sh.y = 0.12 - S2.warp.y;
     R2.g.position.add(V.sh);
     S2.warp.add(V.sh);
     R2.g.updateMatrixWorld(true);
@@ -8330,6 +8331,43 @@ function aimHand(H, L, f, n) {
   V2.q.setFromRotationMatrix(V2.m2);
   H.parent.getWorldQuaternion(V2.pq);
   H.quaternion.copy(V2.pq.invert().multiply(V2.q));
+  H.updateMatrixWorld(true);
+}
+function palmAim(R2, i, nx, ny, nz2, k, snap2) {
+  const G2 = R2.glb, B = G2 && G2.B;
+  if (!B || !G2.hand || !(k > 1e-3)) return;
+  if (!V2) init2();
+  const s = i ? "Left" : "Right", F = B[s + "ForeArm"], H = B[s + "Hand"], L = G2.hand[s];
+  if (!F || !H || !L) return;
+  F.getWorldPosition(V2.e);
+  H.getWorldPosition(V2.p);
+  V2.a.subVectors(V2.p, V2.e).normalize();
+  V2.n.set(nx, ny, nz2);
+  V2.n.addScaledVector(V2.a, -V2.n.dot(V2.a));
+  if (V2.n.lengthSq() < 1e-4) return;
+  V2.n.normalize();
+  H.getWorldQuaternion(V2.q2);
+  V2.c.copy(L.nl).applyQuaternion(V2.q2);
+  V2.c.addScaledVector(V2.a, -V2.c.dot(V2.a));
+  if (V2.c.lengthSq() > 1e-6) {
+    V2.c.normalize();
+    const th = Math.atan2(V2.ax.crossVectors(V2.c, V2.n).dot(V2.a), V2.c.dot(V2.n));
+    V2.q.setFromAxisAngle(V2.a, th * 0.6 * k);
+    rotW2(F, V2.q);
+  }
+  const t = snap2 || 0;
+  V2.f.copy(V2.a).multiplyScalar(Math.cos(t)).addScaledVector(V2.n, Math.sin(t));
+  V2.b.copy(V2.n).multiplyScalar(Math.cos(t)).addScaledVector(V2.a, -Math.sin(t));
+  H.getWorldQuaternion(V2.q2);
+  V2.c.crossVectors(L.fl, L.nl);
+  V2.m1.makeBasis(L.fl, L.nl, V2.c);
+  V2.t.crossVectors(V2.f, V2.b);
+  V2.m2.makeBasis(V2.f, V2.b, V2.t);
+  V2.m2.multiply(V2.m1.transpose());
+  V2.q.setFromRotationMatrix(V2.m2);
+  V2.q2.slerp(V2.q, k);
+  H.parent.getWorldQuaternion(V2.pq);
+  H.quaternion.copy(V2.pq.invert().multiply(V2.q2));
   H.updateMatrixWorld(true);
 }
 function clapIK(R2, t, dt) {
@@ -8487,6 +8525,25 @@ function hitPoint(p, act2, b, up, fwd) {
   }
   return _hp;
 }
+var SPK = [[[0.85, 0.35, -0.4], [0.02, -0.77, -0.63], 1.32], [[0.6, 0.6, 0.5], [0.77, -0.6, -0.21], 1.69], [[0.2, 0.82, 0.54], [0, 0.5, -0.87], 0.14], [[0.05, -0.2, 0.98], [-0.95, 0.32, -0.02], 0.7], [[-0.15, -0.8, 0.58], [-0.33, 0.59, 0.73], 0.47]];
+var _crs = (a, b, c, d, t) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+var _sk = null;
+function spikeArm(A, ph, w, e0) {
+  if (!_sk) _sk = { u: new TH.Vector3(), h: new TH.Vector3(), z: new TH.Vector3(), m: new TH.Matrix4(), q: new TH.Quaternion() };
+  const n = SPK.length, x = clamp(ph, 0, n - 1), i = Math.min(n - 2, Math.floor(x)), t = x - i, g = (k, j, c) => {
+    const K = SPK[clamp(k, 0, n - 1)][j];
+    return c === void 0 ? K : K[c];
+  }, cr = (j, c) => _crs(g(i - 1, j, c), g(i, j, c), g(i + 1, j, c), g(i + 2, j, c), t);
+  const u = _sk.u.set(cr(0, 0), cr(0, 1), cr(0, 2)).normalize(), h = _sk.h.set(cr(1, 0), cr(1, 1), cr(1, 2));
+  h.addScaledVector(u, -h.dot(u)).normalize();
+  const b = clamp(cr(2), 0.05, 2.4);
+  u.negate();
+  _sk.z.crossVectors(h, u);
+  _sk.m.makeBasis(h, u, _sk.z);
+  _sk.q.setFromRotationMatrix(_sk.m);
+  A.sh.quaternion.slerp(_sk.q, w);
+  A.el.rotation.x = lerp(e0, -b, w);
+}
 function poseRig(p, R2, dt) {
   const a = PRES.ALPHA, [aL, aR] = R2.arms, [gL, gR] = R2.legs;
   R2.g.position.set(lerp(p.ox, p.x, a), lerp(p.oy, p.y, a), lerp(p.oz, p.z, a));
@@ -8633,8 +8690,39 @@ function poseRig(p, R2, dt) {
     R2.hipW = 0;
   }
   const pose = p.stun > 0 ? "stun" : p.dive > 0 ? "dive" : p.rec > 0 ? "getup" : p.swing > 0 ? p.pose : "";
+  let spk = -1, palmK = 0, snapK = 0;
+  if (!air) R2.sps = R2.spd = 0;
+  else if (pose === "spike") R2.spd = 1;
   const blk = air && Math.abs(p.x) < 1.4 && WORLD.state === "play" && WORLD.ball && WORLD.ball.lastTeam !== p.team && Math.sign(WORLD.ball.x) !== sd(p.team);
   const hitter = air && !blk && WORLD.ball && (WORLD.state === "play" && (p.human || WORLD.ball.setInfo && WORLD.ball.setInfo.hitter === p) || WORLD.state === "serve" && WORLD.server === p);
+  let crouch = 0;
+  if (!air && !pose && !p.ready && !p.human && WORLD.state === "play" && WORLD.ball) {
+    const b = WORLD.ball;
+    if (b.call && b.call[p.team] === p && b.lastTeam !== p.team && b.vy < 0) {
+      const d = Math.hypot(b.x - p.x, b.z - p.z, b.y - 1), u = clamp((2.6 - d) / 1.2, 0, 1) * clamp((2.6 - b.y) / 0.7, 0, 1), k = u * u * (3 - 2 * u);
+      if (k > 0) {
+        crouch = k;
+        T.pt = lerp(T.pt, 0.3, k);
+        T.sx = lerp(T.sx, 0.2, k);
+        T.tL -= 0.42 * k;
+        T.tR -= 0.42 * k;
+        T.kL += 0.6 * k;
+        T.kR += 0.6 * k;
+        T.aLx = lerp(T.aLx, -1.25, k);
+        T.aRx = lerp(T.aRx, -1.25, k);
+        T.aLz = lerp(T.aLz, 0.2, k);
+        T.aRz = lerp(T.aRz, -0.2, k);
+        T.eL = lerp(T.eL, -0.1, k);
+        T.eR = lerp(T.eR, -0.1, k);
+        T.sy *= 1 - k;
+      }
+    }
+  }
+  {
+    const lo = pose || p.ready || p.loadT > 0 || p.landT > 0 ? 1 : crouch;
+    R2.hcr = lerp(R2.hcr || 0, lo, 1 - Math.exp(-dt * 18));
+    R2.hipW *= 1 - R2.hcr;
+  }
   if (p.ready && !air && !pose) {
     T.pt = 0.35;
     T.tL = T.tR = -1.05 - T.pt;
@@ -8671,12 +8759,14 @@ function poseRig(p, R2, dt) {
     T.eL = T.eR = up ? -0.3 : -0.28;
     T.sx = 0.05;
     if (!up) {
+      const nr = clamp(1 - p.y / 0.45, 0, 1);
       T.aLz = -0.3;
       T.aRz = 0.3;
-      T.tL = -0.6;
-      T.kL = 0.95;
-      T.tR = -0.42;
-      T.kR = 0.75;
+      T.tL = lerp(-0.22, -0.6, nr);
+      T.kL = lerp(0.4, 0.95, nr);
+      T.tR = lerp(-0.12, -0.42, nr);
+      T.kR = lerp(0.3, 0.75, nr);
+      T.sx = lerp(0.05, 0.2, nr);
     }
   }
   if (p.charging && air && pose !== "spike") {
@@ -8687,13 +8777,14 @@ function poseRig(p, R2, dt) {
     T.aRx = -2.6 - 0.4 * c;
     T.aRz = 0.4;
     T.eR = -1.5 - 0.5 * c;
-    T.sx = -0.35 - 0.25 * c;
-    T.sy = 0.35 + 0.2 * c;
-    T.tL = 0.1;
-    T.kL = 1.6;
-    T.tR = -0.45;
-    T.kR = 1.25;
-  } else if (hitter && pose !== "spike") {
+    T.sx = -0.35 - 0.2 * c;
+    T.sy = 0.45 + 0.2 * c;
+    T.tL = 0.22;
+    T.kL = 1.5;
+    T.tR = 0.05;
+    T.kR = 1.3;
+    spk = 0;
+  } else if (hitter && pose !== "spike" && !R2.spd) {
     if (p.vy > 3.2 && p.y < 0.22) {
       T.aLx = T.aRx = -1.5;
       T.eL = T.eR = -0.4;
@@ -8701,34 +8792,31 @@ function poseRig(p, R2, dt) {
       T.tL = T.tR = -0.4;
       T.kL = T.kR = 0.4;
     } else {
-      T.aLx = -2.65;
-      T.aLz = -0.12;
-      T.eL = -0.15;
       T.aRx = -2.85;
       T.aRz = 0.38;
       T.eR = -1.75;
-      T.sx = -0.42;
-      T.sy = 0.4;
-      T.tL = 0.15;
-      T.kL = 1.55;
-      T.tR = -0.45;
-      T.kR = 1.2;
+      let s = 0;
       if ((WORLD.state === "play" || WORLD.state === "serve") && WORLD.ball) {
-        const b = WORLD.ball, d = Math.hypot(b.x - p.x, b.z - p.z, b.y - (p.y + 2.25)), u = clamp((1.5 - d) / 0.9, 0, 1), k = u * u * (3 - 2 * u);
-        if (k > 0) {
-          T.aRx = lerp(T.aRx, -3.02, k);
-          T.eR = lerp(T.eR, -0.22, k);
-          T.aRz = lerp(T.aRz, 0.14, k);
-          T.sy = lerp(T.sy, 0.06, k);
-          T.sx = lerp(T.sx, -0.12, k);
-          T.aLx = lerp(T.aLx, -1.25, k);
-          T.eL = lerp(T.eL, -0.95, k);
-        }
-        {
-          const u2 = clamp((1 - d) / 0.55, 0, 1), h = hitPoint(p, "spike", b, -0.02, -0.07);
-          armReach(R2, 1, T, h[0], h[1], h[2], u2 * u2 * (3 - 2 * u2));
-        }
+        const b = WORLD.ball, pr2 = predictRel(p, WORLD.state === "serve" ? "serve" : "spike"), d = Math.hypot(b.x - p.x, b.z - p.z, b.y - (p.y + 2.25));
+        s = pr2 ? clamp(1 - pr2.tau / 0.2, 0, 1) : clamp((1.05 - d) / 0.55, 0, 1);
+        hitPoint(p, "spike", b, -0.02, -0.07);
       }
+      s = R2.sps = Math.max(R2.sps || 0, s);
+      const e = s * s * (3 - 2 * s);
+      spk = 1.6 * s;
+      palmK = 1;
+      T.aLx = -2;
+      T.aLz = -0.2;
+      T.eL = -0.15;
+      T.aLx = lerp(T.aLx, -1.05, e);
+      T.aLz = lerp(T.aLz, 0.12, e);
+      T.eL = lerp(T.eL, -1.35, e);
+      T.sx = lerp(-0.4, 0, e);
+      T.sy = lerp(0.7, 0.05, e);
+      T.tL = lerp(0.22, -0.05, e);
+      T.kL = lerp(1.5, 1, e);
+      T.tR = lerp(0.05, -0.02, e);
+      T.kR = lerp(1.3, 1.05, e);
     }
   }
   if (pose === "block" || blk && pose !== "spike") {
@@ -8742,19 +8830,25 @@ function poseRig(p, R2, dt) {
     T.kL = T.kR = 0.3;
   } else if (pose === "spike") {
     const k = clamp(1 - p.swing / 0.35, 0, 1);
-    const kq = clamp(k * 1.7, 0, 1), k2 = kq * kq * (3 - 2 * kq);
+    const kq = clamp(k * 1.15, 0, 1), k2 = kq * (1.6 - 0.6 * kq);
     T.aRx = lerp(-2.3, 0.45, k2);
     T.aRz = lerp(0.05, -0.55, k2);
     T.eR = lerp(-0.05, -0.35, k2);
     T.aLx = 0.12;
     T.aLz = 0.38;
     T.eL = -2.25;
-    T.sx = lerp(0.35, 0.6, k);
-    T.sy = lerp(-0.2, -0.45, k);
-    T.tL = -0.7;
-    T.kL = 0.55;
-    T.tR = -0.3;
-    T.kR = 0.8;
+    T.sx = lerp(0.1, 0.5, k2);
+    T.sy = lerp(-0.05, -0.5, k2);
+    spk = 2 + 2 * k2;
+    palmK = 1;
+    snapK = clamp(k * 4, 0, 1);
+    T.aLx = lerp(-1.05, 0.4, k2);
+    T.aLz = lerp(0.12, -0.2, k2);
+    T.eL = lerp(-1.35, -0.45, k2);
+    T.tL = lerp(-0.05, -0.5, k2);
+    T.kL = lerp(1, 0.6, k2);
+    T.tR = lerp(-0.02, -0.35, k2);
+    T.kR = lerp(1.05, 0.8, k2);
   } else if (pose === "bump" || pose === "dig") {
     const f = p.swing > 0.18;
     T.pt = 0.3;
@@ -8765,6 +8859,15 @@ function poseRig(p, R2, dt) {
     T.aLz = 0.24;
     T.aRz = -0.24;
     T.eL = T.eR = -0.03;
+    if (air) {
+      T.pt = 0.12;
+      T.sx = 0.32;
+      T.tL = -0.5;
+      T.kL = 1;
+      T.tR = -0.28;
+      T.kR = 0.8;
+      T.aLx = T.aRx = -1.5;
+    }
   } else if (pose === "over") {
     T.aLx = T.aRx = -2.05;
     T.aLz = -0.48;
@@ -8887,9 +8990,10 @@ function poseRig(p, R2, dt) {
       T.kL = 1.2;
       T.tR = 0.35;
       T.kR = 0.5;
-    } else if (k < 0.62) {
-      T.pt = 1.38;
-      T.hy = 0.48;
+    } else if (k < 0.52) {
+      const u = (k - 0.22) / 0.3;
+      T.pt = lerp(1.2, 1.5, u);
+      T.hy = lerp(0.5, 0.17, u);
       T.sx = -0.1;
       T.aLx = T.aRx = -2.95;
       T.aLz = 0.15;
@@ -8901,7 +9005,7 @@ function poseRig(p, R2, dt) {
       T.kR = 0.35;
     } else {
       T.pt = 1.52;
-      T.hy = 0.24;
+      T.hy = 0.17;
       T.sx = -0.15;
       T.aLx = T.aRx = -2.95;
       T.aLz = 0.2;
@@ -8914,24 +9018,17 @@ function poseRig(p, R2, dt) {
     }
   }
   if (pose === "getup") {
-    const k = 1 - p.rec / 0.5;
-    if (k < 0.45) {
-      T.pt = 1.45;
-      T.hy = 0.28;
-      T.aLx = T.aRx = -1.55;
-      T.eL = T.eR = -0.5;
-      T.tL = T.tR = 0.1;
-      T.kL = T.kR = 1.2;
-    } else {
-      T.pt = 0.35;
-      T.hy = 0.6;
-      T.sx = 0.3;
-      T.aLx = T.aRx = -0.8;
-      T.tL = -1.2;
-      T.kL = 1.8;
-      T.tR = -0.3;
-      T.kR = 1.6;
-    }
+    T.pt = 0.8;
+    T.sx = 0.15;
+    T.aLx = T.aRx = -1;
+    T.aLz = -0.15;
+    T.aRz = 0.15;
+    T.eL = T.eR = -0.15;
+    T.tL = -2.1;
+    T.kL = 2.2;
+    T.tR = -1.75;
+    T.kR = 2.3;
+    T.hy = Math.max(legH(T.pt + T.tL, T.kL), legH(T.pt + T.tR, T.kR)) + FOOT + 0.03;
   }
   if (pose === "stun") {
     T.pt = -1.25;
@@ -9026,7 +9123,7 @@ function poseRig(p, R2, dt) {
   gL.kn.rotation.x = C.kL;
   gR.kn.rotation.x = C.kR;
   {
-    const fa = air && p.vy < 0 ? 0.26 : 0.35;
+    const fa = air && p.vy < 0 ? p.y > 0.4 ? 0.5 : 0.26 : 0.35;
     R2.fta = lerp(R2.fta ?? fa, fa, 1 - Math.exp(-dt * 10));
   }
   gL.ft.rotation.x = onFeet ? -(C.pt + C.tL + C.kL) : R2.fta;
@@ -9035,6 +9132,18 @@ function poseRig(p, R2, dt) {
   aR.sh.rotation.set(C.aRx, 0, C.aRz);
   aL.el.rotation.x = C.eL;
   aR.el.rotation.x = C.eR;
+  {
+    const on2 = spk >= 0, w0 = R2.spw || 0;
+    R2.spw = clamp(w0 + (on2 ? dt / 0.1 : -dt / 0.16), 0, 1);
+    if (on2) R2.sph = w0 <= 0 ? spk : R2.sph + clamp(spk - R2.sph, -40 * dt, 18 * dt);
+    if (R2.spw > 0) {
+      const w2 = R2.spw;
+      spikeArm(aR, R2.sph || 0, w2 * w2 * (3 - 2 * w2), C.eR);
+    }
+    R2.pak = lerp(R2.pak || 0, palmK, 1 - Math.exp(-dt * 16));
+    R2.snk = lerp(R2.snk || 0, snapK, 1 - Math.exp(-dt * 20));
+    R2.bkk = lerp(R2.bkk || 0, (pose === "block" || blk) && pose !== "spike" ? 1 : 0, 1 - Math.exp(-dt * 12));
+  }
   footLock(p, R2, dt, onFeet);
   const au = null;
   R2.aura.visible = !!au;
@@ -9055,6 +9164,17 @@ function poseRig(p, R2, dt) {
     if (F) for (const f of F) {
       _fq.setFromAxisAngle(f.ax, R2.fc * f.k);
       f.b.quaternion.copy(f.q0).multiply(_fq);
+    }
+    {
+      const fx = Math.sin(R2.g.rotation.y), fz = Math.cos(R2.g.rotation.y);
+      if (R2.pak > 0.01) {
+        const f = clamp(((R2.sph || 0) - 2) / 2, 0, 1), hz = lerp(0.9, -0.8, f), hy = lerp(-0.3, -0.55, f);
+        palmAim(R2, 1, fx * hz, hy, fz * hz, R2.pak, 0.4 * R2.snk);
+      }
+      if (R2.bkk > 0.01) {
+        palmAim(R2, 0, fx, -0.1, fz, R2.bkk, 0.15);
+        palmAim(R2, 1, fx, -0.1, fz, R2.bkk, 0.15);
+      }
     }
     contactIK(p, R2, dt);
     clapIK(R2, clapT, dt);

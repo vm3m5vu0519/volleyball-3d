@@ -24,6 +24,17 @@ function reach(C,T,pole){
 // 手掌轉到：手指朝 f、掌心朝 n（世界方向；L＝rig.js 記下的這隻手的手指方向和掌心方向）
 function aimHand(H,L,f,n){V.c.crossVectors(L.fl,L.nl);V.m1.makeBasis(L.fl,L.nl,V.c);V.t.crossVectors(f,n);V.m2.makeBasis(f,n,V.t);V.m2.multiply(V.m1.transpose());V.q.setFromRotationMatrix(V.m2);
   H.parent.getWorldQuaternion(V.pq);H.quaternion.copy(V.pq.invert().multiply(V.q));H.updateMatrixWorld(true);}
+// 手掌朝向：第 i 隻手（0＝骨架左臂、1＝骨架右臂＝擊球手，跟 contact.js armChain 同一個順序）的掌心轉向世界方向 n（會先扣掉前臂方向的分量），k＝比例。
+//   前臂沿自己的軸轉六成、剩下的給手腕（跟墊球平台同一個做法，手腕不會擰成糖果紙）；snap＝手腕往掌心方向壓幾弧度
+export function palmAim(R,i,nx,ny,nz,k,snap){const G=R.glb,B=G&&G.B;if(!B||!G.hand||!(k>.001))return;if(!V)init();
+  const s=i?'Left':'Right',F=B[s+'ForeArm'],H=B[s+'Hand'],L=G.hand[s];if(!F||!H||!L)return;
+  F.getWorldPosition(V.e);H.getWorldPosition(V.p);V.a.subVectors(V.p,V.e).normalize();
+  V.n.set(nx,ny,nz);V.n.addScaledVector(V.a,-V.n.dot(V.a));if(V.n.lengthSq()<1e-4)return;V.n.normalize();
+  H.getWorldQuaternion(V.q2);V.c.copy(L.nl).applyQuaternion(V.q2);V.c.addScaledVector(V.a,-V.c.dot(V.a));
+  if(V.c.lengthSq()>1e-6){V.c.normalize();const th=Math.atan2(V.ax.crossVectors(V.c,V.n).dot(V.a),V.c.dot(V.n));V.q.setFromAxisAngle(V.a,th*.6*k);rotW(F,V.q);}
+  const t=snap||0;V.f.copy(V.a).multiplyScalar(Math.cos(t)).addScaledVector(V.n,Math.sin(t));V.b.copy(V.n).multiplyScalar(Math.cos(t)).addScaledVector(V.a,-Math.sin(t));
+  H.getWorldQuaternion(V.q2);V.c.crossVectors(L.fl,L.nl);V.m1.makeBasis(L.fl,L.nl,V.c);V.t.crossVectors(V.f,V.b);V.m2.makeBasis(V.f,V.b,V.t);V.m2.multiply(V.m1.transpose());V.q.setFromRotationMatrix(V.m2);
+  V.q2.slerp(V.q,k);H.parent.getWorldQuaternion(V.pq);H.quaternion.copy(V.pq.invert().multiply(V.q2));H.updateMatrixWorld(true);}
 // 拍手：兩隻手掌在胸前相對、合起來又分開。t＝開始拍了幾秒（animator.js 的慶祝動作給的；<0＝沒有在拍）
 //   位置照這個模型自己的肩膀和手臂長度算，所以每個角色都拍在胸前、不會蓋到臉
 export function clapIK(R,t,dt){const G=R.glb,B=G&&G.B;if(!B)return;if(!V)init();
