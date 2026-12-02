@@ -12859,6 +12859,7 @@ function jumpAssist(p) {
 var b0read = { s: -1, e: {} };
 var JSTAT = {};
 var MAGNET = 2.4;
+var MAGNET_STEAL = 1;
 
 // src/sim/skills/team.js
 function syncEvery(t) {
@@ -16602,18 +16603,18 @@ function humanAir(p) {
   if (WORLD.ball.lastTeam === p.team && WORLD.ball.touches >= 3) return;
   const opp = WORLD.ball.lastTeam !== p.team;
   if (opp && (WORLD.ball.atk || WORLD.ball.tip)) return;
-  const MG = opp ? 1 : MAGNET;
+  const B0 = WORLD.ball, steal = !opp && (B0.touches === 2 ? !!(B0.setInfo && B0.setInfo.hitter && B0.setInfo.hitter !== p) : B0.touches === 1 && !!B0.setter && B0.setter !== p && B0.setter.stun <= 0), MG = opp ? 1 : steal ? MAGNET_STEAL : MAGNET;
   const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), hx = p.x + fx * 0.3, hy = p.y + HANDUP + 0.05, hz = p.z + fz * 0.3, d = Math.hypot(WORLD.ball.x - hx, WORLD.ball.y - hy, WORLD.ball.z - hz);
   const passed = WORLD.ball.vy < 0 && WORLD.ball.y < hy - 0.15, leaving = d > p.prevD + 2e-3, landing = p.vy < 0 && p.y < 0.35, late = passed;
   p.prevD = d;
-  if (!leaving && p.vy < 0.3 && p.vy > -1.2 && d < (opp ? MG + 0.4 : 3) && (p.hoverT || 0) < 0.2) {
+  if (!leaving && p.vy < 0.3 && p.vy > -1.2 && d < (opp || steal ? MG + 0.4 : 3) && (p.hoverT || 0) < 0.2) {
     p.hangT = Math.max(p.hangT, 0.04);
     p.vy = Math.max(p.vy, -0.6);
     p.hoverT = (p.hoverT || 0) + 1 / 60;
   }
   const low = WORLD.ball.y < p.y + 1.6;
   if (WORLD.ball.y < p.y + 1) return;
-  const lateR = low ? 1.1 : p.pressLate ? MG + 0.4 : MG;
+  const lateR = low ? Math.min(1.1, MG) : p.pressLate ? MG + 0.4 : MG;
   if (d < 0.5 || d < MG && (leaving || landing) && !late || late && d < lateR) {
     const apex = clamp(1 - Math.abs(p.vy) / 2.6, 0, 1), close = clamp(1 - (d - 0.35) / (MG - 0.35), 0, 1), q = clamp((apex * 0.55 + close * 0.45) * (low ? 0.35 : late ? 0.6 : 1), 0, 1), pull = low ? 0.5 : 0.9;
     WORLD.ball.x = lerp(WORLD.ball.x, hx, pull);

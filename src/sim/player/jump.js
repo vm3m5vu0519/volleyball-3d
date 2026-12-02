@@ -34,3 +34,6 @@ export function jumpAssist(p){const tA=timeToApex(p)||.3;
 export const b0read={s:-1,e:{}};export const JSTAT={};
 // 擊球品質看「時機」：在跳躍最高點、球剛好到手邊最好。
 export const MAGNET=2.4;
+// 不是給你的球（隊友舉給別人的、一傳正要到舉球員手上的）：吸球範圍縮到手真的搆得到的距離，跟對方打過來的球一樣。
+//   2026-12-02 使用者：「球到舉球員手上的時候我就可以跑到舉球員附近吸球然後扣殺」「舉的球不是給我，我也可以在一定範圍內把他吸過來扣」
+export const MAGNET_STEAL=1;

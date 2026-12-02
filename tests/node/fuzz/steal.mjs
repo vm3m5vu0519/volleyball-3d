@@ -6,7 +6,7 @@
 import { createSim, reseed } from '../headless.mjs';
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
-const TEAM = +opt('--team', 4), NT = +opt('--n', 300), SEED = +opt('--seed', 3), MODE = opt('--mode', 'steal'), ROLE = opt('--role', 'mb'), OFF = +opt('--off', 1.2), LATE = +opt('--late', .12), TYPE = opt('--type', 'high'), DIFF = opt('--diff', 'normal');
+const TEAM = +opt('--team', 4), NT = +opt('--n', 300), SEED = +opt('--seed', 3), MODE = opt('--mode', 'steal'), ROLE = opt('--role', 'mb'), OFF = +opt('--off', 1.2), LATE = +opt('--late', .12), SIDE = +opt('--side', 0)   /* early：離球路橫向幾公尺（往自己後場那一側）＝靠吸球才打得到 */, TYPE = opt('--type', 'high'), DIFF = opt('--diff', 'normal');
 
 const sim = await createSim({ seed: SEED, teamSize: TEAM });
 const { W, imp, HOOKS } = sim;
@@ -52,7 +52,7 @@ function trial(mode) {
     const b = W.ball;
     // early＝半路攔截：站在舉球員往攻手那條線上、離舉球員 OFF 公尺，舉球出手後 LATE 秒到最高點，球經過就打
     if (mode === 'early' && !takeoff && b.touches === 1 && b.lastTeam === ME) { const Ls = predict(OVERY), lo = laneFor(other, TYPE); if (Ls) { const dx = sd(ME) * lo.d - Ls.x, dz = lo.z - Ls.z, l = Math.hypot(dx, dz) || 1;
-      takeoff = { x: Ls.x + dx / l * OFF + sd(ME) * .3, z: Ls.z + dz / l * OFF }; if (Math.abs(takeoff.x) < .5) takeoff.x = sd(ME) * .5; tJump = W.time + Ls.t + LATE - J.tApex; } }
+      takeoff = { x: Ls.x + dx / l * OFF + sd(ME) * (.3 + SIDE), z: Ls.z + dz / l * OFF }; if (Math.abs(takeoff.x) < .5) takeoff.x = sd(ME) * .5; tJump = W.time + Ls.t + LATE - J.tApex; } }
     if (!R.set && b.touches === 2 && b.lastTeam === ME && b.setInfo) {
       if (b.setInfo.hitter === p) { R.result = 'mine'; break; }
       R.set = b.setInfo.type;
@@ -66,8 +66,9 @@ function trial(mode) {
       if ((mode === 'steal' && W.time >= tPress || mode === 'early' && R.set) && phase === 'air' && !p.hitDone && !p.swingReq) press('atk'); }
     // 腳本玩家在空中的時候，他正面有沒有對方攔網手也在空中（＝被他騙起來／跟著他跳）
     if (p.y > .05) for (const q of team(O)) if (q.y > .05 && Math.abs(q.x) < 1.4 && Math.abs(q.z - p.z) < 1.3) jumpedB.add(q.id);
+    const pb = { x: b.x + b.vx / 60, y: b.y + b.vy / 60, z: b.z + b.vz / 60 };
     const ok = sim.step(); const nb = W.ball;
-    if (!hitAt && nb.touches === 3 && nb.lastTeam === ME) { hitAt = W.time; R.who = nb.lastP === p ? 'me' : 'other'; R.up = blockRects(O).filter(r => Math.abs(r.cz - nb.lastP.z) < 1.3).length; }
+    if (!hitAt && nb.touches === 3 && nb.lastTeam === ME) { hitAt = W.time; R.who = nb.lastP === p ? 'me' : 'other'; if (R.who === 'me') R.snap = Math.hypot(pb.x - (p.x + Math.sin(p.yaw) * .3), pb.y - (p.y + HANDUP + .05), pb.z - (p.z + Math.cos(p.yaw) * .3)); R.up = blockRects(O).filter(r => Math.abs(r.cz - nb.lastP.z) < 1.3).length; }
     if (hitAt && nb.lastTeam === O && nb.hitK !== 'blk') oppTouched = true;
     if (!ok || W.state !== 'play') break;
     if (oppTouched && nb.touches >= 2) { R.result = 'dug'; break; }
@@ -93,7 +94,7 @@ for (let i = 0; i < NT; i++) {
 const pc = (a, b) => b ? Math.round(a * 100 / b) + '%' : '—';
 const sum = (L, tag) => { const hit = L.filter(r => r.who), me = L.filter(r => r.who === 'me'), ot = L.filter(r => r.who === 'other');
   const cnt = {}; for (const r of L) cnt[r.result] = (cnt[r.result] || 0) + 1;
-  console.log(`${tag}（${L.length} 球）　他自己打到 ${pc(me.length, L.length)}（得分 ${pc(me.filter(r => r.result === 'WIN').length, me.length)}、擊球時正面攔網平均 ${(me.reduce((a, r) => a + r.up, 0) / (me.length || 1)).toFixed(2)} 人）` +
+  console.log(`${tag}（${L.length} 球）　他自己打到 ${pc(me.length, L.length)}（得分 ${pc(me.filter(r => r.result === 'WIN').length, me.length)}、吸球距離平均 ${(me.reduce((a, r) => a + (r.snap || 0), 0) / (me.length || 1)).toFixed(2)} 最遠 ${Math.max(0, ...me.map(r => r.snap || 0)).toFixed(2)}、擊球時正面攔網平均 ${(me.reduce((a, r) => a + r.up, 0) / (me.length || 1)).toFixed(2)} 人）` +
     `　隊友打 ${pc(ot.length, L.length)}（得分 ${pc(ot.filter(r => r.result === 'WIN').length, ot.length)}、正面攔網 ${(ot.reduce((a, r) => a + r.up, 0) / (ot.length || 1)).toFixed(2)} 人）　攔網手跟他跳 ${pc(L.filter(r => r.bit > 0).length, L.length)}　起跳前就被盯 ${pc(L.filter(r => r.mark > 0).length, L.length)}　可信度 ${(L.reduce((a, r) => a + (r.jb || 0), 0) / (L.length || 1)).toFixed(2)}　${JSON.stringify(cnt)}`); };
 console.log(`== 搶球／假跳　${TEAM} 人制　${MODE}　${ROLE}　舉 ${TYPE}　${DIFF} ==`);
 for (const m of ['steal', 'early', 'fake']) { const L = out.filter(r => r.mode === m && r.result !== 'mine').sort((a, b) => a.k - b.k); if (!L.length) continue; sum(L, m + ' 全部');

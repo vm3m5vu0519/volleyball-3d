@@ -9,7 +9,7 @@ import { predict } from '../ball/physics.js';
 import { say, sayTo, talk } from '../feedback.js';
 import { INTENT, moveOf } from '../intent.js';
 import { diveCan, humanDive, tryDive } from './dive.js';
-import { MAGNET, doJump } from './jump.js';
+import { MAGNET, MAGNET_STEAL, doJump } from './jump.js';
 import { IO } from '../ports.js';
 import { skActivate } from '../skills/runtime.js';
 import { WORLD, sd, tnet } from '../world.js';
@@ -21,18 +21,19 @@ export function humanAir(p){
   if(Math.sign(WORLD.ball.x)!==sd(p.team)&&Math.abs(WORLD.ball.x)>BR)return; /* 球已經整顆過到對方場地上空：不能再打（以前 0.3 公尺內都算，會把已經過網的球從對方那邊吸回來扣） */
   if(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches>=3)return;
   // 對方扣過來、吊過來的球交給攔網判定（手臂矩形），不能在空中把球吸到手上再扣回去；對方其他的球（過網球、發球）吸球範圍也縮小
-  const opp=WORLD.ball.lastTeam!==p.team;if(opp&&(WORLD.ball.atk||WORLD.ball.tip))return;const MG=opp?1:MAGNET;
+  const opp=WORLD.ball.lastTeam!==p.team;if(opp&&(WORLD.ball.atk||WORLD.ball.tip))return;
+  const B0=WORLD.ball,steal=!opp&&(B0.touches===2?!!(B0.setInfo&&B0.setInfo.hitter&&B0.setInfo.hitter!==p):B0.touches===1&&!!B0.setter&&B0.setter!==p&&B0.setter.stun<=0),MG=opp?1:steal?MAGNET_STEAL:MAGNET; /* steal：這球不是給你的 */
   const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),hx=p.x+fx*.3,hy=p.y+HANDUP+.05,hz=p.z+fz*.3,d=Math.hypot(WORLD.ball.x-hx,WORLD.ball.y-hy,WORLD.ball.z-hz);
   // 按晚了（球已經掉到手下面）也照樣打得到，只是比較弱
   // 球已經掉過擊球點（比手低、往下掉）：不管什麼時候按的都算晚打
   const passed=WORLD.ball.vy<0&&WORLD.ball.y<hy-.15,leaving=d>p.prevD+.002,landing=p.vy<0&&p.y<.35,late=passed;p.prevD=d;
   // 出手後球還在飛過來：人在空中多停一下等球（最多約 0.2 秒，而且只在剛過最高點時；以前 0.5 秒，可以等對方攔網掉下來才扣）
-  if(!leaving&&p.vy<.3&&p.vy>-1.2&&d<(opp?MG+.4:3)&&(p.hoverT||0)<.2){p.hangT=Math.max(p.hangT,.04);p.vy=Math.max(p.vy,-.6);p.hoverT=(p.hoverT||0)+1/60;}
+  if(!leaving&&p.vy<.3&&p.vy>-1.2&&d<(opp||steal?MG+.4:3)&&(p.hoverT||0)<.2){p.hangT=Math.max(p.hangT,.04);p.vy=Math.max(p.vy,-.6);p.hoverT=(p.hoverT||0)+1/60;}
   // 球掉到胸口以下才真的打不到。以前頭的高度以下就打不到：球往下掉很快，手到頭之間只有約 0.1 秒，過了擊球點幾乎都揮空
   //   現在頭到胸口之間算「救球」：一定打得過網，但球速、攻擊力大降、打得深（晚打 late 拉到 0.75～1）
   const low=WORLD.ball.y<p.y+1.6;if(WORLD.ball.y<p.y+1.0)return;
   // 吸球範圍：正常 MAGNET；晚打不變；救球（頭以下）只剩 1.1 公尺，而且只把球拉過來一半（不要整顆瞬間吸到手上）
-  const lateR=low?1.1:p.pressLate?MG+.4:MG;
+  const lateR=low?Math.min(1.1,MG):p.pressLate?MG+.4:MG;
   if(d<.5||(d<MG&&(leaving||landing)&&!late)||(late&&d<lateR)){
     const apex=clamp(1-Math.abs(p.vy)/2.6,0,1),close=clamp(1-(d-.35)/(MG-.35),0,1),q=clamp((apex*.55+close*.45)*(low?.35:late?.6:1),0,1),pull=low?.5:.9;
     WORLD.ball.x=lerp(WORLD.ball.x,hx,pull);WORLD.ball.y=lerp(WORLD.ball.y,hy,pull);WORLD.ball.z=lerp(WORLD.ball.z,hz,pull);WORLD.PC={};
