@@ -11,11 +11,31 @@ import { tg } from '../../model/tune.js';
 import { predict } from '../ball/physics.js';
 import { jumpProf } from '../player/motion.js';
 import { WORLD, sd, team } from '../world.js';
+import { talk } from '../feedback.js';
 import { hasT } from '../../data/traits.js';
 
-export const RSTAT2={commit:0,free:0,replan:0,setRead:0}; // 測試用：各種反應發生的次數
+export const RSTAT2={commit:0,free:0,replan:0,setRead:0,bite:0,mark:0}; // 測試用：各種反應發生的次數
+// ---- 起跳騙不騙得到人（2026-12-02 使用者：「如果我起跳了，對面 AI 會被騙跳，但這是有機率的，可能我做太多次他就會反應過來」「舉球沒有要舉給我，我中途跑去扣了敵人好像都防不住」）----
+//   每位攻手有一個「他跳起來是真的要打」的可信度 jb（0～1，一開始 0.5），對手看他「不是被舉球的人卻起跳」之後的結果慢慢修正：
+//     跳了、球真的是他打的（搶球、快攻）→ 往 1 靠；跳了、球是別人打的（假跳）→ 往 0 靠。攔網手跟不跟他跳的機率照這個可信度。
+//   所以：老是假跳 → 越來越騙不到；老是搶球 → 一起跳就有人跟，而且還在地上往網前跑的時候就先被盯上。
+export const JB0=.5,JB_UP=.4,JB_DN=.65,JB_MARK=.62;
+export const jbOf=q=>q.jb??JB0;
+const biteK=q=>clamp(jbOf(q)*2,.2,1.7);   // 可信度 0.5＝原本的機率
+// 攻擊出手時結算：這一波起跳過、被對手看在眼裡的人（fkT），是真的打還是假跳
+function jbSettle(p){for(const q of team(p.team)){if(!(q.fkT>0))continue;const live=WORLD.time-q.fkT<3;q.fkT=0;if(!live)continue;const v=jbOf(q);q.jb=q===p?v+(1-v)*JB_UP:v*JB_DN;}}
+// 舉球之後：不是被舉球的人也起跳了（搶球或假跳）→ 離他最近、還在地上的攔網手有機率丟下原本的攻手去跟他跳；
+//   已經被認定「會搶球」的人（可信度高）在地上往網前衝的時候就先派一個人貼過去（盯人）。回傳值不用，結果記在攔網手的 b.mark。
+export function biteBlock(t,front,hh){const B=WORLD.ball,o=1-t,S=B.serial,free=b=>!b.human&&b.stun<=0&&b.y===0&&!(b.jumpAt>0)&&Math.abs(b.x)<1.6;
+  for(const q of team(o)){if(q===hh||q===B.lastP||q.stun>0||Math.abs(q.x)>3.6)continue;
+    const near=()=>front.filter(b=>free(b)&&Math.abs(b.z-q.z)<3.4&&!(b.mark&&b.mark.s===S&&b.mark.q!==q)).sort((a,c)=>Math.abs(a.z-q.z)-Math.abs(c.z-q.z))[0];
+    if(q.y>.05&&q.vy>0){if(q.biteS===S)continue;q.biteS=S;q.fkT=WORLD.time;const b=front.find(b=>b.mark&&b.mark.s===S&&b.mark.q===q&&free(b))||near();if(!b)continue;
+      const marked=b.mark&&b.mark.s===S,pr=hasT(b,'reader')?jbOf(q)*jbOf(q)*1.6:.5*tg('fake')*D(b).blk*aiBlockJumpMul(b)*biteK(q); /* 讀心：只在他常常真的打的時候才跟 */
+      if(rnd()>(marked?Math.max(pr,.85):pr)){if(marked)b.mark=null;continue;}RSTAT2.bite++;if(!marked&&jbOf(q)>=JB_MARK)talk(b,['又是他！','他要打！']);b.mark={s:S,q};b.blockTried=S;
+      const th=q.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.12+(rnd()-.5)*aiBlockTimingSpread(b));}
+    else if(q.y===0&&jbOf(q)>=JB_MARK&&q.markS!==S&&Math.abs(q.x)<3.2&&(q.loadT>0||(q.vx||0)*-sd(o)>1.5)){q.markS=S;const b=near();if(!b||rnd()>clamp((jbOf(q)-.4)*1.6,0,.9)*D(b).read)continue;RSTAT2.mark++;b.mark={s:S,q};talk(b,['盯住他！','看好他！']);}}}
 // 攻擊習慣（指數平均）：d 離網距離、z 左右、sp 落點分散的程度；n 次數
-export function noteAtk(p,d,z){const T=p.tend||(p.tend={n:0,d,z,sp:3});
+export function noteAtk(p,d,z){jbSettle(p);const T=p.tend||(p.tend={n:0,d,z,sp:3});
   if(T.n>0){T.sp+=(Math.hypot(d-T.d,z-T.z)-T.sp)*.35;T.d+=(d-T.d)*.35;T.z+=(z-T.z)*.35;}T.n++;}
 // 有把握的程度 c（0～1）：至少看過 3 球，而且落點集中（分散超過 2.5 公尺就當作沒有固定習慣）
 export function tendOf(h){const T=h&&h.tend;if(!T||T.n<3)return null;const c=clamp((T.n-2)/3,0,1)*clamp(1.15-T.sp/2.2,0,1);return c>.05?{c,d:T.d,z:T.z}:null;}
@@ -31,7 +51,7 @@ export function freeRead(t,h){const B=WORLD.ball;if(!h||h.y>.05||h.jumpAt>0||h.l
 // 提早起跳：一傳還在飛、對方攻手（不是舉球員）已經在網前起跳 → 離他最近的攔網手有時跟著跳（跟錯了就來不及攔真正的攻手）
 export function commitBlock(t,front){const B=WORLD.ball,o=1-t,fk=team(o).find(q=>q!==B.setter&&q.role!=='set'&&q.y>.05&&q.vy>0&&Math.abs(q.x)<2.8);if(!fk)return;
   const b=front.filter(b=>!b.human&&!hasT(b,'reader')&&b.y===0&&!(b.jumpAt>0)&&b.stun<=0&&Math.abs(b.x)<1.4&&b.commitS!==B.passSer&&Math.abs(b.z-fk.z)<1.8).sort((a,c)=>Math.abs(a.z-fk.z)-Math.abs(c.z-fk.z))[0];if(!b)return;
-  b.commitS=B.passSer;if(rnd()>.42*tg('fake')*D(b).blk*aiBlockJumpMul(b))return;RSTAT2.commit++;
+  b.commitS=B.passSer;fk.fkT=WORLD.time;if(rnd()>.42*tg('fake')*D(b).blk*aiBlockJumpMul(b)*biteK(fk))return; /* 這個人以前跳了都沒打 → 越來越不跟（biteK） */RSTAT2.commit++;
   const th=fk.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.2+(rnd()-.5)*aiBlockTimingSpread(b));}
 // 場上某個落點有多空：離最近的防守者幾公尺（站在網前跳起來攔網的人不算）
 export function openAt(t,d,z){const x=sd(1-t)*d;let m=9;for(const q of team(1-t)){if(q.stun>0||q.y>.3&&Math.abs(q.x)<1.5)continue;m=Math.min(m,Math.hypot(q.x-x,q.z-z));}return m;}
