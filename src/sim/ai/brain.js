@@ -10,7 +10,7 @@ import { chooseSetter, laneFor, magicSetter } from '../actions/set.js';
 import { isFastT, isQ } from '../../data/sets.js';
 import { aiPlan, planAim, softShot } from './planner.js';
 import { defPlan } from './defense.js';
-import { RSTAT2, biteBlock, commitBlock, habGuess, freeRead, shoulderZ, tendCross, tendOf } from './react.js';
+import { RSTAT2, biteBlock, habGuess, freeRead, shoulderZ, tendCross, tendOf } from './react.js';
 import { predict, stepB } from '../ball/physics.js';
 import { talk } from '../feedback.js';
 import { startDive } from '../player/dive.js';
@@ -52,7 +52,7 @@ export function brain(t){
       //   球快到了攻手還沒跳 → 不是重扣，攔網不跳、退一步，後面的人往前收；一傳時就有人提早起跳 → 有時跟著跳
       const TD=oT===2?tendOf(hh):null,fool=hh&&leftyFools(hh,t),sh0=oT===2&&hh&&hh.y>.25?shoulderZ(hh):null,sh=sh0!==null&&fool?2*hh.z-sh0:sh0,free=oT===2&&freeRead(t,hh); // 左撇子：身體朝向反過來，看肩膀會往反方向靠
       if(TD)cz+=(tendCross(hh,TD)-cz)*TD.c*.45;
-      const th=oT===1?(commitBlock(t,front),null):oT===2?biteBlock(t,front,hh):null,dz=th?th.z:hz,TDd=th?tendOf(th):TD; /* th：不是被舉球的人起跳、後排認定是他要打 → 防守改以他為中心 */
+      const th=oT===1?(biteBlock(t,front,null,true),null):oT===2?biteBlock(t,front,hh):null,dz=th?th.z:hz,TDd=th?tendOf(th):TD; /* th：不是被舉球的人起跳、後排認定是他要打 → 防守改以他為中心 */
       front.forEach((b,i)=>{if(b.human)return;if(b.mark&&b.mark.s===WORLD.ball.serial){go(b,.5,clamp(b.mark.q.z,-M.wid+.4,M.wid-.4));return;} /* 被別人的起跳騙走／去盯會搶球的人（ai/react.js biteBlock） */const e=b0read.e[b.id]??(b0read.e[b.id]=(rnd()-.5)*aiBlockReadErr(b)*(hasT(b,'reader')?.25:fool?2.4:1)); /* 讀心：幾乎不會猜錯邊 */
         const bz=sh===null?cz:cz+(sh-cz)*clamp(.15+b.st.blk*.05,0,.65);
         go(b,free?1.9:.5,clamp(bz+e+(fOrd.indexOf(b)-(front.length-1)/2)*.84,-M.wid+.4,M.wid-.4));if(free)return;

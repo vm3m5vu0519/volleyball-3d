@@ -2774,44 +2774,62 @@ function heightAfter(p, tt) {
 }
 
 // src/sim/ai/react.js
-var RSTAT2 = { commit: 0, free: 0, replan: 0, setRead: 0, bite: 0, mark: 0, guess: 0, guessHit: 0 };
-var JB0 = 0.5, JB_UP = 0.4, JB_DN = 0.65, JB_MARK = 0.62;
+var RSTAT2 = { commit: 0, free: 0, replan: 0, setRead: 0, bite: 0, seen: 0, noB: 0, mark: 0, guess: 0, guessHit: 0 };
+var JB0 = 0.5, JB_UP = 0.4, JB_DN = 0.8, JB_BACK = 0.3, JB_MARK = 0.62, BITE0 = 0.9;
 var jbOf = (q) => q.jb ?? JB0;
 var biteK = (q) => clamp(jbOf(q) * 2, 0.2, 1.7);
 function jbSettle(p) {
+  let any = 0;
   for (const q of team(p.team)) {
     if (!(q.fkT > 0)) continue;
-    const live2 = WORLD.time - q.fkT < 3;
+    const live2 = WORLD.time - q.fkT < 3, fb = q.fkB;
     q.fkT = 0;
+    q.fkB = null;
     if (!live2) continue;
     const v = jbOf(q);
-    q.jb = q === p ? v + (1 - v) * JB_UP : v * JB_DN;
+    if (q === p) {
+      any = 1;
+      q.jb = v + (1 - v) * JB_UP;
+    } else {
+      q.jb = v * JB_DN;
+      if (fb) talk(fb, ["被騙了！", "可惡！", "假的啊！"]);
+    }
   }
+  if (!any && jbOf(p) < JB0) p.jb = jbOf(p) + (JB0 - jbOf(p)) * JB_BACK;
 }
-function biteBlock(t, front, hh) {
-  const B = WORLD.ball, o = 1 - t, S2 = B.serial, DT = B.defT && B.defT.s === S2 ? B.defT : B.defT = { s: S2, q: [null, null] }, free = (b) => !b.human && b.stun <= 0 && b.y === 0 && !(b.jumpAt > 0) && Math.abs(b.x) < 1.6;
+function biteBlock(t, front, hh, pre) {
+  const B = WORLD.ball, o = 1 - t, S2 = B.serial, DT = B.defT && B.defT.s === S2 ? B.defT : B.defT = { s: S2, q: [null, null] }, free = (b) => !b.human && b.stun <= 0 && b.y === 0 && !(b.jumpAt > 0) && Math.abs(b.x) < 2.4;
   for (const q of team(o)) {
-    if (q === hh || q === B.lastP || q.stun > 0 || Math.abs(q.x) > 3.6) continue;
+    if (q === hh || q === B.lastP || q.stun > 0 || Math.abs(q.x) > 3.6 || pre && (q === B.setter || q.role === "set")) continue;
     const near = () => front.filter((b) => free(b) && Math.abs(b.z - q.z) < 3.4 && !(b.mark && b.mark.s === S2 && b.mark.q !== q)).sort((a, c) => Math.abs(a.z - q.z) - Math.abs(c.z - q.z))[0];
-    if (q.y > 0.05 && q.vy > 0) {
-      if (q["biteS" + t] === S2) continue;
-      q["biteS" + t] = S2;
+    if (q.y > 0.05 && q.vy > -1.5) {
+      if (!pre && q["biteS" + t] !== S2) {
+        q["biteS" + t] = S2;
+        if (!DT.q[t] && rnd() < clamp(0.2 + jbOf(q) * 0.8, 0, 0.95) * clamp(D(q).read, 0.5, 1.2)) DT.q[t] = q;
+      }
+      if (WORLD.time - (q["biteT" + t] ?? -9) < 1.1) continue;
       q.fkT = WORLD.time;
-      if (!DT.q[t] && rnd() < clamp(0.2 + jbOf(q) * 0.8, 0, 0.95) * clamp(D(q).read, 0.5, 1.2)) DT.q[t] = q;
       const b = front.find((b2) => b2.mark && b2.mark.s === S2 && b2.mark.q === q && free(b2)) || near();
-      if (!b) continue;
-      const marked = b.mark && b.mark.s === S2, pr2 = hasT(b, "reader") ? jbOf(q) * jbOf(q) * 1.6 : 0.5 * tg("fake") * D(b).blk * aiBlockJumpMul(b) * biteK(q);
+      if (!b) {
+        RSTAT2.noB++;
+        continue;
+      }
+      q["biteT" + t] = WORLD.time;
+      RSTAT2.seen++;
+      const marked = b.mark && b.mark.s === S2, pr2 = hasT(b, "reader") ? jbOf(q) * jbOf(q) * 1.6 : BITE0 * tg("fake") * D(b).blk * aiBlockJumpMul(b) * biteK(q);
       if (rnd() > (marked ? Math.max(pr2, 0.85) : pr2)) {
         if (marked) b.mark = null;
+        else if (jbOf(q) < 0.36 && rnd() < 0.6) talk(b, ["假的！", "不會再上當！", "別理他！"]);
         continue;
       }
       RSTAT2.bite++;
+      q.fkB = b;
       if (!marked && jbOf(q) >= JB_MARK) talk(b, ["又是他！", "他要打！"]);
       b.mark = { s: S2, q };
       b.blockTried = S2;
       const th = q.vy / PG, tb = jumpProf(b, 0, "blk").tApex;
       b.jumpAt = WORLD.time + Math.max(0.02, th - tb + 0.12 + (rnd() - 0.5) * aiBlockTimingSpread(b));
-    } else if (q.y === 0 && jbOf(q) >= JB_MARK && q.markS !== S2 && Math.abs(q.x) < 3.2 && (q.loadT > 0 || (q.vx || 0) * -sd(o) > 1.5)) {
+    } else if (!pre && q.y === 0 && jbOf(q) >= JB_MARK && q.markS !== S2 && Math.abs(q.x) < 3.2 && (q.loadT > 0 || (q.vx || 0) * -sd(o) > 1.5)) {
       q.markS = S2;
       const b = near();
       if (!b || rnd() > clamp((jbOf(q) - 0.4) * 1.6, 0, 0.9) * D(b).read) continue;
@@ -2906,18 +2924,6 @@ function freeRead(t, h) {
     if (B.freeRd[t]) RSTAT2.free++;
   }
   return B.freeRd[t];
-}
-function commitBlock(t, front) {
-  const B = WORLD.ball, o = 1 - t, fk = team(o).find((q) => q !== B.setter && q.role !== "set" && q.y > 0.05 && q.vy > 0 && Math.abs(q.x) < 2.8);
-  if (!fk) return;
-  const b = front.filter((b2) => !b2.human && !hasT(b2, "reader") && b2.y === 0 && !(b2.jumpAt > 0) && b2.stun <= 0 && Math.abs(b2.x) < 1.4 && b2.commitS !== B.passSer && Math.abs(b2.z - fk.z) < 1.8).sort((a, c) => Math.abs(a.z - fk.z) - Math.abs(c.z - fk.z))[0];
-  if (!b) return;
-  b.commitS = B.passSer;
-  fk.fkT = WORLD.time;
-  if (rnd() > 0.42 * tg("fake") * D(b).blk * aiBlockJumpMul(b) * biteK(fk)) return;
-  RSTAT2.commit++;
-  const th = fk.vy / PG, tb = jumpProf(b, 0, "blk").tApex;
-  b.jumpAt = WORLD.time + Math.max(0.02, th - tb + 0.2 + (rnd() - 0.5) * aiBlockTimingSpread(b));
 }
 function openAt(t, d, z) {
   const x = sd(1 - t) * d;
@@ -16197,7 +16203,7 @@ function brain(t) {
       }
       const TD = oT === 2 ? tendOf(hh) : null, fool = hh && leftyFools(hh, t), sh0 = oT === 2 && hh && hh.y > 0.25 ? shoulderZ(hh) : null, sh = sh0 !== null && fool ? 2 * hh.z - sh0 : sh0, free = oT === 2 && freeRead(t, hh);
       if (TD) cz += (tendCross(hh, TD) - cz) * TD.c * 0.45;
-      const th = oT === 1 ? (commitBlock(t, front), null) : oT === 2 ? biteBlock(t, front, hh) : null, dz = th ? th.z : hz, TDd = th ? tendOf(th) : TD;
+      const th = oT === 1 ? (biteBlock(t, front, null, true), null) : oT === 2 ? biteBlock(t, front, hh) : null, dz = th ? th.z : hz, TDd = th ? tendOf(th) : TD;
       front.forEach((b, i) => {
         if (b.human) return;
         if (b.mark && b.mark.s === WORLD.ball.serial) {

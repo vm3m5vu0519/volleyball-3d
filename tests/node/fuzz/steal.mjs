@@ -28,6 +28,7 @@ INTENT.local = INTENT.cur = bot;
 const press = k => bot.trig.add(k);
 const moveToward = (p, x, z) => { const dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz); bot.keys.delete('fwd'); if (l < .12) return true; bot.fwd = { x: dx / l, z: dz / l }; bot.keys.add('fwd'); return false; };
 
+const FAT = argv.includes('--fat') ? +opt('--fat', 0) : null, FX = argv.includes('--fx') ? +opt('--fx', 1) : null;
 let lastPoint = null;
 const origPoint = HOOKS.point; HOOKS.point = (w, why) => { if (W.state === 'play') lastPoint = { w, why: why || '落地' }; return origPoint(w, why); };
 
@@ -53,12 +54,15 @@ function trial(mode) {
     // early＝半路攔截：站在舉球員往攻手那條線上、離舉球員 OFF 公尺，舉球出手後 LATE 秒到最高點，球經過就打
     if (mode === 'early' && !takeoff && b.touches === 1 && b.lastTeam === ME) { const Ls = predict(OVERY), lo = laneFor(other, TYPE); if (Ls) { const dx = sd(ME) * lo.d - Ls.x, dz = lo.z - Ls.z, l = Math.hypot(dx, dz) || 1;
       takeoff = { x: Ls.x + dx / l * OFF + sd(ME) * (.3 + SIDE), z: Ls.z + dz / l * OFF }; if (Math.abs(takeoff.x) < .5) takeoff.x = sd(ME) * .5; tJump = W.time + Ls.t + LATE - J.tApex; } }
+    // fake --fat 秒：假跳的時間改成相對於舉球員碰球（負＝球還沒到舉球員手上就按跳）；--fx：假跳的位置離網幾公尺
+    if (mode === 'fake' && FAT !== null && !takeoff && b.touches === 1 && b.lastTeam === ME) { const Ls = predict(OVERY); if (Ls) { takeoff = { x: sd(ME) * (FX ?? ln.d + .3), z: ln.z }; p.x = takeoff.x; tJump = W.time + Ls.t + FAT; } }
     if (!R.set && b.touches === 2 && b.lastTeam === ME && b.setInfo) {
       if (b.setInfo.hitter === p) { R.result = 'mine'; break; }
       R.set = b.setInfo.type;
       const L = predict(hy); if (!L) { R.result = 'noPredict'; break; }
+      if (mode === 'fake' && FAT !== null) { /* 時間已經排好 */ } else
       if (mode !== 'early') takeoff = mode === 'steal' ? { x: L.x + sd(ME) * .3, z: L.z } : { x: sd(ME) * (ln.d + .3), z: ln.z };
-      if (mode !== 'early') tJump = W.time + L.t - .12 - J.tApex - (mode === 'fake' ? .15 : 0);
+      if (mode !== 'early' && !(mode === 'fake' && FAT !== null)) tJump = W.time + L.t - .12 - J.tApex - (mode === 'fake' ? .15 : 0);
     }
     if (takeoff && phase === 'pre' && RUN > 0 && !R.placed) { R.placed = 1; p.x = takeoff.x + sd(ME) * RUN; p.z = takeoff.z; p.vx = p.vz = 0; p.run = 0; }
     if (takeoff && phase === 'pre') { if (W.time >= tJump - RUN / 5.6 - .05) moveToward(p, takeoff.x, takeoff.z); if (W.time >= tJump) { press('jump'); phase = 'load'; } }
@@ -93,6 +97,7 @@ for (let i = 0; i < NT; i++) {
   const mode = MODE === 'mix' ? (i % 2 ? 'fake' : 'steal') : MODE;
   try { const r = trial(mode); r.k = i % PER; out.push(r); } catch (e) { out.push({ mode, result: 'EXC', err: String(e && e.stack || e).slice(0, 300) }); }
 }
+process.on('exit', () => console.log('看見起跳 ' + RSTAT2.seen + '　沒有空的攔網手 ' + RSTAT2.noB + '　跟跳 ' + RSTAT2.bite));
 const pc = (a, b) => b ? Math.round(a * 100 / b) + '%' : '—';
 const sum = (L, tag) => { const hit = L.filter(r => r.who), me = L.filter(r => r.who === 'me'), ot = L.filter(r => r.who === 'other');
   const cnt = {}; for (const r of L) cnt[r.result] = (cnt[r.result] || 0) + 1;
