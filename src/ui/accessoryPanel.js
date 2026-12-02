@@ -1,7 +1,7 @@
 // 配件編輯面板
 import { cloudFile, cloudFileDel } from '../core/cloud.js';
 import { $ } from '../core/dom.js';
-import { ACC_BONES, ACC_ITEMS } from '../data/accessories.js';
+import { ACC_BONES, ACC_ITEMS, ACC_ON } from '../data/accessories.js';
 import { SKX, skMsg } from './skinEditor.js';
 import { ACC, ACCG, accChanged, accIdb, accOf } from '../view/character/accessories.js';
 import { SKINS } from '../view/character/skins.js';
@@ -26,6 +26,7 @@ export function accPanel(){const box=$('skAcc');if(!box)return;const id=SKX.sel;
     box.appendChild(r);}}
 
 export function init_ui_accessoryPanel(){
+$('skAccSec').hidden=!ACC_ON;   // 功能關掉時這一段不顯示（data/accessories.js 的 ACC_ON）
 $('accFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';const id=SKX.sel;if(!f||!id)return;if(!/\.glb$/i.test(f.name)){skMsg('配件只支援 .glb 檔',true);return;}
   if(f.size>8*1048576){skMsg('配件檔超過 8 MB，請先縮小',true);return;}const data=await f.arrayBuffer(),aid='ac'+Date.now().toString(36);
   try{await new Promise((ok,no)=>new TH.GLTFLoader().parse(data.slice(0),'',g=>{ACCG[aid]=g.scene;ok();},no));}catch(err){skMsg('讀不了這個配件檔',true);return;}

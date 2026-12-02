@@ -770,7 +770,7 @@ input,select{border-radius:8px}
         <p class="sub" id="skMsg" aria-live="polite"></p></div>
       <div class="sec"><h3>2. 我的角色<small>點名字可以預覽</small></h3><div id="skList" class="skList"></div></div>
       <div class="sec"><h3>3. 套用到球員<small>只換我方隊伍</small></h3><div id="skAssign" class="skAssign"></div></div>
-      <div class="sec"><h3>4. 服飾與配件<small>勾選、換顏色，或匯入自己的 GLB 配件</small></h3><div id="skAcc"></div><input type="file" id="accFile" accept=".glb" hidden></div>
+      <div class="sec" id="skAccSec" hidden><h3>4. 服飾與配件<small>勾選、換顏色，或匯入自己的 GLB 配件</small></h3><div id="skAcc"></div><input type="file" id="accFile" accept=".glb" hidden></div>
       <div class="sec"><h3>模型從哪裡來？</h3>
         <p class="sub"><b>VRoid Studio</b>（免費）：捏好角色後「匯出 VRM」，直接上傳。VRoid Hub 上標示可下載的角色也能用（請遵守作者的使用條款）。<br>
         <b>Mixamo</b>（免費）：上傳你的模型讓它自動綁骨架，下載 FBX 後用 Blender 匯出成 GLB。<br>
@@ -7301,6 +7301,7 @@ function init_ui_tour() {
 }
 
 // src/data/accessories.js
+var ACC_ON = false;
 var ACC_ITEMS = {
   knee: { n: "護膝", c: "#f2f2f0" },
   calf: { n: "小腿袖套", c: "#20222b" },
@@ -7412,6 +7413,7 @@ function accPanel() {
   }
 }
 function init_ui_accessoryPanel() {
+  $("skAccSec").hidden = !ACC_ON;
   $("accFile").onchange = async (e) => {
     const f = e.target.files[0];
     e.target.value = "";
@@ -10316,7 +10318,7 @@ function attachGLB(R2, p, hair) {
     if (b && B[s + "Arm"] && B[s + "Arm"].parent === b) clav[s + "Arm"] = { b, q0: b.quaternion.clone(), s: s === "Left" ? 1 : -1 };
   });
   R2.glb = { m, B, J, legMid, fing, hand, chest, clav };
-  if (sk) {
+  if (sk && ACC_ON) {
     try {
       accAttach(R2, p, sk, m, COL[p.team].shirt);
     } catch (e) {

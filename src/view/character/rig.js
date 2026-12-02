@@ -6,6 +6,7 @@ import { S } from '../../model/settings.js';
 import { PRES } from '../../sim/pres.js';
 import { WORLD } from '../../sim/world.js';
 import { accAttach } from './accessories.js';
+import { ACC_ON } from '../../data/accessories.js';
 import { blendMocap } from './mocap.js';
 import { ALIAS, HIPY, L1, L2, capsule, findBone } from './skeleton.js';
 import { skinOf } from './skins.js';
@@ -110,7 +111,7 @@ export function attachGLB(R,p,hair){
   // 鎖骨：手臂舉高、往前伸的時候肩膀要跟著抬、跟著往前
   const clav={};['Left','Right'].forEach(s=>{const b=B[s+'Shoulder'];if(b&&B[s+'Arm']&&B[s+'Arm'].parent===b)clav[s+'Arm']={b,q0:b.quaternion.clone(),s:s==='Left'?1:-1};});
   R.glb={m,B,J,legMid,fing,hand,chest,clav};
-  if(sk){try{accAttach(R,p,sk,m,COL[p.team].shirt);}catch(e){console.warn('配件',e);}}if(sk)R.glb.vx=vrmSetup(R,m,src);R.simple.forEach(o=>o.visible=false);return true;}
+  if(sk&&ACC_ON){try{accAttach(R,p,sk,m,COL[p.team].shirt);}catch(e){console.warn('配件',e);}}if(sk)R.glb.vx=vrmSetup(R,m,src);R.simple.forEach(o=>o.visible=false);return true;}
 export const PK=['hips','neck','spine','Ls','Rs','Le','Re','Lw','Rw','Lt','Rt','Lh','Rh','Lk','Rk','La','Ra','Lo','Ro','hipX','chestX','hLA','hRA','hLL','hRL'];
 export function handPlatform(R,k){const G=R.glb,B=G&&G.B;if(!B||!G.hand||k<=.001)return;
   HP.x.set(1,0,0).transformDirection(R.g.matrixWorld);   // 角色的左邊（模型左手在 +X）
