@@ -134,6 +134,7 @@ src/
       rig.js         骨架建立、重定向、找骨頭（原 g4 buildRig/retarget）
       animator.js    姿勢、步態、腳步鎖定、關節限制（原 g4 poseRig/GAIT/footLock）
       mocap.js       動作擷取片段播放（原 g6）
+      gesture.js     手勢收尾：在模型骨頭上解 IK，讓手到該到的地方（拍手）。retarget、contactIK 之後呼叫，只影響畫面
       vrm.js         VRM 載入、搖擺骨、約束（原 g8 parseSkin、g9）
       dress.js       依 appearance 套皮、配件、號碼布（原 g8 acc*）
     fx/

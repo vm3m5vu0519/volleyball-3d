@@ -104,7 +104,12 @@ export function attachGLB(R,p,hair){
     if(tb){const ch=tb.children.find(c=>c.isBone);if(ch){const op=tb.getWorldPosition(new TH.Vector3()),d=ch.getWorldPosition(new TH.Vector3()).sub(op);d.addScaledVector(nw,-d.dot(nw)).normalize();
       const ang=Math.atan2(new TH.Vector3().crossVectors(d,fw).dot(nw),d.dot(fw));adj.push({b:tb,ax:nw.clone().transformDirection(new TH.Matrix4().copy(tb.matrixWorld).invert()),ang:ang*.75});}}
     nl.addScaledVector(fl,-nl.dot(fl)).normalize();hand[sd_]={fl,nl,adj};});
-  R.glb={m,B,J,legMid,fing,hand};
+  // 上身：脊椎到脖子中間的骨頭（胸、上胸）以前都不動，整段彎曲和扭轉全擠在脊椎那一節，上身像一塊板子。記下這條鏈，retarget 把脊椎的轉動平均分給每一節
+  const chest=[];{const top=B.Neck||B.Head;let ok=false;for(let o=top&&top.parent;o&&o.isBone;o=o.parent){if(o===B.Spine){ok=true;break;}chest.unshift({b:o,q0:o.quaternion.clone()});}if(!ok)chest.length=0;
+    const A=new TH.Quaternion();for(const c of chest){A.multiply(c.q0);c.A=A.clone();c.Ai=A.clone().invert();}}
+  // 鎖骨：手臂舉高、往前伸的時候肩膀要跟著抬、跟著往前
+  const clav={};['Left','Right'].forEach(s=>{const b=B[s+'Shoulder'];if(b&&B[s+'Arm']&&B[s+'Arm'].parent===b)clav[s+'Arm']={b,q0:b.quaternion.clone(),s:s==='Left'?1:-1};});
+  R.glb={m,B,J,legMid,fing,hand,chest,clav};
   if(sk){try{accAttach(R,p,sk,m,COL[p.team].shirt);}catch(e){console.warn('配件',e);}}if(sk)R.glb.vx=vrmSetup(R,m,src);R.simple.forEach(o=>o.visible=false);return true;}
 export const PK=['hips','neck','spine','Ls','Rs','Le','Re','Lw','Rw','Lt','Rt','Lh','Rh','Lk','Rk','La','Ra','Lo','Ro','hipX','chestX','hLA','hRA','hLL','hRL'];
 export function handPlatform(R,k){const G=R.glb,B=G&&G.B;if(!B||!G.hand||k<=.001)return;
@@ -146,11 +151,18 @@ export function retarget(R){
     case'LeftArm':return D2('Le','Ls');case'LeftForeArm':return D2('Lw','Le');case'LeftHand':return D2('Lt','Lw');case'RightArm':return D2('Re','Rs');case'RightForeArm':return D2('Rw','Re');case'RightHand':return D2('Rt','Rw');
     case'LeftUpLeg':return D2('Lk','Lh');case'LeftLeg':return D2('La','Lk');case'LeftFoot':return D2('Lo','La');case'RightUpLeg':return D2('Rk','Rh');case'RightLeg':return D2('Ra','Rk');case'RightFoot':return D2('Ro','Ra');}return null;};
   for(const j of G.J){const d=dirOf(j.name);if(!d)continue;d.normalize();const b=j.b;
+    {const cv=G.clav&&G.clav[j.name];if(cv){   /* 鎖骨：上臂往上（超過水平下方約 10 度）最多抬 24 度；往前、往後最多帶 10 度 */
+      cv.b.quaternion.copy(cv.q0);cv.b.updateWorldMatrix(false,false);RT.x.copy(P.chestX).normalize();RT.y.set(0,1,0);RT.z.crossVectors(RT.x,RT.y).normalize();
+      const up=clamp(d.y+.18,0,1)*.42,fw=clamp(d.dot(RT.z),-1,1)*.18;RT.cq.setFromAxisAngle(RT.z,cv.s*up);RT.cq2.setFromAxisAngle(RT.y,-cv.s*fw);RT.cq.premultiply(RT.cq2);
+      cv.b.parent.getWorldQuaternion(RT.q1);cv.b.getWorldQuaternion(RT.q2);RT.q2.premultiply(RT.cq);cv.b.quaternion.copy(RT.q1.invert()).multiply(RT.q2);cv.b.updateWorldMatrix(false,false);}}
     b.parent.getWorldQuaternion(RT.q1);RT.q2.copy(RT.q1).multiply(j.q0);RT.a0.copy(j.a).applyQuaternion(RT.q2);
     const lat=j.name==='Hips'?P.hipX:j.name==='Spine'?P.chestX:j.hk?P[j.hk]:null;
     if(j.l&&lat){RT.l0.copy(j.l).applyQuaternion(RT.q2);frameQ(RT.a0,RT.l0,RT.f0);RT.w.copy(d);frameQ(RT.w,lat,RT.f1);RT.rq.copy(RT.f1).multiply(RT.f0.invert());}
     else RT.rq.setFromUnitVectors(RT.a0,d);
-    RT.rq.multiply(RT.q2);b.quaternion.copy(RT.q1.invert()).multiply(RT.rq);b.updateWorldMatrix(false,false);
+    RT.rq.multiply(RT.q2);b.quaternion.copy(RT.q1.invert()).multiply(RT.rq);
+    if(j.name==='Spine'&&G.chest&&G.chest.length){const n=G.chest.length+1;RT.cq.copy(j.q0).invert().multiply(b.quaternion);RT.cq2.set(0,0,0,1).slerp(RT.cq,1/n);   /* 脊椎的轉動分成 n 份，胸、上胸各拿一份（合起來跟以前一樣，肩膀的方向不變） */
+      b.quaternion.copy(j.q0).multiply(RT.cq2);for(const c of G.chest){c.b.quaternion.copy(c.q0).multiply(RT.cq.copy(c.Ai).multiply(RT.cq2).multiply(c.A));}b.updateWorldMatrix(false,true);}
+    b.updateWorldMatrix(false,false);
     if(j.name==='Hips'){RT.mid.copy(G.legMid).applyMatrix4(b.matrixWorld);RT.w.addVectors(P.Lh,P.Rh).multiplyScalar(.5).sub(RT.mid);RT.mid.setFromMatrixPosition(b.matrixWorld).add(RT.w);b.parent.worldToLocal(RT.mid);b.position.copy(RT.mid);b.updateWorldMatrix(false,false);}}
   headLook(R,G);}
 export function headLook(R,G){const hb=G.B.Head;if(!hb)return;if(!G.h0)G.h0=hb.quaternion.clone();hb.quaternion.copy(G.h0);hb.updateMatrixWorld(true);
@@ -173,7 +185,7 @@ export function rebuildRigs(){const old=rigs;rigs.forEach(r=>scene.remove(r.g));
 export function buildBlobs(){blobs.forEach(b=>scene.remove(b));blobs=WORLD.players.map(()=>{const m=new TH.Mesh(BLOBG,BLOBM);m.rotation.x=-Math.PI/2;m.renderOrder=1;scene.add(m);return m;});}
 
 export function init_view_character_rig(){
-RT={q1:new TH.Quaternion(),q2:new TH.Quaternion(),q3:new TH.Quaternion(),f0:new TH.Quaternion(),f1:new TH.Quaternion(),rq:new TH.Quaternion(),
+RT={cq:new TH.Quaternion(),cq2:new TH.Quaternion(),q1:new TH.Quaternion(),q2:new TH.Quaternion(),q3:new TH.Quaternion(),f0:new TH.Quaternion(),f1:new TH.Quaternion(),rq:new TH.Quaternion(),
   a0:new TH.Vector3(),l0:new TH.Vector3(),d:new TH.Vector3(),x:new TH.Vector3(),y:new TH.Vector3(),z:new TH.Vector3(),m:new TH.Matrix4(),w:new TH.Vector3(),mid:new TH.Vector3()};
 // 墊球手型（真人：前臂內側朝上、手掌朝上、一手疊在另一手掌心、大拇指並排朝前下、手腕微往下）
 // 原本只控制手臂往哪伸，沒有前臂旋轉和手腕，所以兩手掌會直立貼在一起像拍手。這裡在套到模型之後：先把前臂沿自己的軸轉（掌心朝上），再把手掌轉到目標方向

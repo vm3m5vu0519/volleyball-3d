@@ -3934,7 +3934,7 @@ function blockRects(defT) {
 function blockZone(R2, zc, yc) {
   let best = null;
   for (const r of R2) {
-    const reach = blockReach(r.b), cz = r.cz + clamp(zc - r.cz, -reach, reach), u = (zc - cz) / r.hw, au = Math.abs(u);
+    const reach2 = blockReach(r.b), cz = r.cz + clamp(zc - r.cz, -reach2, reach2), u = (zc - cz) / r.hw, au = Math.abs(u);
     let k = null;
     if (yc > r.top && yc <= r.top + BLK.tipH && au <= 1) k = "tip";
     else if (yc <= r.top && yc >= r.hb && au <= 1) k = au > BLK.edge ? "edge" : "hand";
@@ -7536,7 +7536,7 @@ function capsule(r, l) {
 }
 function init_view_character_skeleton() {
   {
-    const V2 = {
+    const V3 = {
       Hips: "C_Hips",
       Spine: "C_Spine",
       Neck: "C_Neck",
@@ -7560,7 +7560,7 @@ function init_view_character_skeleton() {
       LeftToeBase: "L_ToeBase",
       RightToeBase: "R_ToeBase"
     };
-    for (const k in V2) ALIAS[k].push("J_Bip_" + V2[k]);
+    for (const k in V3) ALIAS[k].push("J_Bip_" + V3[k]);
   }
 }
 
@@ -7589,22 +7589,22 @@ function buildClip(world, a, k, b, fps, slot, mirror) {
   for (let i = a; i <= b; i++) if (world[i]) fr.push(world[i]);
   else if (fr.length) fr.push(fr[fr.length - 1]);
   if (fr.length < 2) return null;
-  const V2 = (p) => new TH.Vector3(p[0], -p[1], -p[2]);
-  const ref = fr[0], lat = V2(ref[23]).sub(V2(ref[24]));
+  const V3 = (p) => new TH.Vector3(p[0], -p[1], -p[2]);
+  const ref = fr[0], lat = V3(ref[23]).sub(V3(ref[24]));
   lat.y = 0;
   lat.normalize();
   const up = new TH.Vector3(0, 1, 0), fw = new TH.Vector3().crossVectors(lat, up).normalize();
   const m = new TH.Matrix4().makeBasis(lat, up, fw).invert();
   let leg = 0, n = 0;
   fr.forEach((f) => {
-    const L = V2(f[23]).distanceTo(V2(f[25])) + V2(f[25]).distanceTo(V2(f[27])), R2 = V2(f[24]).distanceTo(V2(f[26])) + V2(f[26]).distanceTo(V2(f[28]));
+    const L = V3(f[23]).distanceTo(V3(f[25])) + V3(f[25]).distanceTo(V3(f[27])), R2 = V3(f[24]).distanceTo(V3(f[26])) + V3(f[26]).distanceTo(V3(f[28]));
     leg += L + R2;
     n += 2;
   });
   const sc = (L1 + L2) / Math.max(0.2, leg / n);
   const out2 = fr.map((f) => {
-    const hm = V2(f[23]).add(V2(f[24])).multiplyScalar(0.5);
-    let pts = MP_IDX.map((i) => V2(f[i]).sub(hm).applyMatrix4(m).multiplyScalar(sc));
+    const hm = V3(f[23]).add(V3(f[24])).multiplyScalar(0.5);
+    let pts = MP_IDX.map((i) => V3(f[i]).sub(hm).applyMatrix4(m).multiplyScalar(sc));
     if (mirror) {
       pts = pts.map((p) => new TH.Vector3(-p.x, p.y, p.z));
       const sw = [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15];
@@ -7750,8 +7750,8 @@ function vrmSetup(R2, m, src) {
   });
   return out2.springs.length || out2.cons.length ? out2 : null;
 }
-function applyCons(V2) {
-  for (const c of V2.cons) {
+function applyCons(V3) {
+  for (const c of V3.cons) {
     const d = c.dst;
     if (c.k === "rotation") {
       VX.q1.copy(c.sr).invert().multiply(c.src.quaternion);
@@ -7781,10 +7781,10 @@ function applyCons(V2) {
     d.updateWorldMatrix(false, false);
   }
 }
-function applySprings(V2, dt) {
+function applySprings(V3, dt) {
   dt = Math.min(dt, 1 / 30);
   if (dt <= 0) return;
-  for (const s of V2.springs) {
+  for (const s of V3.springs) {
     const b = b0(s);
     b.parent.updateWorldMatrix(!s.pOk, false);
     if (!s.ax) {
@@ -7830,18 +7830,18 @@ function b0(s) {
   return s.b;
 }
 function vrmPost(R2, dt) {
-  const V2 = R2.glb && R2.glb.vx;
-  if (!V2) return;
+  const V3 = R2.glb && R2.glb.vx;
+  if (!V3) return;
   R2.glb.m.updateMatrixWorld(true);
-  if (!V2.ord) {
-    const set = new Set(V2.springs.map((x) => x.b));
-    V2.springs.forEach((x) => {
+  if (!V3.ord) {
+    const set = new Set(V3.springs.map((x) => x.b));
+    V3.springs.forEach((x) => {
       x.pOk = true;
     });
-    V2.ord = 1;
+    V3.ord = 1;
   }
-  if (V2.cons.length) applyCons(V2);
-  if (V2.springs.length) applySprings(V2, dt);
+  if (V3.cons.length) applyCons(V3);
+  if (V3.springs.length) applySprings(V3, dt);
 }
 function init_view_character_vrmRuntime() {
   VX = { v1: new TH.Vector3(), v2: new TH.Vector3(), v3: new TH.Vector3(), q1: new TH.Quaternion(), q2: new TH.Quaternion(), q3: new TH.Quaternion(), I: new TH.Quaternion() };
@@ -8265,6 +8265,118 @@ function contactIK(p, R2, dt) {
   return w;
 }
 
+// src/view/character/gesture.js
+var V2 = null;
+var init2 = () => {
+  const v = () => new TH.Vector3(), q = () => new TH.Quaternion();
+  V2 = { s: v(), e: v(), p: v(), a: v(), b: v(), ax: v(), w: v(), c: v(), x: v(), y: v(), z: v(), f: v(), n: v(), t: v(), k: v(), q: q(), q1: q(), q2: q(), pq: q(), m1: new TH.Matrix4(), m2: new TH.Matrix4(), T: [v(), v()], sv: [[q(), q(), q()], [q(), q(), q()]] };
+};
+function rotW2(b, q) {
+  b.parent.getWorldQuaternion(V2.pq);
+  b.getWorldQuaternion(V2.q1);
+  V2.q1.premultiply(q);
+  b.quaternion.copy(V2.pq.invert()).multiply(V2.q1);
+  b.updateMatrixWorld(true);
+}
+function palm(C, out2) {
+  C.h.getWorldPosition(out2);
+  if (C.m) {
+    C.m.getWorldPosition(V2.w);
+    out2.lerp(V2.w, 0.7);
+  }
+  return out2;
+}
+function reach(C, T, pole) {
+  C.u.getWorldPosition(V2.s);
+  C.f.getWorldPosition(V2.e);
+  palm(C, V2.p);
+  const l1 = V2.s.distanceTo(V2.e), l2 = V2.e.distanceTo(V2.p), d = clamp(V2.s.distanceTo(T), Math.abs(l1 - l2) + 0.01, l1 + l2 - 2e-3);
+  V2.a.subVectors(V2.s, V2.e).normalize();
+  V2.b.subVectors(V2.p, V2.e).normalize();
+  const a0 = Math.acos(clamp(V2.a.dot(V2.b), -1, 1)), a1 = Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
+  V2.ax.crossVectors(V2.a, V2.b);
+  if (V2.ax.lengthSq() < 1e-6) V2.ax.set(1, 0, 0).applyQuaternion(C.f.getWorldQuaternion(V2.q1));
+  V2.ax.normalize();
+  if (Math.abs(a1 - a0) > 1e-4) {
+    V2.q.setFromAxisAngle(V2.ax, a1 - a0);
+    rotW2(C.f, V2.q);
+  }
+  C.u.getWorldPosition(V2.s);
+  palm(C, V2.p);
+  V2.a.subVectors(V2.p, V2.s).normalize();
+  V2.b.subVectors(T, V2.s).normalize();
+  V2.q.setFromUnitVectors(V2.a, V2.b);
+  rotW2(C.u, V2.q);
+  C.f.getWorldPosition(V2.e);
+  V2.a.subVectors(V2.e, V2.s);
+  V2.a.addScaledVector(V2.b, -V2.a.dot(V2.b));
+  V2.k.copy(pole).addScaledVector(V2.b, -pole.dot(V2.b));
+  if (V2.a.lengthSq() > 1e-6 && V2.k.lengthSq() > 1e-6) {
+    V2.a.normalize();
+    V2.k.normalize();
+    const th = Math.atan2(V2.ax.crossVectors(V2.a, V2.k).dot(V2.b), V2.a.dot(V2.k));
+    V2.q.setFromAxisAngle(V2.b, th);
+    rotW2(C.u, V2.q);
+  }
+}
+function aimHand(H, L, f, n) {
+  V2.c.crossVectors(L.fl, L.nl);
+  V2.m1.makeBasis(L.fl, L.nl, V2.c);
+  V2.t.crossVectors(f, n);
+  V2.m2.makeBasis(f, n, V2.t);
+  V2.m2.multiply(V2.m1.transpose());
+  V2.q.setFromRotationMatrix(V2.m2);
+  H.parent.getWorldQuaternion(V2.pq);
+  H.quaternion.copy(V2.pq.invert().multiply(V2.q));
+  H.updateMatrixWorld(true);
+}
+function clapIK(R2, t, dt) {
+  const G2 = R2.glb, B = G2 && G2.B;
+  if (!B) return;
+  if (!V2) init2();
+  const on2 = t >= 0;
+  R2.clapW = clamp((R2.clapW || 0) + (on2 ? dt / 0.22 : -dt / 0.15), 0, 1);
+  if (on2) R2.clapT = t;
+  const w0 = R2.clapW;
+  if (w0 <= 0) return;
+  const w = w0 * w0 * (3 - 2 * w0);
+  const C = ["Left", "Right"].map((s) => ({ u: B[s + "Arm"], f: B[s + "ForeArm"], h: B[s + "Hand"], m: B[s + "HandMiddle1"] || null, L: G2.hand && G2.hand[s] }));
+  C.forEach((c, i) => {
+    V2.sv[i][0].copy(c.u.quaternion);
+    V2.sv[i][1].copy(c.f.quaternion);
+    V2.sv[i][2].copy(c.h.quaternion);
+  });
+  V2.x.set(1, 0, 0).transformDirection(R2.g.matrixWorld);
+  V2.z.set(0, 0, 1).transformDirection(R2.g.matrixWorld);
+  V2.y.set(0, 1, 0);
+  C[0].u.getWorldPosition(V2.s);
+  C[1].u.getWorldPosition(V2.e);
+  C[0].f.getWorldPosition(V2.p);
+  C[0].h.getWorldPosition(V2.w);
+  const arm = V2.s.distanceTo(V2.p) + V2.p.distanceTo(V2.w), mid = V2.c.addVectors(V2.s, V2.e).multiplyScalar(0.5).clone();
+  const gap = 0.02 + 0.11 * Math.abs(Math.sin((R2.clapT || 0) * 6.5)), ctr = mid.addScaledVector(V2.z, arm * 0.52).addScaledVector(V2.y, -arm * 0.16);
+  V2.f.copy(V2.z).multiplyScalar(0.72).addScaledVector(V2.y, 0.69).normalize();
+  C.forEach((c, i) => {
+    const s = i ? -1 : 1;
+    V2.T[i].copy(ctr).addScaledVector(V2.x, s * gap);
+    V2.n.copy(V2.x).multiplyScalar(-s);
+    const pole = V2.k.clone().copy(V2.x).multiplyScalar(s * 0.75).addScaledVector(V2.y, -1).addScaledVector(V2.z, -0.2).normalize();
+    for (let k = 0; k < 2; k++) {
+      reach(c, V2.T[i], pole);
+      if (c.L) {
+        V2.n.copy(V2.x).multiplyScalar(-s);
+        aimHand(c.h, c.L, V2.f, V2.n);
+      }
+    }
+    if (w < 1) {
+      c.u.quaternion.copy(V2.q2.copy(V2.sv[i][0]).slerp(c.u.quaternion, w));
+      c.f.quaternion.copy(V2.q2.copy(V2.sv[i][1]).slerp(c.f.quaternion, w));
+      c.h.quaternion.copy(V2.q2.copy(V2.sv[i][2]).slerp(c.h.quaternion, w));
+      c.u.updateMatrixWorld(true);
+    }
+  });
+}
+
 // src/view/character/animator.js
 var FL, _fq;
 function footLock(p, R2, dt, onFeet) {
@@ -8320,6 +8432,16 @@ function footLock(p, R2, dt, onFeet) {
 }
 var legH = (t, k) => L1 * Math.cos(t) + L2 * Math.cos(t + k);
 var GAIT = { "jog": { "thL": [0.5877, 0.613, 0.6074, 0.5794, 0.5422, 0.5088, 0.4864, 0.4748, 0.4664, 0.4502, 0.4165, 0.3605, 0.2834, 0.1912, 0.0917, -76e-4, -0.1008, -0.1834, -0.2508, -0.2983, -0.3213, -0.317, -0.2855, -0.2302, -0.1564, -0.0697, 0.0261, 0.1288, 0.2361, 0.3442, 0.4454, 0.5299], "thR": [-0.078, -0.1925, -0.2805, -0.3323, -0.3461, -0.326, -0.2787, -0.2097, -0.1219, -0.0164, 0.1045, 0.2348, 0.3638, 0.4784, 0.5672, 0.6239, 0.6496, 0.6514, 0.639, 0.6209, 0.6018, 0.5828, 0.5627, 0.5403, 0.5154, 0.4877, 0.455, 0.4128, 0.3543, 0.2736, 0.1697, 0.0482], "kL": [1.3933, 1.211, 0.9994, 0.7913, 0.6212, 0.5154, 0.4839, 0.5182, 0.595, 0.6849, 0.761, 0.806, 0.8138, 0.7878, 0.7366, 0.6711, 0.6027, 0.5432, 0.5052, 0.5005, 0.538, 0.6204, 0.7426, 0.8923, 1.0539, 1.2119, 1.354, 1.4712, 1.5557, 1.5991, 1.5911, 1.5232], "kR": [0.6271, 0.5623, 0.5213, 0.5217, 0.5739, 0.6787, 0.8272, 1.0038, 1.19, 1.3679, 1.5217, 1.6386, 1.7077, 1.721, 1.6745, 1.5704, 1.4191, 1.2381, 1.0505, 0.8791, 0.7427, 0.6518, 0.6078, 0.6046, 0.6313, 0.675, 0.7228, 0.763, 0.7854, 0.7824, 0.7514, 0.6959], "uaL": [-0.68, -0.7338, -0.7714, -0.791, -0.7942, -0.7844, -0.7638, -0.7323, -0.6877, -0.6283, -0.5553, -0.4742, -0.394, -0.3241, -0.271, -0.2363, -0.2168, -0.2069, -0.2017, -0.1995, -0.2015, -0.2107, -0.2291, -0.2561, -0.2887, -0.3236, -0.3591, -0.3964, -0.439, -0.4902, -0.5506, -0.6163], "uaR": [-0.1859, -0.1627, -0.1527, -0.1542, -0.1643, -0.1805, -0.2014, -0.2271, -0.2593, -0.2996, -0.3485, -0.4043, -0.4635, -0.5217, -0.5749, -0.6205, -0.6581, -0.6883, -0.7118, -0.7285, -0.7368, -0.7343, -0.7187, -0.6889, -0.6455, -0.5908, -0.5282, -0.4613, -0.3939, -0.3295, -0.2713, -0.2226], "eL": [1.8268, 1.8365, 1.8495, 1.8641, 1.8783, 1.8903, 1.899, 1.9042, 1.907, 1.9094, 1.914, 1.9235, 1.9395, 1.9624, 1.9908, 2.0217, 2.0512, 2.0749, 2.089, 2.0911, 2.0807, 2.059, 2.0285, 1.9928, 1.9555, 1.9197, 1.888, 1.8618, 1.842, 1.8289, 1.8222, 1.8217], "eR": [1.9908, 2.0273, 2.0535, 2.0644, 2.0572, 2.0317, 1.9905, 1.9386, 1.8824, 1.829, 1.7842, 1.7522, 1.735, 1.7321, 1.7411, 1.7583, 1.7797, 1.8016, 1.8208, 1.8354, 1.8444, 1.8476, 1.8459, 1.8408, 1.8344, 1.8295, 1.8289, 1.8353, 1.8508, 1.876, 1.91, 1.9498], "lean": [0.2357, 0.2326, 0.2266, 0.2188, 0.2108, 0.2045, 0.2018, 0.204, 0.2111, 0.2222, 0.2355, 0.2485, 0.2587, 0.2644, 0.2648, 0.2603, 0.252, 0.2419, 0.2317, 0.223, 0.2167, 0.213, 0.2115, 0.2117, 0.213, 0.2151, 0.2179, 0.2214, 0.2255, 0.2298, 0.2336, 0.2358], "T": 0.727, "sp": 3.63 }, "run": { "thL": [0.6111, 0.6633, 0.6746, 0.6513, 0.6077, 0.5602, 0.5213, 0.4943, 0.4733, 0.4468, 0.4034, 0.3369, 0.2483, 0.1445, 0.0343, -0.0745, -0.1769, -0.2694, -0.3485, -0.4089, -0.444, -0.4484, -0.4201, -0.3622, -0.2816, -0.1857, -0.0801, 0.0331, 0.1538, 0.2805, 0.407, 0.5219], "thR": [-0.1945, -0.3438, -0.4504, -0.4994, -0.4908, -0.437, -0.3557, -0.2612, -0.16, -0.0507, 0.0705, 0.2037, 0.3416, 0.4704, 0.5749, 0.6449, 0.6793, 0.6851, 0.6734, 0.654, 0.632, 0.6074, 0.5788, 0.5458, 0.5111, 0.4773, 0.4439, 0.404, 0.3453, 0.2554, 0.1287, -0.0279], "kL": [1.4832, 1.281, 1.0492, 0.8233, 0.6382, 0.5187, 0.4737, 0.4942, 0.5583, 0.638, 0.708, 0.7502, 0.7568, 0.7282, 0.6711, 0.5958, 0.515, 0.4432, 0.3955, 0.3855, 0.4228, 0.5103, 0.6431, 0.8101, 0.9963, 1.186, 1.3648, 1.5193, 1.636, 1.701, 1.7012, 1.6281], "kR": [0.4585, 0.3653, 0.3222, 0.3536, 0.4661, 0.6467, 0.8687, 1.1012, 1.3188, 1.5063, 1.6575, 1.7704, 1.8415, 1.8637, 1.8286, 1.732, 1.5787, 1.3847, 1.174, 0.9725, 0.8018, 0.6746, 0.5949, 0.56, 0.5631, 0.5949, 0.6428, 0.6904, 0.7189, 0.7112, 0.6587, 0.5673], "uaL": [-0.6805, -0.7508, -0.7985, -0.8196, -0.8156, -0.7918, -0.7528, -0.7008, -0.635, -0.5545, -0.4608, -0.3602, -0.2629, -0.1794, -0.1171, -0.0778, -0.0577, -0.0504, -0.0505, -0.056, -0.0684, -0.0905, -0.1233, -0.1645, -0.2093, -0.2526, -0.293, -0.3334, -0.3803, -0.4398, -0.5137, -0.5974], "uaR": [-0.2008, -0.1635, -0.1438, -0.1438, -0.1619, -0.193, -0.2316, -0.2734, -0.3172, -0.3642, -0.4163, -0.4739, -0.5349, -0.5949, -0.6491, -0.6944, -0.7299, -0.7571, -0.7777, -0.7918, -0.7975, -0.7912, -0.7696, -0.7319, -0.6802, -0.6194, -0.555, -0.4908, -0.4284, -0.3674, -0.3077, -0.2508], "eL": [1.7915, 1.8127, 1.8346, 1.8547, 1.8711, 1.8834, 1.8921, 1.8987, 1.9054, 1.915, 1.9296, 1.9511, 1.9801, 2.0158, 2.056, 2.0971, 2.1346, 2.1636, 2.1798, 2.18, 2.1628, 2.1289, 2.081, 2.0236, 1.9622, 1.9025, 1.8498, 1.808, 1.7798, 1.7657, 1.7646, 1.7743], "eR": [2.0307, 2.0894, 2.1295, 2.1438, 2.1288, 2.0855, 2.0194, 1.9392, 1.8554, 1.7781, 1.7155, 1.6724, 1.65, 1.646, 1.6561, 1.6747, 1.6966, 1.7174, 1.7343, 1.7456, 1.751, 1.7508, 1.7464, 1.7396, 1.7333, 1.7309, 1.7365, 1.754, 1.7861, 1.8335, 1.894, 1.9624], "lean": [0.2489, 0.2455, 0.2404, 0.2345, 0.2288, 0.2245, 0.2229, 0.2244, 0.2291, 0.2365, 0.2453, 0.2541, 0.2615, 0.2661, 0.2673, 0.2651, 0.2601, 0.253, 0.2453, 0.2379, 0.2318, 0.2275, 0.2253, 0.2252, 0.2268, 0.2298, 0.2338, 0.2384, 0.2429, 0.2468, 0.2494, 0.2502], "T": 0.683, "sp": 4.25 } };
+var ARM_SW = 1.4;
+var _gm = /* @__PURE__ */ new Map();
+var gaitM = (a) => {
+  let m = _gm.get(a);
+  if (m === void 0) {
+    m = a.reduce((x, y) => x + y, 0) / a.length;
+    _gm.set(a, m);
+  }
+  return m;
+};
 var TH_MID = 0.14;
 function gaitS(a, ph) {
   const n = a.length, x = (ph % 1 + 1) % 1 * n, i = Math.floor(x), t = x - i, p0 = a[(i - 1 + n) % n], p1 = a[i % n], p2 = a[(i + 1) % n], p3 = a[(i + 2) % n];
@@ -8394,6 +8516,7 @@ function poseRig(p, R2, dt) {
     T.aLx = T.aRx = 0.05;
     T.eL = T.eR = -0.25;
   }
+  let clapT = -1;
   if (WORLD.state === "point" && !air) {
     const i = WORLD.players.indexOf(p), t = Math.max(0, WORLD.stT - 0.12 - i % 4 * 0.09), win = p.team === window.ptWin, pump = 0.5 + 0.5 * Math.sin(t * 6.2 - 1.57), v = i % 4;
     T.tL = T.tR = -0.08;
@@ -8424,12 +8547,12 @@ function poseRig(p, R2, dt) {
           T.sx = -0.1;
           T.sy = 0.08 * Math.sin(t * 3);
         } else if (v === 2) {
-          const c = 0.5 + 0.16 * Math.sin(t * 13);
-          T.aLx = T.aRx = -1.2;
-          T.aLz = c;
-          T.aRz = -c;
-          T.eL = T.eR = -1.15;
-          T.sx = 0.12;
+          T.aLx = T.aRx = -1.05;
+          T.aLz = 0.25;
+          T.aRz = -0.25;
+          T.eL = T.eR = -1.3;
+          T.sx = 0.1;
+          clapT = t;
         } else {
           T.aLx = T.aRx = lerp(-1.05, -0.6, pump);
           T.aLz = 0.12;
@@ -8470,14 +8593,18 @@ function poseRig(p, R2, dt) {
     T.tR = -g("thR") - T.pt;
     T.kL = g("kL");
     T.kR = g("kR");
-    T.aLx = -g("uaL") - tor;
-    T.aRx = -g("uaR") - tor;
-    T.eL = -g("eL");
-    T.eR = -g("eR");
+    {
+      const arm = (ka, ke) => {
+        const m = lerp(gaitM(GAIT.jog[ka]), gaitM(GAIT.run[ka]), u), v = g(ka), f = clamp((v - m) / 0.3, -1, 1);
+        return [-(m + (v - m) * ARM_SW) - tor, -g(ke) * (0.9 + 0.14 * f)];
+      };
+      [T.aLx, T.eL] = arm("uaL", "eL");
+      [T.aRx, T.eR] = arm("uaR", "eR");
+    }
     T.aLz = -0.1;
     T.aRz = 0.1;
     const sw = Math.sin(R2.ph);
-    T.sy = 0.1 * sw;
+    T.sy = 0.15 * sw;
     R2.bnc = 0;
     {
       const len = (L3, q3) => legH(-gq(L3 ? "thL" : "thR", q3), gq(L3 ? "kL" : "kR", q3)), q = (ph % 1 + 1) % 1, q2 = q < 0.27 ? q + 1 : q, L = q2 < 0.77, a2 = L ? 0.27 : 0.77, b = a2 + 0.2, e = 4e-3;
@@ -8895,7 +9022,7 @@ function poseRig(p, R2, dt) {
   R2.mw = tickAct(p, dt);
   if (R2.glb) {
     retarget(R2);
-    const ct = run ? 1.05 : p.ready || pose === "bump" || pose === "dig" ? 0.42 : pose === "spike" || pose === "serve" || pose === "block" || air ? 0.12 : WORLD.state === "serve" && WORLD.server === p && !WORLD.ball.toss ? 0.55 : 0.42;
+    const ct = clapT >= 0 ? 0.05 : run ? 1.05 : p.ready || pose === "bump" || pose === "dig" ? 0.42 : pose === "spike" || pose === "serve" || pose === "block" || air ? 0.12 : WORLD.state === "serve" && WORLD.server === p && !WORLD.ball.toss ? 0.55 : 0.42;
     R2.fc = lerp(R2.fc ?? ct, ct, 1 - Math.exp(-dt * 14));
     const F = R2.glb.fing;
     if (F) for (const f of F) {
@@ -8903,6 +9030,7 @@ function poseRig(p, R2, dt) {
       f.b.quaternion.copy(f.q0).multiply(_fq);
     }
     contactIK(p, R2, dt);
+    clapIK(R2, clapT, dt);
     {
       const on2 = (p.ready || pose === "bump" || pose === "dig") && !air;
       R2.hk = lerp(R2.hk || 0, on2 ? 1 : 0, 1 - Math.exp(-dt * 14));
@@ -10163,7 +10291,31 @@ function attachGLB(R2, p, hair) {
     nl.addScaledVector(fl, -nl.dot(fl)).normalize();
     hand[sd_] = { fl, nl, adj };
   });
-  R2.glb = { m, B, J, legMid, fing, hand };
+  const chest = [];
+  {
+    const top = B.Neck || B.Head;
+    let ok = false;
+    for (let o = top && top.parent; o && o.isBone; o = o.parent) {
+      if (o === B.Spine) {
+        ok = true;
+        break;
+      }
+      chest.unshift({ b: o, q0: o.quaternion.clone() });
+    }
+    if (!ok) chest.length = 0;
+    const A = new TH.Quaternion();
+    for (const c2 of chest) {
+      A.multiply(c2.q0);
+      c2.A = A.clone();
+      c2.Ai = A.clone().invert();
+    }
+  }
+  const clav = {};
+  ["Left", "Right"].forEach((s) => {
+    const b = B[s + "Shoulder"];
+    if (b && B[s + "Arm"] && B[s + "Arm"].parent === b) clav[s + "Arm"] = { b, q0: b.quaternion.clone(), s: s === "Left" ? 1 : -1 };
+  });
+  R2.glb = { m, B, J, legMid, fing, hand, chest, clav };
   if (sk) {
     try {
       accAttach(R2, p, sk, m, COL[p.team].shirt);
@@ -10312,6 +10464,25 @@ function retarget(R2) {
     if (!d) continue;
     d.normalize();
     const b = j.b;
+    {
+      const cv = G2.clav && G2.clav[j.name];
+      if (cv) {
+        cv.b.quaternion.copy(cv.q0);
+        cv.b.updateWorldMatrix(false, false);
+        RT.x.copy(P.chestX).normalize();
+        RT.y.set(0, 1, 0);
+        RT.z.crossVectors(RT.x, RT.y).normalize();
+        const up = clamp(d.y + 0.18, 0, 1) * 0.42, fw = clamp(d.dot(RT.z), -1, 1) * 0.18;
+        RT.cq.setFromAxisAngle(RT.z, cv.s * up);
+        RT.cq2.setFromAxisAngle(RT.y, -cv.s * fw);
+        RT.cq.premultiply(RT.cq2);
+        cv.b.parent.getWorldQuaternion(RT.q1);
+        cv.b.getWorldQuaternion(RT.q2);
+        RT.q2.premultiply(RT.cq);
+        cv.b.quaternion.copy(RT.q1.invert()).multiply(RT.q2);
+        cv.b.updateWorldMatrix(false, false);
+      }
+    }
     b.parent.getWorldQuaternion(RT.q1);
     RT.q2.copy(RT.q1).multiply(j.q0);
     RT.a0.copy(j.a).applyQuaternion(RT.q2);
@@ -10325,6 +10496,16 @@ function retarget(R2) {
     } else RT.rq.setFromUnitVectors(RT.a0, d);
     RT.rq.multiply(RT.q2);
     b.quaternion.copy(RT.q1.invert()).multiply(RT.rq);
+    if (j.name === "Spine" && G2.chest && G2.chest.length) {
+      const n = G2.chest.length + 1;
+      RT.cq.copy(j.q0).invert().multiply(b.quaternion);
+      RT.cq2.set(0, 0, 0, 1).slerp(RT.cq, 1 / n);
+      b.quaternion.copy(j.q0).multiply(RT.cq2);
+      for (const c of G2.chest) {
+        c.b.quaternion.copy(c.q0).multiply(RT.cq.copy(c.Ai).multiply(RT.cq2).multiply(c.A));
+      }
+      b.updateWorldMatrix(false, true);
+    }
     b.updateWorldMatrix(false, false);
     if (j.name === "Hips") {
       RT.mid.copy(G2.legMid).applyMatrix4(b.matrixWorld);
@@ -10417,6 +10598,8 @@ function buildBlobs() {
 }
 function init_view_character_rig() {
   RT = {
+    cq: new TH.Quaternion(),
+    cq2: new TH.Quaternion(),
     q1: new TH.Quaternion(),
     q2: new TH.Quaternion(),
     q3: new TH.Quaternion(),
@@ -14193,7 +14376,7 @@ function drawMyBlock(g, cw, ch, sc) {
     r = { cz: p.z, hw, top, hb: top - BLK.handH, aw: hw * BLK.armK };
     pre = true;
   }
-  const reach = blockReach(p), A = pre ? 0.5 : 1;
+  const reach2 = blockReach(p), A = pre ? 0.5 : 1;
   g.save();
   g.lineWidth = 1.6 * sc;
   if (!pre && poly(g, [[r.cz - r.aw, r.hb], [r.cz + r.aw, r.hb], [r.cz + r.aw, NETH], [r.cz - r.aw, NETH]], cw, ch)) {
@@ -14224,7 +14407,7 @@ function drawMyBlock(g, cw, ch, sc) {
     const z = r.cz + s * r.hw * BLK.edge;
     if (poly(g, [[z, r.top], [z, r.hb]], cw, ch)) g.stroke();
     g.globalAlpha = 0.3 * A;
-    const z2 = r.cz + s * (r.hw + reach);
+    const z2 = r.cz + s * (r.hw + reach2);
     if (poly(g, [[z2, r.top], [z2, r.hb]], cw, ch)) g.stroke();
   }
   g.setLineDash([]);
@@ -14232,7 +14415,7 @@ function drawMyBlock(g, cw, ch, sc) {
     const c = { ...b };
     for (let i = 0; i < 120 && Math.sign(c.x) !== sd(p.team); i++) stepB(c, 1 / 60);
     if (Math.sign(c.x) === sd(p.team)) {
-      const q = proj(0, c.y, c.z, cw, ch), inB = Math.abs(c.z - r.cz) <= r.hw + reach && c.y <= r.top + BLK.tipH && c.y >= NETH - 0.12;
+      const q = proj(0, c.y, c.z, cw, ch), inB = Math.abs(c.z - r.cz) <= r.hw + reach2 && c.y <= r.top + BLK.tipH && c.y >= NETH - 0.12;
       if (q.ok) {
         g.globalAlpha = 0.95;
         g.fillStyle = inB ? "#5cff8a" : "#ffffff";
@@ -15699,7 +15882,7 @@ function tryDive(p) {
   return true;
 }
 function humanDive(p, L) {
-  const dx = L.x - p.x, dz = L.z - p.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, reach = 0.85, dist = Math.max(0, l - reach), t = Math.max(0.16, L.t - 0.04), k = 1.2;
+  const dx = L.x - p.x, dz = L.z - p.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, reach2 = 0.85, dist = Math.max(0, l - reach2), t = Math.max(0.16, L.t - 0.04), k = 1.2;
   let v = dist * k / (1 - Math.exp(-k * t));
   v = Math.min(diveSpeedCap(p), Math.max(3, v));
   p.diveQ = null;
