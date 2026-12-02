@@ -75,10 +75,13 @@ export function brain(t){
     if(!react&&!letGo&&L&&Math.sign(L.x)===sdt&&WORLD.ball.lastTeam!==null&&Math.abs(L.x)<M.half+3.5+far&&Math.abs(L.z)<M.wid+3+far){
       const cand=mine.filter(p=>p.stun<=0&&p.rec<=0&&p.y<.3&&!(netSave&&p===WORLD.ball.lastP&&!WORLD.ball.blockTouch));
       // 誰去接：先看誰來得及（跑到落點的時間＋還在空中的時間）。舉球員盡量留給第二球，但只有別人來得及時才讓；都來不及就派最快到的
-      const arr=p=>Math.hypot(p.x-L.x,p.z-L.z)/spd(p)+(p.y>0?Math.max(0,(p.vy+Math.sqrt(p.vy*p.vy+2*PG*p.y))/PG):0)-(p.human?.2:0);
+      const arr=p=>Math.hypot(p.x-L.x,p.z-L.z)/spd(p)+(p.y>0?Math.max(0,(p.vy+Math.sqrt(p.vy*p.vy+2*PG*p.y))/PG):0)+(p.human?HUM_YIELD:0);
       const cost=p=>arr(p)+(p.role==='set'&&cand.some(q=>q!==p&&q.role!=='set'&&arr(q)<L.t-.05)?.9:0);
       if(cand.length){let ch=cand.reduce((a,b)=>cost(a)<cost(b)?a:b);
-        if(ch.human&&Math.hypot(ch.x-L.x,ch.z-L.z)/spd(ch)>L.t+.35){const o2=cand.filter(p=>!p.human);if(o2.length)ch=o2.reduce((a,b)=>cost(a)<cost(b)?a:b);}
+        if(ch.human){const B=WORLD.ball,dd=Math.hypot(ch.x-L.x,ch.z-L.z),o2=cand.filter(p=>!p.human),H=B.humC&&B.humC.s===B.serial?B.humC:(B.humC={s:B.serial,t0:WORLD.time,cv:[null,null]});
+          // 玩家沒有要去（要跑一段、被指定之後 HUM_WAIT 秒還沒往落點動）→ 來得及的隊友補上，這一球就不再換回來。只看他的位置和速度，不看按鍵
+          if(!H.cv[t]&&dd>HUM_NEAR&&WORLD.time-H.t0>HUM_WAIT&&((ch.vx||0)*(L.x-ch.x)+(ch.vz||0)*(L.z-ch.z))/dd<1.2){const ok=o2.filter(p=>arr(p)<L.t+.12);if(ok.length)H.cv[t]=ok.reduce((a,b)=>cost(a)<cost(b)?a:b);}
+          if(H.cv[t]&&cand.includes(H.cv[t]))ch=H.cv[t];else if(dd/spd(ch)>L.t+.35&&o2.length)ch=o2.reduce((a,b)=>cost(a)<cost(b)?a:b);}
         WORLD.ball.call[t]=ch;
         if(!ch.human){go(ch,Math.abs(L.x)+.3,L.z);if(WORLD.ball.callN!==WORLD.ball.serial){
           {const g=WORLD.ball.atk&&WORLD.ball.habL&&WORLD.ball.habL[t];if(g&&(Math.hypot(Math.abs(L.x)-g.d,L.z-g.z)<1.7||g.g2&&Math.hypot(Math.abs(L.x)-g.g2.d,L.z-g.g2.z)<1.7)){RSTAT2.guessHit++;talk(ch,['讀到了！','就知道！','又打這裡！']);}} /* 猜中落點（ai/react.js habGuess）：喊出來讓對手知道被看穿了 */
@@ -124,4 +127,7 @@ export function brain(t){
     else ai.forEach(p=>{const s=spot(p,'r');go(p,s.d,s.z);});
   }}
 // AI 攻手起跳時就決定要打哪裡（身體會轉向那邊，玩家可以預判）
+// 第一球輪到誰：玩家那一位要多 HUM_YIELD 秒才算他的（以前是少 0.2 秒＝球在他跟隊友中間都算他的）
+//   2026-12-02 使用者：「玩家接球頻率太高，不要什麼都要玩家自己來」。量測（tests/node/fuzz/share.mjs，4 人制主攻）：同一個位置電腦打第一球佔 25%，換成玩家變 55%；改完約兩成。
+export const HUM_YIELD=.15,HUM_NEAR=.9,HUM_WAIT=.22;
 export function planAtk(p){if(p.human)return;const pl=aiPlan(p);pl.aim=planAim(p,pl.k,pl.B);p.plan=pl;p.airT=0;}

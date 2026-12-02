@@ -16242,13 +16242,18 @@ function brain(t) {
     const react = WORLD.time < (WORLD.ball.reactT || 0) && (WORLD.ball.blockTouch || WORLD.ball.lastTeam !== t);
     if (!react && !letGo && L && Math.sign(L.x) === sdt && WORLD.ball.lastTeam !== null && Math.abs(L.x) < M.half + 3.5 + far && Math.abs(L.z) < M.wid + 3 + far) {
       const cand = mine2.filter((p) => p.stun <= 0 && p.rec <= 0 && p.y < 0.3 && !(netSave && p === WORLD.ball.lastP && !WORLD.ball.blockTouch));
-      const arr = (p) => Math.hypot(p.x - L.x, p.z - L.z) / spd(p) + (p.y > 0 ? Math.max(0, (p.vy + Math.sqrt(p.vy * p.vy + 2 * PG * p.y)) / PG) : 0) - (p.human ? 0.2 : 0);
+      const arr = (p) => Math.hypot(p.x - L.x, p.z - L.z) / spd(p) + (p.y > 0 ? Math.max(0, (p.vy + Math.sqrt(p.vy * p.vy + 2 * PG * p.y)) / PG) : 0) + (p.human ? HUM_YIELD : 0);
       const cost = (p) => arr(p) + (p.role === "set" && cand.some((q) => q !== p && q.role !== "set" && arr(q) < L.t - 0.05) ? 0.9 : 0);
       if (cand.length) {
         let ch = cand.reduce((a, b) => cost(a) < cost(b) ? a : b);
-        if (ch.human && Math.hypot(ch.x - L.x, ch.z - L.z) / spd(ch) > L.t + 0.35) {
-          const o2 = cand.filter((p) => !p.human);
-          if (o2.length) ch = o2.reduce((a, b) => cost(a) < cost(b) ? a : b);
+        if (ch.human) {
+          const B = WORLD.ball, dd = Math.hypot(ch.x - L.x, ch.z - L.z), o2 = cand.filter((p) => !p.human), H = B.humC && B.humC.s === B.serial ? B.humC : B.humC = { s: B.serial, t0: WORLD.time, cv: [null, null] };
+          if (!H.cv[t] && dd > HUM_NEAR && WORLD.time - H.t0 > HUM_WAIT && ((ch.vx || 0) * (L.x - ch.x) + (ch.vz || 0) * (L.z - ch.z)) / dd < 1.2) {
+            const ok = o2.filter((p) => arr(p) < L.t + 0.12);
+            if (ok.length) H.cv[t] = ok.reduce((a, b) => cost(a) < cost(b) ? a : b);
+          }
+          if (H.cv[t] && cand.includes(H.cv[t])) ch = H.cv[t];
+          else if (dd / spd(ch) > L.t + 0.35 && o2.length) ch = o2.reduce((a, b) => cost(a) < cost(b) ? a : b);
         }
         WORLD.ball.call[t] = ch;
         if (!ch.human) {
@@ -16372,6 +16377,7 @@ function brain(t) {
     });
   }
 }
+var HUM_YIELD = 0.15, HUM_NEAR = 0.9, HUM_WAIT = 0.22;
 function planAtk(p) {
   if (p.human) return;
   const pl = aiPlan(p);
