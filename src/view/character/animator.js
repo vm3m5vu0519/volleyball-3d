@@ -71,13 +71,16 @@ export function poseRig(p,R,dt){
   const T={pt:0,hy:HIPY,sx:.22,sy:0,tL:-.38,tR:-.38,kL:.75,kR:.75,aLx:-.55,aLz:-.14,aRx:-.55,aRz:.14,eL:-1.15,eR:-1.15};
   if(WORLD.state==='menu'){T.sx=.05;T.tL=T.tR=-.05;T.kL=T.kR=.1;T.aLx=T.aRx=.05;T.eL=T.eR=-.25;}
   // 得分慶祝（不跳）：贏的一方握拳、雙手舉高、拍手、雙拳收在胸前；輸的一方雙手插腰或手撐膝蓋。每個人錯開一點時間開始
-  let clapT=-1;
+  let clapT=-1;if(R.bnc&&WORLD.state!=='point')R.bnc=0;
   if(WORLD.state==='point'&&!air){const i=WORLD.players.indexOf(p),t=Math.max(0,WORLD.stT-.12-(i%4)*.09),win=p.team===window.ptWin,pump=.5+.5*Math.sin(t*6.2-1.57),v=i%4;
     T.tL=T.tR=-.08;T.kL=T.kR=.16;T.sx=.06;T.sy=0;T.aLx=T.aRx=.05;T.aLz=-.12;T.aRz=.12;T.eL=T.eR=-.3;
-    if(t>0){if(win){if(v===0){T.aRx=lerp(-2.5,-1.45,pump);T.aRz=.3;T.eR=-2.05;T.aLx=-.35;T.eL=-.7;T.sx=.16;T.tL=T.tR=-.3;T.kL=T.kR=.38;T.sy=-.12;}
-        else if(v===1){T.aLx=T.aRx=-2.7;T.aLz=-.42;T.aRz=.42;T.eL=T.eR=-.22;T.sx=-.1;T.sy=.08*Math.sin(t*3);}
+    // 2026-12-02 獨立複查：「慶祝是舉起來就凍結，將近 1.5 秒不動」→ 贏的一方跟著節奏小跳（膝蓋一彎一蹬、身體離地幾公分），手的擺幅加大
+    const bt=t*8.4,hop=win&&t>0?Math.max(0,Math.sin(bt)):0,dip=win&&t>0?Math.max(0,-Math.sin(bt)):0;R.bnc=.06*hop;
+    if(t>0){if(win){if(v===0){T.aRx=lerp(-2.95,-1.3,pump);T.aRz=.3;T.eR=lerp(-.5,-2.2,pump);T.aLx=-.35;T.eL=-1.3;T.sx=.16-.1*hop;T.tL=T.tR=-.3;T.kL=T.kR=.38;T.sy=-.12;}
+        else if(v===1){const wv=.22*Math.sin(t*7);T.aLx=T.aRx=-2.7;T.aLz=-.42-wv;T.aRz=.42-wv;T.eL=T.eR=-.22-.3*dip;T.sx=-.1;T.sy=.14*Math.sin(t*3.5);}
         else if(v===2){T.aLx=T.aRx=-1.05;T.aLz=.25;T.aRz=-.25;T.eL=T.eR=-1.3;T.sx=.1;clapT=t;}   /* 拍手：這裡只擺大概的姿勢，兩隻手合在哪裡由 gesture.js 的 clapIK 照模型的肩寬、臂長算（以前只擺肩膀角度，兩手交叉、蓋住臉） */
         else{T.aLx=T.aRx=lerp(-1.05,-.6,pump);T.aLz=.12;T.aRz=-.12;T.eL=T.eR=-2.15;T.sx=.24;T.tL=T.tR=-.42;T.kL=T.kR=.55;}}
+      if(win){T.kL+=.5*dip;T.kR+=.5*dip;T.tL-=.25*dip;T.tR-=.25*dip;}
       else if(i%2){T.pt=.22;T.sx=.6;T.tL=T.tR=-.48;T.kL=T.kR=.6;T.aLx=T.aRx=-.62;T.eL=T.eR=-.12;T.aLz=.08;T.aRz=-.08;}
       else{T.aLx=T.aRx=.12;T.aLz=-.72;T.aRz=.72;T.eL=T.eR=-1.75;T.sx=.04;}}}
   // 跑步（運動員跑法）：骨盆微前傾，手肘約 90 度彎、和腳反向前後擺，往前擺時彎更多、手到胸前，往後擺時手到臀部
@@ -107,9 +110,10 @@ export function poseRig(p,R,dt){
   if(p.loadT>0&&!air){const k=1-p.loadT/.12;T.tL=T.tR=-1.05;T.kL=T.kR=1.7;T.sx=.55;T.aLx=T.aRx=.9+.3*k;T.eL=T.eR=-.15;}
   // 落地緩衝
   if(p.landT>0&&!air&&!pose){T.tL=T.tR=-.85;T.kL=T.kR=1.3;T.sx=.4;T.aLx=T.aRx=-.3;T.eL=T.eR=-.6;}
+  const landLeg=p.landT>0&&!air&&!!pose&&pose!=='dive';   // 收手動作還沒做完就落地（扣球、跳發）：腿照樣要蹲下緩衝，以前雙腿打直踮腳站著
   // 空中：上升時雙臂往上擺、下降時腿收
   // 下降：手臂放下、微張在身體兩側保持平衡（不再平舉在身前），腿伸向地面準備落地
-  if(air){const up=p.vy>1;T.tL=up?-.5:-.4;T.kL=up?.5:.6;T.tR=up?-.2:-.18;T.kR=up?.3:.38;T.aLx=T.aRx=up?-2.4:-.5;T.eL=T.eR=up?-.3:-.6;T.sx=.05;if(!up){T.aLz=-.42;T.aRz=.42;}}
+  if(air){const up=p.vy>1;T.tL=up?-.5:-.4;T.kL=up?.5:.6;T.tR=up?-.2:-.18;T.kR=up?.3:.38;T.aLx=T.aRx=up?-2.4:.15;T.eL=T.eR=up?-.3:-.28;T.sx=.05;if(!up){T.aLz=-.3;T.aRz=.3;T.tL=-.6;T.kL=.95;T.tR=-.42;T.kR=.75;}}   /* 下降：手臂在身體兩側微張（以前往前伸 30 度、掌心朝上，像在討東西），兩腿微彎準備落地 */
   if(p.charging&&air&&pose!=='spike'){const c=p.power;T.aLx=-2.5;T.aLz=-.12;T.eL=-.15;T.aRx=-2.6-.4*c;T.aRz=.4;T.eR=-1.5-.5*c;T.sx=-.35-.25*c;T.sy=.35+.2*c;T.tL=.1;T.kL=1.6;T.tR=-.45;T.kR=1.25;}
   // 扣球起跳（真人的順序）：離地瞬間雙臂由後往前上甩 → 空中拉弓（非擊球手指向球、擊球手肘往後拉）→ 球靠近時手臂往上伸直去打
   // 以前上升時雙臂一直留在身後，快攻來不及拉弓就直接跳到收手姿勢，看起來手沒有舉過頭
@@ -120,7 +124,7 @@ export function poseRig(p,R,dt){
         {const u2=clamp((1.0-d)/.55,0,1),h=hitPoint(p,'spike',b,-.02,-.07);armReach(R,1,T,h[0],h[1],h[2],u2*u2*(3-2*u2));}}}}
   if(pose==='block'||(blk&&pose!=='spike')){T.aLx=T.aRx=-3.02;T.aLz=-.1;T.aRz=.1;T.eL=T.eR=-.06;T.sx=.06;T.sy=0;T.tL=T.tR=-.12;T.kL=T.kR=.3;}
   // 扣球收手：擊球後手臂由前上方一路揮到身體對側下方，上身跟著往前捲、轉（不是定在一個姿勢）
-  else if(pose==='spike'){const k=clamp(1-p.swing/.35,0,1);T.aRx=lerp(-1.55,-.25,k);T.aRz=lerp(.05,-.3,k);T.eR=lerp(-.05,-.35,k);T.aLx=-.4;T.eL=-.75;T.sx=lerp(.35,.6,k);T.sy=lerp(-.2,-.45,k);T.tL=-.7;T.kL=.55;T.tR=-.3;T.kR=.8;}
+  else if(pose==='spike'){const k=clamp(1-p.swing/.35,0,1);const kq=clamp(k*1.7,0,1),k2=kq*kq*(3-2*kq);T.aRx=lerp(-2.3,.45,k2);T.aRz=lerp(.05,-.55,k2);T.eR=lerp(-.05,-.35,k2);T.aLx=.12;T.aLz=.38;T.eL=-2.25;T.sx=lerp(.35,.6,k);T.sy=lerp(-.2,-.45,k);T.tL=-.7;T.kL=.55;T.tR=-.3;T.kR=.8;}   /* 2026-12-02：擊球手一路揮到身體對側的腰旁邊（以前停在身前平舉），另一隻手收到胸口（以前也往前伸，兩手平行像殭屍） */
   else if(pose==='bump'||pose==='dig'){const f=p.swing>.18;T.pt=.3;T.tL=T.tR=(f?-1.1:-.8)-T.pt;T.kL=T.kR=f?1.55:1.15;T.sx=.25;T.aLx=T.aRx=(f?-1.1:-1.35)-.55;T.aLz=.24;T.aRz=-.24;T.eL=T.eR=-.03;}
   else if(pose==='over'){T.aLx=T.aRx=-2.05;T.aLz=-.48;T.aRz=.48;T.eL=T.eR=-.95;T.sx=-.08;T.kL=T.kR=.45;T.tL=T.tR=-.22;}
   // 發球動作（aL＝拋球手，aR＝擊球手；拋球手那側的腳在前）
@@ -128,15 +132,15 @@ export function poseRig(p,R,dt){
     if(!WORLD.ball.toss){const b=Math.sin(WORLD.time*2.2)*.03;T.aLx=-1.05+b;T.aLz=.32;T.eL=-.75;T.aRx=-.25;T.aRz=-.05;T.eR=-.55;T.tL=-.32;T.kL=.38;T.tR=.14;T.kR=.12;T.sx=.14;T.sy=-.08;}
     else if(jt){const up=WORLD.ball.vy>2.4;if(up){if(rw<.5){T.aLx=T.aRx=-1.35;T.eL=T.eR=-.5;T.sx=.1;}}else{T.aLx=T.aRx=.9;T.eL=T.eR=-.15;T.sx=.4;}}   // 跳發助跑：拋完球雙手留在胸前上方，一開始跑就照跑步擺臂（以前高舉過頭跑步）
     else{const ta=WORLD.time-(p.tossAt||WORLD.time),k=clamp(ta/.28,0,1),c=clamp((ta-.15)/.35,0,1);
-      T.aLx=lerp(-1.05,-2.95,k);T.aLz=lerp(.32,.08,k);T.eL=lerp(-.75,-.05,k);
+      T.aLx=lerp(-1.05,-2.45,k);T.aLz=lerp(.32,.08,k);T.eL=lerp(-.75,-.12,k);   /* 拋球手舉到額頭前上方就好（以前打直舉到頭頂，跟擊球手一起舉著像投降） */
       // 擊球手往後拉成拉弓（上臂抬到肩膀後上方、手肘深彎、手在頭後），拋球手拋完後慢慢放低指向球，不再兩手一起直舉停住
-      const d=clamp((ta-.42)/.3,0,1);T.aLx=lerp(T.aLx,-2.15,d);T.eL=lerp(T.eL,-.3,d);
+      const d=clamp((ta-.3)/.3,0,1);T.aLx=lerp(T.aLx,-1.45,d);T.eL=lerp(T.eL,-.75,d);   /* 拋完就放下來到胸前、指著球 */
       T.aRx=lerp(-.4,-2.0,c);T.aRz=lerp(0,.95,c);T.eR=lerp(-.6,-2.0,c);T.sy=lerp(-.08,.42,c);T.sx=lerp(.12,-.18,c);
       T.tL=-.3;T.kL=.32;T.tR=lerp(.14,.02,c);T.kR=lerp(.12,.38,c);}}
   // 站發擊球與收手：擊球手由頭頂往前下揮，拋球手收到胸前，後腳往前踏
   if(pose==='serve'&&!air){const k=1-p.swing/.5;
     if(k<.18){T.aRx=-2.9;T.aRz=.28;T.eR=-.08;T.aLx=-1.4;T.eL=-1.1;T.sx=.05;T.sy=.1;}
-    else{const f=clamp((k-.18)/.5,0,1);T.aRx=lerp(-2.6,-.7,f);T.aRz=lerp(.1,-.35,f);T.eR=lerp(-.1,-.35,f);T.aLx=lerp(-1.2,-.5,f);T.eL=-1.15;T.sx=lerp(.15,.38,f);T.sy=lerp(.05,-.3,f);T.tR=lerp(.05,-.45,f);T.kR=lerp(.3,.55,f);T.tL=.1;T.kL=.2;}}
+    else{const f=clamp((k-.18)/.5,0,1);T.aRx=lerp(-2.6,-.7,f);T.aRz=lerp(.1,-.35,f);T.eR=lerp(-.1,-.35,f);T.aLx=lerp(-1.0,-.15,f);T.eL=lerp(-1.15,-1.6,f);T.sx=lerp(.15,.38,f);T.sy=lerp(.05,-.3,f);T.tR=lerp(.05,-.45,f);T.kR=lerp(.3,.55,f);T.tL=.1;T.kL=.2;}}
   // 托球前：被指定舉球的人在球落到頭上之前先把雙手舉到額頭前上方，球靠近時雙手對準球（以前碰到球之後手才舉起來）
   if(!pose&&WORLD.state==='play'&&WORLD.ball&&WORLD.ball.setter===p&&WORLD.ball.touches===1&&WORLD.ball.lastTeam===p.team){const b=WORLD.ball,d=Math.hypot(b.x-p.x,b.z-p.z,b.y-(p.y+2.0)),u=clamp((1.6-d)/.8,0,1),k=u*u*(3-2*u);
     if(k>0){T.aLx=lerp(T.aLx,-2.05,k);T.aRx=lerp(T.aRx,-2.05,k);T.aLz=lerp(T.aLz??0,-.48,k);T.aRz=lerp(T.aRz??0,.48,k);T.eL=lerp(T.eL,-.95,k);T.eR=lerp(T.eR,-.95,k);
@@ -153,6 +157,7 @@ export function poseRig(p,R,dt){
     else{T.pt=1.52;T.hy=.24;T.sx=-.15;T.aLx=T.aRx=-2.95;T.aLz=.2;T.aRz=-.2;T.eL=T.eR=0;T.tL=.15;T.kL=.4;T.tR=.2;T.kR=.6;}}
   if(pose==='getup'){const k=1-p.rec/.5;if(k<.45){T.pt=1.45;T.hy=.28;T.aLx=T.aRx=-1.55;T.eL=T.eR=-.5;T.tL=T.tR=.1;T.kL=T.kR=1.2;}else{T.pt=.35;T.hy=.6;T.sx=.3;T.aLx=T.aRx=-.8;T.tL=-1.2;T.kL=1.8;T.tR=-.3;T.kR=1.6;}}
   if(pose==='stun'){T.pt=-1.25;T.hy=.32;T.aLx=-2.4;T.aRx=-2;T.aLz=-.7;T.aRz=.7;T.eL=T.eR=-.4;T.tL=-.8;T.tR=-.4;T.kL=T.kR=.6;}
+  if(landLeg){T.tL=T.tR=-.8;T.kL=T.kR=1.2;}
   // 頓點停格（剛碰到球、畫面停住的那幾格）：姿勢目標先不換成收手動作，手還貼在球上（contact.js）；停格結束才開始收手
   {const hold=p.hit&&WORLD.time-p.hit.t<1e-6&&PRES.hitstop>0&&R.T0;if(hold)Object.assign(T,R.T0);else R.T0={...T};}
   // 慣性過渡（Inertialization，《戰爭機器》的作法）：輸出＝新目標＋一段會自己消失的「差值」。
@@ -179,7 +184,8 @@ export function poseRig(p,R,dt){
     R.hips.position.y=onFeet?mx+.5*(d+Math.sqrt(d*d+.0001))-.005+FOOT+.03+(R.bnc||0):(air?HIPY:C.hy);}
   R.hips.rotation.x=C.pt;R.spine.rotation.set(C.sx,C.sy,0);
   gL.th.rotation.order=gR.th.rotation.order='YXZ';gL.th.rotation.y=gR.th.rotation.y=(R.ga||0)*(R.hipW||0);gL.th.rotation.x=C.tL;gR.th.rotation.x=C.tR;gL.kn.rotation.x=C.kL;gR.kn.rotation.x=C.kR;
-  gL.ft.rotation.x=onFeet?-(C.pt+C.tL+C.kL):.35;gR.ft.rotation.x=onFeet?-(C.pt+C.tR+C.kR):.35;
+  {const fa=air&&p.vy<0?.26:.35;R.fta=lerp(R.fta??fa,fa,1-Math.exp(-dt*10));}   /* 空中的腳掌：上升時腳尖朝下，下降時稍微收回來準備落地 */
+  gL.ft.rotation.x=onFeet?-(C.pt+C.tL+C.kL):R.fta;gR.ft.rotation.x=onFeet?-(C.pt+C.tR+C.kR):R.fta;
   aL.sh.rotation.set(C.aLx,0,C.aLz);aR.sh.rotation.set(C.aRx,0,C.aRz);aL.el.rotation.x=C.eL;aR.el.rotation.x=C.eR;
   footLock(p,R,dt,onFeet);
   const au=null;

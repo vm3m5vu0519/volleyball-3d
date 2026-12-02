@@ -14,18 +14,18 @@ const SEED = +(process.argv[3] || 5);
 fs.mkdirSync(OUT, { recursive: true });
 
 // 動作：名稱 → [影格數, 每幾格拍一張, 要拍幾次]
-const WANT = { jump: [24, 3, 3], bump: [10, 2, 2], over: [10, 2, 1], dive: [20, 3, 1], serve: [24, 3, 2], run: [16, 2, 1], ready: [8, 4, 1], point: [10, 6, 1] };
+const WANT = { jump: [24, 3, 3], bump: [10, 2, 2], over: [10, 2, 1], dive: [20, 3, 1], serve: [24, 3, 2], run: [16, 2, 1], ready: [8, 4, 1], point: [16, 8, 2] };
 
 const DRIVER = `async (o)=>{
-  const CELL=220,COLS=8,out={},left={};for(const k in o.want)left[k]=o.want[k][2];
+  const CELL=280,COLS=8,out={},left={};for(const k in o.want)left[k]=o.want[k][2];
   const tagOf=p=>p.stun>0?'stun':p.dive>0?'dive':p.rec>0?'getup':p.swing>0?p.pose:p.loadT>0?'load':p.landT>0?'land':p.y>0?'air':p.ready?'ready':Math.hypot(p.vx,p.vz)>.12?'run':'idle';
   const trig=p=>{const sp=Math.hypot(p.vx,p.vz),po=p.swing>0?p.pose:'';
     if(p.loadT>0&&p.y<=0)return 'jump';if(p.dive>0)return 'dive';if(po==='bump'||po==='dig')return 'bump';if(po==='over')return 'over';
-    if(state==='serve'&&server===p&&ball&&ball.toss)return 'serve';if(state==='point'&&stT<.1)return 'point';
+    if(state==='serve'&&server===p&&ball&&ball.toss)return 'serve';if(state==='point'&&stT>.4&&stT<.55&&p.team===window.ptWin&&p.y<=0&&p.dive<=0&&p.rec<=0)return 'point';/* 得分慶祝：等撲球、落地這些收完才開始拍，只拍贏的那一隊 */
     if(p.y<=0&&sp>3.2&&state==='play')return 'run';if(p.ready&&p.y<=0&&sp<.3&&state==='play')return 'ready';return null;};
   let cap=null;
   const shoot=()=>{const p=players[cap.j],a=cap.yaw+.9;render(0);
-    cam.position.set(p.x+Math.sin(a)*3.6,1.0+p.y*.5,p.z+Math.cos(a)*3.6);cam.fov=42;cam.updateProjectionMatrix();cam.lookAt(p.x,.85+p.y*.6,p.z);fxRender(0);
+    cam.position.set(p.x+Math.sin(a)*4.7,1.15+p.y*.8,p.z+Math.cos(a)*4.7);cam.fov=42;cam.updateProjectionMatrix();cam.lookAt(p.x,1.05+p.y,p.z);/* 2026-12-02：拉遠、跟著跳躍高度，扣球最高點手臂才不會出鏡 */fxRender(0);
     const i=cap.n,x=(i%COLS)*CELL,y=(i/COLS|0)*CELL,c=cap.ctx,s=Math.min(g3.width,g3.height);
     c.drawImage(g3,(g3.width-s)/2,(g3.height-s)/2,s,s,x,y,CELL,CELL);
     c.fillStyle='#000a';c.fillRect(x,y,CELL,16);c.fillStyle='#fff';c.font='12px sans-serif';c.fillText((i*cap.step/60).toFixed(2)+'s '+tagOf(p),x+4,y+12);cap.n++;};
@@ -46,7 +46,7 @@ const DRIVER = `async (o)=>{
 
 const S = await serve([ROOT]);
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 480, height: 480 } });
+const page = await browser.newPage({ viewport: { width: 560, height: 560 } });
 const errs = []; page.on('pageerror', e => errs.push(e.message));
 await page.addInitScript(INIT);
 await page.goto(`http://127.0.0.1:${S.port}/test.html`);

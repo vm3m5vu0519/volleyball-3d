@@ -72,7 +72,7 @@ export function attachGLB(R,p,hair){
   const J=[],inv=new TH.Matrix4();
   const add=(bone,aim,latL,latR,alt)=>{if(!B[bone])return;let tg=B[aim]?wp(aim):alt?alt():null;if(!tg)return;const b=B[bone];inv.copy(b.matrixWorld).invert();
     const a=tg.applyMatrix4(inv).normalize();let l=null;if(latL&&B[latL]&&B[latR])l=wp(latL).applyMatrix4(inv).sub(wp(latR).applyMatrix4(inv)).normalize();J.push({b,name:bone,a,l,q0:b.quaternion.clone()});};
-  add('Hips','Spine','LeftUpLeg','RightUpLeg');add('Spine','Neck',B.LeftShoulder?'LeftShoulder':'LeftArm',B.RightShoulder?'RightShoulder':'RightArm',()=>B.Head?wp('Head'):null);
+  add('Hips',B.Neck?'Neck':'Spine','LeftUpLeg','RightUpLeg');   /* 骨盆對準的方向是「骨盆→脖子」，量綁定姿勢也要量同一條線；以前量「骨盆→脊椎」，脊椎骨不在正上方的模型（預設人偶）整個上身多傾 20 幾度 */add('Spine','Neck',B.LeftShoulder?'LeftShoulder':'LeftArm',B.RightShoulder?'RightShoulder':'RightArm',()=>B.Head?wp('Head'):null);
   ['Left','Right'].forEach(s=>{add(s+'Arm',s+'ForeArm');add(s+'ForeArm',s+'Hand');add(s+'Hand',s+'HandMiddle1');add(s+'UpLeg',s+'Leg');add(s+'Leg',s+'Foot');
     add(s+'Foot',s+'ToeBase',null,null,()=>{const f=wp(s+'Foot');f.y-=.05;f.z+=.14;return f;});});
   // 關節鉸鏈：手肘、膝蓋只能往一個方向彎。用「鉸鏈軸」固定上臂、前臂、大腿、小腿的扭轉，關節不會往奇怪的方向折

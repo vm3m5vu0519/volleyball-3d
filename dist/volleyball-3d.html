@@ -7850,7 +7850,7 @@ function init_view_character_vrmRuntime() {
 }
 
 // src/view/character/contact.js
-var CT = { on: true, WARP_MAX: 0.6, WARP_DIVE: 1.4, WARP_OVER: 0.8, WARP_BLOCK: 1, PALM: 0.014, ARM: 0.036 };
+var CT = { on: true, WARP_GND: 0.22, WARP_MAX: 0.6, WARP_DIVE: 1.4, WARP_OVER: 0.8, WARP_BLOCK: 1, PALM: 0.014, ARM: 0.036 };
 var V = null, FT = null, FQ = null;
 var init = () => {
   V = {
@@ -8108,7 +8108,7 @@ function contactIK(p, R2, dt) {
   const S2 = R2.ct || (R2.ct = { w: 0, mode: null, rel: new TH.Vector3(), warp: new TH.Vector3() }), B = WORLD.ball, h = p.hit, a = PRES.ALPHA;
   let w = 0, mode = null, lock = false;
   const c = V.c;
-  const age = h ? WORLD.time - h.t : 9, REL = h && (h.k === "spike" || h.k === "serve") ? 0.07 : h && h.k === "dig" ? 0.3 : h && h.k === "over" ? 0.13 : 0.1;
+  const age = h ? WORLD.time - h.t : 9, REL = h && (h.k === "spike" || h.k === "serve") ? 0.07 : h && h.k === "dig" ? 0.3 : h && h.k === "over" ? 0.13 : h && h.k === "bump" ? 0.28 : 0.1;
   if (h && age >= -1e-6 && age < REL && WORLD.state !== "menu") {
     lock = true;
     mode = h.k;
@@ -8177,7 +8177,7 @@ function contactIK(p, R2, dt) {
   const shift = () => {
     const n = V.sh.length();
     if (n < 2e-3) return;
-    const left = WM - S2.warp.length();
+    const left = (ground ? Math.min(WM, CT.WARP_GND) : WM) - S2.warp.length();
     if (left <= 0) return;
     if (n > left) V.sh.multiplyScalar(left / n);
     R2.g.position.add(V.sh);
@@ -8519,6 +8519,7 @@ function poseRig(p, R2, dt) {
     T.eL = T.eR = -0.25;
   }
   let clapT = -1;
+  if (R2.bnc && WORLD.state !== "point") R2.bnc = 0;
   if (WORLD.state === "point" && !air) {
     const i = WORLD.players.indexOf(p), t = Math.max(0, WORLD.stT - 0.12 - i % 4 * 0.09), win = p.team === window.ptWin, pump = 0.5 + 0.5 * Math.sin(t * 6.2 - 1.57), v = i % 4;
     T.tL = T.tR = -0.08;
@@ -8529,25 +8530,28 @@ function poseRig(p, R2, dt) {
     T.aLz = -0.12;
     T.aRz = 0.12;
     T.eL = T.eR = -0.3;
+    const bt = t * 8.4, hop = win && t > 0 ? Math.max(0, Math.sin(bt)) : 0, dip = win && t > 0 ? Math.max(0, -Math.sin(bt)) : 0;
+    R2.bnc = 0.06 * hop;
     if (t > 0) {
       if (win) {
         if (v === 0) {
-          T.aRx = lerp(-2.5, -1.45, pump);
+          T.aRx = lerp(-2.95, -1.3, pump);
           T.aRz = 0.3;
-          T.eR = -2.05;
+          T.eR = lerp(-0.5, -2.2, pump);
           T.aLx = -0.35;
-          T.eL = -0.7;
-          T.sx = 0.16;
+          T.eL = -1.3;
+          T.sx = 0.16 - 0.1 * hop;
           T.tL = T.tR = -0.3;
           T.kL = T.kR = 0.38;
           T.sy = -0.12;
         } else if (v === 1) {
+          const wv = 0.22 * Math.sin(t * 7);
           T.aLx = T.aRx = -2.7;
-          T.aLz = -0.42;
-          T.aRz = 0.42;
-          T.eL = T.eR = -0.22;
+          T.aLz = -0.42 - wv;
+          T.aRz = 0.42 - wv;
+          T.eL = T.eR = -0.22 - 0.3 * dip;
           T.sx = -0.1;
-          T.sy = 0.08 * Math.sin(t * 3);
+          T.sy = 0.14 * Math.sin(t * 3.5);
         } else if (v === 2) {
           T.aLx = T.aRx = -1.05;
           T.aLz = 0.25;
@@ -8564,6 +8568,12 @@ function poseRig(p, R2, dt) {
           T.tL = T.tR = -0.42;
           T.kL = T.kR = 0.55;
         }
+      }
+      if (win) {
+        T.kL += 0.5 * dip;
+        T.kR += 0.5 * dip;
+        T.tL -= 0.25 * dip;
+        T.tR -= 0.25 * dip;
       } else if (i % 2) {
         T.pt = 0.22;
         T.sx = 0.6;
@@ -8650,18 +8660,23 @@ function poseRig(p, R2, dt) {
     T.aLx = T.aRx = -0.3;
     T.eL = T.eR = -0.6;
   }
+  const landLeg = p.landT > 0 && !air && !!pose && pose !== "dive";
   if (air) {
     const up = p.vy > 1;
     T.tL = up ? -0.5 : -0.4;
     T.kL = up ? 0.5 : 0.6;
     T.tR = up ? -0.2 : -0.18;
     T.kR = up ? 0.3 : 0.38;
-    T.aLx = T.aRx = up ? -2.4 : -0.5;
-    T.eL = T.eR = up ? -0.3 : -0.6;
+    T.aLx = T.aRx = up ? -2.4 : 0.15;
+    T.eL = T.eR = up ? -0.3 : -0.28;
     T.sx = 0.05;
     if (!up) {
-      T.aLz = -0.42;
-      T.aRz = 0.42;
+      T.aLz = -0.3;
+      T.aRz = 0.3;
+      T.tL = -0.6;
+      T.kL = 0.95;
+      T.tR = -0.42;
+      T.kR = 0.75;
     }
   }
   if (p.charging && air && pose !== "spike") {
@@ -8727,11 +8742,13 @@ function poseRig(p, R2, dt) {
     T.kL = T.kR = 0.3;
   } else if (pose === "spike") {
     const k = clamp(1 - p.swing / 0.35, 0, 1);
-    T.aRx = lerp(-1.55, -0.25, k);
-    T.aRz = lerp(0.05, -0.3, k);
-    T.eR = lerp(-0.05, -0.35, k);
-    T.aLx = -0.4;
-    T.eL = -0.75;
+    const kq = clamp(k * 1.7, 0, 1), k2 = kq * kq * (3 - 2 * kq);
+    T.aRx = lerp(-2.3, 0.45, k2);
+    T.aRz = lerp(0.05, -0.55, k2);
+    T.eR = lerp(-0.05, -0.35, k2);
+    T.aLx = 0.12;
+    T.aLz = 0.38;
+    T.eL = -2.25;
     T.sx = lerp(0.35, 0.6, k);
     T.sy = lerp(-0.2, -0.45, k);
     T.tL = -0.7;
@@ -8788,12 +8805,12 @@ function poseRig(p, R2, dt) {
       }
     } else {
       const ta = WORLD.time - (p.tossAt || WORLD.time), k = clamp(ta / 0.28, 0, 1), c = clamp((ta - 0.15) / 0.35, 0, 1);
-      T.aLx = lerp(-1.05, -2.95, k);
+      T.aLx = lerp(-1.05, -2.45, k);
       T.aLz = lerp(0.32, 0.08, k);
-      T.eL = lerp(-0.75, -0.05, k);
-      const d = clamp((ta - 0.42) / 0.3, 0, 1);
-      T.aLx = lerp(T.aLx, -2.15, d);
-      T.eL = lerp(T.eL, -0.3, d);
+      T.eL = lerp(-0.75, -0.12, k);
+      const d = clamp((ta - 0.3) / 0.3, 0, 1);
+      T.aLx = lerp(T.aLx, -1.45, d);
+      T.eL = lerp(T.eL, -0.75, d);
       T.aRx = lerp(-0.4, -2, c);
       T.aRz = lerp(0, 0.95, c);
       T.eR = lerp(-0.6, -2, c);
@@ -8820,8 +8837,8 @@ function poseRig(p, R2, dt) {
       T.aRx = lerp(-2.6, -0.7, f);
       T.aRz = lerp(0.1, -0.35, f);
       T.eR = lerp(-0.1, -0.35, f);
-      T.aLx = lerp(-1.2, -0.5, f);
-      T.eL = -1.15;
+      T.aLx = lerp(-1, -0.15, f);
+      T.eL = lerp(-1.15, -1.6, f);
       T.sx = lerp(0.15, 0.38, f);
       T.sy = lerp(0.05, -0.3, f);
       T.tR = lerp(0.05, -0.45, f);
@@ -8928,6 +8945,10 @@ function poseRig(p, R2, dt) {
     T.tR = -0.4;
     T.kL = T.kR = 0.6;
   }
+  if (landLeg) {
+    T.tL = T.tR = -0.8;
+    T.kL = T.kR = 1.2;
+  }
   {
     const hold = p.hit && WORLD.time - p.hit.t < 1e-6 && PRES.hitstop > 0 && R2.T0;
     if (hold) Object.assign(T, R2.T0);
@@ -9004,8 +9025,12 @@ function poseRig(p, R2, dt) {
   gR.th.rotation.x = C.tR;
   gL.kn.rotation.x = C.kL;
   gR.kn.rotation.x = C.kR;
-  gL.ft.rotation.x = onFeet ? -(C.pt + C.tL + C.kL) : 0.35;
-  gR.ft.rotation.x = onFeet ? -(C.pt + C.tR + C.kR) : 0.35;
+  {
+    const fa = air && p.vy < 0 ? 0.26 : 0.35;
+    R2.fta = lerp(R2.fta ?? fa, fa, 1 - Math.exp(-dt * 10));
+  }
+  gL.ft.rotation.x = onFeet ? -(C.pt + C.tL + C.kL) : R2.fta;
+  gR.ft.rotation.x = onFeet ? -(C.pt + C.tR + C.kR) : R2.fta;
   aL.sh.rotation.set(C.aLx, 0, C.aLz);
   aR.sh.rotation.set(C.aRx, 0, C.aRz);
   aL.el.rotation.x = C.eL;
@@ -10179,7 +10204,7 @@ function attachGLB(R2, p, hair) {
     if (latL && B[latL] && B[latR]) l = wp(latL).applyMatrix4(inv).sub(wp(latR).applyMatrix4(inv)).normalize();
     J.push({ b, name: bone, a, l, q0: b.quaternion.clone() });
   };
-  add("Hips", "Spine", "LeftUpLeg", "RightUpLeg");
+  add("Hips", B.Neck ? "Neck" : "Spine", "LeftUpLeg", "RightUpLeg");
   add("Spine", "Neck", B.LeftShoulder ? "LeftShoulder" : "LeftArm", B.RightShoulder ? "RightShoulder" : "RightArm", () => B.Head ? wp("Head") : null);
   ["Left", "Right"].forEach((s) => {
     add(s + "Arm", s + "ForeArm");
