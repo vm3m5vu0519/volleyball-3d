@@ -26,14 +26,17 @@ const biteK=q=>clamp(jbOf(q)*2,.2,1.7);   // 可信度 0.5＝原本的機率
 function jbSettle(p){for(const q of team(p.team)){if(!(q.fkT>0))continue;const live=WORLD.time-q.fkT<3;q.fkT=0;if(!live)continue;const v=jbOf(q);q.jb=q===p?v+(1-v)*JB_UP:v*JB_DN;}}
 // 舉球之後：不是被舉球的人也起跳了（搶球或假跳）→ 離他最近、還在地上的攔網手有機率丟下原本的攻手去跟他跳；
 //   已經被認定「會搶球」的人（可信度高）在地上往網前衝的時候就先派一個人貼過去（盯人）。回傳值不用，結果記在攔網手的 b.mark。
-export function biteBlock(t,front,hh){const B=WORLD.ball,o=1-t,S=B.serial,free=b=>!b.human&&b.stun<=0&&b.y===0&&!(b.jumpAt>0)&&Math.abs(b.x)<1.6;
+export function biteBlock(t,front,hh){const B=WORLD.ball,o=1-t,S=B.serial,DT=B.defT&&B.defT.s===S?B.defT:(B.defT={s:S,q:[null,null]}),free=b=>!b.human&&b.stun<=0&&b.y===0&&!(b.jumpAt>0)&&Math.abs(b.x)<1.6;
   for(const q of team(o)){if(q===hh||q===B.lastP||q.stun>0||Math.abs(q.x)>3.6)continue;
     const near=()=>front.filter(b=>free(b)&&Math.abs(b.z-q.z)<3.4&&!(b.mark&&b.mark.s===S&&b.mark.q!==q)).sort((a,c)=>Math.abs(a.z-q.z)-Math.abs(c.z-q.z))[0];
-    if(q.y>.05&&q.vy>0){if(q.biteS===S)continue;q.biteS=S;q.fkT=WORLD.time;const b=front.find(b=>b.mark&&b.mark.s===S&&b.mark.q===q&&free(b))||near();if(!b)continue;
+    if(q.y>.05&&q.vy>0){if(q['biteS'+t]===S)continue;q['biteS'+t]=S;q.fkT=WORLD.time;
+      // 後排也看到了：照可信度決定要不要改成防他（站位、分區以他為中心）。一開始約六成、搶過幾次之後幾乎一定
+      if(!DT.q[t]&&rnd()<clamp(.2+jbOf(q)*.8,0,.95)*clamp(D(q).read,.5,1.2))DT.q[t]=q;const b=front.find(b=>b.mark&&b.mark.s===S&&b.mark.q===q&&free(b))||near();if(!b)continue;
       const marked=b.mark&&b.mark.s===S,pr=hasT(b,'reader')?jbOf(q)*jbOf(q)*1.6:.5*tg('fake')*D(b).blk*aiBlockJumpMul(b)*biteK(q); /* 讀心：只在他常常真的打的時候才跟 */
       if(rnd()>(marked?Math.max(pr,.85):pr)){if(marked)b.mark=null;continue;}RSTAT2.bite++;if(!marked&&jbOf(q)>=JB_MARK)talk(b,['又是他！','他要打！']);b.mark={s:S,q};b.blockTried=S;
       const th=q.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.12+(rnd()-.5)*aiBlockTimingSpread(b));}
-    else if(q.y===0&&jbOf(q)>=JB_MARK&&q.markS!==S&&Math.abs(q.x)<3.2&&(q.loadT>0||(q.vx||0)*-sd(o)>1.5)){q.markS=S;const b=near();if(!b||rnd()>clamp((jbOf(q)-.4)*1.6,0,.9)*D(b).read)continue;RSTAT2.mark++;b.mark={s:S,q};talk(b,['盯住他！','看好他！']);}}}
+    else if(q.y===0&&jbOf(q)>=JB_MARK&&q.markS!==S&&Math.abs(q.x)<3.2&&(q.loadT>0||(q.vx||0)*-sd(o)>1.5)){q.markS=S;const b=near();if(!b||rnd()>clamp((jbOf(q)-.4)*1.6,0,.9)*D(b).read)continue;RSTAT2.mark++;b.mark={s:S,q};talk(b,['盯住他！','看好他！']);}}
+  return DT.q[t];}
 // 攻擊習慣（指數平均）：d 離網距離、z 左右、sp 落點分散的程度；n 次數
 export function noteAtk(p,d,z){jbSettle(p);const T=p.tend||(p.tend={n:0,d,z,sp:3});
   if(T.n>0){T.sp+=(Math.hypot(d-T.d,z-T.z)-T.sp)*.35;T.d+=(d-T.d)*.35;T.z+=(z-T.z)*.35;}T.n++;}

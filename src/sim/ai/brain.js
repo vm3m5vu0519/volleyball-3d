@@ -52,7 +52,7 @@ export function brain(t){
       //   球快到了攻手還沒跳 → 不是重扣，攔網不跳、退一步，後面的人往前收；一傳時就有人提早起跳 → 有時跟著跳
       const TD=oT===2?tendOf(hh):null,fool=hh&&leftyFools(hh,t),sh0=oT===2&&hh&&hh.y>.25?shoulderZ(hh):null,sh=sh0!==null&&fool?2*hh.z-sh0:sh0,free=oT===2&&freeRead(t,hh); // 左撇子：身體朝向反過來，看肩膀會往反方向靠
       if(TD)cz+=(tendCross(hh,TD)-cz)*TD.c*.45;
-      if(oT===1)commitBlock(t,front);else if(oT===2)biteBlock(t,front,hh);
+      const th=oT===1?(commitBlock(t,front),null):oT===2?biteBlock(t,front,hh):null,dz=th?th.z:hz,TDd=th?tendOf(th):TD; /* th：不是被舉球的人起跳、後排認定是他要打 → 防守改以他為中心 */
       front.forEach((b,i)=>{if(b.human)return;if(b.mark&&b.mark.s===WORLD.ball.serial){go(b,.5,clamp(b.mark.q.z,-M.wid+.4,M.wid-.4));return;} /* 被別人的起跳騙走／去盯會搶球的人（ai/react.js biteBlock） */const e=b0read.e[b.id]??(b0read.e[b.id]=(rnd()-.5)*aiBlockReadErr(b)*(hasT(b,'reader')?.25:fool?2.4:1)); /* 讀心：幾乎不會猜錯邊 */
         const bz=sh===null?cz:cz+(sh-cz)*clamp(.15+b.st.blk*.05,0,.65);
         go(b,free?1.9:.5,clamp(bz+e+(fOrd.indexOf(b)-(front.length-1)/2)*.84,-M.wid+.4,M.wid-.4));if(free)return;
@@ -61,7 +61,7 @@ export function brain(t){
           if(rnd()<D(b).blk*aiBlockJumpMul(b)*(psOf(b).blk||1)*blkMul(b)*brkSkip(hh)){ /* 場上解鎖：對方攻手有「破牆」時少跳，留在地上防守 */const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*aiBlockTimingSpread(b)/D(b).read);}}});
       // 沒攔網的人分區防守（ai/defense.js）：照攔網擋住哪裡、攻手習慣、玩家站哪裡，每一格重算
       const B=WORLD.ball;if(!B.defz||B.defz.s!==B.serial)B.defz={s:B.serial,m:[null,null]};
-      const DP=defPlan(t,hz,front.filter(b=>!b.human||Math.abs(b.x)<1.6),mine.filter(p=>!front.includes(p)),{TD,free,memo:B.defz.m[t],tac:WORLD.tac&&WORLD.tac[t].def});
+      const DP=defPlan(t,dz,front.filter(b=>!b.human||Math.abs(b.x)<1.6),mine.filter(p=>!front.includes(p)),{TD:TDd,free:free&&!th,memo:B.defz.m[t],tac:WORLD.tac&&WORLD.tac[t].def});
       B.defz.m[t]=DP.map(x=>x.k);DP.forEach(x=>go(x.p,x.d,x.z));}
     else ai.forEach(p=>{const s=spot(p,'r');go(p,s.d,s.z);});
     // 會出界的球：判斷要不要放掉（偶爾判斷錯）

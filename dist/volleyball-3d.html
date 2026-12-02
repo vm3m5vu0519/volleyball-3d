@@ -2789,14 +2789,15 @@ function jbSettle(p) {
   }
 }
 function biteBlock(t, front, hh) {
-  const B = WORLD.ball, o = 1 - t, S2 = B.serial, free = (b) => !b.human && b.stun <= 0 && b.y === 0 && !(b.jumpAt > 0) && Math.abs(b.x) < 1.6;
+  const B = WORLD.ball, o = 1 - t, S2 = B.serial, DT = B.defT && B.defT.s === S2 ? B.defT : B.defT = { s: S2, q: [null, null] }, free = (b) => !b.human && b.stun <= 0 && b.y === 0 && !(b.jumpAt > 0) && Math.abs(b.x) < 1.6;
   for (const q of team(o)) {
     if (q === hh || q === B.lastP || q.stun > 0 || Math.abs(q.x) > 3.6) continue;
     const near = () => front.filter((b) => free(b) && Math.abs(b.z - q.z) < 3.4 && !(b.mark && b.mark.s === S2 && b.mark.q !== q)).sort((a, c) => Math.abs(a.z - q.z) - Math.abs(c.z - q.z))[0];
     if (q.y > 0.05 && q.vy > 0) {
-      if (q.biteS === S2) continue;
-      q.biteS = S2;
+      if (q["biteS" + t] === S2) continue;
+      q["biteS" + t] = S2;
       q.fkT = WORLD.time;
+      if (!DT.q[t] && rnd() < clamp(0.2 + jbOf(q) * 0.8, 0, 0.95) * clamp(D(q).read, 0.5, 1.2)) DT.q[t] = q;
       const b = front.find((b2) => b2.mark && b2.mark.s === S2 && b2.mark.q === q && free(b2)) || near();
       if (!b) continue;
       const marked = b.mark && b.mark.s === S2, pr2 = hasT(b, "reader") ? jbOf(q) * jbOf(q) * 1.6 : 0.5 * tg("fake") * D(b).blk * aiBlockJumpMul(b) * biteK(q);
@@ -2819,6 +2820,7 @@ function biteBlock(t, front, hh) {
       talk(b, ["盯住他！", "看好他！"]);
     }
   }
+  return DT.q[t];
 }
 function noteAtk(p, d, z) {
   jbSettle(p);
@@ -16133,8 +16135,7 @@ function brain(t) {
       }
       const TD = oT === 2 ? tendOf(hh) : null, fool = hh && leftyFools(hh, t), sh0 = oT === 2 && hh && hh.y > 0.25 ? shoulderZ(hh) : null, sh = sh0 !== null && fool ? 2 * hh.z - sh0 : sh0, free = oT === 2 && freeRead(t, hh);
       if (TD) cz += (tendCross(hh, TD) - cz) * TD.c * 0.45;
-      if (oT === 1) commitBlock(t, front);
-      else if (oT === 2) biteBlock(t, front, hh);
+      const th = oT === 1 ? (commitBlock(t, front), null) : oT === 2 ? biteBlock(t, front, hh) : null, dz = th ? th.z : hz, TDd = th ? tendOf(th) : TD;
       front.forEach((b, i) => {
         if (b.human) return;
         if (b.mark && b.mark.s === WORLD.ball.serial) {
@@ -16148,14 +16149,14 @@ function brain(t) {
         if (hh && hh.y > 0.05 && hh.vy > 0 && b.blockTried !== WORLD.ball.serial && b.y === 0 && Math.abs(b.x) < 1.4) {
           b.blockTried = WORLD.ball.serial;
           if (rnd() < D(b).blk * aiBlockJumpMul(b) * (psOf(b).blk || 1) * blkMul(b) * brkSkip(hh)) {
-            const th = hh.vy / PG, tb = jumpProf(b, 0, "blk").tApex;
-            b.jumpAt = WORLD.time + Math.max(0.02, th - tb + 0.09 + (rnd() - 0.5) * aiBlockTimingSpread(b) / D(b).read);
+            const th2 = hh.vy / PG, tb = jumpProf(b, 0, "blk").tApex;
+            b.jumpAt = WORLD.time + Math.max(0.02, th2 - tb + 0.09 + (rnd() - 0.5) * aiBlockTimingSpread(b) / D(b).read);
           }
         }
       });
       const B = WORLD.ball;
       if (!B.defz || B.defz.s !== B.serial) B.defz = { s: B.serial, m: [null, null] };
-      const DP = defPlan(t, hz, front.filter((b) => !b.human || Math.abs(b.x) < 1.6), mine2.filter((p) => !front.includes(p)), { TD, free, memo: B.defz.m[t], tac: WORLD.tac && WORLD.tac[t].def });
+      const DP = defPlan(t, dz, front.filter((b) => !b.human || Math.abs(b.x) < 1.6), mine2.filter((p) => !front.includes(p)), { TD: TDd, free: free && !th, memo: B.defz.m[t], tac: WORLD.tac && WORLD.tac[t].def });
       B.defz.m[t] = DP.map((x) => x.k);
       DP.forEach((x) => go(x.p, x.d, x.z));
     } else ai.forEach((p) => {
