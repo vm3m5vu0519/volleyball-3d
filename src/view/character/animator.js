@@ -88,7 +88,7 @@ export function poseRig(p,R,dt){
   R.ph=(R.ph||0)+dt*R.phr*R.gd;
   R.rwv=lerp(R.rwv??0,run?clamp((sp-.12)/.9,0,1):0,1-Math.exp(-dt*9));const runW=R.rwv,rw=runW*runW*(3-2*runW);   // 起步、停下時從站姿平順混到跑步姿勢
   const T={pt:0,hy:HIPY,sx:.22,sy:0,tL:-.38,tR:-.38,kL:.75,kR:.75,aLx:-.55,aLz:-.14,aRx:-.55,aRz:.14,eL:-1.15,eR:-1.15};
-  if(WORLD.state==='menu'){T.sx=.05;T.tL=T.tR=-.05;T.kL=T.kR=.1;T.aLx=T.aRx=.05;T.eL=T.eR=-.25;}
+  if(WORLD.state==='menu'){T.sx=.03;T.tL=T.tR=-.05;T.kL=T.kR=.1;T.aLx=T.aRx=.03;T.aLz=-.07;T.aRz=.07;T.eL=T.eR=-.34;}   /* 預覽的站姿：手臂靠近身體、手肘微彎（以前打直張開，像假人） */
   // 得分慶祝（不跳）：贏的一方握拳、雙手舉高、拍手、雙拳收在胸前；輸的一方雙手插腰或手撐膝蓋。每個人錯開一點時間開始
   let clapT=-1;if(R.bnc&&WORLD.state!=='point')R.bnc=0;
   if(WORLD.state==='point'&&!air){const i=WORLD.players.indexOf(p),t=Math.max(0,WORLD.stT-.12-(i%4)*.09),win=p.team===window.ptWin,pump=.5+.5*Math.sin(t*6.2-1.57),v=i%4;

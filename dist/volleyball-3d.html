@@ -8736,11 +8736,13 @@ function poseRig(p, R2, dt) {
   const runW = R2.rwv, rw = runW * runW * (3 - 2 * runW);
   const T = { pt: 0, hy: HIPY, sx: 0.22, sy: 0, tL: -0.38, tR: -0.38, kL: 0.75, kR: 0.75, aLx: -0.55, aLz: -0.14, aRx: -0.55, aRz: 0.14, eL: -1.15, eR: -1.15 };
   if (WORLD.state === "menu") {
-    T.sx = 0.05;
+    T.sx = 0.03;
     T.tL = T.tR = -0.05;
     T.kL = T.kR = 0.1;
-    T.aLx = T.aRx = 0.05;
-    T.eL = T.eR = -0.25;
+    T.aLx = T.aRx = 0.03;
+    T.aLz = -0.07;
+    T.aRz = 0.07;
+    T.eL = T.eR = -0.34;
   }
   let clapT = -1;
   if (R2.bnc && WORLD.state !== "point") R2.bnc = 0;
@@ -10491,8 +10493,13 @@ function attachGLB(R2, p, hair) {
     if (latL && B[latL] && B[latR]) l = wp(latL).applyMatrix4(inv).sub(wp(latR).applyMatrix4(inv)).normalize();
     J.push({ b, name: bone, a, l, q0: b.quaternion.clone() });
   };
-  add("Hips", B.Neck ? "Neck" : "Spine", "LeftUpLeg", "RightUpLeg");
-  add("Spine", "Neck", B.LeftShoulder ? "LeftShoulder" : "LeftArm", B.RightShoulder ? "RightShoulder" : "RightArm", () => B.Head ? wp("Head") : null);
+  const upOf = (n) => () => {
+    const u = wp(n);
+    u.y += 1;
+    return u;
+  };
+  add("Hips", null, "LeftUpLeg", "RightUpLeg", upOf("Hips"));
+  add("Spine", null, B.LeftShoulder ? "LeftShoulder" : "LeftArm", B.RightShoulder ? "RightShoulder" : "RightArm", upOf("Spine"));
   ["Left", "Right"].forEach((s) => {
     add(s + "Arm", s + "ForeArm");
     add(s + "ForeArm", s + "Hand");
@@ -10641,6 +10648,8 @@ function attachGLB(R2, p, hair) {
   R2.simple.forEach((o) => o.visible = false);
   return true;
 }
+var PT_K = 0.5;
+var HIP_K = 0.3;
 var PK2 = ["hips", "neck", "spine", "Ls", "Rs", "Le", "Re", "Lw", "Rw", "Lt", "Rt", "Lh", "Rh", "Lk", "Rk", "La", "Ra", "Lo", "Ro", "hipX", "chestX", "hLA", "hRA", "hLL", "hRL"];
 function handPlatform(R2, k) {
   const G2 = R2.glb, B = G2 && G2.B;
@@ -10742,8 +10751,16 @@ function retarget(R2) {
   const D22 = (a, b) => RT.d.subVectors(P[a], P[b]);
   const dirOf = (n) => {
     switch (n) {
-      case "Hips":
-        return D22("neck", "hips");
+      case "Hips": {
+        const k = R2.mw > 0 ? 1 : HIP_K;
+        RT.w.set(0, 1, 0).applyQuaternion(R2.hips.getWorldQuaternion(RT.q3));
+        {
+          const pt = R2.hips.rotation.x, r = k < 1 && pt > 0 ? PT_K * pt * clamp((1 - pt) / 0.5, 0, 1) : 0;
+          if (r > 0) RT.w.applyQuaternion(RT.cq.setFromAxisAngle(RT.l0.copy(P.hipX).normalize(), -r));
+        }
+        RT.w.multiplyScalar(1 - k);
+        return D22("neck", "hips").normalize().multiplyScalar(k).add(RT.w);
+      }
       case "Spine":
         return D22("neck", "spine");
       case "LeftArm":

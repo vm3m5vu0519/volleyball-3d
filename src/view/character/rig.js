@@ -72,7 +72,11 @@ export function attachGLB(R,p,hair){
   const J=[],inv=new TH.Matrix4();
   const add=(bone,aim,latL,latR,alt)=>{if(!B[bone])return;let tg=B[aim]?wp(aim):alt?alt():null;if(!tg)return;const b=B[bone];inv.copy(b.matrixWorld).invert();
     const a=tg.applyMatrix4(inv).normalize();let l=null;if(latL&&B[latL]&&B[latR])l=wp(latL).applyMatrix4(inv).sub(wp(latR).applyMatrix4(inv)).normalize();J.push({b,name:bone,a,l,q0:b.quaternion.clone()});};
-  add('Hips',B.Neck?'Neck':'Spine','LeftUpLeg','RightUpLeg');   /* 骨盆對準的方向是「骨盆→脖子」，量綁定姿勢也要量同一條線；以前量「骨盆→脊椎」，脊椎骨不在正上方的模型（預設人偶）整個上身多傾 20 幾度 */add('Spine','Neck',B.LeftShoulder?'LeftShoulder':'LeftArm',B.RightShoulder?'RightShoulder':'RightArm',()=>B.Head?wp('Head'):null);
+  // 2026-12-03 使用者：「角色屁股很翹」。以前骨盆對準「骨盆→脖子」那條線：上身一前傾（站姿的脊椎前傾 0.22），模型的骨盆就整個跟著往前倒，等於從髖關節對折，
+  //   屁股往後翹、腰凹進去；而且那條線在綁定姿勢不是鉛直的模型（脖子在骨盆前面一點），站直時骨盆也被轉歪。
+  //   現在骨盆、脊椎量的都是「綁定姿勢的正上方」：骨盆照骨架自己的骨盆傾斜（只分到 HIP_K 成的上身前傾），前傾交給脊椎、胸去彎；骨架站直時模型就是它原本的站姿。
+  const upOf=n=>()=>{const u=wp(n);u.y+=1;return u;};
+  add('Hips',null,'LeftUpLeg','RightUpLeg',upOf('Hips'));add('Spine',null,B.LeftShoulder?'LeftShoulder':'LeftArm',B.RightShoulder?'RightShoulder':'RightArm',upOf('Spine'));
   ['Left','Right'].forEach(s=>{add(s+'Arm',s+'ForeArm');add(s+'ForeArm',s+'Hand');add(s+'Hand',s+'HandMiddle1');add(s+'UpLeg',s+'Leg');add(s+'Leg',s+'Foot');
     add(s+'Foot',s+'ToeBase',null,null,()=>{const f=wp(s+'Foot');f.y-=.05;f.z+=.14;return f;});});
   // 關節鉸鏈：手肘、膝蓋只能往一個方向彎。用「鉸鏈軸」固定上臂、前臂、大腿、小腿的扭轉，關節不會往奇怪的方向折
@@ -112,6 +116,8 @@ export function attachGLB(R,p,hair){
   const clav={};['Left','Right'].forEach(s=>{const b=B[s+'Shoulder'];if(b&&B[s+'Arm']&&B[s+'Arm'].parent===b)clav[s+'Arm']={b,q0:b.quaternion.clone(),s:s==='Left'?1:-1};});
   R.glb={m,B,J,legMid,fing,hand,chest,clav};
   if(sk&&ACC_ON){try{accAttach(R,p,sk,m,COL[p.team].shirt);}catch(e){console.warn('配件',e);}}if(sk)R.glb.vx=vrmSetup(R,m,src);R.simple.forEach(o=>o.visible=false);return true;}
+export const PT_K=.5;    // 半蹲時骨架的骨盆前傾，模型的骨盆少跟幾成
+export const HIP_K=.3;   // 上身前傾有幾成由骨盆跟著傾（其餘是脊椎彎）
 export const PK=['hips','neck','spine','Ls','Rs','Le','Re','Lw','Rw','Lt','Rt','Lh','Rh','Lk','Rk','La','Ra','Lo','Ro','hipX','chestX','hLA','hRA','hLL','hRL'];
 export function handPlatform(R,k){const G=R.glb,B=G&&G.B;if(!B||!G.hand||k<=.001)return;
   HP.x.set(1,0,0).transformDirection(R.g.matrixWorld);   // 角色的左邊（模型左手在 +X）
@@ -148,7 +154,7 @@ export function retarget(R){
   P.hLA.set(-1,0,0).applyQuaternion(aR.sh.getWorldQuaternion(RT.q3));P.hRA.set(-1,0,0).applyQuaternion(aL.sh.getWorldQuaternion(RT.q3));P.hLL.set(1,0,0).applyQuaternion(gR.th.getWorldQuaternion(RT.q3));P.hRL.set(1,0,0).applyQuaternion(gL.th.getWorldQuaternion(RT.q3));
   if(R.mw>0&&R.pl&&R.pl.act)blendMocap(R,P,R.pl,R.mw);
   const D2=(a,b)=>RT.d.subVectors(P[a],P[b]);
-  const dirOf=n=>{switch(n){case'Hips':return D2('neck','hips');case'Spine':return D2('neck','spine');
+  const dirOf=n=>{switch(n){case'Hips':{const k=R.mw>0?1:HIP_K;RT.w.set(0,1,0).applyQuaternion(R.hips.getWorldQuaternion(RT.q3));{const pt=R.hips.rotation.x,r=k<1&&pt>0?PT_K*pt*clamp((1-pt)/.5,0,1):0;if(r>0)RT.w.applyQuaternion(RT.cq.setFromAxisAngle(RT.l0.copy(P.hipX).normalize(),-r));}RT.w.multiplyScalar(1-k); /* 半蹲（準備、墊球的骨盆前傾 0.3 上下）：模型的骨盆只傾一半，其餘讓背去彎，臀部才不會往後上方翹；飛撲、趴地（前傾超過 1）照原樣 */return D2('neck','hips').normalize().multiplyScalar(k).add(RT.w);}case'Spine':return D2('neck','spine');
     case'LeftArm':return D2('Le','Ls');case'LeftForeArm':return D2('Lw','Le');case'LeftHand':return D2('Lt','Lw');case'RightArm':return D2('Re','Rs');case'RightForeArm':return D2('Rw','Re');case'RightHand':return D2('Rt','Rw');
     case'LeftUpLeg':return D2('Lk','Lh');case'LeftLeg':return D2('La','Lk');case'LeftFoot':return D2('Lo','La');case'RightUpLeg':return D2('Rk','Rh');case'RightLeg':return D2('Ra','Rk');case'RightFoot':return D2('Ro','Ra');}return null;};
   for(const j of G.J){const d=dirOf(j.name);if(!d)continue;d.normalize();const b=j.b;
