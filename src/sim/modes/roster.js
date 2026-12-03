@@ -29,7 +29,7 @@ export function applyStyles(){const pf=MATCH.mode==='net'||MATCH.noProf?null:pro
 export function spJump(){for(const p of WORLD.players)if(p.sp&&p.sp.vert)p.jumpH+=p.sp.vert*SP_JUMP;}
 // 對手的王牌照特質帶專精（主 8 級有招牌特效、副 5 級）；加成打折：大賽照學校強度（第一所 20%、最後一所 65%），自由比賽困難 35%、地獄 55%
 const TRAIT_SP={power:['spk','pen'],lefty:['pen','spk'],spring:['vert','air'],libero:['dig','reach'],magic:['acc','pass'],multi:['pen','air'],server:['srv','spk'],tower:['wall','stuff'],quick:['run','vert'],sniper:['spk','pen'],floater:['srv','pass'],reader:['read','wall']};
-export function starSpec(){const o=1-WORLD.ME,sc=MATCH.mode==='tour'&&SCHOOLS[MATCH.school],d=MATCH.diff&&MATCH.diff[o],k=sc?.15+.05*sc.lv:MATCH.mode==='free'?(d==='hell'?.55:d==='hard'?.35:0):0;if(!k)return;
+export function starSpec(){const o=1-WORLD.ME,sc=MATCH.mode==='tour'&&SCHOOLS[MATCH.school],d=MATCH.diff&&MATCH.diff[o],k=sc?.15+.05*sc.lv:MATCH.mode==='free'?(d==='god'?.8:d==='hell'?.55:d==='hard'?.35:0):0;if(!k)return;
   for(const p of WORLD.players){if(p.team!==o||!p.ace||!(p.traits||[]).length)continue;const sp={};p.traits.forEach((t,i)=>{const L=TRAIT_SP[t];if(!L)return;sp[L[0]]=Math.max(sp[L[0]]|0,i?5:8);sp[L[1]]=Math.max(sp[L[1]]|0,i?3:5);});spApply(p,sp,k);}}
 const TRAIT_PS={power:'power',multi:'tech',server:'hunter',tower:'wall',spring:'tempo',magic:'tech',libero:'safe'};
 // 專精：p.sp＝各細項的加成（model/mechanics.js 用）、p.sig＝有招牌特效的細項、p.title／p.tcol＝流派稱號和代表色（名牌、腳下光環）
@@ -59,7 +59,7 @@ export function oppVary(){if(MATCH.mode!=='free'&&MATCH.mode!=='tour')return;con
     for(let i=0;i<OPP_VARY;i++){const a=K[Math.floor(rnd()*6)],b=K[Math.floor(rnd()*6)],d=1+Math.floor(rnd()*2);if(a===b)continue;const n=Math.min(d,10-st[a],st[b]-2);if(n>0){st[a]+=n;st[b]-=n;}}
     p.st=st;p.jumpH=jumpHeight(st);}}
 // 對手（和多人連線的 AI）的技能等級
-export function oppLevel(){if(MATCH.mode==='tour')return(SCHOOLS[MATCH.school]||{lv:3}).lv;if(MATCH.mode==='net')return 4;const d=MATCH.diff[1-WORLD.ME];return{easy:1,normal:3,hard:6,hell:9}[d]||3;}
+export function oppLevel(){if(MATCH.mode==='tour')return(SCHOOLS[MATCH.school]||{lv:3}).lv;if(MATCH.mode==='net')return 4;const d=MATCH.diff[1-WORLD.ME];return{easy:1,normal:3,hard:6,hell:9,god:10}[d]||3;}
 // 技能：真人用自己帶的組合；AI 照強度自動配（隊友固定 Lv 3）
 export function treeApply(){for(const p of WORLD.players){if(p.pfLo){const L=loTree(p.pfLo,p.pfCl);p.tree=L.tree;p.eq=L.eq;if(L.eq2)p.eq2=L.eq2;continue;}
     const t={},a=ROLE_ACT[p.role];t[a]=1;const lv=p.team===WORLD.ME&&MATCH.mode!=='net'?mateSkLv(p.mateLv):oppLevel();autoSpend(t,p.role,lv-1+(p.ace?2:0));p.tree=t;p.eq=bestAct(t);

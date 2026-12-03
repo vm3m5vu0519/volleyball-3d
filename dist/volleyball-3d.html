@@ -666,7 +666,7 @@ input,select{border-radius:8px}
       <div class="pzLbl">你打哪個位置</div>
       <div class="selSlots" id="pRole"></div>
       <div id="pModeSec"><div id="pMode" hidden><button class="pill" data-v="free">自由比賽</button></div>
-        <div id="pFree"><div class="pzLbl">對手強度<small>對手每場隨機</small></div><div class="big2" id="pDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button></div></div></div>
+        <div id="pFree"><div class="pzLbl">對手強度<small>對手每場隨機</small></div><div class="big2" id="pDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button><button class="pill" data-v="god">修羅</button></div></div></div>
       <details class="pzMore"><summary>更多設定</summary>
         <div class="row2"><span>隊伍</span><div class="big2" id="pSide"><button class="pill red" data-v="0">紅隊</button><button class="pill blue" data-v="1">藍隊</button></div></div>
         <div class="row2"><span>人數</span><div class="big2" id="pTeam"><button class="pill" data-v="4">4 人制</button><button class="pill" data-v="6">6 人制（輪轉）</button></div></div>
@@ -832,7 +832,7 @@ input,select{border-radius:8px}
 
 <div class="page" id="vSet" hidden style="z-index:20"><div class="wrap"><div class="box">
   <h2>遊戲設定</h2>
-  <div class="row"><span>對手強度</span><div class="seg" data-k="diff"><button class="opt" data-v="easy">簡單</button><button class="opt" data-v="normal">普通</button><button class="opt" data-v="hard">困難</button><button class="opt" data-v="hell">地獄</button></div></div>
+  <div class="row"><span>對手強度</span><div class="seg" data-k="diff"><button class="opt" data-v="easy">簡單</button><button class="opt" data-v="normal">普通</button><button class="opt" data-v="hard">困難</button><button class="opt" data-v="hell">地獄</button><button class="opt" data-v="god">修羅</button></div></div>
   <div class="row"><span>遊戲節奏</span><div class="seg" data-k="pace"><button class="opt" data-v="0.75">慢</button><button class="opt" data-v="0.85">標準</button><button class="opt" data-v="1">原作速度</button></div></div>
   <div class="row"><span>勝利分數</span><div class="seg" data-k="win"><button class="opt" data-v="15">15</button><button class="opt" data-v="21">21</button><button class="opt" data-v="25">25</button></div></div>
   <div class="row"><span>鏡頭</span><div class="seg" data-k="cam"><button class="opt" data-v="0">動作視角</button><button class="opt" data-v="1">固定視角</button><button class="opt" data-v="2">轉播</button><button class="opt" data-v="3">第一人稱</button></div></div>
@@ -1470,9 +1470,27 @@ function freeze(t) {
 var MATCH = { mode: "free", stage: 0, diff: ["normal", "normal"], bonus: [0, 0], teamSize: 4 };
 
 // src/data/difficulty.js
-var DIFF = { easy: { miss: 1.7, blk: 0.4, spd: 0.88, q: -0.15, read: 0.5, err: 1.6 }, normal: { miss: 1, blk: 0.75, spd: 1, q: 0, read: 1, err: 1 }, hard: { miss: 0.55, blk: 1, spd: 1.08, q: 0.1, read: 1.6, err: 0.6 }, hell: { miss: 0.3, blk: 1.2, spd: 1.15, q: 0.2, read: 2.2, err: 0.35 } };
-var DIFF_N = { easy: "簡單", normal: "普通", hard: "困難", hell: "地獄" };
-var D = (p) => DIFF.normal;
+var DIFF = {
+  easy: { miss: 1.7, blk: 0.4, spd: 0.88, q: -0.15, read: 0.5, err: 1.6 },
+  normal: { miss: 1, blk: 0.75, spd: 1, q: 0, read: 1, err: 1, react: 1, dive: 1 },
+  hard: { miss: 0.55, blk: 1, spd: 1.08, q: 0.1, read: 1.6, err: 0.6 },
+  hell: { miss: 0.3, blk: 1.2, spd: 1.15, q: 0.2, read: 2.2, err: 0.35 },
+  // 修羅（2026-12-03 使用者：「比地獄級還難，真的要很誇張的那種強度」）：對手的電腦參數也拉高（其他難度只加屬性）；rage＝背水一戰拉到最滿時的參數
+  god: { miss: 0.04, blk: 1.6, spd: 1.4, q: 0.42, read: 3.5, err: 0.06, react: 0, dive: 1.4 },
+  rage: { miss: 0.04, blk: 1.6, spd: 1.4, q: 0.42, read: 3.5, err: 0.06, react: 0, dive: 1.4 }
+};
+var DIFF_PICK = ["easy", "normal", "hard", "hell", "god"];
+var DIFF_N = { easy: "簡單", normal: "普通", hard: "困難", hell: "地獄", god: "修羅" };
+var D = (p) => p && p.dk || DIFF.normal;
+var LOW = { miss: 1, err: 1, react: 1 };
+var diffMix = (a, b, k) => {
+  const o = {};
+  for (const i in b) {
+    const x = a[i] ?? DIFF.normal[i], y = LOW[i] ? Math.min(x, b[i]) : Math.max(x, b[i]);
+    o[i] = x + (y - x) * k;
+  }
+  return o;
+};
 
 // src/data/tournament.js
 var TIERS = [
@@ -2600,8 +2618,8 @@ var passMissMul = (p) => 1.3 - (p.st.rcv + X(p, "pass")) * 0.06;
 var digAbsorb = (p) => (p.st.rcv + X(p, "dig")) * 0.025;
 var floatResist = (p) => (p.st.rcv + X(p, "pass")) * 0.02;
 var diveRange = (p) => 4.2 + (p.st.rcv + X(p, "dive")) * 0.06;
-var aiDiveRange = (p) => (3.6 + (p.st.rcv + X(p, "dive")) * 0.06) * tg("dive");
-var diveSpeedCap = (p) => 6.5 + (p.st.rcv + X(p, "dive")) * 0.15;
+var aiDiveRange = (p) => (3.6 + (p.st.rcv + X(p, "dive")) * 0.06) * tg("dive") * (D(p).dive ?? 1);
+var diveSpeedCap = (p) => (6.5 + (p.st.rcv + X(p, "dive")) * 0.15) * (D(p).dive ?? 1);
 var setErrMul = (p) => 1.3 - (p.st.set + X(p, "acc")) * 0.05;
 var blockHalfWidth = (p) => 0.3 + (p.st.blk + X(p, "wall")) * 0.022;
 var blockReach = (p) => 0.04 + (p.st.blk + X(p, "wall")) * 0.015;
@@ -4297,7 +4315,7 @@ function spJump() {
 }
 var TRAIT_SP = { power: ["spk", "pen"], lefty: ["pen", "spk"], spring: ["vert", "air"], libero: ["dig", "reach"], magic: ["acc", "pass"], multi: ["pen", "air"], server: ["srv", "spk"], tower: ["wall", "stuff"], quick: ["run", "vert"], sniper: ["spk", "pen"], floater: ["srv", "pass"], reader: ["read", "wall"] };
 function starSpec() {
-  const o = 1 - WORLD.ME, sc = MATCH.mode === "tour" && SCHOOLS[MATCH.school], d = MATCH.diff && MATCH.diff[o], k = sc ? 0.15 + 0.05 * sc.lv : MATCH.mode === "free" ? d === "hell" ? 0.55 : d === "hard" ? 0.35 : 0 : 0;
+  const o = 1 - WORLD.ME, sc = MATCH.mode === "tour" && SCHOOLS[MATCH.school], d = MATCH.diff && MATCH.diff[o], k = sc ? 0.15 + 0.05 * sc.lv : MATCH.mode === "free" ? d === "god" ? 0.8 : d === "hell" ? 0.55 : d === "hard" ? 0.35 : 0 : 0;
   if (!k) return;
   for (const p of WORLD.players) {
     if (p.team !== o || !p.ace || !(p.traits || []).length) continue;
@@ -4401,7 +4419,7 @@ function oppLevel() {
   if (MATCH.mode === "tour") return (SCHOOLS[MATCH.school] || { lv: 3 }).lv;
   if (MATCH.mode === "net") return 4;
   const d = MATCH.diff[1 - WORLD.ME];
-  return { easy: 1, normal: 3, hard: 6, hell: 9 }[d] || 3;
+  return { easy: 1, normal: 3, hard: 6, hell: 9, god: 10 }[d] || 3;
 }
 function treeApply() {
   for (const p of WORLD.players) {
@@ -4595,6 +4613,8 @@ function newGame() {
   initMood();
   featInit(winPts());
   treeApply();
+  WORLD.rage = [0, 0];
+  diffApply(true);
   WORLD.profDone = false;
   WORLD.sets = [0, 0];
   WORLD.setNo = 1;
@@ -4684,6 +4704,7 @@ function point$fn(w, why) {
   skPoint(w);
   moodPoint(w);
   featPoint(w);
+  diffApply();
   if (WORLD.ball.lastTeam === w && !WORLD.ball.blockTouch) {
     if (WORLD.ball.atk && WORLD.ball.attacker) {
       perf(WORLD.ball.attacker, "kill");
@@ -4865,7 +4886,7 @@ function matchSetup() {
   const opp = 1 - prep.side;
   MATCH.diff = ["normal", "normal"];
   MATCH.teamSize = +S.team === 6 ? 6 : 4;
-  const DB = { easy: -1, normal: 0, hard: 1, hell: 2 };
+  const DB = { easy: -1, normal: 0, hard: 1, hell: 2, god: 4 };
   MATCH.bonus = [0, 0];
   MATCH.sets = 1;
   if (MATCH.mode === "tour") {
@@ -4874,7 +4895,7 @@ function matchSetup() {
     MATCH.bonus[opp] = sc ? sc.bonus : 0;
     MATCH.sets = sc && sc.sets > 1 ? sc.sets : 1;
   } else {
-    MATCH.diff[opp] = S.diff in DIFF ? S.diff : "normal";
+    MATCH.diff[opp] = DIFF_PICK.includes(S.diff) ? S.diff : "normal";
     MATCH.bonus[opp] = DB[MATCH.diff[opp]];
   }
 }
@@ -4884,7 +4905,7 @@ function aceCount(t) {
   if (MATCH.mode === "tour") return me ? Math.min(team(t).length, ((SCHOOLS[MATCH.school] || {}).stars || []).length || 1) : 0;
   if (MATCH.mode === "free") {
     const d = MATCH.diff[1 - WORLD.ME];
-    return d === "hell" ? 3 : d === "hard" ? 2 : 1;
+    return d === "god" ? me ? 3 : team(t).length : d === "hell" ? 3 : d === "hard" ? 2 : 1;
   }
   return 1;
 }
@@ -4908,7 +4929,7 @@ function pickAces() {
     if (!TRAITS[k].st.jmp) a.jumpH = j0;
   }
   if (MATCH.mode === "free") {
-    const o = 1 - WORLD.ME, d = MATCH.diff[o], n = d === "hell" ? 9 : d === "hard" ? 1 : 0, used = /* @__PURE__ */ new Set();
+    const o = 1 - WORLD.ME, d = MATCH.diff[o], n = d === "hell" || d === "god" ? 9 : d === "hard" ? 1 : 0, used = /* @__PURE__ */ new Set();
     for (const a of team(o).filter((p) => p.ace).slice(0, n)) {
       const c = (ROLE_TRAITS[a.role] || []).filter((k2) => !used.has(k2));
       if (!c.length) continue;
@@ -4918,6 +4939,18 @@ function pickAces() {
       addTraits(a, [k]);
       if (!TRAITS[k].st.jmp) a.jumpH = j0;
     }
+  }
+  godStats();
+}
+function godStats() {
+  if (MATCH.mode !== "free") return;
+  const o = 1 - WORLD.ME;
+  if (MATCH.diff[o] !== "god") return;
+  for (const p of team(o)) {
+    const st2 = {};
+    for (const k in p.st) st2[k] = 12;
+    p.st = st2;
+    p.jumpH = 0.62 + 10 * 0.045 + 2 * 0.03;
   }
 }
 function tacSay() {
@@ -4940,6 +4973,37 @@ function applyBonus() {
     for (const k in p.st) st2[k] = clamp(p.st[k] + b, 1, 10);
     p.st = st2;
     p.jumpH = 0.62 + st2.jmp * 0.045;
+  }
+}
+var RAGE = { on: 6, off: 2, full: 10, min: 0.5, st: 3 };
+function diffApply(start) {
+  if (MATCH.mode === "train") return;
+  const R2 = WORLD.rage || (WORLD.rage = [0, 0]);
+  if (start) for (const p of WORLD.players) {
+    p.st0 = p.st;
+    p.jh0 = p.jumpH;
+  }
+  for (const t of [0, 1]) {
+    const can = MATCH.mode === "net" || t !== WORLD.ME, gap = WORLD.score[1 - t] - WORLD.score[t], was = R2[t] > 0;
+    const k = can && (gap >= RAGE.on || was && gap > RAGE.off) ? clamp(RAGE.min + (1 - RAGE.min) * (gap - RAGE.on) / (RAGE.full - RAGE.on), RAGE.min, 1) : 0;
+    if (k > 0 && !was) say(`${COL[t].name}背水一戰！`, "#ff5a7a", true);
+    else if (!k && was) say(`${COL[t].name}的背水一戰結束`, "#a9b6cb");
+    R2[t] = k;
+    const base = can && MATCH.diff && MATCH.diff[t] === "god" ? DIFF.god : null;
+    for (const p of team(t)) {
+      p.dk = p.human ? null : k > 0 ? diffMix(base || DIFF.normal, DIFF.rage, k) : base;
+      if (MATCH.mode === "net" || p.human || !p.st0) continue;
+      const n = k > 0 ? Math.round(RAGE.st * k) : 0;
+      if (!n) {
+        p.st = p.st0;
+        p.jumpH = p.jh0;
+      } else {
+        const st2 = {};
+        for (const i in p.st0) st2[i] = Math.max(p.st0[i], Math.min(12, p.st0[i] + n));
+        p.st = st2;
+        p.jumpH = p.jh0 + (st2.jmp - p.st0.jmp) * 0.03;
+      }
+    }
   }
 }
 function init_sim_modes_match() {
@@ -12756,7 +12820,7 @@ function doSpike(p, q, late = 0) {
   p.hangT = 0.08;
   WORLD.ball.atk = true;
   WORLD.ball.attacker = p;
-  WORLD.ball.reactT = WORLD.time + (is6() ? DEF6.react + rnd() * 0.12 : 0.07 + rnd() * 0.08) * tg("react");
+  WORLD.ball.reactT = WORLD.time + (is6() ? DEF6.react + rnd() * 0.12 : 0.07 + rnd() * 0.08) * tg("react") * (D(team(1 - t).find((q2) => !q2.human)).react ?? 1);
   WORLD.ball.toolAim = !!(plan && plan.k === "tool");
   WORLD.ball.power = attackPower(p, q, SK) - 3 * late + 1.5 * open;
   WORLD.ball.perfect = (p.app || 0) >= 0.8 && q >= 0.85 && late < 0.15 || SK === "pierce";
@@ -12922,7 +12986,7 @@ function syncEvery(t) {
   if (MATCH.mode === "net" || MATCH.mode === "train" || t === WORLD.ME) return 0;
   if (MATCH.mode === "tour") return ((SCHOOLS[MATCH.school] || {}).lv || 0) >= 8 ? 5 : 0;
   const d = MATCH.diff[t];
-  return d === "hell" ? 4 : d === "hard" ? 7 : 0;
+  return d === "god" ? 3 : d === "hell" ? 4 : d === "hard" ? 7 : 0;
 }
 var total = () => WORLD.score[0] + WORLD.score[1];
 function syncReady(t, q, st2, passer) {

@@ -11,7 +11,7 @@ import { netCord } from '../duel/netTouch.js';
 import { say, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
 import { MATCH } from '../modes/config.js';
-import { aceSay, applyBonus, matchSetup, pickAces, winPts } from '../modes/match.js';
+import { aceSay, applyBonus, diffApply, matchSetup, pickAces, winPts } from '../modes/match.js';
 import { applyProfile, applyStyles, treeApply, oppVary } from '../modes/roster.js';
 import { applySchool, school } from '../modes/tour.js';
 import { initMood, moodPoint } from '../ai/mood.js';
@@ -43,7 +43,7 @@ export function newGame(){
   const N=MATCH.mode!=='train'&&MATCH.teamSize===6?6:4,rs=teamRoles(N);
   for(const t of [0,1]){const cs=t===WORLD.ME?pickChars(rs,prep.chars):pickChars(rs,null,prep.chars);let me=false;
     rs.forEach((r,i)=>{const hu=t===WORLD.ME&&!me&&r===prep.role;if(hu)me=true;const p=mkP(t,r,cs[i],hu);if(N===6)p.slot=i;if(hu)WORLD.human=p;WORLD.players.push(p);});}
-  WORLD.players.forEach((p,i)=>p.num=NUMS[N][i%N]+(p.team?(N===6?12:8):0));WORLD.rot=[rnd()*6|0,rnd()*6|0];WORLD.look=1+Math.floor(rnd()*1e9);oppVary();applyBonus();applySchool();{const S=school(),n=[null,null];if(S){n[1-WORLD.ME]=S.name;n[WORLD.ME]='我方';}teamNames(n[0],n[1]);}applyProfile();pickAces();applyStyles();initMood();featInit(winPts());treeApply();WORLD.profDone=false;WORLD.sets=[0,0];WORLD.setNo=1;WORLD.setLog=[];
+  WORLD.players.forEach((p,i)=>p.num=NUMS[N][i%N]+(p.team?(N===6?12:8):0));WORLD.rot=[rnd()*6|0,rnd()*6|0];WORLD.look=1+Math.floor(rnd()*1e9);oppVary();applyBonus();applySchool();{const S=school(),n=[null,null];if(S){n[1-WORLD.ME]=S.name;n[WORLD.ME]='我方';}teamNames(n[0],n[1]);}applyProfile();pickAces();applyStyles();initMood();featInit(winPts());treeApply();WORLD.rage=[0,0];diffApply(true);WORLD.profDone=false;WORLD.sets=[0,0];WORLD.setNo=1;WORLD.setLog=[];
   WORLD.score=[0,0];WORLD.served=[false,false];WORLD.serverIdx=[0,0];PRES.msgs=[];PRES.parts=[];
   WORLD.serveTeam=rnd()<.5?0:1;WORLD.served[WORLD.serveTeam]=true;IO.rebuildRigs();
   IO.CAMC.camYaw=IO.CAMC.camYawT=WORLD.ME?-Math.PI/2:Math.PI/2;IO.CAMC.camPitch=IO.CAMC.camPitchT=.3;setupServe(WORLD.serveTeam);say(`${COL[WORLD.serveTeam].name}先發球`,COL[WORLD.serveTeam].ui,true);aceSay();IO.SFX.whistle();}
@@ -61,7 +61,7 @@ export function setupServe(t){if(MATCH.mode==='train'){if(trainSetup(t))return;t
   WORLD.ball=newBall();WORLD.ball.held=WORLD.server;placeHeld();WORLD.ball.ox=WORLD.ball.x;WORLD.ball.oy=WORLD.ball.y;WORLD.ball.oz=WORLD.ball.z;
   WORLD.players.forEach(p=>{p.ox=p.x;p.oy=p.y;p.oz=p.z;});WORLD.PC={};}
 export function point$fn(w,why){
-  statPoint(w);if(WORLD.state!=='play')return;WORLD.state='point';WORLD.stT=0;WORLD.score[w]++;skPoint(w);moodPoint(w);featPoint(w);
+  statPoint(w);if(WORLD.state!=='play')return;WORLD.state='point';WORLD.stT=0;WORLD.score[w]++;skPoint(w);moodPoint(w);featPoint(w);diffApply();
   if(WORLD.ball.lastTeam===w&&!WORLD.ball.blockTouch){if(WORLD.ball.atk&&WORLD.ball.attacker){perf(WORLD.ball.attacker,'kill');featWin(WORLD.ball.attacker,'kill'); /* 場上解鎖：扣球得分 */trainEv('kill',WORLD.ball.attacker);}else if(WORLD.ball.serve&&WORLD.ball.lastP){perf(WORLD.ball.lastP,'ace');featWin(WORLD.ball.lastP,'ace');}else if(WORLD.ball.tip&&WORLD.ball.lastP)featWin(WORLD.ball.lastP,'tipk');}
   else if(WORLD.ball.lastTeam!==w){const ph=WORLD.ball.prevHit,k=WORLD.ball.hitK;if(WORLD.ball.touches===1&&ph&&ph.p&&ph.p.team===w&&k!=='atk'&&k!=='srv'&&(ph.k==='kill'||ph.k==='ace'))featWin(ph.p,ph.k,null,WORLD.ball.ftSnap);} // 場上解鎖：對方第一下碰到但沒接起來，也算扣球／發球得分（跟賽後數據同一個算法）
   say(why||`${COL[w].name}得分！`,COL[w].ui,true);IO.SFX.point();PRES.flash=.12;

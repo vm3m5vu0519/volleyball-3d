@@ -5,6 +5,7 @@
 // p 是場上球員（p.st 是有效屬性：基礎＋成長＋王牌等加成）。
 
 // ── 力量 pow ──
+import { D } from '../data/difficulty.js';
 import { aiMul, tg } from './tune.js';
 // 專精（data/spec.js）：p.sp＝{細項:等同能力點}，只加在那個細項管的公式上；沒有專精的球員（對手、舊資料）是 0，數字跟以前一樣
 const X = (p, k) => (p.sp && p.sp[k]) || 0;
@@ -34,8 +35,8 @@ export const passMissMul = p => 1.3 - (p.st.rcv + X(p, 'pass')) * .06;          
 export const digAbsorb = p => (p.st.rcv + X(p, 'dig')) * .025;                     // 接扣球的品質加成（化解球速）
 export const floatResist = p => (p.st.rcv + X(p, 'pass')) * .02;                    // 接飄球的品質加成
 export const diveRange = p => 4.2 + (p.st.rcv + X(p, 'dive')) * .06;                // 真人飛撲的最遠距離
-export const aiDiveRange = p => (3.6 + (p.st.rcv + X(p, 'dive')) * .06) * tg('dive');              // AI 決定飛撲的距離
-export const diveSpeedCap = p => 6.5 + (p.st.rcv + X(p, 'dive')) * .15;             // 飛撲最高速度
+export const aiDiveRange = p => (3.6 + (p.st.rcv + X(p, 'dive')) * .06) * tg('dive') * (D(p).dive ?? 1);              // AI 決定飛撲的距離
+export const diveSpeedCap = p => (6.5 + (p.st.rcv + X(p, 'dive')) * .15) * (D(p).dive ?? 1);             // 飛撲最高速度
 
 // ── 舉球 set ──
 export const setErrMul = p => 1.3 - (p.st.set + X(p, 'acc')) * .05;                // 舉球誤差倍率

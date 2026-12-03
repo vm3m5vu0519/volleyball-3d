@@ -8,7 +8,7 @@ import { backRow } from '../rules/rotation.js';
 import { WORLD, team } from '../world.js';
 // 這一隊幾分可以用一次（0＝不會用）
 export function syncEvery(t){if(MATCH.mode==='net'||MATCH.mode==='train'||t===WORLD.ME)return 0;
-  if(MATCH.mode==='tour')return((SCHOOLS[MATCH.school]||{}).lv||0)>=8?5:0;const d=MATCH.diff[t];return d==='hell'?4:d==='hard'?7:0;}
+  if(MATCH.mode==='tour')return((SCHOOLS[MATCH.school]||{}).lv||0)>=8?5:0;const d=MATCH.diff[t];return d==='god'?3:d==='hell'?4:d==='hard'?7:0;}
 const total=()=>WORLD.score[0]+WORLD.score[1];
 // 這一球能不能發動：冷卻到了、一傳到位（評分 A）、正職舉球員（電腦）上手舉、至少有兩位別的前排攻手可以跑
 export function syncReady(t,q,st,passer){const n=syncEvery(t);if(!n||q<=.72||st.human||st.role!=='set'||WORLD.ball.bumpSet)return false;
