@@ -22,11 +22,26 @@ import { WORLD, sd, team, zm } from '../world.js';
 import { hasT, leftyFools } from '../traits.js';
 import { SYNC_LATE, syncOn, syncers } from '../skills/team.js';
 
+// ---- 怪招（2026-12-03 使用者：「當然要有些奇怪的怪招才好玩」「不要單純調數值沒有遊戲性」）----
+//   只有修羅難度的對手會（data/difficulty.js 的 trick）。都是玩家自己也做得到、看得出來、有辦法對付的招：
+//   decoy 假跳：球舉給別人，另一位前排也助跑起跳，把攔網騙走（機率＝每一次進攻）
+//   舉球員：每一位都像「魔術舉球」那樣常跳舉、常直接吊二次球（下面 mg）
+//   （試過「第二球直接扣」：一傳 0.6 秒就到，攻手起跳到最高點也要 0.63 秒，量到一次都打不到，沒做）
+//   kill  網前打掉：對方送過來的球（一傳過網、舉球飄過來、推太靠網）落下來經過離網 1～3.6 公尺的上空 → 前排直接跳起來扣回去（太貼網的球量過打不到，先不做）
+export const TRICK={decoy:.45,kill:.85};
+export const TSTAT={decoy:0,kill:0};   // 測試用：各怪招決定要用的次數
 // 隊伍大腦：接發球誰接、舉球手跑位、攻手退到助跑點再衝、對方進攻時兩人攔網其他人分區防守
 export function brain(t){
   const mine=team(t),sdt=sd(t),ai=mine.filter(p=>!p.human);
   const go=(p,d,z)=>{p.tx=sdt*d;p.tz=z;};
   ai.forEach(p=>p.approach=false);
+  const TK=ai.length?D(ai[0]).trick||0:0,canHit=p=>!backRow(p)&&p.y===0&&p.stun<=0&&p.rec<=0&&!(p.dive>0);
+  // 怪招用：球會掉到 p 跳起來打得到的高度的地方（要在自己這邊、離網 lo～hi 公尺、跑得到）
+  const hitAt=(p,lo,hi,dy=0)=>{const J=jumpProf(p,.7),L=predict(HANDUP+J.hApex-.05-dy);return L&&Math.sign(L.x)===sdt&&Math.abs(L.x)>lo&&Math.abs(L.x)<hi&&Math.abs(L.z)<M.wid&&Math.max(0,Math.hypot(p.x-L.x,p.z-L.z)-.7)/spd(p)+J.tApex+Math.sqrt(2*dy/PG)<L.t-.03?L:null;};
+  // dy：在最高點往下 dy 公尺的地方打（太靠網的球到最高點的高度時還在對面，等它掉下來一點、過了網再打；提早跳，人往下掉的時候碰球）
+  const hitRun=(h,ok,dy=0)=>{if(h.y!==0||h.stun>0)return;const J=jumpProf(h,.7),Lh=predict(HANDUP+J.hApex-.05-dy);if(!Lh||Math.sign(Lh.x)!==sdt)return;const sx=Math.abs(Lh.x)+.3,lead=Lh.t-J.tApex-Math.sqrt(2*dy/PG);
+    if(lead>.55)go(h,sx+1.2,Lh.z);else{go(h,sx,Lh.z);h.approach=true;h.run=Math.max(h.run,.7);}
+    if(ok&&Math.hypot(h.x-sdt*sx,h.z-Lh.z)<.8&&lead<=.04&&lead>-.2){doJump(h,true,.7);planAtk(h);}};
   if(WORLD.state==='serve'){ai.forEach(p=>{if(p!==WORLD.server){const s=spot(p,'r');go(p,s.d,s.z);}});return;}
   if(WORLD.state!=='play')return;
   // 攔網碰到球之後（自己隊 touches=0）跟對方打過來的球一樣：要去救，不能當成自己的球而呆站
@@ -94,12 +109,16 @@ export function brain(t){
       for(let i=0;i<48&&b.y>0&&cand.length;i++){stepB(b,1/60);
         for(const p of cand){if(p.dodged)continue;const dx=p.x-b.x,dz=p.z-b.z;if(dx*dx+dz*dz<.36&&b.y>.1&&b.y<1.95){const L=Math.hypot(b.vx,b.vz)||1,nx=-b.vz/L,nz=b.vx/L,sgn=(dx*nx+dz*nz)>=0?1:-1;p.tx=p.x+nx*sgn*.9;p.tz=p.z+nz*sgn*.9;p.dodged=1;}}}
       ai.forEach(p=>p.dodged=0);}
+    // 怪招・網前打掉：對方送過來的球會掉在網前 → 前排直接跳起來扣回去（扣球、吊球、發球、攔網彈回來的不算）
+    if(TK){const B=WORLD.ball;if(B.lastTeam===o&&!B.atk&&!B.serve&&!B.tip&&!B.blockTouch){if(!B.nk||B.nk.s!==B.serial)B.nk={s:B.serial,p:[null,null],r:[rnd(),rnd()]};
+      if(!B.nk.p[t]&&B.nk.r[t]<TRICK.kill*TK){let c=null;for(const dy of [0]){c=ai.filter(canHit).map(p=>({p,dy,L:hitAt(p,1.1,3.6,dy)})).filter(x=>x.L).sort((a,b)=>Math.hypot(a.p.x-a.L.x,a.p.z-a.L.z)-Math.hypot(b.p.x-b.L.x,b.p.z-b.L.z))[0];if(c)break;}if(c){B.nk.p[t]=c.p;B.nk.dy=B.nk.dy||[0,0];B.nk.dy[t]=c.dy;TSTAT.kill++;}}
+      const k=B.nk.p[t];if(k){k.jumpAt=0;k.mark=null;} /* 他本來排好的攔網起跳取消（不然先跳了攔網、落地才碰到球） */if(k)hitRun(k,!onTheirSide||oT>=3||Math.abs(B.x)<1.2||!!L0&&team(o).every(q=>q===B.lastP||Math.hypot(q.x-L0.x,q.z-L0.z)>3),B.nk.dy[t]);}} /* 球還在對方那邊、對方還能再碰：先跑到位，球快過網、或落點附近沒有對方的人才跳 */
   }else{
     const tc=WORLD.ball.touches;
     if(tc===1){const st=chooseSetter(t);WORLD.ball.setter=st;const Ls=predict(WORLD.ball.bumpSet&&st&&!st.human?BUMPY+.1:OVERY); // 低手舉球：站到球掉到腰高的位置
       // 跳舉：一傳夠好、球夠高、靠網時，舉球手有時會跳起來舉（節奏更快），也偶爾直接吊二次球
       if(st&&!st.human&&st.jsetS!==WORLD.ball.serial){st.jsetS=WORLD.ball.serial;st.jset=null;const hi=predict(OVERY+.55);
-        const mg=magicSetter(t); // 魔術舉球：常跳舉、常二次吊
+        const mg=magicSetter(t)||TK>.5; // 魔術舉球：常跳舉、常二次吊（修羅的怪招：每個舉球員都這樣）
         if(hi&&Ls&&!WORLD.ball.bumpSet&&WORLD.ball.passQ>(mg?.48:.55)&&Math.abs(Ls.x)<2.2&&hi.t>.45&&rnd()<(mg?.65:.45)){const near=team(1-t).filter(b=>Math.abs(b.x)<1.6&&Math.abs(b.z-Ls.z)<1.3).length;
           st.jset=!backRow(st)&&(dumpWant(st)||(near===0&&rnd()<(mg?.45:.4))||rnd()<(mg?.12:.1))?'dump':'set';}} // 後排舉球員不能吊二次球（後排攻擊犯規）
       if(st&&st.jset&&st.y===0&&!st.human){const hi=predict(OVERY+.55),J=jumpProf(st,0);if(hi&&hi.t<=J.tApex+.02&&Math.hypot(st.x-hi.x,st.z-hi.z)<.7){st.vx=st.vz=0;doJump(st,false,0);if(st.jset==='set')JSTAT.jset=(JSTAT.jset||0)+1;else JSTAT.dump=(JSTAT.dump||0)+1;}}
@@ -110,7 +129,11 @@ export function brain(t){
         // 玩家舉球選了平快：左右攻提早往前站（平快飛行時間短，從後場助跑會來不及）
         else{const s=spot(p,'a'),fastW=(p.role==='oh'||p.role==='op')&&(st===WORLD.human&&WORLD.human.human&&(isFastT(WORLD.human.setType)||WORLD.human.setType==='quick')||WORLD.ball.fastPlan);go(p,fastW?Math.min(s.d,2.5):s.d,s.z);}});}
     else if(tc===2){const h=WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter;
-      ai.forEach(p=>{if(p!==h){const s=spot(p,'c');go(p,s.d,s.z);}});
+      // 怪招・假跳：另一位前排也助跑起跳（離真的攻手至少 1.8 公尺，比他早一點跳），把攔網騙走
+      let dc=null;if(TK&&h&&!h.human){const B=WORLD.ball;if(!B.dcy||B.dcy.s!==B.serial){B.dcy={s:B.serial,p:null};if(rnd()<TRICK.decoy*TK){const c=ai.filter(p=>p!==h&&p!==B.lastP&&canHit(p)&&Math.abs(p.x)<5);if(c.length){B.dcy.p=c[rnd()*c.length|0];TSTAT.decoy++;}}}dc=B.dcy.p;}
+      ai.forEach(p=>{if(p!==h&&p!==dc){const s=spot(p,'c');go(p,s.d,s.z);}});
+      if(dc&&dc.y===0&&dc.stun<=0){const Lh=predict(HANDUP+jumpProf(h,.7).hApex-.05);if(Lh){const lead=Lh.t-jumpProf(h,.7).tApex,zt=clamp(Math.abs(dc.z-Lh.z)<1.8?Lh.z+(dc.z>=Lh.z?1.8:-1.8):dc.z,-M.wid+.5,M.wid-.5);
+        if(Math.abs(zt-Lh.z)>1.5){go(dc,.9,zt);dc.approach=true;if(lead<=.2&&lead>-.1&&Math.hypot(dc.x-sdt*.9,dc.z-zt)<1.3)doJump(dc,true,.6);}else{const s=spot(dc,'c');go(dc,s.d,s.z);}}}
       // 攻手助跑：先退到起跳點後面，時間到了往網前衝、在對的時機起跳
       // 舉壞了（修正球太遠、球太低跳起來打不到、不是舉球員舉的歪球）：常常不硬扣，改成穩穩推過網（free ball）
       if(h&&!h.human&&h.stun<=0&&h.y===0&&h.freeChk!==WORLD.ball.serial){h.freeChk=WORLD.ball.serial;const Lh0=predict(HANDUP+jumpProf(h,.7).hApex-.05),Lo=predict(OVERY),si=WORLD.ball.setInfo,setter=WORLD.ball.lastP;

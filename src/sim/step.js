@@ -98,9 +98,11 @@ export function update0(dt){
     // 判定這球會失誤：不是呆站讓球落地，而是去接、但接壞（球亂飛）
     if(p.rolls[WORLD.ball.serial]){if(p.rolls[WORLD.ball.serial]===true&&z.k!=='air'&&WORLD.ball.y<1.3&&WORLD.ball.vy<0&&!z.closer){ /* 接壞也是等球到手邊才碰 */p.rolls[WORLD.ball.serial]='done';touch(p,{k:z.k,q:z.q,shank:true},'rcv');break;}continue;}
     if(WORLD.ball.lastTeam!==p.team&&WORLD.ball.letGo&&WORLD.ball.letGo[p.team])continue;
-    if(WORLD.ball.lastTeam!==p.team&&WORLD.ball.call[p.team]&&WORLD.ball.call[p.team]!==p&&WORLD.ball.call[p.team].stun<=0&&WORLD.ball.y>.6)continue;
+    // 怪招（ai/brain.js TRICK）：nkP 這位要在網前把對方送過來的球打掉
+    const BB=WORLD.ball,nkP=!!(BB.nk&&BB.nk.s===BB.serial&&BB.nk.p[p.team]===p&&BB.lastTeam!==p.team&&z.k==='air');
+    if(WORLD.ball.lastTeam!==p.team&&WORLD.ball.call[p.team]&&WORLD.ball.call[p.team]!==p&&WORLD.ball.call[p.team].stun<=0&&WORLD.ball.y>.6&&!nkP)continue;
     if(z.k==='air'&&WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===1&&WORLD.ball.setter===p&&!p.jset)continue;
-    if(z.k==='air'&&!(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===2)&&!(p.jset&&WORLD.ball.setter===p&&WORLD.ball.touches===1))continue;
+    if(z.k==='air'&&!(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===2)&&!(p.jset&&WORLD.ball.setter===p&&WORLD.ball.touches===1)&&!nkP)continue;
     if(z.k!=='air'&&z.q<.45&&WORLD.ball.y>.6&&WORLD.ball.vy<0&&z.k!=='dig'){defer.add(p);continue;} /* 等球掉進比較好的位置再接：這一格球碰到身體也不算 */
     if(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===2&&WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter===WORLD.human&&WORLD.human.human&&p!==WORLD.human&&WORLD.human.stun<=0&&WORLD.ball.y>.6)continue;
     if(WORLD.ball.lastTeam===p.team&&WORLD.ball.touches===1&&WORLD.ball.setter&&WORLD.ball.setter!==p&&WORLD.ball.setter.stun<=0&&WORLD.ball.y>.6)continue;

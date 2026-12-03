@@ -1476,7 +1476,7 @@ var DIFF = {
   hard: { miss: 0.55, blk: 1, spd: 1.08, q: 0.1, read: 1.6, err: 0.6 },
   hell: { miss: 0.3, blk: 1.2, spd: 1.15, q: 0.2, read: 2.2, err: 0.35 },
   // 修羅（2026-12-03 使用者：「比地獄級還難，真的要很誇張的那種強度」）：對手的電腦參數也拉高（其他難度只加屬性）；rage＝背水一戰拉到最滿時的參數
-  god: { miss: 0.04, blk: 1.6, spd: 1.4, q: 0.42, read: 3.5, err: 0.06, react: 0, dive: 1.4 },
+  god: { miss: 0.04, blk: 1.6, spd: 1.4, q: 0.42, read: 3.5, err: 0.06, react: 0, dive: 1.4, trick: 1 },
   rage: { miss: 0.04, blk: 1.6, spd: 1.4, q: 0.42, read: 3.5, err: 0.06, react: 0, dive: 1.4 }
 };
 var DIFF_PICK = ["easy", "normal", "hard", "hell", "god"];
@@ -1485,8 +1485,8 @@ var D = (p) => p && p.dk || DIFF.normal;
 var LOW = { miss: 1, err: 1, react: 1 };
 var diffMix = (a, b, k) => {
   const o = {};
-  for (const i in b) {
-    const x = a[i] ?? DIFF.normal[i], y = LOW[i] ? Math.min(x, b[i]) : Math.max(x, b[i]);
+  for (const i in { ...a, ...b }) {
+    const x = a[i] ?? DIFF.normal[i], bi = b[i] ?? x, y = LOW[i] ? Math.min(x, bi) : Math.max(x, bi);
     o[i] = x + (y - x) * k;
   }
   return o;
@@ -16225,6 +16225,8 @@ function humanDive(p, L) {
 }
 
 // src/sim/ai/brain.js
+var TRICK = { decoy: 0.45, kill: 0.85 };
+var TSTAT = { decoy: 0, kill: 0 };
 function brain(t) {
   const mine2 = team(t), sdt = sd(t), ai = mine2.filter((p) => !p.human);
   const go = (p, d, z) => {
@@ -16232,6 +16234,27 @@ function brain(t) {
     p.tz = z;
   };
   ai.forEach((p) => p.approach = false);
+  const TK = ai.length ? D(ai[0]).trick || 0 : 0, canHit2 = (p) => !backRow(p) && p.y === 0 && p.stun <= 0 && p.rec <= 0 && !(p.dive > 0);
+  const hitAt = (p, lo, hi, dy = 0) => {
+    const J = jumpProf(p, 0.7), L = predict(HANDUP + J.hApex - 0.05 - dy);
+    return L && Math.sign(L.x) === sdt && Math.abs(L.x) > lo && Math.abs(L.x) < hi && Math.abs(L.z) < M.wid && Math.max(0, Math.hypot(p.x - L.x, p.z - L.z) - 0.7) / spd(p) + J.tApex + Math.sqrt(2 * dy / PG) < L.t - 0.03 ? L : null;
+  };
+  const hitRun = (h, ok, dy = 0) => {
+    if (h.y !== 0 || h.stun > 0) return;
+    const J = jumpProf(h, 0.7), Lh = predict(HANDUP + J.hApex - 0.05 - dy);
+    if (!Lh || Math.sign(Lh.x) !== sdt) return;
+    const sx = Math.abs(Lh.x) + 0.3, lead = Lh.t - J.tApex - Math.sqrt(2 * dy / PG);
+    if (lead > 0.55) go(h, sx + 1.2, Lh.z);
+    else {
+      go(h, sx, Lh.z);
+      h.approach = true;
+      h.run = Math.max(h.run, 0.7);
+    }
+    if (ok && Math.hypot(h.x - sdt * sx, h.z - Lh.z) < 0.8 && lead <= 0.04 && lead > -0.2) {
+      doJump(h, true, 0.7);
+      planAtk(h);
+    }
+  };
   if (WORLD.state === "serve") {
     ai.forEach((p) => {
       if (p !== WORLD.server) {
@@ -16356,6 +16379,31 @@ function brain(t) {
       }
       ai.forEach((p) => p.dodged = 0);
     }
+    if (TK) {
+      const B = WORLD.ball;
+      if (B.lastTeam === o && !B.atk && !B.serve && !B.tip && !B.blockTouch) {
+        if (!B.nk || B.nk.s !== B.serial) B.nk = { s: B.serial, p: [null, null], r: [rnd(), rnd()] };
+        if (!B.nk.p[t] && B.nk.r[t] < TRICK.kill * TK) {
+          let c = null;
+          for (const dy of [0]) {
+            c = ai.filter(canHit2).map((p) => ({ p, dy, L: hitAt(p, 1.1, 3.6, dy) })).filter((x) => x.L).sort((a, b) => Math.hypot(a.p.x - a.L.x, a.p.z - a.L.z) - Math.hypot(b.p.x - b.L.x, b.p.z - b.L.z))[0];
+            if (c) break;
+          }
+          if (c) {
+            B.nk.p[t] = c.p;
+            B.nk.dy = B.nk.dy || [0, 0];
+            B.nk.dy[t] = c.dy;
+            TSTAT.kill++;
+          }
+        }
+        const k = B.nk.p[t];
+        if (k) {
+          k.jumpAt = 0;
+          k.mark = null;
+        }
+        if (k) hitRun(k, !onTheirSide || oT >= 3 || Math.abs(B.x) < 1.2 || !!L0 && team(o).every((q) => q === B.lastP || Math.hypot(q.x - L0.x, q.z - L0.z) > 3), B.nk.dy[t]);
+      }
+    }
   } else {
     const tc = WORLD.ball.touches;
     if (tc === 1) {
@@ -16366,7 +16414,7 @@ function brain(t) {
         st2.jsetS = WORLD.ball.serial;
         st2.jset = null;
         const hi = predict(OVERY + 0.55);
-        const mg = magicSetter(t);
+        const mg = magicSetter(t) || TK > 0.5;
         if (hi && Ls && !WORLD.ball.bumpSet && WORLD.ball.passQ > (mg ? 0.48 : 0.55) && Math.abs(Ls.x) < 2.2 && hi.t > 0.45 && rnd() < (mg ? 0.65 : 0.45)) {
           const near = team(1 - t).filter((b) => Math.abs(b.x) < 1.6 && Math.abs(b.z - Ls.z) < 1.3).length;
           st2.jset = !backRow(st2) && (dumpWant(st2) || near === 0 && rnd() < (mg ? 0.45 : 0.4) || rnd() < (mg ? 0.12 : 0.1)) ? "dump" : "set";
@@ -16402,12 +16450,41 @@ function brain(t) {
       });
     } else if (tc === 2) {
       const h = WORLD.ball.setInfo && WORLD.ball.setInfo.hitter;
+      let dc = null;
+      if (TK && h && !h.human) {
+        const B = WORLD.ball;
+        if (!B.dcy || B.dcy.s !== B.serial) {
+          B.dcy = { s: B.serial, p: null };
+          if (rnd() < TRICK.decoy * TK) {
+            const c = ai.filter((p) => p !== h && p !== B.lastP && canHit2(p) && Math.abs(p.x) < 5);
+            if (c.length) {
+              B.dcy.p = c[rnd() * c.length | 0];
+              TSTAT.decoy++;
+            }
+          }
+        }
+        dc = B.dcy.p;
+      }
       ai.forEach((p) => {
-        if (p !== h) {
+        if (p !== h && p !== dc) {
           const s = spot(p, "c");
           go(p, s.d, s.z);
         }
       });
+      if (dc && dc.y === 0 && dc.stun <= 0) {
+        const Lh = predict(HANDUP + jumpProf(h, 0.7).hApex - 0.05);
+        if (Lh) {
+          const lead = Lh.t - jumpProf(h, 0.7).tApex, zt = clamp(Math.abs(dc.z - Lh.z) < 1.8 ? Lh.z + (dc.z >= Lh.z ? 1.8 : -1.8) : dc.z, -M.wid + 0.5, M.wid - 0.5);
+          if (Math.abs(zt - Lh.z) > 1.5) {
+            go(dc, 0.9, zt);
+            dc.approach = true;
+            if (lead <= 0.2 && lead > -0.1 && Math.hypot(dc.x - sdt * 0.9, dc.z - zt) < 1.3) doJump(dc, true, 0.6);
+          } else {
+            const s = spot(dc, "c");
+            go(dc, s.d, s.z);
+          }
+        }
+      }
       if (h && !h.human && h.stun <= 0 && h.y === 0 && h.freeChk !== WORLD.ball.serial) {
         h.freeChk = WORLD.ball.serial;
         const Lh0 = predict(HANDUP + jumpProf(h, 0.7).hApex - 0.05), Lo = predict(OVERY), si = WORLD.ball.setInfo, setter = WORLD.ball.lastP;
@@ -17263,9 +17340,10 @@ function update0(dt) {
       continue;
     }
     if (WORLD.ball.lastTeam !== p.team && WORLD.ball.letGo && WORLD.ball.letGo[p.team]) continue;
-    if (WORLD.ball.lastTeam !== p.team && WORLD.ball.call[p.team] && WORLD.ball.call[p.team] !== p && WORLD.ball.call[p.team].stun <= 0 && WORLD.ball.y > 0.6) continue;
+    const BB = WORLD.ball, nkP = !!(BB.nk && BB.nk.s === BB.serial && BB.nk.p[p.team] === p && BB.lastTeam !== p.team && z.k === "air");
+    if (WORLD.ball.lastTeam !== p.team && WORLD.ball.call[p.team] && WORLD.ball.call[p.team] !== p && WORLD.ball.call[p.team].stun <= 0 && WORLD.ball.y > 0.6 && !nkP) continue;
     if (z.k === "air" && WORLD.ball.lastTeam === p.team && WORLD.ball.touches === 1 && WORLD.ball.setter === p && !p.jset) continue;
-    if (z.k === "air" && !(WORLD.ball.lastTeam === p.team && WORLD.ball.touches === 2) && !(p.jset && WORLD.ball.setter === p && WORLD.ball.touches === 1)) continue;
+    if (z.k === "air" && !(WORLD.ball.lastTeam === p.team && WORLD.ball.touches === 2) && !(p.jset && WORLD.ball.setter === p && WORLD.ball.touches === 1) && !nkP) continue;
     if (z.k !== "air" && z.q < 0.45 && WORLD.ball.y > 0.6 && WORLD.ball.vy < 0 && z.k !== "dig") {
       defer.add(p);
       continue;
