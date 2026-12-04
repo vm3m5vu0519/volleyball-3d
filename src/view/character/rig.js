@@ -173,10 +173,13 @@ export function retarget(R){
     if(j.name==='Hips'){RT.mid.copy(G.legMid).applyMatrix4(b.matrixWorld);RT.w.addVectors(P.Lh,P.Rh).multiplyScalar(.5).sub(RT.mid);RT.mid.setFromMatrixPosition(b.matrixWorld).add(RT.w);b.parent.worldToLocal(RT.mid);b.position.copy(RT.mid);b.updateWorldMatrix(false,false);}}
   headLook(R,G);}
 export function headLook(R,G){const hb=G.B.Head;if(!hb)return;if(!G.h0)G.h0=hb.quaternion.clone();hb.quaternion.copy(G.h0);hb.updateMatrixWorld(true);
-  if(!WORLD.ball||!R.pl||!(WORLD.state==='play'||WORLD.state==='serve')||R.pl.dive>0||R.pl.stun>0){if(R.hl)R.hl.y=R.hl.p=0;return;}
-  hb.getWorldPosition(HL.hp);HL.d.set(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z).sub(HL.hp);const L=HL.d.length();if(L<.3)return;
-  const yaw=R.g.rotation.y,ay=clamp(angDiff(yaw,Math.atan2(HL.d.x,HL.d.z)),-.9,.9),pit=clamp(Math.atan2(HL.d.y,Math.hypot(HL.d.x,HL.d.z)),-.4,.6),w=R.pl.y>.2?.4:.75;
-  R.hl=R.hl||{y:0,p:0};R.hl.y+=(ay*w-R.hl.y)*.25;R.hl.p+=(pit*w-R.hl.p)*.25;
+  if(!R.pl||R.pl.dive>0||R.pl.stun>0||R.pl.rec>0){if(R.hl)R.hl.y=R.hl.p=0;return;}
+  // 上身前傾（半蹲、準備接球）時頭要抬起來看前方：以前頭跟著身體一起低下去看地板（2026-12-03 獨立複查）。前傾的七成五由脖子抬回來，最多 0.7 弧度
+  const look=WORLD.ball&&(WORLD.state==='play'||WORLD.state==='serve'),lean=clamp(R.hips.rotation.x*(1-PT_K)+R.spine.rotation.x,0,.95)*.75;
+  let ay=0,pit=0;const yaw=R.g.rotation.y,w=R.pl.y>.2?.4:.75;
+  if(look){hb.getWorldPosition(HL.hp);HL.d.set(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z).sub(HL.hp);const L=HL.d.length();if(L<.3)return;
+    ay=clamp(angDiff(yaw,Math.atan2(HL.d.x,HL.d.z)),-.9,.9);pit=clamp(Math.atan2(HL.d.y,Math.hypot(HL.d.x,HL.d.z)),-.4,.6);}
+  R.hl=R.hl||{y:0,p:0};R.hl.y+=(ay*w-R.hl.y)*.25;R.hl.p+=(Math.min(pit*w+lean,.8)-R.hl.p)*.25;
   HL.qy.setFromAxisAngle(HL.up,R.hl.y);HL.ax.set(Math.cos(yaw+R.hl.y),0,-Math.sin(yaw+R.hl.y));HL.qp.setFromAxisAngle(HL.ax,-R.hl.p);
   hb.getWorldQuaternion(HL.q);HL.q.premultiply(HL.qy).premultiply(HL.qp);hb.parent.getWorldQuaternion(HL.pq);hb.quaternion.copy(HL.pq.invert().multiply(HL.q));hb.updateMatrixWorld(true);}
 // 舊角色要釋放（2026-12-01 多人連線長時間測試 tests/node/net-soak.mjs 量到：每換一場顯示卡上多 174 張貼圖，一直不還）：

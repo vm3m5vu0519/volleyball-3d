@@ -10873,18 +10873,24 @@ function headLook(R2, G2) {
   if (!G2.h0) G2.h0 = hb.quaternion.clone();
   hb.quaternion.copy(G2.h0);
   hb.updateMatrixWorld(true);
-  if (!WORLD.ball || !R2.pl || !(WORLD.state === "play" || WORLD.state === "serve") || R2.pl.dive > 0 || R2.pl.stun > 0) {
+  if (!R2.pl || R2.pl.dive > 0 || R2.pl.stun > 0 || R2.pl.rec > 0) {
     if (R2.hl) R2.hl.y = R2.hl.p = 0;
     return;
   }
-  hb.getWorldPosition(HL.hp);
-  HL.d.set(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z).sub(HL.hp);
-  const L = HL.d.length();
-  if (L < 0.3) return;
-  const yaw = R2.g.rotation.y, ay = clamp(angDiff(yaw, Math.atan2(HL.d.x, HL.d.z)), -0.9, 0.9), pit = clamp(Math.atan2(HL.d.y, Math.hypot(HL.d.x, HL.d.z)), -0.4, 0.6), w = R2.pl.y > 0.2 ? 0.4 : 0.75;
+  const look = WORLD.ball && (WORLD.state === "play" || WORLD.state === "serve"), lean = clamp(R2.hips.rotation.x * (1 - PT_K) + R2.spine.rotation.x, 0, 0.95) * 0.75;
+  let ay = 0, pit = 0;
+  const yaw = R2.g.rotation.y, w = R2.pl.y > 0.2 ? 0.4 : 0.75;
+  if (look) {
+    hb.getWorldPosition(HL.hp);
+    HL.d.set(WORLD.ball.x, WORLD.ball.y, WORLD.ball.z).sub(HL.hp);
+    const L = HL.d.length();
+    if (L < 0.3) return;
+    ay = clamp(angDiff(yaw, Math.atan2(HL.d.x, HL.d.z)), -0.9, 0.9);
+    pit = clamp(Math.atan2(HL.d.y, Math.hypot(HL.d.x, HL.d.z)), -0.4, 0.6);
+  }
   R2.hl = R2.hl || { y: 0, p: 0 };
   R2.hl.y += (ay * w - R2.hl.y) * 0.25;
-  R2.hl.p += (pit * w - R2.hl.p) * 0.25;
+  R2.hl.p += (Math.min(pit * w + lean, 0.8) - R2.hl.p) * 0.25;
   HL.qy.setFromAxisAngle(HL.up, R2.hl.y);
   HL.ax.set(Math.cos(yaw + R2.hl.y), 0, -Math.sin(yaw + R2.hl.y));
   HL.qp.setFromAxisAngle(HL.ax, -R2.hl.p);
@@ -14605,6 +14611,7 @@ var trjI;
 var TRJN = 44;
 var _tb = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
 var srvGuide = null;
+var godOpp = () => MATCH.mode === "free" && MATCH.diff && MATCH.diff[1 - WORLD.ME] === "god";
 function srvTraj() {
   const h = WORLD.human, B = WORLD.ball;
   if (!h || WORLD.state !== "serve" || WORLD.server !== h || !B) return srvGuide = null;
@@ -14627,7 +14634,7 @@ function updTraj() {
       trjI.setColorAt(n, tmpC);
       n++;
     }
-  } else if (S.traj && WORLD.state === "play" && WORLD.ball) {
+  } else if (S.traj && WORLD.state === "play" && WORLD.ball && !(godOpp() && WORLD.ball.lastTeam !== WORLD.ME)) {
     Object.assign(_tb, { x: WORLD.ball.x, y: WORLD.ball.y, z: WORLD.ball.z, vx: WORLD.ball.vx, vy: WORLD.ball.vy, vz: WORLD.ball.vz });
     const L = predict(0), mine2 = L && Math.sign(L.x) === sd(WORLD.ME);
     tmpC.set(mine2 ? "#ffe14d" : "#9fd8ff");
