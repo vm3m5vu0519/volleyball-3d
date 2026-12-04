@@ -14,6 +14,7 @@ export function makeMimic(G, P) {
   const { W, INTENT, predict, team, sd, spot, jumpProf, laneFor, setPhase, timeToApex, backRow, BUMPY, OVERY, HANDUP, M, rnd } = G;
   const bot = { keys: new Set(), trig: new Set(), yaw: 0, pitch: .3, fwd: { x: 1, z: 0 }, aim: { x: 0, z: 0, ok: false }, spin: 0,
     A: k => bot.keys.has(k), T: k => bot.trig.has(k), spinNow: () => [0, 0], spinBtn: () => bot.spin, consume() { bot.trig.clear(); } };
+  const HK = G.hook || {};   // 外掛決策（訓練用，tests/node/bot-lab.mjs、bot-train.mjs）：hook.srv(p)→{kind,d,z}、hook.atk(p,hitP)→{x,z,tip,spin}；沒有就照使用者的打法
   const press = k => bot.trig.add(k), pick = a => a[Math.floor(rnd() * a.length)], U = (a, b) => a + (b - a) * rnd();
   const goTo = (p, x, z, stop = .15) => { const dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz); bot.keys.delete('fwd'); if (l < stop) return true; bot.fwd = { x: dx / l, z: dz / l }; bot.keys.add('fwd'); return false; };
   const FLY = { quick: .62, fast: .75, half: .9, high: 1.15 };
@@ -25,7 +26,8 @@ export function makeMimic(G, P) {
       const dist = Math.min(9, ...opp.map(q => Math.hypot(q.x - so * d, q.z - z))); C.push({ x: so * d, z, ok: true, w: Math.exp(dist / P.aimTau) }); }
     if (!C.length) return { x: so * 5, z: 0, ok: true };
     let r = rnd() * C.reduce((a, c) => a + c.w, 0); for (const c of C) { r -= c.w; if (r <= 0) return c; } return C[C.length - 1]; };   // 照「離對手多遠」抽籤：越空越常被選，但不是每次都挑最空的（使用者瞄的點離最近的對手中位 2.8 公尺）
-  let phase = 'idle', tJump = 0, tPress = 0, takeoff = null, aimT = null, tossed = false, setSeen = -1, rcvPressed = -1, setPressed = -1, f = 0, rallyK = '', skSer = -1, srvWant = 'stand', tJ = 0, hitP = null;
+  let phase = 'idle', tJump = 0, tPress = 0, takeoff = null, aimT = null, tossed = false, setSeen = -1, rcvPressed = -1, setPressed = -1, f = 0, rallyK = '', skSer = -1, srvWant = 'stand', tJ = 0, hitP = null, srvH = null, divePressed = -1, blkSeen = -1, blkOn = false, blkDone = -1;
+  const pickAim = (p, O) => { if (HK.atk) { const a = HK.atk(p, hitP); if (a) return { x: a.x, z: a.z, ok: true, tip: a.tip, spin: a.spin || 0 }; } return openSpot(p, O); };
   const S = { rcv: 0, hit: 0, srv: 0, blk: 0, sk: 0, req: 0 };
   function think() {
     f++; const p = W.human, b = W.ball; if (!p || !p.human) return; const ME = W.ME, O = 1 - ME, s = sd(ME); bot.keys.clear();
@@ -33,10 +35,12 @@ export function makeMimic(G, P) {
     if (!b) return;
     if (P.skill && (p.sk || 0) >= 200 && W.state === 'play' && b.lastTeam === ME && b.touches === 2 && b.setInfo && b.setInfo.hitter === p && skSer !== b.serial) { skSer = b.serial; press(rnd() < .5 ? 'skill' : 'skill2'); S.sk++; }   // 技能：集滿、球舉給自己的時候用（一場約 7 次）
     // 每一分開始：偶爾切換叫球；輪到自己發球就先決定發什麼（跳飄或站發）
-    if (W.state === 'serve') { const k = W.score.join(); if (rallyK !== k) { rallyK = k; if (p.role !== 'set' && rnd() < P.callP) { press('call'); S.req++; } srvWant = rnd() < P.srvJF ? 'jf' : 'stand'; } }
+    if (W.state === 'serve') { const k = W.score.join(); if (rallyK !== k) { rallyK = k; if (p.role !== 'set' && rnd() < P.callP) { press('call'); S.req++; } srvWant = rnd() < P.srvJF ? 'jf' : 'stand'; srvH = null; } }
     if (W.state === 'serve' && W.server === p) {
-      if (!b.toss) { if ((p.srvType || 'stand') !== srvWant) { if (f % 6 === 0) press('stype'); return; }   // 跟使用者一樣用「換」把發球換成想要的那種
-        if (!tossed || W.time - (p.tossAt || -9) > 1.2) { const side = pick([-1, 1]); bot.aim = { x: sd(O) * U(P.srvDepth[0], P.srvDepth[1]), z: side * U(P.srvSide[0], P.srvSide[1]), ok: true }; bot.yaw = Math.atan2(bot.aim.x - p.x, bot.aim.z - p.z);
+      if (!b.toss) { if (HK.srv && !srvH) { srvH = HK.srv(p) || {}; if (srvH.kind && srvH.kind !== 'jump') srvWant = srvH.kind; else if (srvH.kind) srvWant = p.srvType || 'stand'; }
+        if ((p.srvType || 'stand') !== srvWant) { if (f % 6 === 0) press('stype'); return; }   // 跟使用者一樣用「換」把發球換成想要的那種
+        if (!tossed || W.time - (p.tossAt || -9) > 1.2) { const zs = U(P.srvSide[0], P.srvSide[1]), ds = U(P.srvDepth[0], P.srvDepth[1]), far = sg => Math.min(9, ...team(O).map(q => Math.hypot(Math.abs(q.x) - ds, q.z - sg * zs)));
+          const side = P.srvSmart && Math.abs(far(1) - far(-1)) > .3 ? (far(1) > far(-1) ? 1 : -1) : pick([-1, 1]);   /* srvSmart：發到離接球的人比較遠的那一角（預設關） */ bot.aim = srvH && srvH.d ? { x: sd(O) * srvH.d, z: srvH.z, ok: true } : { x: sd(O) * ds, z: side * zs, ok: true }; if (srvH && srvH.kind === 'jump') bot.keys.add('mod'); bot.yaw = Math.atan2(bot.aim.x - p.x, bot.aim.z - p.z);
           press('atk'); tossed = true; S.srv++; } }
       else { const hy = p.y + HANDUP + .12; if (b.vy < 0 && b.y < hy + .3) press('atk'); }
       return; }
@@ -48,14 +52,20 @@ export function makeMimic(G, P) {
       // 對方送過來、會掉在網前的球：直接跳起來扣（錄到 2 次）
       const Lh = predict(HANDUP + jumpProf(p, .6).hApex - .1);
       if (b.lastTeam === O && !b.atk && !b.tip && !b.serve && Lh && Math.sign(Lh.x) === s && Math.abs(Lh.x) < 2.2 && !backRow(p) && Math.hypot(Lh.x - p.x, Lh.z - p.z) < 2.5 && phase !== 'air' && phase !== 'load') {
-        goTo(p, Lh.x + s * .3, Lh.z, .1); const j = jumpProf(p, .6); if (Lh.t - j.tApex < .14 && p.y === 0) { press('jump'); phase = 'load'; aimT = openSpot(p, O); } }
+        goTo(p, Lh.x + s * .3, Lh.z, .1); const j = jumpProf(p, .6); if (Lh.t - j.tApex < .14 && p.y === 0) { press('jump'); phase = 'load'; aimT = pickAim(p, O); } }
       else if (toMe && !(b.lastTeam === O && b.touches < 3 && !b.atk && !b.tip && !b.serve && Math.sign(b.x) !== s && Math.abs(b.vx) < 1)) {
-        const dMe = Math.hypot(Lb.x - p.x, Lb.z - p.z), near = !mine.some(q => q !== p && Math.hypot(Lb.x - q.x, Lb.z - q.z) < dMe - .2);
-        if (near) { goTo(p, Lb.x, Lb.z, .2); if (Lb.t < .45) bot.keys.add('rcv'); const k = b.serial + b.touches * .1; if (Lb.t < P.rcvLead + .05 && rcvPressed !== k) { press('rcv'); rcvPressed = k; S.rcv++; } }
+        const dMe = Math.hypot(Lb.x - p.x, Lb.z - p.z), hot = b.lastTeam === O && (b.atk || b.tip), near = !mine.some(q => q !== p && Math.hypot(Lb.x - q.x, Lb.z - q.z) < dMe - .2 - (hot ? P.greedy || 0 : 0));   /* greedy：對方扣過來的球，就算隊友近一點也自己去救（預設 0） */
+        if (near) { goTo(p, Lb.x, Lb.z, .2); if (Lb.t < .45) bot.keys.add('rcv'); const k = b.serial + b.touches * .1;
+          if (P.diveEarly && hot && dMe > 1.1 && divePressed !== k && p.y === 0) { press('rcv'); divePressed = k; }   /* diveEarly：扣球一出手、落點離自己超過一步就先撲（遊戲會算好時間自動撲出去） */  if (Lb.t < P.rcvLead + .05 && rcvPressed !== k) { press('rcv'); rcvPressed = k; S.rcv++; } }
         else { const g = spot(p, 'g'); goTo(p, s * g.d, g.z, .4); } }
       else if (b.lastTeam === O && b.touches === 2 && Math.sign(b.x) !== s) {
         // 對方要扣球：不攔網，退到離網約 4 公尺、對著攻手那一側防守
-        const h = b.setInfo && b.setInfo.hitter, hz = h ? h.z : 0; goTo(p, s * P.defD, Math.max(-M.wid + .6, Math.min(M.wid - .6, (spot(p, 'g').z + hz) / 2)), .4); }
+        const h = b.setInfo && b.setInfo.hitter, hz = h ? h.z : 0;
+        if (blkSeen !== b.serial) { blkSeen = b.serial; blkOn = rnd() < (P.block || 0); }
+        // 攔網（P.block 是機率；使用者自己幾乎不攔，預設 0）：站到攻手正對面的網前，照攻手跳到最高點的時間起跳
+        if (blkOn && h && !backRow(p)) { goTo(p, s * (P.blkX || .55), Math.max(-M.wid + .4, Math.min(M.wid - .4, h.z + (P.blkOff || 0) * Math.sign(-h.z || 1))), .1);
+          if (h.y > 0 && p.y === 0 && blkDone !== b.serial) { const th = Math.max(0, h.vy) / G.PG, tb = jumpProf(p, 0, 'blk').tApex; if (th - tb + (P.blkLead ?? .09) <= .02) { press('block'); blkDone = b.serial; S.blk++; } } }
+        else goTo(p, s * P.defD, Math.max(-M.wid + .6, Math.min(M.wid - .6, spot(p, 'g').z + (hz - spot(p, 'g').z) * (P.defMix ?? .5))), .4); }
       else { const g = spot(p, b.serve ? 'r' : 'g'); goTo(p, s * (b.serve ? P.rcvD : g.d), g.z, .4); } }
     else if (b.lastP === p && b.touches < 3 && !(b.touches === 1 && p.role !== 'set')) { const c = spot(p, 'c'); goTo(p, s * c.d, c.z, .5); }
     else if (setPhase(p)) { const L = predict(OVERY); if (L) { goTo(p, L.x, L.z, .15); if (setPressed !== b.serial) { if (rnd() < .5) press(pick(['s1', 's2', 's3'])); setPressed = b.serial; }
@@ -75,9 +85,9 @@ export function makeMimic(G, P) {
           if (p.y === 0 && (W.time >= tJ + .06 || Math.hypot(L.x - p.x, L.z - p.z) <= P.jumpD && W.time >= tJ - P.jSlack)) { press('jump'); phase = 'load'; tPress = W.time + P.jumpToHit - .04; } } } }
     else { const c = spot(p, b.touches >= 2 ? 'c' : 'a'); goTo(p, s * c.d, c.z, .5); }
     if (phase === 'load' && p.y > 0) { phase = 'air'; if (!(tPress > W.time - 1)) tPress = W.time + timeToApex(p); }
-    if (phase === 'air' || phase === 'load') { if (phase === 'air') bot.keys.delete('fwd'); if (phase === 'air' && (!aimT || W.time > tPress - .12 && !aimT.fresh)) { aimT = openSpot(p, O); aimT.fresh = 1; }   // 快打之前再看一次對手站哪
+    if (phase === 'air' || phase === 'load') { if (phase === 'air') bot.keys.delete('fwd'); if (phase === 'air' && (!aimT || W.time > tPress - .12 && !aimT.fresh)) { aimT = pickAim(p, O); aimT.fresh = 1; }   // 快打之前再看一次對手站哪
       if (aimT) { bot.yaw = Math.atan2(aimT.x - p.x, aimT.z - p.z); bot.aim = aimT; }
-      if (phase === 'air' && W.time >= tPress && !p.hitDone && !p.swingReq) press('atk');
+      if (phase === 'air' && W.time >= tPress && !p.hitDone && !p.swingReq) { bot.spin = aimT && aimT.spin || 0; press(aimT && aimT.tip ? 'tip' : 'atk'); }
       if (phase === 'air' && p.y === 0) { phase = 'done'; aimT = null; } }
     if (phase === 'air' && p.hitDone && b.lastP === p) { S.hit++; phase = 'done'; aimT = null; }
   }

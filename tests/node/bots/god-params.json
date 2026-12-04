@@ -1,0 +1,68 @@
+{
+ "theta": {
+  "srvD": 8.815,
+  "srvZ": 4.429,
+  "srvJF": 1,
+  "srvSmart": 1,
+  "dw0": 0.01,
+  "dw1": 0,
+  "crossP": 0.105,
+  "aimTau": 0.283,
+  "preRun": 0.392,
+  "jumpD": 1.2,
+  "runK": 0.45,
+  "runC": 0.4,
+  "jSlack": 0.35,
+  "jumpToHit": 0.65,
+  "waitD": 5.703,
+  "rcvD": 5.09,
+  "defD": 4.365,
+  "defMix": 0.454,
+  "rcvLead": 0.295,
+  "greedy": 4,
+  "diveEarly": 0,
+  "block": 0.016,
+  "callP": 0.532
+ },
+ "params": {
+  "srvJF": 1,
+  "srvSmart": 1,
+  "crossP": 0.105,
+  "aimTau": 0.283,
+  "preRun": 0.392,
+  "jumpD": 1.2,
+  "runK": 0.45,
+  "runC": 0.4,
+  "jSlack": 0.35,
+  "jumpToHit": 0.65,
+  "waitD": 5.703,
+  "rcvD": 5.09,
+  "defD": 4.365,
+  "defMix": 0.454,
+  "rcvLead": 0.295,
+  "greedy": 4,
+  "diveEarly": 0,
+  "block": 0.016,
+  "callP": 0.532,
+  "srvDepth": [
+   8.715,
+   8.915
+  ],
+  "srvSide": [
+   4.329000000000001,
+   4.529
+  ],
+  "depthW": [
+   0.01,
+   0,
+   0.99
+  ]
+ },
+ "margin": 14.2,
+ "f": 24.966666666666665,
+ "a": 10.766666666666667,
+ "winRate": 0.9866666666666667,
+ "matches": 150,
+ "gen": 399,
+ "at": "2026-12-04T14:11:56.919Z"
+}
