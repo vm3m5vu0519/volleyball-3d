@@ -8,7 +8,7 @@
 //   攔網：幾乎不攔（一場 0 次），對方要扣球時退到離網約 4 公尺防守。
 //   技能：集滿就用。
 // 這個函式要能整段轉成字串丟進瀏覽器執行（tests/node/watch-bot.mjs），所以不能用外面的變數，全部從 G（遊戲的東西）和 P（參數）拿。
-export const MIMIC_P = { srvJF: .73, srvDepth: [7.5, 8.9], srvSide: [2.9, 4.2], depthW: [.32, .42, .26], crossP: .37, aimTau: .8, preRun: .35, rcvLead: .17, defD: 4.1, rcvD: 5.2, waitD: 5.2, runV: 5.5, jumpD: 2.45, jumpToHit: .5, callP: .3, skill: 1, block: 0 };
+export const MIMIC_P = { srvJF: .73, srvDepth: [7.5, 8.9], srvSide: [2.9, 4.2], depthW: [.32, .42, .26], crossP: .37, aimTau: .8, preRun: .35, runK: .72, runC: .22, jSlack: .18, rcvLead: .17, defD: 4.1, rcvD: 5.2, waitD: 5.2, runV: 5.5, jumpD: 2.45, jumpToHit: .5, callP: .3, skill: 1, block: 0 };
 export function makeMimic(G, P) {
   const { W, INTENT, predict, team, sd, spot, jumpProf, laneFor, setPhase, timeToApex, backRow, BUMPY, OVERY, HANDUP, M, rnd } = G;
   const bot = { keys: new Set(), trig: new Set(), yaw: 0, pitch: .3, fwd: { x: 1, z: 0 }, aim: { x: 0, z: 0, ok: false }, spin: 0,
@@ -18,9 +18,9 @@ export function makeMimic(G, P) {
   const FLY = { quick: .62, fast: .75, half: .9, high: 1.15 };
   // 扣球瞄準：對方場地切格子，先照使用者的遠近比例抽一段，再挑那一段裡離對手最遠的格子（再加一點誤差）
   const openSpot = (p, O) => { const so = sd(O), opp = team(O).filter(q => q.y < .3 && Math.abs(q.x) > 1.2), band = (() => { const r = rnd(); return r < P.depthW[0] ? [1, 3] : r < P.depthW[0] + P.depthW[1] ? [3, 6] : [6, M.half - .6]; })();
-    const wantCross = rnd() < P.crossP, side = Math.sign(p.z) || 1, C = [];
+    const wantCross = rnd() < P.crossP, refZ = hitP ? hitP.z : p.z, C = [];   // 直線／斜線照「會在哪裡碰到球」算
     for (let d = band[0]; d <= band[1] + 1e-6; d += .5) for (let z = -M.wid + .5; z <= M.wid - .5 + 1e-6; z += .5) {
-      const cross = Math.abs(z - p.z) > 1.5;   // 斜線＝打到離自己這條直線 1.5 公尺以外（跟 record-analyze.mjs 一樣） if (cross !== wantCross) continue;
+      const cross = Math.abs(z - refZ) > 1.5; /* 斜線＝打到離自己這條直線 1.5 公尺以外（跟 record-analyze.mjs 一樣） */ if (cross !== wantCross) continue;
       const dist = Math.min(9, ...opp.map(q => Math.hypot(q.x - so * d, q.z - z))); C.push({ x: so * d, z, ok: true, w: Math.exp(dist / P.aimTau) }); }
     if (!C.length) return { x: so * 5, z: 0, ok: true };
     let r = rnd() * C.reduce((a, c) => a + c.w, 0); for (const c of C) { r -= c.w; if (r <= 0) return c; } return C[C.length - 1]; };   // 照「離對手多遠」抽籤：越空越常被選，但不是每次都挑最空的（使用者瞄的點離最近的對手中位 2.8 公尺）
@@ -39,7 +39,8 @@ export function makeMimic(G, P) {
           press('atk'); tossed = true; S.srv++; } }
       else { const hy = p.y + HANDUP + .12; if (b.vy < 0 && b.y < hy + .3) press('atk'); }
       return; }
-    if (W.state !== 'play') { tossed = false; phase = 'idle'; return; }
+    if (W.state === 'serve' && W.server && W.server.team !== ME) { const g = spot(p, 'r'); goTo(p, s * P.rcvD, g.z, .3); }   // 對方發球前：站到使用者習慣的接發位置
+    if (W.state !== 'play') { tossed = false; phase = 'idle'; hitP = null; return; }
     tossed = false;
     const mine = team(ME), myBall = b.lastTeam === ME, Lb = predict(BUMPY), toMe = Lb && Math.sign(Lb.x) === s;
     if (!myBall || (b.serve && b.lastTeam !== ME)) { if (phase !== 'over') phase = 'idle';
@@ -67,10 +68,10 @@ export function makeMimic(G, P) {
     else if (b.touches === 2 && b.setInfo && b.setInfo.hitter === p) {
       if (setSeen !== b.serial) { setSeen = b.serial; phase = 'pre'; }
       if (phase === 'pre') { const j = jumpProf(p, .6), L = predict(HANDUP + j.hApex - .1);
-        if (L) { hitP = L; tJ = W.time + L.t - P.jumpToHit; const jx = L.x + s * P.jumpD, far = Math.hypot(jx - p.x, L.z - p.z), runT = far / (P.runV * .72) + .22;   /* 起步要加速，平均速度約跑步速度的八成 */
+        if (L) { hitP = L; tJ = W.time + L.t - P.jumpToHit; const jx = L.x + s * P.jumpD, far = Math.hypot(jx - p.x, L.z - p.z), runT = far / (P.runV * P.runK) + P.runC;   /* 起步要加速，平均速度約跑步速度的八成 */
           if (W.time >= tJ - runT || Math.hypot(p.vx, p.vz) > 2.5) { bot.fwd = { x: (L.x - p.x) / Math.hypot(L.x - p.x, L.z - p.z), z: (L.z - p.z) / Math.hypot(L.x - p.x, L.z - p.z) }; bot.keys.add('fwd'); }   // 全速衝向擊球點
           else goTo(p, jx + s * Math.min(3, P.runV * (tJ - W.time) * .9), L.z, .3);   // 還早：退到助跑起點
-          if (p.y === 0 && (W.time >= tJ + .06 || Math.hypot(L.x - p.x, L.z - p.z) <= P.jumpD && W.time >= tJ - .18)) { press('jump'); phase = 'load'; tPress = W.time + P.jumpToHit - .04; } } } }
+          if (p.y === 0 && (W.time >= tJ + .06 || Math.hypot(L.x - p.x, L.z - p.z) <= P.jumpD && W.time >= tJ - P.jSlack)) { press('jump'); phase = 'load'; tPress = W.time + P.jumpToHit - .04; } } } }
     else { const c = spot(p, b.touches >= 2 ? 'c' : 'a'); goTo(p, s * c.d, c.z, .5); }
     if (phase === 'load' && p.y > 0) { phase = 'air'; if (!(tPress > W.time - 1)) tPress = W.time + timeToApex(p); }
     if (phase === 'air' || phase === 'load') { if (phase === 'air') bot.keys.delete('fwd'); if (phase === 'air' && (!aimT || W.time > tPress - .12 && !aimT.fresh)) { aimT = openSpot(p, O); aimT.fresh = 1; }   // 快打之前再看一次對手站哪

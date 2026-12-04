@@ -28,6 +28,7 @@ import { hasT } from './traits.js';
 import { psOf } from '../data/playstyles.js';
 import { jsrvMul } from './ai/mood.js';
 import { featHas, featSrv } from './feats/state.js';
+import { learnOn, learnSrvKind } from './ai/learned.js';
 import { MATCH } from './modes/config.js';
 export const SRV_WAIT=12; // 玩家拿球超過幾秒沒發就自動發
 import { tg } from '../model/tune.js';
@@ -53,7 +54,7 @@ export function update0(dt){
     if(s.human&&!WORLD.ball.toss&&WORLD.stT<=SRV_WAIT)s.autoSrv=0;
     if(s.human&&!WORLD.ball.toss&&WORLD.stT>SRV_WAIT&&MATCH.mode!=='train'){startToss(s,'stand');s.autoSrv=WORLD.time+WORLD.ball.tossT;}
     if(s.human&&WORLD.ball.toss&&s.autoSrv&&WORLD.time>=s.autoSrv-.02){s.autoSrv=0;doServe(s,WORLD.ball.tossKind==='stand'?'stand':WORLD.ball.tossKind,.5);return;}
-    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=featSrv(s)||(hasT(s,'floater')?(rnd()<.6?'jf':'jfloat'):rnd()<aiJumpServeChance(s)*(hasT(s,'server')?2.2:1)*(psOf(s).jsrv||1)*jsrvMul(s)*(WORLD.tac&&WORLD.tac[s.team].srv==='bomb'?1.8:1)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand');startToss(s,s.tk);
+    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=featSrv(s)||(learnOn(s)?learnSrvKind():hasT(s,'floater')?(rnd()<.6?'jf':'jfloat'):rnd()<aiJumpServeChance(s)*(hasT(s,'server')?2.2:1)*(psOf(s).jsrv||1)*jsrvMul(s)*(WORLD.tac&&WORLD.tac[s.team].srv==='bomb'?1.8:1)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand');startToss(s,s.tk);
       // 跳發：一路跑到拋球的落點下面（以前助跑 0.4 秒後就往回走，擊球時人離球還有 1.3 公尺）
       if(jumpSrv(s.tk)){s.tx=srvContact(s,s.tk).x-tnet(s.team)*.3;}}
     if(WORLD.ball.toss){WORLD.ball.vy-=G*dt;WORLD.ball.y+=WORLD.ball.vy*dt;WORLD.ball.x+=WORLD.ball.vx*dt;WORLD.ball.z+=WORLD.ball.vz*dt;

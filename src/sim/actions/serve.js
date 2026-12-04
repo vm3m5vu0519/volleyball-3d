@@ -19,6 +19,7 @@ import { SKY_APEX, skyKind } from '../feats/effects.js';
 import { featHas, featSrv } from '../feats/state.js';
 import { FEAT, SRV_FEATS } from '../../data/feats.js';
 import { psOf } from '../../data/playstyles.js';
+import { learnOn, learnSrvAim } from '../ai/learned.js';
 
 // 發球前球拿在拋球手的掌心（位置從角色骨架讀，上一格算好的）
 export function placeHeld(){const s=WORLD.ball.held,h=s.holdP;if(h&&Math.hypot(h.x-s.x,h.z-s.z)<1.2){WORLD.ball.x=h.x;WORLD.ball.y=h.y+BR*.85;WORLD.ball.z=h.z;}else{WORLD.ball.x=s.x+tnet(s.team)*.32;WORLD.ball.y=1.05;WORLD.ball.z=s.z+.22;}WORLD.ball.vx=WORLD.ball.vy=WORLD.ball.vz=0;}
@@ -59,6 +60,7 @@ export function doServe(p,kind,q){kind=skyKind(p,kind);if(FEAT[p.srvType]&&!feat
     else if(r<.82&&rc.length){WORLD.ball.serveTag='追人';const nz=mon?.4:3,w=rc.reduce((m,x)=>x.st.rcv+rnd()*nz<m.st.rcv+rnd()*nz?x:m);d=clamp(Math.abs(w.x)+(rnd()-.5),2.5,8.5);z=clamp(w.z+(rnd()-.5)*.8,-M.wid+.4,M.wid-.4);}
     else if(r<.93){WORLD.ball.serveTag='空檔';const a=openSpot(t,4.6,7.7,5,M.wid-1);d=a.d;z=a.z;}
     else WORLD.ball.serveTag='一般';
+    if(learnOn(p)){const a=learnSrvAim(t);d=a.d;z=a.z;WORLD.ball.serveTag='學你：深角';}   // 電腦學我的打法（sim/ai/learned.js）：專打底線兩角
     if(kind==='jump')d=Math.max(d,5.6); // 跳發球速快，太短的落點會直接打網
   }
   // 時機越差，落點散得越開：PERFECT 幾乎打在準星上，BAD 可能偏 1.5 公尺以上

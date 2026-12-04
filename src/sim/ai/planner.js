@@ -11,6 +11,8 @@ import { team } from '../world.js';
 import { hasT } from '../traits.js';
 import { psOf } from '../../data/playstyles.js';
 import { shotMul } from './mood.js';
+import { learnAtkAim, learnOn } from './learned.js';
+import { LEARNED } from '../../data/learned.js';
 
 // 球路：重扣（找空檔）、斜線短球、小斜線（貼邊線的銳角）、直線、長球、打兩人中間、打手出界、吊球（網前）、長吊（越過攔網落在中後場）
 export const PLAN_N={short:'斜線短球',power:'重扣',deep:'長球',tool:'打手',tip:'吊球',line:'直線',cut:'小斜線',seam:'打中間',roll:'長吊'};
@@ -38,8 +40,10 @@ export function aiPlan(p){const B=blockRead(p.team),t=p.team,cross=-Math.sign(p.
   if(sm&&w.seam)w.seam*=clamp(sm.w/4,.6,1.7);
   // 調整面板的進攻風格：積極＝多重扣、打手，消極＝多吊球、短球（預設倍率是 1，不改變原本的機率）
   const ag=aiMul(p,'atk',.4,1.8);if(ag!==1){w.power*=ag;w.tip/=ag;w.short/=ag;w.roll/=ag;}
+  if(learnOn(p)){w.tip*=LEARNED.atk.tip;w.roll*=LEARNED.atk.tip;}   // 電腦學我的打法：使用者不吊球
   let r=rnd()*Object.values(w).reduce((a,b)=>a+b,0);for(const k in w){r-=w[k];if(r<=0)return{k,B};}return{k:'power',B};}
 export function planAim(p,k,B){const t=p.team,cross=-Math.sign(p.z||1),side=Math.sign(p.z||1);
+  if(learnOn(p)&&!softShot(k)&&k!=='tool'){const a=learnAtkAim(p);if(a)return a;}   // 電腦學我的打法：落點照使用者的遠近、直線斜線比例，挑空檔
   if(k==='short')return{d:2+rnd()*1.6,z:cross*(1.5+rnd()*2.5)};
   const sn=hasT(p,'sniper')?.45:0; // 狙擊手：落點更貼線
   if(k==='cut')return{d:2.6+rnd()*.9,z:cross*(M.wid-1.3+sn-rnd()*.7*(sn?.5:1))};
@@ -55,6 +59,7 @@ export function planAim(p,k,B){const t=p.team,cross=-Math.sign(p.z||1),side=Math
 // 會不會改看攻手能力；起跳時地上的預告線指的是原本的打算，所以這是玩家看不到的變化
 export function replan(p,plan){if(!plan||plan.re)return plan;plan.re=1;const B=blockRead(p.team),wall=B.up&&B.air&&!B.late,was=plan.B&&plan.B.up&&plan.B.air&&!plan.B.late,iq=clamp(attackIQ(p)+(hasT(p,'multi')?.5:0),.3,1.5); /* 百變攻手：空中更常改招 */
   let k=null;
+  if(learnOn(p)&&!softShot(plan.k))return plan;   // 電腦學我的打法：使用者起跳後不改吊球
   if(softShot(plan.k)&&!(B.up&&B.air)&&rnd()<.5*iq)k=rnd()<.6?'power':'short';
   else if(!softShot(plan.k)&&plan.k!=='tool'&&plan.k!=='deep'&&wall&&!was&&rnd()<.45*iq)k=rnd()<.4?'tip':rnd()<.5?'roll':'tool';
   if(!k)return plan;RSTAT2.replan++;return{k,B,re:1,aim:planAim(p,k,B)};}

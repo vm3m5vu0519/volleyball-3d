@@ -5,12 +5,13 @@ import fs from 'node:fs';
 import { chromium } from '@playwright/test';
 import { makeMimic, MIMIC_P } from './bots/mimic.mjs';
 const MIMIC = process.argv.includes('--mimic');
-const PA = process.argv.slice(2).filter(a => !a.startsWith('--')), URL = PA[0] || 'http://localhost:8787/', DIFF = PA[1] || 'normal', MAXMIN = +(PA[2] || 15);
+const PA = process.argv.slice(2).filter((a, i, A) => !a.startsWith('--') && A[i - 1] !== '--learn'), URL = PA[0] || 'http://localhost:8787/', DIFF = PA[1] || 'normal', MAXMIN = +(PA[2] || 15);
 const browser = await chromium.launch({ headless: false, args: ['--start-maximized', '--autoplay-policy=no-user-gesture-required'] });
 const ctx = await browser.newContext({ viewport: null }), page = await ctx.newPage();
 const errs = []; page.on('pageerror', e => errs.push(e.message));
 await page.goto(URL); await page.waitForTimeout(2500);
-await page.evaluate(d => { S.diff = d; }, DIFF);
+const LI = process.argv.indexOf('--learn'), LEARN = LI > 0 ? +process.argv[LI + 1] : 0;   // --learn 0～3：設定「電腦學我的打法」（關／對手／隊友／全部）
+await page.evaluate(([d, l]) => { S.diff = d; S.learnAI = l; }, [DIFF, LEARN]);
 await page.click('#mStart'); await page.waitForTimeout(600);
 await page.click(`#pDiff [data-v="${DIFF}"]`).catch(() => {});
 await page.click('#pGo'); await page.waitForTimeout(800);
