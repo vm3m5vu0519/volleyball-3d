@@ -8017,6 +8017,15 @@ function init_view_character_vrmRuntime() {
 }
 
 // src/view/character/contact.js
+var _fg = { v: null };
+function floorGap(R2) {
+  const v = _fg.v || (_fg.v = new TH.Vector3());
+  let m = R2.hips.getWorldPosition(v).y - 0.15;
+  for (const g of R2.legs) {
+    m = Math.min(m, g.kn.getWorldPosition(v).y - 0.07, g.ft.getWorldPosition(v).y - 0.05, v.set(0, -0.04, 0.16).applyMatrix4(g.ft.matrixWorld).y - 0.03);
+  }
+  return m;
+}
 var CT = { on: true, WARP_GND: 0.22, WARP_MAX: 0.6, WARP_DIVE: 1.4, WARP_OVER: 0.8, WARP_BLOCK: 1, PALM: 0.014, ARM: 0.036 };
 var V = null, FT = null, FQ = null;
 var init = () => {
@@ -8348,6 +8357,7 @@ function contactIK(p, R2, dt) {
     if (left <= 0) return;
     if (n > left) V.sh.multiplyScalar(left / n);
     if (mode === "dig" && S2.warp.y + V.sh.y > 0.12) V.sh.y = 0.12 - S2.warp.y;
+    if (!ground && !(p.y > 0) && V.sh.y < 0) V.sh.y = Math.max(V.sh.y, -Math.max(0, floorGap(R2)));
     R2.g.position.add(V.sh);
     S2.warp.add(V.sh);
     R2.g.updateMatrixWorld(true);
@@ -9295,8 +9305,16 @@ function poseRig(p, R2, dt) {
     const fa = air && p.vy < 0 ? p.y > 0.4 ? 0.5 : 0.26 : 0.35;
     R2.fta = lerp(R2.fta ?? fa, fa, 1 - Math.exp(-dt * 10));
   }
-  gL.ft.rotation.x = onFeet ? -(C.pt + C.tL + C.kL) : R2.fta;
-  gR.ft.rotation.x = onFeet ? -(C.pt + C.tR + C.kR) : R2.fta;
+  {
+    const fk = air ? clamp(p.y / 0.12, 0, 1) : 1;
+    gL.ft.rotation.x = onFeet ? -(C.pt + C.tL + C.kL) : R2.fta * fk;
+    gR.ft.rotation.x = onFeet ? -(C.pt + C.tR + C.kR) : R2.fta * fk;
+  }
+  if (!onFeet && !air) {
+    R2.g.updateMatrixWorld(true);
+    const d = floorGap(R2);
+    if (d < 0) R2.hips.position.y -= d;
+  }
   aL.sh.rotation.set(C.aLx, 0, C.aLz);
   aR.sh.rotation.set(C.aRx, 0, C.aRz);
   aL.el.rotation.x = C.eL;

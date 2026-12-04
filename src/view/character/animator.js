@@ -8,7 +8,7 @@ import { MOCAP, clipKey, playAct, tickAct } from './mocap.js';
 import { RT, handPlatform, retarget } from './rig.js';
 import { FOOT, HIPY, L1, L2 } from './skeleton.js';
 import { vrmPost } from './vrmRuntime.js';
-import { contactIK, predictRel } from './contact.js';
+import { contactIK, predictRel, floorGap } from './contact.js';
 import { clapIK, palmAim } from './gesture.js';
 import { TH } from '../renderer.js';
 export let FL, _fq;
@@ -220,7 +220,10 @@ export function poseRig(p,R,dt){
   R.hips.rotation.x=C.pt;R.spine.rotation.set(C.sx,C.sy,0);
   gL.th.rotation.order=gR.th.rotation.order='YXZ';gL.th.rotation.y=gR.th.rotation.y=(R.ga||0)*(R.hipW||0);gL.th.rotation.x=C.tL;gR.th.rotation.x=C.tR;gL.kn.rotation.x=C.kL;gR.kn.rotation.x=C.kR;
   {const fa=air&&p.vy<0?(p.y>.4?.5:.26):.35;R.fta=lerp(R.fta??fa,fa,1-Math.exp(-dt*10));}   /* 空中的腳掌：上升時腳尖朝下，下降時稍微收回來準備落地 */
-  gL.ft.rotation.x=onFeet?-(C.pt+C.tL+C.kL):R.fta;gR.ft.rotation.x=onFeet?-(C.pt+C.tR+C.kR):R.fta;
+  {const fk=air?clamp(p.y/.12,0,1):1;gL.ft.rotation.x=onFeet?-(C.pt+C.tL+C.kL):R.fta*fk;gR.ft.rotation.x=onFeet?-(C.pt+C.tR+C.kR):R.fta*fk;}   /* 剛離地、快落地時腳尖不往下壓（以前腳尖插進地板 7 公分） */
+  // 地板：飛撲、起身、被打飛這些不是用腿長算骨盆高度的姿勢，姿勢交接途中膝蓋、腳會低於地板（2026-12-04 使用者：「人物會沉到地板裡面」；
+  //   tests/node/ground-probe.mjs 量到起身時腳尖陷 30 公分）→ 算出骨架的膝蓋、腳踝、腳尖最低到哪，不夠高就把骨盆抬起來
+  if(!onFeet&&!air){R.g.updateMatrixWorld(true);const d=floorGap(R);if(d<0)R.hips.position.y-=d;}
   aL.sh.rotation.set(C.aLx,0,C.aLz);aR.sh.rotation.set(C.aRx,0,C.aRz);aL.el.rotation.x=C.eL;aR.el.rotation.x=C.eR;
   // 扣球揮臂：階段不會一格跳太多（預測突然變、還沒揮完就碰到球）；進出各用零點一秒左右交接
   {const on=spk>=0,w0=R.spw||0;R.spw=clamp(w0+(on?dt/.1:-dt/.16),0,1);if(on)R.sph=w0<=0?spk:R.sph+clamp(spk-R.sph,-40*dt,18*dt);

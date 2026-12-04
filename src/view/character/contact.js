@@ -13,6 +13,10 @@ import { PRES } from '../../sim/pres.js';
 import { WORLD, sd, tnet } from '../../sim/world.js';
 import { TH } from '../renderer.js';
 
+// 骨架離地板還有多少（公尺，負的＝陷進去）：骨盆、膝蓋、腳踝、腳尖各自要留的高度不一樣。要先更新過世界矩陣
+const _fg={v:null};
+export function floorGap(R){const v=_fg.v||(_fg.v=new TH.Vector3());let m=R.hips.getWorldPosition(v).y-.15;
+  for(const g of R.legs){m=Math.min(m,g.kn.getWorldPosition(v).y-.07,g.ft.getWorldPosition(v).y-.05,v.set(0,-.04,.16).applyMatrix4(g.ft.matrixWorld).y-.03);}return m;}
 export const CT={on:true,WARP_GND:.22,WARP_MAX:.6,WARP_DIVE:1.4,WARP_OVER:.8,WARP_BLOCK:1,PALM:.014,ARM:.036};   // PALM＝手掌半厚、ARM＝前臂半徑（公尺）
 let V=null,FT=null,FQ=null;
 const init=()=>{V={s:new TH.Vector3(),e:new TH.Vector3(),p:new TH.Vector3(),t:new TH.Vector3(),a:new TH.Vector3(),b:new TH.Vector3(),ax:new TH.Vector3(),c:new TH.Vector3(),n:new TH.Vector3(),w:new TH.Vector3(),
@@ -144,7 +148,7 @@ export function contactIK(p,R,dt){if(!CT.on||!WORLD.ball||window.__noct)return 0
   // 站在地上：先記下兩隻腳的位置和方向，身體補位之後用腿的 IK 把腳放回原地（身體可以往後坐、蹲低、側移，腳不會滑、不會陷進地板）
   const LG=ground?[legChain(R,0),legChain(R,1)]:null;if(LG)LG.forEach((C,i)=>{C.h.getWorldPosition(FT[i]);C.h.getWorldQuaternion(FQ[i]);});
   S.warp.set(0,0,0);
-  const shift=()=>{const n=V.sh.length();if(n<.002)return;const left=(ground?Math.min(WM,CT.WARP_GND):WM)-S.warp.length();   /* 站在地上腳是釘住的：身體補位超過 22 公分腿就被拉直、整個人像木板往前倒（2026-12-02 獨立複查 bump1、bump2），所以地上的補位另外設上限 */if(left<=0)return;if(n>left)V.sh.multiplyScalar(left/n);if(mode==='dig'&&S.warp.y+V.sh.y>.12)V.sh.y=.12-S.warp.y;   /* 飛撲：身體最多往上補 12 公分，剩下的讓手臂去搆（以前整個人被抬到球的高度，趴著浮在地板上、跟影子分開） */R.g.position.add(V.sh);S.warp.add(V.sh);R.g.updateMatrixWorld(true);};
+  const shift=()=>{const n=V.sh.length();if(n<.002)return;const left=(ground?Math.min(WM,CT.WARP_GND):WM)-S.warp.length();   /* 站在地上腳是釘住的：身體補位超過 22 公分腿就被拉直、整個人像木板往前倒（2026-12-02 獨立複查 bump1、bump2），所以地上的補位另外設上限 */if(left<=0)return;if(n>left)V.sh.multiplyScalar(left/n);if(mode==='dig'&&S.warp.y+V.sh.y>.12)V.sh.y=.12-S.warp.y;if(!ground&&!(p.y>0)&&V.sh.y<0)V.sh.y=Math.max(V.sh.y,-Math.max(0,floorGap(R)));   /* 飛撲、起身：身體往球補位不能把人壓到地板下面（以前肩膀被拉到離地 16 公分，骨盆跟著到地板下 20 公分、腳到地板下 1 公尺） */   /* 飛撲：身體最多往上補 12 公分，剩下的讓手臂去搆（以前整個人被抬到球的高度，趴著浮在地板上、跟影子分開） */R.g.position.add(V.sh);S.warp.add(V.sh);R.g.updateMatrixWorld(true);};
   // 墊球（站著）：肩膀要在球的後上方，手臂伸直斜向前下（跟水平夾 20°～46°）才放得到球下面。肩膀太高就蹲低、太靠前就往後坐、球偏一邊就側移
   if(mode==='bump'&&ground){const A0=armChain(R,0),A1=armChain(R,1);A0.u.getWorldPosition(V.s);A1.u.getWorldPosition(V.e);V.s.add(V.e).multiplyScalar(.5);
     A0.u.getWorldPosition(V.a);A0.f.getWorldPosition(V.b);A0.h.getWorldPosition(V.p);const L=V.a.distanceTo(V.b)+.72*V.b.distanceTo(V.p),qy=c.y-(r+CT.ARM)*.9,
