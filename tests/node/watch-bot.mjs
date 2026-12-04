@@ -1,9 +1,11 @@
 // 開一個看得到的瀏覽器視窗，腳本玩家照真人的輸入（移動、接球、起跳、扣球、攔網、發球）打一場給人看。
 // 2026-12-04 使用者：「你在本機開網頁 我要看你玩一次」。要先有本機伺服器（out/play 裡 node server.js 8787）。
-//   node tests/node/watch-bot.mjs [網址] [難度 easy|normal|hard|hell|god] [最多幾分鐘]
+//   node tests/node/watch-bot.mjs [網址] [難度 easy|normal|hard|hell|god] [最多幾分鐘] [--mimic 用照使用者打法寫的腳本（tests/node/bots/mimic.mjs）]
 import fs from 'node:fs';
 import { chromium } from '@playwright/test';
-const URL = process.argv[2] || 'http://localhost:8787/', DIFF = process.argv[3] || 'normal', MAXMIN = +(process.argv[4] || 15);
+import { makeMimic, MIMIC_P } from './bots/mimic.mjs';
+const MIMIC = process.argv.includes('--mimic');
+const PA = process.argv.slice(2).filter(a => !a.startsWith('--')), URL = PA[0] || 'http://localhost:8787/', DIFF = PA[1] || 'normal', MAXMIN = +(PA[2] || 15);
 const browser = await chromium.launch({ headless: false, args: ['--start-maximized', '--autoplay-policy=no-user-gesture-required'] });
 const ctx = await browser.newContext({ viewport: null }), page = await ctx.newPage();
 const errs = []; page.on('pageerror', e => errs.push(e.message));
@@ -14,8 +16,13 @@ await page.click(`#pDiff [data-v="${DIFF}"]`).catch(() => {});
 await page.click('#pGo'); await page.waitForTimeout(800);
 const miss = await page.evaluate(() => ['WORLD', 'INTENT', 'predict', 'team', 'sd', 'spot', 'jumpProf', 'laneFor', 'setPhase', 'timeToApex', 'backRow', 'BUMPY', 'OVERY', 'HANDUP', 'M', 'PRES'].filter(n => { try { return eval('typeof ' + n) === 'undefined'; } catch (e) { return true; } }));
 if (miss.length) { console.log('頁面上找不到：' + miss.join('、')); await browser.close(); process.exit(1); }
+if (MIMIC) await page.evaluate(({ src, P }) => {   // 照使用者打法寫的腳本：同一個函式整段丟進頁面
+  const G = { W: WORLD, INTENT, predict, team, sd, spot, jumpProf, laneFor, setPhase, timeToApex, backRow, BUMPY, OVERY, HANDUP, M, rnd: Math.random };
+  const MB = (0, eval)('(' + src + ')')(G, P); window.__botStat = MB.S;
+  const loop = () => { try { if (PRES.paused) PRES.paused = false; MB.think(); } catch (e) { window.__botErr = String(e && e.stack || e).slice(0, 300); } requestAnimationFrame(loop); }; loop();
+}, { src: makeMimic.toString(), P: MIMIC_P });
 // 腳本玩家（照 tests/node/playbot.mjs 的「正常」玩法簡化）：每一格先決定按什麼，遊戲照一般輸入流程讀
-await page.evaluate(() => {
+else await page.evaluate(() => {
   const W = WORLD, bot = { keys: new Set(), trig: new Set(), yaw: 0, pitch: .3, fwd: { x: 1, z: 0 }, aim: { x: 0, z: 0, ok: false }, spin: 0,
     A: k => bot.keys.has(k), T: k => bot.trig.has(k), spinNow: () => [0, 0], spinBtn: () => bot.spin, consume() { bot.trig.clear(); } };
   const press = k => bot.trig.add(k), rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)];
