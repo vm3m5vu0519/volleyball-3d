@@ -178,7 +178,7 @@ export function headLook(R,G){const hb=G.B.Head;if(!hb)return;if(!G.h0)G.h0=hb.q
   const look=WORLD.ball&&(WORLD.state==='play'||WORLD.state==='serve'),lean=clamp(R.hips.rotation.x*(1-PT_K)+R.spine.rotation.x,0,.95)*.75;
   let ay=0,pit=0;const yaw=R.g.rotation.y,w=R.pl.y>.2?.4:.75;
   if(look){hb.getWorldPosition(HL.hp);HL.d.set(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z).sub(HL.hp);const L=HL.d.length();if(L<.3)return;
-    ay=clamp(angDiff(yaw,Math.atan2(HL.d.x,HL.d.z)),-.9,.9);pit=clamp(Math.atan2(HL.d.y,Math.hypot(HL.d.x,HL.d.z)),-.4,.6);}
+    ay=clamp(angDiff(yaw,Math.atan2(HL.d.x,HL.d.z)),-.9,.9);pit=clamp(Math.atan2(HL.d.y,Math.hypot(HL.d.x,HL.d.z)),R.pl.y>.2||R.pl.landT>0?-.12:-.4,.6);}   /* 人在空中、剛落地：不低頭看地板（球打下去之後頭一路跟著往下，下降和落地都在看地板） */
   R.hl=R.hl||{y:0,p:0};R.hl.y+=(ay*w-R.hl.y)*.25;R.hl.p+=(Math.min(pit*w+lean,.8)-R.hl.p)*.25;
   HL.qy.setFromAxisAngle(HL.up,R.hl.y);HL.ax.set(Math.cos(yaw+R.hl.y),0,-Math.sin(yaw+R.hl.y));HL.qp.setFromAxisAngle(HL.ax,-R.hl.p);
   hb.getWorldQuaternion(HL.q);HL.q.premultiply(HL.qy).premultiply(HL.qp);hb.parent.getWorldQuaternion(HL.pq);hb.quaternion.copy(HL.pq.invert().multiply(HL.q));hb.updateMatrixWorld(true);}
