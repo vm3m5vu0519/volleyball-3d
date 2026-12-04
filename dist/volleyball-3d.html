@@ -3807,6 +3807,10 @@ function learnAtkAim(p) {
   return { d: C[C.length - 1].d, z: C[C.length - 1].z };
 }
 
+// src/sim/ai/policy.js
+var POLICY = { atk: null, srv: null, who: null };
+var polOn = (p, k) => !!POLICY[k] && !!p && !p.human && (!POLICY.who || POLICY.who(p));
+
 // src/sim/actions/serve.js
 function placeHeld() {
   const s = WORLD.ball.held, h = s.holdP;
@@ -3931,7 +3935,14 @@ function doServe(p, kind, q) {
       d = a.d;
       z = a.z;
     } else WORLD.ball.serveTag = "一般";
-    if (learnOn(p)) {
+    if (polOn(p, "srv")) {
+      const a = POLICY.srv(p);
+      if (a) {
+        d = a.d;
+        z = a.z;
+        WORLD.ball.serveTag = "學出來";
+      }
+    } else if (learnOn(p)) {
       const a = learnSrvAim(t);
       d = a.d;
       z = a.z;
@@ -12821,6 +12832,10 @@ function center(p, k, cross) {
 }
 function aiPlan(p) {
   const B = blockRead(p.team), t = p.team, cross = -Math.sign(p.z || 1), wing = Math.abs(p.z) > 1.4;
+  if (polOn(p, "atk")) {
+    const a = POLICY.atk(p, B);
+    if (a) return { k: a.k === "tip" ? "tip" : "power", B, aim: { d: a.d, z: a.z }, pol: 1 };
+  }
   const w = B.up && B.air && !B.late ? { short: 0.12, power: 0.1, deep: 0.3, tool: aiToolShotWeight(p), tip: 0.2, line: 0.05, cut: 0.08, seam: 0.08, roll: 0.1 } : B.up && !B.late ? { short: 0.2, power: 0.3, deep: 0.25, tool: 0.1, tip: 0.15, line: 0.07, cut: 0.1, seam: 0.1, roll: 0.05 } : { short: 0.3, power: 0.45, deep: 0.2, tool: 0, tip: 0.05, line: 0.09, cut: 0.12, seam: 0.12, roll: 0.02 };
   if (hasT2(p, "sniper")) {
     w.line *= 2.6;
@@ -12887,7 +12902,7 @@ function planAim(p, k, B) {
   return aiAim(t);
 }
 function replan(p, plan) {
-  if (!plan || plan.re) return plan;
+  if (!plan || plan.re || plan.pol) return plan;
   plan.re = 1;
   const B = blockRead(p.team), wall = B.up && B.air && !B.late, was = plan.B && plan.B.up && plan.B.air && !plan.B.late, iq = clamp(attackIQ(p) + (hasT2(p, "multi") ? 0.5 : 0), 0.3, 1.5);
   let k = null;
@@ -16720,7 +16735,7 @@ var HUM_YIELD = 0.15, HUM_NEAR = 0.9, HUM_WAIT = 0.22;
 function planAtk(p) {
   if (p.human) return;
   const pl = aiPlan(p);
-  pl.aim = planAim(p, pl.k, pl.B);
+  pl.aim = pl.aim || planAim(p, pl.k, pl.B);
   p.plan = pl;
   p.airT = 0;
 }

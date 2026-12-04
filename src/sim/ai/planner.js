@@ -12,6 +12,7 @@ import { hasT } from '../traits.js';
 import { psOf } from '../../data/playstyles.js';
 import { shotMul } from './mood.js';
 import { learnAtkAim, learnOn } from './learned.js';
+import { POLICY, polOn } from './policy.js';
 import { LEARNED } from '../../data/learned.js';
 
 // 球路：重扣（找空檔）、斜線短球、小斜線（貼邊線的銳角）、直線、長球、打兩人中間、打手出界、吊球（網前）、長吊（越過攔網落在中後場）
@@ -26,6 +27,7 @@ function seamOf(t){const back=team(1-t).filter(q=>q.stun<=0&&Math.abs(q.x)>2.6).
 // 各球路大概會打到哪（用來看那裡現在有沒有人守）
 function center(p,k,cross){const side=Math.sign(p.z||1);return k==='short'?{d:2.8,z:cross*2.75}:k==='cut'?{d:2.75,z:cross*3.7}:k==='line'?{d:6.4,z:side*3.8}:k==='deep'?{d:7.3,z:p.z}:k==='tip'?{d:2.4,z:p.z*.5}:null;}
 export function aiPlan(p){const B=blockRead(p.team),t=p.team,cross=-Math.sign(p.z||1),wing=Math.abs(p.z)>1.4;
+  if(polOn(p,'atk')){const a=POLICY.atk(p,B);if(a)return{k:a.k==='tip'?'tip':'power',B,aim:{d:a.d,z:a.z},pol:1};}   // 學出來的決策（ai/policy.js）
   const w=B.up&&B.air&&!B.late?{short:.12,power:.1,deep:.3,tool:aiToolShotWeight(p),tip:.2,line:.05,cut:.08,seam:.08,roll:.1}
     :B.up&&!B.late?{short:.2,power:.3,deep:.25,tool:.1,tip:.15,line:.07,cut:.1,seam:.1,roll:.05}
     :{short:.3,power:.45,deep:.2,tool:0,tip:.05,line:.09,cut:.12,seam:.12,roll:.02};
@@ -57,7 +59,7 @@ export function planAim(p,k,B){const t=p.team,cross=-Math.sign(p.z||1),side=Math
 // 空中臨時變招（擊球那一刻再看一次攔網，跟起跳時決定的不一樣就可能改）：
 //   本來要吊，結果對方沒人跳起來攔 → 改成扣；本來要扣，結果面前攔網到位 → 改成吊、長吊或打手
 // 會不會改看攻手能力；起跳時地上的預告線指的是原本的打算，所以這是玩家看不到的變化
-export function replan(p,plan){if(!plan||plan.re)return plan;plan.re=1;const B=blockRead(p.team),wall=B.up&&B.air&&!B.late,was=plan.B&&plan.B.up&&plan.B.air&&!plan.B.late,iq=clamp(attackIQ(p)+(hasT(p,'multi')?.5:0),.3,1.5); /* 百變攻手：空中更常改招 */
+export function replan(p,plan){if(!plan||plan.re||plan.pol)return plan;plan.re=1;const B=blockRead(p.team),wall=B.up&&B.air&&!B.late,was=plan.B&&plan.B.up&&plan.B.air&&!plan.B.late,iq=clamp(attackIQ(p)+(hasT(p,'multi')?.5:0),.3,1.5); /* 百變攻手：空中更常改招 */
   let k=null;
   if(learnOn(p)&&!softShot(plan.k))return plan;   // 電腦學我的打法：使用者起跳後不改吊球
   if(softShot(plan.k)&&!(B.up&&B.air)&&rnd()<.5*iq)k=rnd()<.6?'power':'short';

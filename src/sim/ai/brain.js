@@ -169,4 +169,4 @@ function brain0(t){
 // 第一球輪到誰：玩家那一位要多 HUM_YIELD 秒才算他的（以前是少 0.2 秒＝球在他跟隊友中間都算他的）
 //   2026-12-02 使用者：「玩家接球頻率太高，不要什麼都要玩家自己來」。量測（tests/node/fuzz/share.mjs，4 人制主攻）：同一個位置電腦打第一球佔 25%，換成玩家變 55%；改完約兩成。
 export const HUM_YIELD=.15,HUM_NEAR=.9,HUM_WAIT=.22;
-export function planAtk(p){if(p.human)return;const pl=aiPlan(p);pl.aim=planAim(p,pl.k,pl.B);p.plan=pl;p.airT=0;}
+export function planAtk(p){if(p.human)return;const pl=aiPlan(p);pl.aim=pl.aim||planAim(p,pl.k,pl.B);p.plan=pl;p.airT=0;}
