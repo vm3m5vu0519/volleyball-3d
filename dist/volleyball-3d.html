@@ -5433,7 +5433,7 @@ function init_view_ball() {
   bTex.anisotropy = 8;
   ballM = new TH.MeshPhongMaterial({ map: bTex, shininess: 28, specular: new TH.Color("#3a3a3a"), emissive: new TH.Color("#000") });
   ballMesh = new TH.Mesh(ballGeo(BR * 1.15, 10), ballM);
-  ballMesh.castShadow = true;
+  ballMesh.castShadow = false;
   scene.add(ballMesh);
   {
     const o = new TH.Mesh(ballMesh.geometry, OUTM);
@@ -8746,6 +8746,20 @@ function poseRig(p, R2, dt) {
   R2.rwv = lerp(R2.rwv ?? 0, run ? clamp((sp2 - 0.12) / 0.9, 0, 1) : 0, 1 - Math.exp(-dt * 9));
   const runW = R2.rwv, rw = runW * runW * (3 - 2 * runW);
   const T = { pt: 0, hy: HIPY, sx: 0.22, sy: 0, tL: -0.38, tR: -0.38, kL: 0.75, kR: 0.75, aLx: -0.55, aLz: -0.14, aRx: -0.55, aRz: 0.14, eL: -1.15, eR: -1.15, sp: 0.09 };
+  {
+    const sv = WORLD.server, idle = WORLD.state !== "play" && !(WORLD.state === "serve" && sv && sv.team !== p.team), ph = WORLD.time * 1.7 + R2.g.id % 7 * 0.9, br = Math.sin(ph);
+    R2.idw = lerp(R2.idw ?? (idle ? 1 : 0), idle ? 1 : 0, 1 - Math.exp(-dt * 3));
+    const k = R2.idw;
+    T.sx = lerp(0.2, 0.04, k) + 0.012 * br;
+    T.tL = T.tR = lerp(-0.36, -0.06, k);
+    T.kL = T.kR = lerp(0.7, 0.13, k);
+    T.sp = lerp(0.1, 0.06, k);
+    T.aLx = T.aRx = lerp(-0.34, 0.03, k) - 0.015 * br;
+    T.aLz = lerp(-0.16, -0.08, k);
+    T.aRz = -T.aLz;
+    T.eL = T.eR = lerp(-0.5, -0.3, k) - 0.02 * br;
+    T.sy = 0.02 * k * Math.sin(ph * 0.37);
+  }
   if (WORLD.state === "menu") {
     T.sx = 0.03;
     T.tL = T.tR = -0.05;

@@ -89,6 +89,14 @@ export function poseRig(p,R,dt){
   R.ph=(R.ph||0)+dt*R.phr*R.gd;
   R.rwv=lerp(R.rwv??0,run?clamp((sp-.12)/.9,0,1):0,1-Math.exp(-dt*9));const runW=R.rwv,rw=runW*runW*(3-2*runW);   // 起步、停下時從站姿平順混到跑步姿勢
   const T={pt:0,hy:HIPY,sx:.22,sy:0,tL:-.38,tR:-.38,kL:.75,kR:.75,aLx:-.55,aLz:-.14,aRx:-.55,aRz:.14,eL:-1.15,eR:-1.15,sp:.09};   // sp＝兩腿往外張開（每條腿，弧度）：半蹲、接球時兩腳開立（2026-12-04 獨立複查：蹲下時兩腳、兩膝併攏）
+  // 待機／備戰（2026-12-04 使用者：「為什麼人物站著的時候手一定要做那個跑步的姿勢…應該要有待機動作跟戰鬥動作，開始跑的時候手才舉起來」）
+  //   以前站著不動用的是上面那組預設值：手肘彎 1.15、前臂舉在身前，其實是跑步擺臂的中間姿勢。
+  //   備戰（比賽進行中、對方要發球時）：微蹲、手放鬆垂在大腿前方、手肘微彎；待機（死球、自己這隊發球、比賽結束）：站直、手垂在身體兩側。兩種都有一點呼吸起伏。
+  //   跑步的姿勢在下面另外算，照速度混進來，所以開始移動手才舉起來。
+  {const sv=WORLD.server,idle=WORLD.state!=='play'&&!(WORLD.state==='serve'&&sv&&sv.team!==p.team),ph=WORLD.time*1.7+(R.g.id%7)*.9,br=Math.sin(ph);
+    R.idw=lerp(R.idw??(idle?1:0),idle?1:0,1-Math.exp(-dt*3));const k=R.idw;
+    T.sx=lerp(.2,.04,k)+.012*br;T.tL=T.tR=lerp(-.36,-.06,k);T.kL=T.kR=lerp(.7,.13,k);T.sp=lerp(.1,.06,k);
+    T.aLx=T.aRx=lerp(-.34,.03,k)-.015*br;T.aLz=lerp(-.16,-.08,k);T.aRz=-T.aLz;T.eL=T.eR=lerp(-.5,-.3,k)-.02*br;T.sy=.02*k*Math.sin(ph*.37);}
   if(WORLD.state==='menu'){T.sx=.03;T.tL=T.tR=-.05;T.kL=T.kR=.1;T.aLx=T.aRx=.03;T.aLz=-.07;T.aRz=.07;T.eL=T.eR=-.34;T.sp=.05;}   /* 預覽的站姿：手臂靠近身體、手肘微彎（以前打直張開，像假人） */
   // 得分慶祝（不跳）：贏的一方握拳、雙手舉高、拍手、雙拳收在胸前；輸的一方雙手插腰或手撐膝蓋。每個人錯開一點時間開始
   let clapT=-1;if(R.bnc&&WORLD.state!=='point')R.bnc=0;

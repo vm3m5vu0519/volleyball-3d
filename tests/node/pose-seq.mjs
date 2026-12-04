@@ -22,9 +22,12 @@ for (const id of only) {
     SKX.sel = id; SKX.mode = 'stand'; SKX.t = 0; skRig(); SKX.drag = 0; skFrame(1 / 60);
     const p = SKX.p, R = SKX.rig, st0 = WORLD.state, dt = 1 / 60;
     const base = () => { p.ready = false; p.charging = false; p.y = p.oy = 0; p.vy = 0; p.swing = 0; p.pose = ''; p.vx = p.vz = 0; p.dive = 0; p.rec = 0; p.stun = 0; p.loadT = 0; p.landT = 0; };
-    const step = n => { for (let i = 0; i < n; i++) { p.oy = p.y; WORLD.state = 'play'; try { poseRig(p, R, dt); } catch (e) { cells.err = String(e); } WORLD.state = st0; } };
+    let ST = 'play'; const step = n => { for (let i = 0; i < n; i++) { p.oy = p.y; WORLD.state = ST; WORLD.time += dt; try { poseRig(p, R, dt); } catch (e) { cells.err = String(e); } WORLD.state = st0; } };
     const snap = lab => { const row = []; for (const ang of [0, Math.PI / 2]) { SKX.cam.position.set(Math.sin(ang) * 4.6, 1.3, Math.cos(ang) * 4.6); SKX.cam.lookAt(0, .95 + p.y * .6, 0); SKX.rend.render(SKX.sc, SKX.cam);
         const c = document.createElement('canvas'); c.width = c.height = CELL; const s0 = Math.min(v.width, v.height), s = s0 * .72; c.getContext('2d').drawImage(v, (v.width - s) / 2, (v.height - s0) / 2 + s0 * .2, s, s, 0, 0, CELL, CELL); row.push(c); } cells.push({ lab, row }); };
+    // 待機 → 備戰 → 起跑 → 停下
+    { const sv = WORLD.server; WORLD.server = null; ST = 'serve'; base(); step(90); snap('待機'); step(40); snap('待機（呼吸）'); ST = 'play'; step(8); snap('轉備戰 0.13s'); step(50); snap('備戰');
+      p.vz = 4.5; step(4); snap('起跑 0.07s'); step(8); snap('起跑 0.2s'); step(14); snap('跑步'); p.vz = 0; step(6); snap('停下 0.1s'); step(24); snap('停下 0.5s'); WORLD.server = sv; }
     // 飛撲 → 起身
     base(); step(30); p.dive = .5; p.diveT = .5; for (let i = 0; i < 24; i++) { p.dive -= dt; step(1); } snap('飛撲趴地');
     p.dive = 0; p.rec = .15; for (const [n, lab] of [[3, '起身 0.05s'], [6, '起身 0.15s'], [6, '起身 0.25s'], [6, '起身 0.35s'], [9, '起身 0.5s'], [12, '起身 0.7s']]) { for (let i = 0; i < n; i++) { p.rec = Math.max(0, p.rec - dt); step(1); } snap(lab); }
