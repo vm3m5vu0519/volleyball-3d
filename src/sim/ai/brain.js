@@ -31,7 +31,23 @@ import { SYNC_LATE, syncOn, syncers } from '../skills/team.js';
 export const TRICK={decoy:.45,kill:.85};
 export const TSTAT={decoy:0,kill:0};   // 測試用：各怪招決定要用的次數
 // 隊伍大腦：接發球誰接、舉球手跑位、攻手退到助跑點再衝、對方進攻時兩人攔網其他人分區防守
-export function brain(t){
+// ---- 起步有先後（2026-12-04 使用者：「每個人的行為都是一個行為觸發過後大家一起動，看起來很奇怪…不夠連貫不夠自然」）----
+//   以前：有人碰到球的那一格，全隊的目標位置同時換、同時起步。現在把「大腦想去哪」（brain0 算的 p.tx／p.tz）和「腳實際往哪走」分開：
+//   要處理這一球的人（喊球去接的、舉球員、攻手、快攻手、假跳的、攔網手、要閃球的、在空中或飛撲中的）馬上跟上；
+//   其他只是補位、換站位的人：目標一次跳超過 LAG.jump 公尺才算「換了新位置」，各自晚 LAG.min～LAG.max 秒才起步（每個人、每一球不一樣，不用亂數、不影響其他隨機結果）；
+//   小幅度的微調照樣每一格跟著，移動才連續。
+export const LAG={jump:.7,min:.05,max:.3};
+function settle(t){const B=WORLD.ball,now=WORLD.time,play=WORLD.state==='play'&&!!B,T=team(t);
+  for(let i=0;i<T.length;i++){const p=T[i];if(p.human||p.tx===undefined)continue;const dx=p.tx,dz=p.tz;
+    const urgent=play&&(B.call[t]===p||B.setter===p||B.quickMB===p||B.setInfo&&B.setInfo.hitter===p||p.approach||p.mark&&p.mark.s===B.serial||p.dgS===B.serial||p.y>0||p.dive>0||p.jumpAt>0
+      ||B.lastTeam!==t&&B.lastTeam!==null&&B.touches>=1&&Math.abs(p.x)<2.4||B.dcy&&B.dcy.p===p||B.nk&&B.nk.p[t]===p);
+    if(p.gx===undefined||urgent){p.gx=dx;p.gz=dz;p.gT=0;continue;}
+    if(p.gT>0){if(now>=p.gT){p.gx=dx;p.gz=dz;p.gT=0;}}
+    else if(Math.hypot(dx-p.gx,dz-p.gz)>LAG.jump)p.gT=now+(LAG.min+((i*7+t*3+(B?B.serial:0)*13)%10)/9*(LAG.max-LAG.min))*(play&&(B.atk||B.tip)&&B.lastTeam!==t?.4:1);   /* 對方扣球、吊球過來：補位的人也要快一點（延遲打四折） */
+    else{p.gx=dx;p.gz=dz;}
+    p.tx=p.gx;p.tz=p.gz;}}
+export function brain(t){brain0(t);settle(t);}
+function brain0(t){
   const mine=team(t),sdt=sd(t),ai=mine.filter(p=>!p.human);
   const go=(p,d,z)=>{p.tx=sdt*d;p.tz=z;};
   ai.forEach(p=>p.approach=false);
@@ -107,7 +123,7 @@ export function brain(t){
     if(!react&&WORLD.ball.lastTeam!==null&&!onTheirSide){const B=WORLD.ball,b={x:B.x,y:B.y,z:B.z,vx:B.vx,vy:B.vy,vz:B.vz,spS:B.spS||0,spT:B.spT||0,spX:B.spX||0},who=WORLD.ball.call[t];
       const cand=ai.filter(p=>p!==who&&p.y===0&&p.dive<=0&&p.stun<=0&&p.rec<=0&&!p.dodged);
       for(let i=0;i<48&&b.y>0&&cand.length;i++){stepB(b,1/60);
-        for(const p of cand){if(p.dodged)continue;const dx=p.x-b.x,dz=p.z-b.z;if(dx*dx+dz*dz<.36&&b.y>.1&&b.y<1.95){const L=Math.hypot(b.vx,b.vz)||1,nx=-b.vz/L,nz=b.vx/L,sgn=(dx*nx+dz*nz)>=0?1:-1;p.tx=p.x+nx*sgn*.9;p.tz=p.z+nz*sgn*.9;p.dodged=1;}}}
+        for(const p of cand){if(p.dodged)continue;const dx=p.x-b.x,dz=p.z-b.z;if(dx*dx+dz*dz<.36&&b.y>.1&&b.y<1.95){const L=Math.hypot(b.vx,b.vz)||1,nx=-b.vz/L,nz=b.vx/L,sgn=(dx*nx+dz*nz)>=0?1:-1;p.tx=p.x+nx*sgn*.9;p.tz=p.z+nz*sgn*.9;p.dodged=1;p.dgS=WORLD.ball.serial;}}}
       ai.forEach(p=>p.dodged=0);}
     // 怪招・網前打掉：對方送過來的球會掉在網前 → 前排直接跳起來扣回去（扣球、吊球、發球、攔網彈回來的不算）
     if(TK){const B=WORLD.ball;if(B.lastTeam===o&&!B.atk&&!B.serve&&!B.tip&&!B.blockTouch){if(!B.nk||B.nk.s!==B.serial)B.nk={s:B.serial,p:[null,null],r:[rnd(),rnd()]};

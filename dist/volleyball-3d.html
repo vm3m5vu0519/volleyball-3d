@@ -16305,7 +16305,40 @@ function humanDive(p, L) {
 // src/sim/ai/brain.js
 var TRICK = { decoy: 0.45, kill: 0.85 };
 var TSTAT = { decoy: 0, kill: 0 };
+var LAG = { jump: 0.7, min: 0.05, max: 0.3 };
+function settle(t) {
+  const B = WORLD.ball, now = WORLD.time, play3 = WORLD.state === "play" && !!B, T = team(t);
+  for (let i = 0; i < T.length; i++) {
+    const p = T[i];
+    if (p.human || p.tx === void 0) continue;
+    const dx = p.tx, dz = p.tz;
+    const urgent = play3 && (B.call[t] === p || B.setter === p || B.quickMB === p || B.setInfo && B.setInfo.hitter === p || p.approach || p.mark && p.mark.s === B.serial || p.dgS === B.serial || p.y > 0 || p.dive > 0 || p.jumpAt > 0 || B.lastTeam !== t && B.lastTeam !== null && B.touches >= 1 && Math.abs(p.x) < 2.4 || B.dcy && B.dcy.p === p || B.nk && B.nk.p[t] === p);
+    if (p.gx === void 0 || urgent) {
+      p.gx = dx;
+      p.gz = dz;
+      p.gT = 0;
+      continue;
+    }
+    if (p.gT > 0) {
+      if (now >= p.gT) {
+        p.gx = dx;
+        p.gz = dz;
+        p.gT = 0;
+      }
+    } else if (Math.hypot(dx - p.gx, dz - p.gz) > LAG.jump) p.gT = now + (LAG.min + (i * 7 + t * 3 + (B ? B.serial : 0) * 13) % 10 / 9 * (LAG.max - LAG.min)) * (play3 && (B.atk || B.tip) && B.lastTeam !== t ? 0.4 : 1);
+    else {
+      p.gx = dx;
+      p.gz = dz;
+    }
+    p.tx = p.gx;
+    p.tz = p.gz;
+  }
+}
 function brain(t) {
+  brain0(t);
+  settle(t);
+}
+function brain0(t) {
   const mine2 = team(t), sdt = sd(t), ai = mine2.filter((p) => !p.human);
   const go = (p, d, z) => {
     p.tx = sdt * d;
@@ -16452,6 +16485,7 @@ function brain(t) {
             p.tx = p.x + nx * sgn * 0.9;
             p.tz = p.z + nz2 * sgn * 0.9;
             p.dodged = 1;
+            p.dgS = WORLD.ball.serial;
           }
         }
       }
