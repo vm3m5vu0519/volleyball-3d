@@ -23,10 +23,10 @@ const update = (k, S) => { if (S.length < 8) return { n: S.length, ent: NaN };
   const B = S.map(s => ({ x: Float64Array.from(s.x), a: s.a, adv: (s.R - m) / sdv }));
   const { G, ent } = grads(nets[k], B, ENT); adamStep(nets[k], opt2[k], G); return { n: S.length, ent }; };
 while (Date.now() - t0 < MIN * 60000) {
-  it++; const res = await runAll(), A = [], Sv = [], st = { pts: 0, aiPts: 0, matches: 0, aiWins: 0, acts: new Array(18).fill(0) };
+  it++; const res = await runAll(), A = [], Sv = [], st = { pts: 0, aiPts: 0, matches: 0, aiWins: 0, acts: new Array(19).fill(0) };
   for (const r of res) { A.push(...r.out.atk); Sv.push(...r.out.srv); for (const k of ['pts', 'aiPts', 'matches', 'aiWins']) st[k] += r.st[k]; r.st.acts.forEach((v, i) => st.acts[i] += v); }
   const ua = update('atk', A), us = update('srv', Sv), share = st.aiPts / st.pts; ema = ema === null ? share : ema * .9 + share * .1;
-  const top = st.acts.map((v, i) => [i, v]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([i, v]) => `${i >= 9 ? '吊' : '扣'}${i % 9}:${Math.round(v * 100 / Math.max(1, A.length))}%`).join(' ');
+  const top = st.acts.map((v, i) => [i, v]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([i, v]) => `${i >= 18 ? '原本' : (i >= 9 ? '吊' : '扣') + (i % 9)}:${Math.round(v * 100 / Math.max(1, A.length))}%`).join(' ');
   log(`#${it}　${Math.round((Date.now() - t0) / 60000)} 分　電腦得分率 ${(share * 100).toFixed(1)}%（平均 ${(ema * 100).toFixed(1)}%）　電腦勝 ${st.aiWins}/${st.matches}　扣球 ${ua.n}（熵 ${ua.ent.toFixed(2)}）發球 ${us.n}（熵 ${us.ent.toFixed(2)}）　最常用 ${top}`);
   const J = { atk: netToJSON(nets.atk), srv: netToJSON(nets.srv), it, share: ema, at: new Date().toISOString() };
   fs.writeFileSync('out/rl/policy-latest.json', JSON.stringify(J));

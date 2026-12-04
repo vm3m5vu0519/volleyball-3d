@@ -4,16 +4,18 @@
 //   電腦出招多樣性：扣球和發球的落點、種類分得多散（熵，越大越多變）；「能被猜中的比例」（照攻手位置和舉球種類猜落點，猜中越少越難讀）
 //   分數怎麼來的：真人自己打下來的、電腦自己失誤送的
 // 2026-12-04 使用者：「真人打電腦隨便打…電腦很難感受到好玩跟刺激還有每球都不一樣的感覺」→ 要訓練「好玩的電腦」，先有一把尺，每一版都用同一把量。
-//   node tests/node/fun-metrics.mjs [--n 場數] [--diff normal] [--learn 0~3] [--json 輸出檔]
+//   node tests/node/fun-metrics.mjs [--n 場數] [--diff normal] [--learn 0~3] [--policy 訓練好的網路.json] [--json 輸出檔]
 import fs from 'node:fs';
 import { reseed } from './headless.mjs';
 import { mimicEnv } from './mimic-play.mjs';
 import { makeMimic, MIMIC_P } from './bots/mimic.mjs';
+import { installPolicy } from './rl/runtime.mjs';
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
 const N = +opt('--n', 10), DIFF = opt('--diff', 'normal'), LEARN = +opt('--learn', 0), JSONOUT = opt('--json', null), TEAM = +opt('--team', 4);
 const best = fs.existsSync('out/recordings/mimic-best.json') ? JSON.parse(fs.readFileSync('out/recordings/mimic-best.json', 'utf8')).params : {};
 const P = { ...MIMIC_P, ...best };
 const env = await mimicEnv(TEAM), { sim, G, newGame, lineup } = env, { W, S, MATCH, HOOKS } = sim;
+const POLF = opt('--policy', null), POL = POLF ? installPolicy(G, (await sim.imp('sim/ai/policy.js')).POLICY, JSON.parse(fs.readFileSync(POLF, 'utf8'))) : null;
 const cell = (d, z) => (d < 3 ? 0 : d < 6 ? 1 : 2) * 3 + (z < -1.5 ? 0 : z > 1.5 ? 2 : 1);
 const H = a => { const n = a.length; if (!n) return NaN; const c = {}; for (const x of a) c[x] = (c[x] || 0) + 1; return -Object.values(c).reduce((s, v) => s + v / n * Math.log2(v / n), 0); };
 const R = { rallies: [], aiAtk: [], aiSrv: [], why: { 真人得: {}, 電腦得: {} }, matches: [] };
@@ -22,7 +24,7 @@ let rally = null, ME = 0;
 HOOKS.point = (w, why) => { if (W.state === 'play' && rally) { rally.win = w === ME ? 1 : 0; rally.why = String(why || '落地').replace(/[A-Za-z0-9一-鿿]+(隊|方)?/, s => s).slice(0, 10); const k = rally.win ? '真人得' : '電腦得'; R.why[k][rally.why] = (R.why[k][rally.why] || 0) + 1; R.rallies.push(rally); rally = null; } return origPoint(w, why); };
 for (let m = 0; m < N; m++) {
   reseed(900 + m); MATCH.mode = 'free'; S.diff = DIFF; S.win = 25; S.team = TEAM; S.learnAI = LEARN; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; newGame();
-  ME = W.ME; const MB = makeMimic(G, P); let lastSer = -1, lastSide = 0, pend = null, lead = 0, changes = 0, run = 0, maxRun = 0, lastSc = '';
+  ME = W.ME; if (POL) POL.reset(); const MB = makeMimic(G, P); let lastSer = -1, lastSide = 0, pend = null, lead = 0, changes = 0, run = 0, maxRun = 0, lastSc = '';
   for (let f = 0; f < 60 * 60 * 30; f++) {
     MB.think(); if (!sim.step() || W.state === 'over') break;
     const B = W.ball; if (!B) continue;
@@ -53,7 +55,7 @@ const out = {
   atkCellH: H(A.map(r => r.cell)), atkTip: A.length ? avg(A.map(r => r.tip)) : NaN, atkGuess: predict(A, r => r.role + r.set + r.side), srvCellH: H(SV.map(r => r.cell)), srvTagH: H(SV.map(r => r.tag)), srvGuess: predict(SV, r => 'x'),
   aiErrShare: (() => { const w = R.why.真人得, tot = Object.values(w).reduce((a, b) => a + b, 0); const err = Object.entries(w).filter(([k]) => /出界|掛網|觸網|犯規|發球失誤|四次|連擊/.test(k)).reduce((a, [, v]) => a + v, 0); return tot ? err / tot : NaN; })(),
   why: R.why };
-console.log(`\n\n「好玩程度」量尺　對手 ${DIFF}${LEARN ? '　電腦學我的打法 ' + LEARN : ''}　${N} 場 ${out.points} 分`);
+console.log(`\n\n「好玩程度」量尺　對手 ${DIFF}${LEARN ? '　電腦學我的打法 ' + LEARN : ''}${POLF ? '　學出來的決策 ' + POLF : ''}　${N} 場 ${out.points} 分`);
 console.log(`比分：真人勝 ${pc(out.humanWin)}　平均分差 ${f2(out.margin)}　每場領先換手 ${f2(out.leadChanges)} 次　真人最長連續失分 ${f2(out.maxLoseRun)}`);
 console.log(`來回：每分碰球 ${f2(out.touches)} 次、過網 ${f2(out.crosses)} 次；一兩下就結束 ${pc(out.oneShot)}、長來回（過網 4 次以上）${pc(out.longRally)}`);
 console.log(`電腦扣球 ${A.length} 次：落點分散 ${f2(out.atkCellH)}（9 格最多 3.17）、吊球 ${pc(out.atkTip)}、照位置和球種能猜中落點 ${pc(out.atkGuess)}`);
