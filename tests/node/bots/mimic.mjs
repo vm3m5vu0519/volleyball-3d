@@ -8,7 +8,8 @@
 //   攔網：幾乎不攔（一場 0 次），對方要扣球時退到離網約 4 公尺防守。
 //   技能：集滿就用。
 // 這個函式要能整段轉成字串丟進瀏覽器執行（tests/node/watch-bot.mjs），所以不能用外面的變數，全部從 G（遊戲的東西）和 P（參數）拿。
-export const MIMIC_P = { srvJF: .73, srvDepth: [7.5, 8.9], srvSide: [2.9, 4.2], depthW: [.32, .42, .26], crossP: .37, aimTau: .8, preRun: .35, runK: .72, runC: .22, jSlack: .18, rcvLead: .17, defD: 4.1, rcvD: 5.2, waitD: 5.2, runV: 5.5, jumpD: 2.45, jumpToHit: .5, callP: .3, skill: 1, block: 0 };
+// 參數是 tests/node/mimic-tune.mjs 自動調出來的（2026-12-04，319 輪，跟使用者的打法指標差距 40 → 14）
+export const MIMIC_P = {srvJF: 0.73, srvDepth: [7.5,8.9], srvSide: [2.9,4.2], depthW: [0.32,0.42,0.26], crossP: 0.37, aimTau: 1.07, preRun: 0.361, runK: 0.72, runC: 0.271, jSlack: 0.18, rcvLead: 0.17, defD: 4.1, rcvD: 5.451, waitD: 5.2, runV: 5.5, jumpD: 1.859, jumpToHit: 0.562, callP: 0.3, skill: 1, block: 0};
 export function makeMimic(G, P) {
   const { W, INTENT, predict, team, sd, spot, jumpProf, laneFor, setPhase, timeToApex, backRow, BUMPY, OVERY, HANDUP, M, rnd } = G;
   const bot = { keys: new Set(), trig: new Set(), yaw: 0, pitch: .3, fwd: { x: 1, z: 0 }, aim: { x: 0, z: 0, ok: false }, spin: 0,
