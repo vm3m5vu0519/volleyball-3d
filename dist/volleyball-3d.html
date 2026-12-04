@@ -8750,14 +8750,15 @@ function poseRig(p, R2, dt) {
     const sv = WORLD.server, idle = WORLD.state !== "play" && !(WORLD.state === "serve" && sv && sv.team !== p.team), ph = WORLD.time * 1.7 + R2.g.id % 7 * 0.9, br = Math.sin(ph);
     R2.idw = lerp(R2.idw ?? (idle ? 1 : 0), idle ? 1 : 0, 1 - Math.exp(-dt * 3));
     const k = R2.idw;
+    T.pt = lerp(0.1, 0, k);
     T.sx = lerp(0.2, 0.04, k) + 0.012 * br;
-    T.tL = T.tR = lerp(-0.36, -0.06, k);
-    T.kL = T.kR = lerp(0.7, 0.13, k);
-    T.sp = lerp(0.1, 0.06, k);
-    T.aLx = T.aRx = lerp(-0.34, 0.03, k) - 0.015 * br;
-    T.aLz = lerp(-0.16, -0.08, k);
+    T.tL = T.tR = lerp(-0.62, -0.06, k);
+    T.kL = T.kR = lerp(1, 0.13, k);
+    T.sp = lerp(0.16, 0.06, k);
+    T.aLx = T.aRx = lerp(-0.5, 0.03, k) - 0.015 * br;
+    T.aLz = lerp(-0.2, -0.08, k);
     T.aRz = -T.aLz;
-    T.eL = T.eR = lerp(-0.5, -0.3, k) - 0.02 * br;
+    T.eL = T.eR = lerp(-0.6, -0.3, k) - 0.02 * br;
     T.sy = 0.02 * k * Math.sin(ph * 0.37);
   }
   if (WORLD.state === "menu") {
@@ -9074,7 +9075,27 @@ function poseRig(p, R2, dt) {
       T.kR = 0.8;
       T.aLx = T.aRx = -1.5;
     }
-  } else if (pose === "over") {
+  }
+  if (pose === "spike" && air) {
+    const k = clamp(1 - p.swing / 0.35, 0, 1), m = clamp((k - 0.45) / 0.4, 0, 1);
+    if (m > 0) {
+      const nr = clamp(1 - p.y / 0.45, 0, 1);
+      T.aLx = lerp(T.aLx, -0.45, m);
+      T.aRx = lerp(T.aRx, -0.45, m);
+      T.aLz = lerp(T.aLz, -0.42, m);
+      T.aRz = lerp(T.aRz, 0.42, m);
+      T.eL = lerp(T.eL, -0.8, m);
+      T.eR = lerp(T.eR, -0.8, m);
+      T.sx = lerp(T.sx, 0.1, m);
+      T.sy = lerp(T.sy, 0, m);
+      T.tL = lerp(T.tL, lerp(-0.3, -0.6, nr), m);
+      T.kL = lerp(T.kL, lerp(0.5, 0.95, nr), m);
+      T.tR = lerp(T.tR, lerp(-0.18, -0.42, nr), m);
+      T.kR = lerp(T.kR, lerp(0.38, 0.75, nr), m);
+      if (m > 0.3) spk = -1;
+    }
+  }
+  if (pose === "over" && !blk) {
     const k = clamp(1 - p.swing / 0.35, 0, 1), e = clamp(k / 0.35, 0, 1), d = clamp((k - 0.55) / 0.45, 0, 1);
     T.aLx = T.aRx = lerp(lerp(-2.05, -2.7, e), -1.3, d);
     T.aLz = lerp(-0.48, -0.2, e);
@@ -9227,8 +9248,8 @@ function poseRig(p, R2, dt) {
   }
   if (pose === "getup") {
     const u = 1 - clamp((R2.gup || 0) / GUP, 0, 1), a2 = clamp(u / 0.35, 0, 1), v = clamp((u - 0.45) / 0.55, 0, 1), vs = v * v * (3 - 2 * v);
-    T.pt = lerp(lerp(1.15, 0.8, a2), 0.22, vs);
-    T.sx = lerp(0.15, 0.2, vs);
+    T.pt = lerp(lerp(1.35, 1, a2), 0.22, vs);
+    T.sx = lerp(0.12, 0.2, vs);
     T.aLx = T.aRx = lerp(-1, -0.55, vs);
     T.aLz = -0.15;
     T.aRz = 0.15;
@@ -9238,6 +9259,14 @@ function poseRig(p, R2, dt) {
     T.kL = lerp(lerp(1.7, 2.2, a2), 0.95, vs);
     T.tR = lerp(lerp(-1, -1.75, a2), -0.6, vs);
     T.kR = lerp(lerp(1.6, 2.3, a2), 0.85, vs);
+    {
+      const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), w2 = clamp(1 - v * 1.6, 0, 1), gx = R2.g.position.x, gz = R2.g.position.z;
+      R2.g.updateMatrixWorld(true);
+      for (const i of [0, 1]) {
+        const s = i ? 1 : -1;
+        armReach(R2, i, T, gx + fx * 0.42 + fz * s * 0.2, 0.05, gz + fz * 0.42 - fx * s * 0.2, w2);
+      }
+    }
     T.hy = Math.max(legH(T.pt + T.tL, T.kL), legH(T.pt + T.tR, T.kR)) + FOOT + 0.03;
   }
   if (pose === "stun") {
