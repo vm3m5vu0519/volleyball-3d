@@ -100,7 +100,8 @@ export function poseRig(p,R,dt){
   if(WORLD.state==='menu'){T.sx=.03;T.tL=T.tR=-.05;T.kL=T.kR=.1;T.aLx=T.aRx=.03;T.aLz=-.07;T.aRz=.07;T.eL=T.eR=-.34;T.sp=.05;}   /* 預覽的站姿：手臂靠近身體、手肘微彎（以前打直張開，像假人） */
   // 得分慶祝（不跳）：贏的一方握拳、雙手舉高、拍手、雙拳收在胸前；輸的一方雙手插腰或手撐膝蓋。每個人錯開一點時間開始
   let clapT=-1;if(R.bnc&&WORLD.state!=='point')R.bnc=0;
-  if(WORLD.state==='point'&&!air){const i=WORLD.players.indexOf(p),t=Math.max(0,WORLD.stT-.12-(i%4)*.09),win=p.team===window.ptWin,pump=.5+.5*Math.sin(t*6.2-1.57),v=i%4;
+  const intro=p.introT>0;   // 王牌登場演出（ui/entrance.js）：照贏球握拳的動作擺，稱號砸下來的時候舉拳
+  if((WORLD.state==='point'||intro)&&!air){const i=WORLD.players.indexOf(p),t=intro?Math.max(0,p.introT-1.45):Math.max(0,WORLD.stT-.12-(i%4)*.09),win=intro||p.team===window.ptWin,pump=.5+.5*Math.sin(t*6.2-1.57),v=intro?0:i%4;
     T.tL=T.tR=-.08;T.kL=T.kR=.16;T.sx=.06;T.sy=0;T.aLx=T.aRx=.05;T.aLz=-.12;T.aRz=.12;T.eL=T.eR=-.3;
     // 2026-12-02 獨立複查：「慶祝是舉起來就凍結，將近 1.5 秒不動」→ 贏的一方跟著節奏小跳（膝蓋一彎一蹬、身體離地幾公分），手的擺幅加大
     const bt=t*8.4,hop=win&&t>0?Math.max(0,Math.sin(bt)):0,dip=win&&t>0?Math.max(0,-Math.sin(bt)):0;R.bnc=.06*hop;

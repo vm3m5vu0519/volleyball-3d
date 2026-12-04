@@ -58,7 +58,15 @@ function fpTrack(h,hx,hz,hy,dt){const m=fpMode(h),B=WORLD.ball,lv=S.fpTrack===un
     CAMC.camPitchT+=(clamp(tb+(.6-tb)*w,-1.3,.9)-CAMC.camPitchT)*k;}
   FPT.ly=CAMC.camYawT;FPT.lp=CAMC.camPitchT;}
 export const cs={d:4.4,l:.2,pt:0,f:62};export let blurPx=0;export let baseFov=70;
+// 王牌登場演出的鏡頭（PRES.intro＝{p, t}，ui/entrance.js 推進時間）：
+//   0～1.6 秒從遠處低角度推近到臉前（環繞約 40 度），稱號砸下來時震一下，之後很慢地繞、再貼近一點
+function introCam(dt){const I=PRES.intro,p=I.p,t=I.t,e=x=>1-Math.pow(1-clamp(x,0,1),3),a=e(t/1.6),b=clamp((t-1.6)/5,0,1);
+  const ang=p.yaw+lerp(-.65,.12,a)+.28*b,dist=lerp(6.4,1.85,a)-.25*b,hy=lerp(.65,1.38,a),look=1.38+.04*Math.sin(t*1.3);
+  camS.p.set(p.x+Math.sin(ang)*dist,hy,p.z+Math.cos(ang)*dist);camS.l.set(p.x,lerp(1.1,look,a),p.z);
+  const s=PRES.shake>0?PRES.shake*.12:0;cam.position.set(camS.p.x+(rnd()-.5)*s,camS.p.y+(rnd()-.5)*s,camS.p.z+(rnd()-.5)*s);if(PRES.shake>0)PRES.shake=Math.max(0,PRES.shake-dt*1.5);
+  cam.lookAt(camS.l);const f=lerp(46,30,a)-2*b;if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix();}baseFov=f;camShot='intro';}
 export function updateCamera(dt){
+  if(PRES.intro&&PRES.intro.p){introCam(dt);return;}
   camLook(dt);const mode=S.cam|0;if(mode!==3||!WORLD.human)FPT.on=false;let fov=60;const bx=WORLD.ball?lerp(WORLD.ball.ox,WORLD.ball.x,PRES.ALPHA):0;
   if(WORLD.state==='menu'||WORLD.state==='over'||!WORLD.human){orbit+=dt*.07;_P.set(Math.cos(orbit)*15,5.2,Math.sin(orbit)*11);_L.set(0,1.3,0);camS.p.lerp(_P,1-Math.exp(-dt*3));camS.l.lerp(_L,1-Math.exp(-dt*3));fov=50;camShot='';}
   else if(mode===2){_P.set(bx*.4,7.6,M.wid+5.4);_L.set(bx*.35,.4,0);camS.p.lerp(_P,1-Math.exp(-dt*5));camS.l.lerp(_L,1-Math.exp(-dt*5));fov=66;camShot='broadcast';} // 轉播鏡頭在場館牆內（牆在 z=M.wid+6）

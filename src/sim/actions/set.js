@@ -65,7 +65,7 @@ export function pickHitter(t,cands,pq){const opp=team(1-t),front=z=>opp.filter(o
   // 球隊戰術（進攻分配）：王牌主義＝球多給王牌（沒有王牌就給力量最高的），20 分以後更明顯；快攻優先＝一傳好先打中間；兩翼拉開＝少打中間
   const TO=WORLD.tac&&WORLD.tac[t].off;if(TO&&TO!=='bal'){const top=cands.some(c=>c.ace)?null:cands.reduce((m,c)=>c.st.pow>m.st.pow?c:m,cands[0]),late=Math.max(WORLD.score[0],WORLD.score[1])>=20;
     w.forEach(x=>{const c=x.c;if(TO==='ace'&&(c.ace||c===top))x.w*=late?3:2;else if(TO==='quick'&&c.role==='mb'&&!backRow(c)&&pq>.5)x.w*=2.2;else if(TO==='wide')x.w*=c.role==='mb'?.45:1.3;});}
-  w.forEach(x=>{x.w*=wantMul(x.c);}); // 手感發燙的多給、縮手的少給；愛現的關鍵分要球（ai/mood.js）
+  w.forEach(x=>{x.w*=wantMul(x.c);if(hasT(x.c,'shadow')&&!backRow(x.c))x.w*=1.8;}); // 影子王牌：舉球員多把球給他（整隊配合他） // 手感發燙的多給、縮手的少給；愛現的關鍵分要球（ai/mood.js）
   w.forEach(x=>{if(setMemo[t].includes(x.c.id))x.w*=TO==='ace'&&x.c.ace?.7:.35;}); // 避免一直托給同一個人（v7：記住前兩次）
   let r=rnd()*w.reduce((a,b)=>a+b.w,0);for(const x of w){r-=x.w;if(r<=0)return x.c;}return cands[0];}
 // AI 舉球員選球路：中間手一傳好打快攻家族（A快 55%、B快 27%、背快 18%）；左右攻一傳好時 25% 平快、15% 半快

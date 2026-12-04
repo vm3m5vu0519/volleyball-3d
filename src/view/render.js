@@ -43,10 +43,11 @@ export function render(dt){
     if(WORLD.human&&!p.human){const hx=WORLD.human.x-cx,hz=WORLD.human.z-cz,L=Math.hypot(hx,hz)||1,t=((p.x-cx)*hx+(p.z-cz)*hz)/L;block=t>0&&t<L-.3&&Math.abs((p.x-cx)*hz-(p.z-cz)*hx)/L<.9;}
     {const fp=p===WORLD.human&&(S.cam|0)===3&&WORLD.state!=='menu'&&WORLD.state!=='over',hb=Rg.glb&&Rg.glb.B&&Rg.glb.B.Head,hide=fp&&!hb;if(Rg.g.visible===hide)Rg.g.visible=!hide;
       if(hb&&!!hb.userData.fpHide!==fp){if(fp){hb.userData.fpS0=hb.scale.clone();hb.scale.multiplyScalar(.001);}else hb.scale.copy(hb.userData.fpS0);hb.userData.fpHide=fp;}}   // 第一人稱：自己的身體不畫（不然鏡頭在頭裡面）
-    const fade=!p.human&&(S.cam|0)!==2&&(dd<2.6||block),op=fade?(block?.3:clamp((dd-1.2)/1.4,.2,1)):1;
-    if(Rg.op!==op){Rg.op=op;Rg.g.traverse(o=>{if(o.isMesh&&o!==Rg.aura){const m=o.material;if(m&&!Array.isArray(m)){m.transparent=op<1||!!m.userData.wasT;m.opacity=op*(m.userData.op0??1);m.depthWrite=!m.userData.wasT;}}});}});
+    const fade=!p.human&&(S.cam|0)!==2&&!PRES.intro&&(dd<2.6||block),op=fade?(block?.3:clamp((dd-1.2)/1.4,.2,1)):1;   /* 王牌登場特寫（PRES.intro）時不變透明 */
+    // 2026-12-04：以前只改單一材質的網格，臉、頭髮這種多材質的沒變，所以靠近鏡頭的人只剩一顆頭浮在空中（截圖複查看到好幾次）→ 多材質的也一起改
+    if(Rg.op!==op){Rg.op=op;Rg.g.traverse(o=>{if(o.isMesh&&o!==Rg.aura&&o.material)for(const m of [].concat(o.material)){if(m.userData.op0===undefined){m.userData.op0=m.opacity;m.userData.wasT=!!m.transparent;}m.transparent=op<1||!!m.userData.wasT;m.opacity=op*m.userData.op0;m.depthWrite=!m.userData.wasT;}});}});
   for(let i=0;i<blobs.length;i++){const p=WORLD.players[i],b=blobs[i];if(!p)continue;b.position.set(lerp(p.ox,p.x,PRES.ALPHA),.018,lerp(p.oz,p.z,PRES.ALPHA));const k=clamp(1-p.y*.35,.45,1);b.scale.set(k,k,1);}
-  const vis=!!WORLD.ball&&WORLD.state!=='menu'&&WORLD.state!=='over';ballMesh.visible=blob.visible=vis;
+  const vis=!!WORLD.ball&&WORLD.state!=='menu'&&WORLD.state!=='over'&&!PRES.intro;   /* 王牌登場特寫時球不畫（會擋在鏡頭前） */ballMesh.visible=blob.visible=vis;
   if(vis){if(PRES.ballPop>0)PRES.ballPop=Math.max(0,PRES.ballPop-dt*7);ballMesh.scale.setScalar(1.55*(1+.35*PRES.ballPop));ballMesh.position.set(lerp(WORLD.ball.ox,WORLD.ball.x,PRES.ALPHA),lerp(WORLD.ball.oy,WORLD.ball.y,PRES.ALPHA),lerp(WORLD.ball.oz,WORLD.ball.z,PRES.ALPHA));ballSpinFx(ballMesh,dt);
     const gc=null;glow.visible=!!gc;
     if(gc){glow.material.color.set(gc);glow.position.copy(ballMesh.position);glow.scale.setScalar((WORLD.ball.meteor?1.5:1)*(1+.15*Math.sin(WORLD.time*40)));}ballM.emissive.set(gc||'#222');

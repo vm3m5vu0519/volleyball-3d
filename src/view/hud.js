@@ -81,7 +81,7 @@ export function rr(g,x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,
 export function drawHUD$fn(){
   const dpr=Math.min(devicePixelRatio||1,1.5),cw=innerWidth,ch=innerHeight;
   if(hudC.width!==Math.round(cw*dpr)||hudC.height!==Math.round(ch*dpr)){hudC.width=Math.round(cw*dpr);hudC.height=Math.round(ch*dpr);}
-  const g=hctx;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);
+  const g=hctx;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);if(PRES.intro)return;   // 王牌登場特寫時畫面上的提示、廣播都不畫
   if(PRES.flash>0){g.fillStyle=`rgba(255,255,255,${PRES.flash*1.5})`;g.fillRect(0,0,cw,ch);}
   if(WORLD.state==='menu'||WORLD.state==='over'||!WORLD.ball)return;
   const sc=clamp(cw/1280,.7,1.3);

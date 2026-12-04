@@ -38,5 +38,5 @@ export function loop(ts){const now=ts/1000;if(!last)last=now;const d=Math.min(.1
   else{clearHits();PRES.ALPHA=1;}
   if(NET.host){NET.lagMs=acc/(PRES.slowT>0?.3:Math.max(.2,(+S.pace||.85)*TUNE.speed))*1000;netHostFrame(d);} // 快照裡的狀態比現在舊多少毫秒（還沒跑的那一小段模擬時間）
   netDiagFrame();
-  const t1=performance.now();render(PRES.paused?0:d);mcFrame(d);skFrame(d);pvFrame(d);cutinFrame(d);autoGfxFrame(d);const t2=performance.now();HOOKS.drawHUD();const t3=performance.now();
+  const t1=performance.now();render(PRES.paused&&!PRES.intro?0:d);mcFrame(d);skFrame(d);pvFrame(d);cutinFrame(d);autoGfxFrame(d);const t2=performance.now();HOOKS.drawHUD();const t3=performance.now();
   PF.sim+=t1-t0;PF.ren+=t2-t1;PF.hud+=t3-t2;PF.n++;PF.worst=Math.max(PF.worst,t3-t0);requestAnimationFrame(loop);}

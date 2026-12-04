@@ -17,8 +17,10 @@ export function tourRecord(pf,id,win,score){if(!pf)return;const T=tourOf(pf);T.t
 const RZH={oh:'主攻',op:'對角',mb:'中間',set:'舉球'};
 export function rollStars(id,seed){const S=SCHOOLS[id];if(!S)return;const base=S.stars0||(S.stars0=S.stars||[]);if(S.theme0==null){S.theme0=S.theme;S.note0=S.note;}
   let s=seed|0||1;const rn=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff,roles=['oh','op','mb','set'];for(let i=3;i>0;i--){const j=Math.floor(rn()*(i+1));[roles[i],roles[j]]=[roles[j],roles[i]];}
-  S.stars=base.map((b,i)=>{const role=roles[i%4],pool=ROLE_TRAITS[role].slice(),tr=[];for(let k=0;k<Math.max(1,(b.traits||[]).length)&&pool.length;k++)tr.push(pool.splice(Math.floor(rn()*pool.length),1)[0]);
-    const L=CHARS[role];return{role,name:b.name,look:L[Math.floor(rn()*L.length)].id,traits:tr,title:TRAITS[tr[0]].name+'的'+RZH[role],quote:''};});
+  // 影子王牌（特質 shadow，2026-12-04 暫時）不重抽：位置、名字、稱號、台詞照資料檔；其他王牌從剩下的位置抽
+  const fixed=base.filter(b=>(b.traits||[]).includes('shadow')),free=roles.filter(r=>!fixed.some(f=>f.role===r));
+  S.stars=fixed.map(b=>Object.assign({},b)).concat(base.filter(b=>!fixed.includes(b)).map((b,i)=>{const role=free[i%free.length],pool=ROLE_TRAITS[role].slice(),tr=[];for(let k=0;k<Math.max(1,(b.traits||[]).length)&&pool.length;k++)tr.push(pool.splice(Math.floor(rn()*pool.length),1)[0]);
+    const L=CHARS[role];return{role,name:b.name,look:L[Math.floor(rn()*L.length)].id,traits:tr,title:TRAITS[tr[0]].name+'的'+RZH[role],quote:''};}));
   S.theme=[...new Set(S.stars.flatMap(x=>x.traits.map(t=>TRAITS[t].name)))].join('・');
   S.note='這一次的王牌：'+S.stars.map(x=>RZH[x.role]+'（'+x.traits.map(t=>TRAITS[t].name).join('、')+'）').join('、')+'。打完一場會重新抽。';}
 export function tourRoll(pf,id){if(!SCHOOLS[id])return;const T=tourOf(pf);T.roll=T.roll||{};if(!T.roll[id]){T.roll[id]=1+Math.floor(Math.random()*2147483000);if(pf)profSave();}rollStars(id,T.roll[id]);}

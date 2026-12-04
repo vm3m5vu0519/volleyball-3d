@@ -636,6 +636,43 @@ input,select{border-radius:8px}
 .oiC{width:190px;background:rgba(14,20,32,.86);border:1px solid var(--line);border-left:3px solid var(--xblue);border-radius:8px;padding:5px 10px;display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:baseline}
 .oiC.ace{border-left-color:var(--gold)}.oiC b{font-size:14px!important}.oiC em{font-size:11px;color:var(--dim);font-style:normal}.oiC b{display:block;font-size:16px}.oiC span{font-size:12px;color:var(--gold)}.oiC i{display:block;font-style:normal;font-size:12px;color:#cfe2ea}
 @media (max-width:900px){.pzBody{grid-template-columns:1fr}.pzStage{min-height:46vh}#pvInfo .pvN b{font-size:30px}#pvInfo .pvO{top:86px}#pvInfo .pvO b{font-size:40px}#vStage #pvInfo .stats{display:none}#oppIntro{top:150px}.oiC{width:150px}.oiC i{display:none}.stArw{width:42px;height:66px}}
+/* 王牌登場演出（ui/entrance.js） */
+#entr{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden;font-family:var(--pix)}
+#entr.out{animation:enOut .45s forwards}
+@keyframes enOut{to{opacity:0}}
+#entr .enBarT,#entr .enBarB{position:absolute;left:0;right:0;height:11vh;background:#000;z-index:3}
+#entr .enBarT{top:0;transform:translateY(-100%);animation:enBarT .45s .05s cubic-bezier(.2,.8,.2,1) forwards}
+#entr .enBarB{bottom:0;transform:translateY(100%);animation:enBarB .45s .05s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes enBarT{to{transform:none}}@keyframes enBarB{to{transform:none}}
+#entr .enRays{position:absolute;left:50%;top:50%;width:260vmax;height:260vmax;margin:-130vmax 0 0 -130vmax;opacity:0;z-index:1;mix-blend-mode:screen;
+  background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--ec) 55%,transparent) 0deg 3deg,transparent 3deg 11deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 9vmax,#000 30vmax);mask:radial-gradient(circle,transparent 0 9vmax,#000 30vmax);
+  animation:enRays 1s 1.5s forwards,enSpin 14s 1.5s linear infinite}
+@keyframes enRays{to{opacity:.55}}@keyframes enSpin{from{rotate:0deg}to{rotate:360deg}}
+#entr::before{content:'';position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at 62% 45%,transparent 25%,rgba(4,2,16,.82) 85%);opacity:0;animation:enDim .8s .2s forwards}
+@keyframes enDim{to{opacity:1}}
+#entr .enFlash{position:absolute;inset:0;background:#fff;opacity:0;z-index:4;animation:enFlash .5s 1.58s ease-out}
+@keyframes enFlash{0%{opacity:.85}100%{opacity:0}}
+#entr .enCard{position:absolute;left:6vw;top:18vh;z-index:5;max-width:min(560px,80vw);color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+#entr .enSch{font-size:clamp(13px,1.6vw,18px);letter-spacing:.2em;color:var(--ec);opacity:0;animation:enIn .5s .5s forwards}
+#entr .enSch span{color:#fff;opacity:.75}
+#entr .enTitle{font-size:clamp(40px,7.4vw,96px);font-weight:900;line-height:1.05;margin:.12em 0 .05em;opacity:0;transform:scale(2.6);filter:blur(10px);
+  background:linear-gradient(180deg,#fff 30%,var(--ec));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.25);
+  animation:enSlam .32s 1.6s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes enSlam{to{opacity:1;transform:none;filter:none}}
+#entr .enName{font-size:clamp(22px,3vw,36px);font-weight:700;letter-spacing:.12em;opacity:0;transform:translateX(-40px);animation:enSlide .45s 2s forwards}
+#entr .enTr{margin:.6em 0;display:flex;gap:8px;opacity:0;animation:enSlide .4s 2.25s forwards}
+#entr .enTr b{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:999px;background:color-mix(in srgb,var(--tc) 30%,rgba(0,0,0,.5));border:1px solid var(--tc);font-size:15px}
+#entr .enTr i{font-style:normal;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--tc);color:#111;font-weight:900}
+#entr .enQuote{font-size:clamp(16px,2vw,22px);opacity:0;animation:enIn .5s 2.7s forwards;border-left:3px solid var(--ec);padding-left:10px}
+#entr .enSaw{margin-top:1em;font-size:clamp(13px,1.5vw,16px);line-height:1.7;background:rgba(10,6,24,.55);border:1px solid color-mix(in srgb,var(--ec) 60%,transparent);border-radius:8px;padding:8px 12px;opacity:0;animation:enIn .4s 3.1s forwards}
+#entr .enSaw em{display:block;font-style:normal;color:var(--ec);letter-spacing:.15em;font-weight:700}
+#entr .enSaw div{opacity:0;transform:translateX(-12px);animation:enSlide .35s forwards}
+@keyframes enIn{to{opacity:1}}@keyframes enSlide{to{opacity:1;transform:none}}
+#entr .enSkip{position:absolute;right:3vw;bottom:calc(11vh + 12px);z-index:5;font-size:13px;color:#fff;opacity:0;animation:enIn .4s 1s forwards,enBlink 1.4s 1.4s infinite}
+@keyframes enBlink{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#entr .enRays{animation:enRays 1s 1.5s forwards}#entr .enTitle{filter:none}}
+@media (max-width:640px){#entr .enCard{left:16px;right:16px;top:14vh}}
 </style>
 </head>
 <body>

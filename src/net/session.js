@@ -1,5 +1,6 @@
 // 多人連線：房間、座位、開賽、訊息分派（房主權威）
 import { SFX } from '../audio/synth.js';
+import { shadowSetup } from '../sim/ai/shadow.js';
 import { clamp, rnd } from '../core/math.js';
 import { CHARS } from '../data/characters.js';
 import { COL, teamNames } from '../data/court.js';
@@ -103,7 +104,7 @@ export function netStartLocal(serveT,rot){
   MATCH.diff=[NET.diff,NET.diff];MATCH.bonus=[0,0];
   for(const t of [0,1])slotRoles().forEach((r,k)=>{const s=NET.slots[t*N+k],p=mkP(t,r,charOf(r,s.ch),!!s.owner);if(N===6)p.slot=k;p.owner=s.owner;if(s.owner&&s.pf)applyPf(p,s.pf); /* 每個人自己的角色：能力、名字、技能組合 */p.pname=s.owner?s.name:'';
     if(s.owner===NET.id)WORLD.human=p;else if(NET.host&&s.owner)p.rc={held:new Set(),trig:new Set(),cy:t?-Math.PI/2:Math.PI/2,cp:.3,cf:[sd(1-t)*1,0],cg:[sd(1-t)*5,0,false]};WORLD.players.push(p);});
-  WORLD.players.forEach((p,i)=>p.num=NUMS[N][i%N]+(p.team?(N===6?12:8):0));WORLD.rot=rot||[0,0];teamNames();if(NET.host){pickAces();applyStyles();initMood();featInit(MATCH.win);treeApply();}WORLD.profDone=false;
+  WORLD.players.forEach((p,i)=>p.num=NUMS[N][i%N]+(p.team?(N===6?12:8):0));WORLD.rot=rot||[0,0];teamNames();if(NET.host){pickAces();applyStyles();initMood();featInit(MATCH.win);treeApply();shadowSetup();}WORLD.profDone=false;
   WORLD.score=[0,0];WORLD.served=[false,false];WORLD.serverIdx=[0,0];PRES.msgs=[];PRES.parts=[];WORLD.serveTeam=serveT;WORLD.served[WORLD.serveTeam]=true;rebuildRigs();
   CAMC.camYaw=CAMC.camYawT=WORLD.ME?-Math.PI/2:Math.PI/2;CAMC.camPitch=CAMC.camPitchT=.3;setupServe(WORLD.serveTeam);say(`${COL[WORLD.serveTeam].name}先發球`,COL[WORLD.serveTeam].ui,true);SFX.whistle();
   g3.focus();try{const r=g3.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
