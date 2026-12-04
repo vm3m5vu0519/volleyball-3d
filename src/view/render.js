@@ -28,7 +28,9 @@ let srvAimO=null;
 export function render(dt){
   if(!renderer)return;
   // 動態解析度：每格平均超過 19 毫秒（低於約 52 fps）就降低 3D 畫面解析度，順暢優先；夠快時再慢慢調回
-  {const ft=window.__ftEMA,now=performance.now()/1000;if(ft!==undefined&&inMatch()){if(ft>19&&DRS.k>.6&&now-DRS.t>1){DRS.k=Math.max(.6,DRS.k-.12);DRS.t=now;}else if(ft<12.5&&DRS.k<1&&now-DRS.t>4){DRS.k=Math.min(1,DRS.k+.08);DRS.t=now;}}
+  //   2026-12-04 使用者：「畫面看起來糊糊的」。實測（內顯、1904×985）：降到 60% 只畫 1142×591 再拉大，每格卻沒有變快（卡的是運算不是畫素）。
+  //   現在最低只到 75%；降了之後 2.5 秒沒有快一成以上就調回 100%，90 秒內不再降
+  {const ft=window.__ftEMA,now=performance.now()/1000;if(ft!==undefined&&inMatch()){if(now<DRS.lock){}else if(DRS.k<1&&DRS.ft0&&now-DRS.t>2.5&&ft>DRS.ft0*.88){DRS.k=1;DRS.ft0=0;DRS.t=now;DRS.lock=now+90;}else if(ft>19&&DRS.k>.75&&now-DRS.t>1){if(DRS.k>=1)DRS.ft0=ft;DRS.k=Math.max(.75,DRS.k-.12);DRS.t=now;}else if(ft<12.5&&DRS.k<1&&now-DRS.t>4){DRS.k=Math.min(1,DRS.k+.08);DRS.t=now;}}
     const pr=RS*DRS.k;if(Math.abs(renderer.getPixelRatio()-pr)>.01){renderer.setPixelRatio(pr);renderer._w=0;}}
   const w=innerWidth,h=innerHeight;if(renderer._w!==w||renderer._h!==h){renderer._w=w;renderer._h=h;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
   updateCamera(dt);
@@ -82,4 +84,4 @@ export function render(dt){
   let n=0;for(const q of PRES.parts){if(n>=NP)break;dummy.position.set(q.x,q.y,q.z);dummy.rotation.set(q.t*9,q.t*7,0);dummy.scale.setScalar(q.big?(1.6+(.75-q.t)*7):Math.min(1,q.t*2)+.3);dummy.updateMatrix();ptsM.setMatrixAt(n,dummy.matrix);tmpC.set(q.c);ptsM.setColorAt(n,tmpC);n++;}
   ptsM.count=n;ptsM.instanceMatrix.needsUpdate=true;if(ptsM.instanceColor)ptsM.instanceColor.needsUpdate=true;
   fxRender(dt);}
-export const DRS={k:1,t:0};
+export const DRS={k:1,t:0,ft0:0,lock:0};

@@ -12,7 +12,7 @@ export const MC={};export const tm=c=>MC[c]||(MC[c]=new TH.MeshToonMaterial({col
 export const lam=(c,map)=>new TH.MeshLambertMaterial({color:c,map:map||null});
 
 export let RS=1;
-export function applyGfx(){if(!renderer)return;const sh=S.gfx>=1;renderer.shadowMap.enabled=sh;renderer.shadowMap.type=TH.PCFSoftShadowMap;sun.castShadow=sh;blobs.forEach(b=>b.visible=!sh);scene.traverse(o=>{if(o.material&&!Array.isArray(o.material))o.material.needsUpdate=true;});const dpr=devicePixelRatio||1;RS=S.gfx==2?Math.min(dpr,1.5):S.gfx==1?Math.min(dpr,1):.7;renderer.setPixelRatio(RS);renderer._w=0;}
+export function applyGfx(){if(!renderer)return;const sh=S.gfx>=1;renderer.shadowMap.enabled=sh;renderer.shadowMap.type=TH.PCFSoftShadowMap;sun.castShadow=sh;blobs.forEach(b=>b.visible=!sh);scene.traverse(o=>{if(o.material&&!Array.isArray(o.material))o.material.needsUpdate=true;});const dpr=devicePixelRatio||1;RS=S.gfx==2?Math.min(dpr,1.5):S.gfx==1?Math.min(dpr,1):.85; /* 低畫質 0.7→0.85（2026-12-04：自動降到低畫質之後整個畫面糊掉） */renderer.setPixelRatio(RS);renderer._w=0;}
 
 export function init_view_renderer(){
 TH=THREE;

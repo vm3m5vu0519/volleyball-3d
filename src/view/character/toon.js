@@ -5,7 +5,9 @@
 //   3. 臉：交界放得很寬很淡，不會有鼻子、頭髮蓋下來的髒陰影；眼睛、眉毛、嘴巴完全不吃光
 //   4. 輪廓光：邊緣一圈亮（亮面比較明顯）
 //   5. 頭髮：一條跟著鏡頭的高光帶
-//   6. 描邊：把模型沿法線往外推一點、只畫背面；顏色用貼圖本身壓暗（不是純黑），遠的時候推多一點才看得到
+//   6. 描邊：把模型沿法線往外推一點、只畫背面；顏色用貼圖本身壓暗（不是純黑）
+//      2026-12-04 使用者：「優化角色模型的邊框…畫面看起來糊糊的」：以前比賽距離（10 公尺）的描邊只有半個畫素，被反鋸齒抹成一圈灰，看起來糊。
+//      現在粗細照畫面算：不管遠近都是 outlinePx 個畫素（以 1080 高的畫面為準，畫面越大跟著變粗），最細、最粗各有上限
 //   數字都在 TOON 裡，改這裡就好
 import { TH } from '../renderer.js';
 
@@ -20,8 +22,8 @@ export const TOON={
   faceEdge:.55,                        // 臉的交界寬度（很寬＝幾乎看不到線）
   rim:.30,                             // 輪廓光強度
   hairHi:.20,                          // 頭髮高光強度
-  outline:.0028,                       // 描邊粗細（公尺，近距離）
-  outlineFar:.22,outlineMax:3.2,       // 每遠 1 公尺粗細多乘多少、最多幾倍
+  outlinePx:1.5,                       // 描邊粗細（畫素，1080 高的畫面）
+  outline:.0028,outlineMaxW:.03,       // 最細、最粗（公尺）
   outlineCol:[.34,.24,.30]};           // 描邊顏色＝貼圖 × 這個顏色
 
 const v3=a=>`vec3(${a.map(x=>(+x).toFixed(3)).join(',')})`;
@@ -50,6 +52,6 @@ export function animeMat(m,kind){m.userData.kind=kind;
 // 描邊用的材質（一個原本的材質對一個）。眼睛眉毛、半透明的東西不描
 const HIDE=()=>{const m=new TH.MeshBasicMaterial();m.visible=false;return m;};
 export function animeOutline(mt,scale){if(!mt||mt.userData.kind==='flat'||mt.userData.wasT)return HIDE();const T=TOON,c=mt.color?mt.color.clone():new TH.Color('#fff');c.r*=T.outlineCol[0];c.g*=T.outlineCol[1];c.b*=T.outlineCol[2];
-  const m=new TH.MeshBasicMaterial({color:c,map:mt.map||null,side:TH.BackSide,skinning:true,alphaTest:mt.alphaTest||0});const w=(T.outline/scale).toFixed(6);
-  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`float oD=length((modelViewMatrix*vec4(position,1.)).xyz);vec3 transformed=vec3(position)+normalize(normal)*${w}*clamp(oD*${T.outlineFar.toFixed(3)},.9,${T.outlineMax.toFixed(2)});`);};
-  m.customProgramCacheKey=()=>'anime-outline-'+w;m.userData.outline=1;return m;}
+  const m=new TH.MeshBasicMaterial({color:c,map:mt.map||null,side:TH.BackSide,skinning:true,alphaTest:mt.alphaTest||0});const w=(T.outlinePx*2/1080/scale).toFixed(7),lo=(T.outline/scale).toFixed(6),hi=(T.outlineMaxW/scale).toFixed(6);
+  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`float oD=length((modelViewMatrix*vec4(position,1.)).xyz);vec3 transformed=vec3(position)+normalize(normal)*clamp(oD*${w}/projectionMatrix[1][1],${lo},${hi});`);};
+  m.customProgramCacheKey=()=>'anime-outline-px-'+w;m.userData.outline=1;return m;}

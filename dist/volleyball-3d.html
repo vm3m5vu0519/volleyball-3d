@@ -10621,11 +10621,11 @@ var TOON = {
   // 輪廓光強度
   hairHi: 0.2,
   // 頭髮高光強度
+  outlinePx: 1.5,
+  // 描邊粗細（畫素，1080 高的畫面）
   outline: 28e-4,
-  // 描邊粗細（公尺，近距離）
-  outlineFar: 0.22,
-  outlineMax: 3.2,
-  // 每遠 1 公尺粗細多乘多少、最多幾倍
+  outlineMaxW: 0.03,
+  // 最細、最粗（公尺）
   outlineCol: [0.34, 0.24, 0.3]
 };
 var v3 = (a) => `vec3(${a.map((x) => (+x).toFixed(3)).join(",")})`;
@@ -10670,11 +10670,11 @@ function animeOutline(mt, scale) {
   c.g *= T.outlineCol[1];
   c.b *= T.outlineCol[2];
   const m = new TH.MeshBasicMaterial({ color: c, map: mt.map || null, side: TH.BackSide, skinning: true, alphaTest: mt.alphaTest || 0 });
-  const w = (T.outline / scale).toFixed(6);
+  const w = (T.outlinePx * 2 / 1080 / scale).toFixed(7), lo = (T.outline / scale).toFixed(6), hi = (T.outlineMaxW / scale).toFixed(6);
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", `float oD=length((modelViewMatrix*vec4(position,1.)).xyz);vec3 transformed=vec3(position)+normalize(normal)*${w}*clamp(oD*${T.outlineFar.toFixed(3)},.9,${T.outlineMax.toFixed(2)});`);
+    sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", `float oD=length((modelViewMatrix*vec4(position,1.)).xyz);vec3 transformed=vec3(position)+normalize(normal)*clamp(oD*${w}/projectionMatrix[1][1],${lo},${hi});`);
   };
-  m.customProgramCacheKey = () => "anime-outline-" + w;
+  m.customProgramCacheKey = () => "anime-outline-px-" + w;
   m.userData.outline = 1;
   return m;
 }
@@ -13929,7 +13929,7 @@ function applyGfx() {
     if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true;
   });
   const dpr = devicePixelRatio || 1;
-  RS = S.gfx == 2 ? Math.min(dpr, 1.5) : S.gfx == 1 ? Math.min(dpr, 1) : 0.7;
+  RS = S.gfx == 2 ? Math.min(dpr, 1.5) : S.gfx == 1 ? Math.min(dpr, 1) : 0.85;
   renderer.setPixelRatio(RS);
   renderer._w = 0;
 }
@@ -18591,8 +18591,15 @@ function render(dt) {
   {
     const ft = window.__ftEMA, now = performance.now() / 1e3;
     if (ft !== void 0 && inMatch()) {
-      if (ft > 19 && DRS.k > 0.6 && now - DRS.t > 1) {
-        DRS.k = Math.max(0.6, DRS.k - 0.12);
+      if (now < DRS.lock) {
+      } else if (DRS.k < 1 && DRS.ft0 && now - DRS.t > 2.5 && ft > DRS.ft0 * 0.88) {
+        DRS.k = 1;
+        DRS.ft0 = 0;
+        DRS.t = now;
+        DRS.lock = now + 90;
+      } else if (ft > 19 && DRS.k > 0.75 && now - DRS.t > 1) {
+        if (DRS.k >= 1) DRS.ft0 = ft;
+        DRS.k = Math.max(0.75, DRS.k - 0.12);
         DRS.t = now;
       } else if (ft < 12.5 && DRS.k < 1 && now - DRS.t > 4) {
         DRS.k = Math.min(1, DRS.k + 0.08);
@@ -18790,7 +18797,7 @@ function render(dt) {
   if (ptsM.instanceColor) ptsM.instanceColor.needsUpdate = true;
   fxRender(dt);
 }
-var DRS = { k: 1, t: 0 };
+var DRS = { k: 1, t: 0, ft0: 0, lock: 0 };
 
 // src/app/loop.js
 var STEP = 1 / 60;
