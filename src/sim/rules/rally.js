@@ -26,7 +26,7 @@ import { LINEUP6, assignPos, atPos, formation6, is6, rotate, spot6 } from './rot
 import { WORLD, sd, team, zm } from '../world.js';
 
 
-// Free Ball：接發球時玩家站後排中間；原本站中間的人換到玩家的位置
+// 接發球時玩家站後排中間；原本站中間的人換到玩家的位置
 // 站位：每個人照自己位置站（左攻左、右攻右、中間中、舉球員網前）。以前玩家會跟中間手換到中間接球，玩家選右攻也站中間，已取消
 // 回傳的 z 是場地座標（藍隊已經左右鏡射，見 world.js zm）
 export const spot=(p,k)=>{const s=is6()?spot6(p,k):SPOT[p.role][k];return p.team?{d:s.d,z:-s.z}:s;};

@@ -86,7 +86,7 @@ export function drawHUD$fn(){
   if(WORLD.state==='menu'||WORLD.state==='over'||!WORLD.ball)return;
   const sc=clamp(cw/1280,.7,1.3);
   drawBlockWall(g,cw,ch,sc);drawSrvMark(g,cw,ch,sc);drawSkillMark(g,cw,ch,sc);drawAces(g,cw,ch,sc);drawTrain(g,cw,ch,sc);
-  // ---- 以下全部比照 Free Ball 的畫面指標 ----
+  // ---- 以下是畫面指標 ----
   // 1) 擊球圈：輪到你打的球（來球、托給你的球、發球拋起的球）外面套一圈發光的黃框；進到擊球範圍時框變粗、變亮
   const bs=ballScreen(cw,ch);
   if(bs&&mineToHit()){const hot=hitWindow(),pl=.75+.25*Math.sin(WORLD.time*10),r=bs.r*1.45+3*sc;
