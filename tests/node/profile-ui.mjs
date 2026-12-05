@@ -18,12 +18,11 @@ await page.waitForTimeout(2500);
 const shot = async n => { await page.waitForTimeout(350); await page.screenshot({ path: path.join(OUT, n + '.png'), fullPage: true }); console.log('截圖 ' + n); };
 const ev = s => page.evaluate(s);
 await page.click('#mTree'); await shot('p1-profile');
-// 換技能：點兩次＝帶上場；被動滿了不能再加
-await page.click('#trTree [data-sk=precise]'); await page.click('#trTree [data-sk=precise]');
-await page.click('#trTree [data-sk=d_dive]'); await page.click('#trTree [data-sk=d_dive]');
-await page.click('#trTree [data-sk=a_tool]'); await page.click('#trTree [data-sk=a_tool]');
+// 換技能：切到技能卡分頁，點一下＝帶上場（格子滿了會問要換哪一張，這裡不處理）
+await page.click('[data-pg=cards]');
+for (const k of ['precise', 'd_dive', 'a_tool']) await page.click('#trTree .loCard[data-sk=' + k + ']');
 console.log('組合：' + await ev('JSON.stringify(profCur().sets[profCur().set])'));
-await page.click('#trTree [data-pset="1"]'); await page.click('[data-pslot="1"]'); await page.fill('#pfName', '第二號'); await page.press('#pfName', 'Enter'); await page.click('body');
+await page.click('#trTree [data-pset="1"]'); await page.click('[data-pg=me]'); await page.click('[data-pslot="1"]'); await page.fill('#pfName', '第二號'); await page.press('#pfName', 'Enter'); await page.click('body');
 await shot('p2-profile-new');
 console.log('角色：' + await ev('JSON.stringify(PROF.slots.map(p=>p&&p.name))') + ' 目前 ' + await ev('PROF.cur'));
 await page.click('[data-pslot="0"]');

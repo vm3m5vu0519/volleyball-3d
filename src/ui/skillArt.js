@@ -49,14 +49,19 @@ const EMB={
   swap:'M2 8h14V4l6 6-6 6v-4H2zM22 16H8v-4l-6 6 6 6v-4h14z',
   crown:'M2 20L1 6l6 5 5-8 5 8 6-5-1 14z',
   hands:'M4 22V9a2 2 0 0 1 4 0v5V5a2 2 0 0 1 4 0v9V4a2 2 0 0 1 4 0v10V7a2 2 0 0 1 4 0v11c0 3-2 4-4 4z',
-  scales:'M11 2h2v3l7 2 3 8a4 4 0 0 1-8 0l3-7-5-1v13h4v2H7v-2h4V7L6 8l3 7a4 4 0 0 1-8 0l3-8 7-2z'};
+  scales:'M11 2h2v3l7 2 3 8a4 4 0 0 1-8 0l3-7-5-1v13h4v2H7v-2h4V7L6 8l3 7a4 4 0 0 1-8 0l3-8 7-2z',
+  // 2026-12-05 新卡用：骰子（搏命）、喇叭（喊話）、三層箭頭（連莊）
+  dice:'M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM7.5 5.5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM16.5 5.5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM7.5 14.5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM16.5 14.5a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',
+  horn:'M2 9h5l9-6v18l-9-6H2zM18 8c2 1.5 2 6.5 0 8l1.5 1.5c3-2.5 3-8.5 0-11z',
+  chev:'M12 1l9 8h-5l-4-3.5L8 9H3zM12 8l9 8h-5l-4-3.5L8 16H3zM12 15l9 8h-5l-4-3.5L8 23H3z'};
 // 每個技能：動作、象徵、要不要左右相反（左撇子）
 const ART={feint:['spike','feather'],p_clutch:['smash','crown'],kipup:['dive','wings'],focus:['dig','eye'],p_comeback:['dig','flame'],timeout:['block2','hands'],p_hot:['spike','flame'],power:['smash','flame'],a_pow:['spike','burst'],a_aim:['spike','cross'],a_tool:['smash','shards'],precise:['smash','target'],pierce:['smash','shards'],curve:['spike','swap'],step:['dive','bolt'],allout:['spike','crown'],
   eye:['dig','eye'],d_pass:['dig','moon'],d_dive:['dive','wings'],d_float:['dig','wave'],guard:['dive','shield'],
   wall:['block','wall'],b_reach:['block2','hands'],b_str:['block','peak'],b_soft:['block2','feather'],kill:['block','bolt'],
   toss:['set2','star'],s_toss:['set','moon'],s_serve:['serve','comet'],s_quick:['set2','hourglass'],ace:['serve','sun'],
-  c_read:['block2','eye'],c_setread:['set','eye'],c_absorb:['dig','scales'],c_high:['block','peak'],c_seam:['serve','cross'],c_tip:['dive','feather'],c_lefty:['spike','swap',1],c_lead:['set','crown']};
-const ROMAN=n=>{const R=[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let s='';for(const[v,c]of R)while(n>=v){s+=c;n-=v;}return s;};
+  c_read:['block2','eye'],c_setread:['set','eye'],c_absorb:['dig','scales'],c_high:['block','peak'],c_seam:['serve','cross'],c_tip:['dive','feather'],c_lefty:['spike','swap',1],c_lead:['set','crown'],
+  pipe:['smash','comet'],gamble:['smash','dice'],softblk:['block','wave'],cheer:['set','horn'],a_trans:['dig','swap'],p_streak:['spike','chev'],d_charge:['dive','sun'],b_venge:['block2','flame'],s_fix:['set2','scales'],s_scout:['serve','eye']};
+const ROMAN=n=>{const R=[[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let s='';for(const[v,c]of R)while(n>=v){s+=c;n-=v;}return s;};
 export const cardNo=sid=>ROMAN(TSK.findIndex(s=>s.id===sid)+1);
 // 卡片的代表色：主動技能自己的顏色；對策卡用它剋的第一個特質的顏色（不然全部都是紫色）；其他用分類的顏色
 export function cardCol(s){if(s.col)return s.col;if(s.br==='cnt'){const t=Object.keys(TRAITS).find(k=>TRAITS[k].counter.includes(s.id));if(t)return TRAITS[t].col;}return(TB.find(b=>b.id===s.br)||{}).col||'#ffd23f';}

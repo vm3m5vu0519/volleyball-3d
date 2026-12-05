@@ -44,7 +44,7 @@ const TOUCH_CSS=`
 .tcC{--s:1.1;right:calc(var(--u)*5.1);bottom:calc(var(--u)*.4)}
 .tcT{--s:1.1;right:calc(var(--u)*5.1);bottom:calc(var(--u)*1.7)}
 .tcSet{--s:1.15;bottom:calc(var(--u)*.3);border-color:#ffd23f}.tcSet1{left:calc(50% - var(--u)*1.9)}.tcSet2{left:calc(50% - var(--u)*.575)}.tcSet3{left:calc(50% + var(--u)*.75)}
-.tcTop{position:absolute;top:calc(var(--u)*.2);--s:1.08;font-size:calc(var(--u)*.36)}#tcPause{right:calc(var(--u)*.3)}#tcFull{right:calc(var(--u)*1.85)}#tcCam{right:calc(var(--u)*3.4);font-size:calc(var(--u)*.26)}
+.tcBtn.tcTop{position:absolute;top:calc(var(--u)*.2);--s:1.08;font-size:calc(var(--u)*.36)}#tcPause{right:calc(var(--u)*.3)}#tcFull{right:calc(var(--u)*1.85)}#tcCam{right:calc(var(--u)*3.4);font-size:calc(var(--u)*.26)}
 #tcRot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(7,7,13,.92);color:#fff;font:900 22px/1.6 "Noto Sans TC",sans-serif;text-align:center}
 @media (orientation:portrait){#tcRot{display:flex}}
 /* 手機橫的（畫面很矮）：選單縮小標題、主選單按鈕排成幾欄、賽前準備左邊預覽右邊選項、開賽鈕固定在底下 */

@@ -17,6 +17,7 @@ import { QB_H, qbK } from '../player/jump.js';
 import { IO } from '../ports.js';
 import { spot } from '../rules/rally.js';
 import { skTake } from '../skills/runtime.js';
+import { ncSetErr } from '../skills/cards.js';
 import { backRow } from '../rules/rotation.js';
 import { WORLD, sd, team, zm } from '../world.js';
 import { hasT } from '../traits.js';
@@ -138,7 +139,7 @@ export function doSet(p,q,z){
       type==='half'?laneFor(h,'half'):type==='safe'?{d:1.6,z:clamp(h.z,-3,3)}:type==='fast'?{d:1.0,z:side*.92}:{d:1.05,z:side};
     if(backRow(h)){type='high';lane=BACK_LANE(h);} // 6 人制後排攻手：托到三公尺線後面
     const shp=setShape(type,WORLD.ball.passQ??.7,bump);if(SKs)shp.apex=shp.d=0;
-    const hitY=HANDUP+jumpProf(h,.6).hApex-.1+(isQ(type)?QB_H*qbOf(WORLD.ball.passQ):0),ek={high:1,safe:.9,fast:1.35,half:1.2,quick:1.5,bq:1.5,bkq:1.6}[type]*(tempoT(type)?1-.12*pr(p,'s_quick'):1),err=((1-q)*1.5*setErrMul(p)+.15)*shp.err*ek*(SKs?0:1)*(1-.12*pr(p,'s_toss'));
+    const hitY=HANDUP+jumpProf(h,.6).hApex-.1+(isQ(type)?QB_H*qbOf(WORLD.ball.passQ):0),ek={high:1,safe:.9,fast:1.35,half:1.2,quick:1.5,bq:1.5,bkq:1.6}[type]*(tempoT(type)?1-.12*pr(p,'s_quick'):1),err=((1-q)*1.5*setErrMul(p)+.15)*shp.err*ek*(SKs?0:1)*(1-.12*pr(p,'s_toss'))*ncSetErr(p); /* 新卡：修正舉球（沒帶＝×1） */
     lobTo(sdt*Math.max(.45,lane.d+shp.d+(rnd()-.5)*err),hitY,lane.z+(rnd()-.5)*err*1.6,apexOf(type,hitY,backRow(h),h.human)+shp.apex);
     setMemo[t].push(h.id);if(setMemo[t].length>2)setMemo[t].shift();finishSet(p,h,type,bump);return;}}
   cands.splice(0,cands.length,...cands.filter(x=>x.role!=='set'&&!(backRow(x)&&x.role==='mb'))); // 6 人制後排中柱不攻擊
@@ -188,7 +189,7 @@ export function doSet(p,q,z){
     if(!req&&fly(apex)<need()){if(tempoT(type)){type='high';lane=laneOf(type);apex=apexOf(type,hitY,backRow(h),h.human)+shp.apex;}
       const cap=apex+.6;while(fly(apex)<need()&&apex<cap)apex+=.1;}}
   let err=((1-q)*1.3*setErrMul(p)+.15)*shp.err;if(p.role!=='set')err=err*1.5+.25;if(SKs)err=0;
-  if(type==='fast')err*=1.35;else if(type==='half')err*=1.2;else if(type==='bq'||type==='bkq')err*=1.15;
+  if(type==='fast')err*=1.35;else if(type==='half')err*=1.2;else if(type==='bq'||type==='bkq')err*=1.15;err*=ncSetErr(p); /* 新卡：修正舉球（沒帶＝×1） */
   lobTo(sdt*Math.max(.45,lane.d+shp.d+(rnd()-.5)*err),hitY,lane.z+(rnd()-.5)*err*1.6,apex);
   finishSet(p,h,type,bump);}
 export function finishSet(p,h,type,bump){WORLD.ball.setInfo={hitter:h,type,bump:!!bump};linkSet(p,h); /* 場上解鎖：舉球員有「超快攻連動」就用在這一球（sim/feats/effects.js） */

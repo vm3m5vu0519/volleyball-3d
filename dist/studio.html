@@ -391,8 +391,22 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     { id: "c_seam", sh: "發球讓對方更難接", br: "cnt", tier: 1, max: 1, name: "刁鑽發球", d: () => "發球讓對方一傳更難接（扣得比一般發球多 35%），接球鐵壁也一樣" },
     { id: "c_tip", sh: "吊球、輕打接得到", br: "cnt", tier: 1, max: 1, name: "吊球剋星", d: () => "對方吊球、輕打時，你接球的範圍大 35%" },
     { id: "c_lefty", sh: "面對左撇子不會看錯邊", br: "cnt", tier: 1, max: 1, name: "左手習慣", d: () => "面對左撇子不會看錯邊：你隊上的攔網判斷、你看到的預判光帶跟面對一般攻手一樣" },
-    { id: "c_lead", sh: "全隊量表變快、隊友更穩", br: "cnt", tier: 1, max: 1, name: "指揮", d: () => "全隊技能量表累積快 15%，AI 隊友碰球品質 +3%（多人合作時每個人都算）" }
+    { id: "c_lead", sh: "全隊量表變快、隊友更穩", br: "cnt", tier: 1, max: 1, name: "指揮", d: () => "全隊技能量表累積快 15%，AI 隊友碰球品質 +3%（多人合作時每個人都算）" },
+    // ── 2026-12-05 新增 10 張（暫時版，等使用者試玩）──
+    //   nw＝卡片上標「新」；全部 noAI：電腦對手、電腦隊友都不會帶（不影響現有平衡）。效果集中在 sim/skills/cards.js，數字在下面的 NC
+    //   放在最後面：前面的卡編號（羅馬數字）不變。fit＝適合的位置（選卡畫面的「推薦給這個位置」）
+    { id: "pipe", nw: 1, noAI: 1, fit: ["op", "oh"], sh: "從三公尺線後起跳的扣球更快、對方慢半拍", br: "atk", tier: 2, max: 1, act: 1, name: "後排強襲", col: "#ff7b54", when: "下一次從三公尺線後起跳扣球", d: (r, m) => `下一次「在三公尺線後面起跳」的扣球：球速 +${pc(NC.pipeSpd * r * m)}、對上攔網的攻擊力提高（${apEq(NC.pipePow * r * m)}）、對方防守晚 ${NC.pipeReact} 秒才起步，品質至少 GOOD。在三公尺線前起跳的扣球沒有加成，卡也不會用掉（留著）` },
+    { id: "gamble", nw: 1, noAI: 1, fit: ["oh", "op", "mb"], sh: "下次扣球又快又重，但落點會偏", br: "atk", tier: 3, max: 1, act: 1, name: "搏命重扣", col: "#e04bff", when: "下一次扣球", d: (r, m) => `下一次扣球球速 +${pc(NC.gamSpd * r * m)}、對上攔網的攻擊力提高（${apEq(NC.gamPow * r * m)}）。代價：落點會偏（前後大約半公尺、左右更多，時機不好偏更多），瞄邊線和底線容易出界；品質不保底。被動卡「落點控制」可以把偏差拉回來一些` },
+    { id: "softblk", nw: 1, noAI: 1, fit: ["mb", "op"], sh: "下次攔網不硬擋，把球撐高給隊友", br: "blk", tier: 2, max: 1, act: 1, name: "軟手攔網", col: "#9ad8ff", when: "下一次攔網碰到球", d: () => "下一次攔網碰到球：不硬擋，把球往上撐高、落在自己場內讓隊友接起來反擊。不會被打手出界、不會被打穿、不會被完美擊球或破牆扣球撞開；代價是這一下一定攔不死。對方吊球、迴旋扣球繞過手就白等" },
+    { id: "cheer", nw: 1, noAI: 1, fit: ["set"], sh: "把自己的能量分給隊友", br: "set", tier: 2, max: 1, act: 1, name: "精神喊話", col: "#ffb86b", when: "馬上生效", d: (r, m) => `隊長技能，按了馬上生效：隊友每人技能能量 +${Math.round(NC.cheer * r * m)}（一格是 100；自己不加）。隊友會自己找時機放技能。對方的「喊暫停」可以把這些能量打掉` },
+    { id: "a_trans", nw: 1, noAI: 1, fit: ["oh", "op"], sh: "自己接完第一球，跑去扣球更快", br: "atk", tier: 1, max: 2, name: "攻守轉換", d: (r) => `你自己接起第一球（接發球、接扣球）之後，到這一球結束：移動和助跑速度 +${Math.round(NC.trans * r * 1e3) / 10}%。第一球不是你接的就沒有效果` },
+    { id: "p_streak", nw: 1, noAI: 1, fit: ["oh", "op", "mb"], sh: "連續得分越打越重，丟分歸零", br: "atk", tier: 2, max: 2, name: "連莊", d: (r) => `你這一隊每連續得 1 分疊 1 層（最多 ${NC.stkMax} 層）：每層你的扣球球速 +${Math.round(NC.stkSpd * r * 1e3) / 10}%、對上攔網的攻擊力提高（${apEq(NC.stkPow * r)}）。丟 1 分就歸零；被對方「喊暫停」也歸零` },
+    { id: "d_charge", nw: 1, noAI: 1, fit: ["oh", "op", "set"], sh: "把扣球接起來就多集氣", br: "def", tier: 2, max: 2, name: "越救越勇", d: (r) => `把對方的扣球接起來（品質 C 以上）時，技能能量多 +${Math.round(NC.charge * r)}（一格是 100）。接發球、接吊球不算` },
+    { id: "b_venge", nw: 1, noAI: 1, fit: ["mb", "op"], sh: "被扣球得分後，下一球攔網更有力", br: "blk", tier: 2, max: 2, name: "還以顏色", d: (r) => `對方扣球得分之後的下一球：你的攔網力量提高（${bpEq(NC.venge * r)}）。那一球打完就消失，不會累積` },
+    { id: "s_fix", nw: 1, noAI: 1, fit: ["set"], sh: "一傳不好時舉球比較不會歪", br: "set", tier: 2, max: 2, name: "修正舉球", d: (r) => `一傳不到位（C、D）時，你舉球的偏差 −${Math.round(NC.fix * r * 100)}%。一傳到位（A、B）時沒有效果` },
+    { id: "s_scout", nw: 1, noAI: 1, fit: ["oh", "op", "mb", "set"], sh: "發球前告訴你對方誰接發最弱", br: "set", tier: 1, max: 1, name: "弱點偵察", d: (r) => `輪到你發球時，畫面上會告訴你對方誰的接發球最弱、站在哪一邊；這顆發球由他接的時候，他的一傳品質再 −${Math.round(NC.scout * r * 100)}%。發給別人接就沒有效果` }
   ];
+  var NC = { pipeSpd: 0.1, pipePow: 1.5, pipeReact: 0.12, pipeLine: 3, gamSpd: 0.12, gamPow: 3, gamErrK: 1.6, gamErr: 0.9, softVx: 2.2, softVy: 6.5, cheer: 25, trans: 0.04, stkMax: 3, stkSpd: 0.01, stkPow: 0.1, charge: 4, chargeQ: 0.24, venge: 0.6, fix: 0.15, fixQ: 0.48, scout: 0.05 };
   var SRV_ULT = {
     jump: { name: "隕石跳發", col: "#ff6b3d", q: 0.82, tip: "跳發：接球的人被震開，一傳大幅變差" },
     stand: { name: "幻影飄球", col: "#b0e0ff", q: 0.85, tip: "飄球：晃得非常厲害，一傳大幅變差" },

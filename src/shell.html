@@ -673,6 +673,56 @@ input,select{border-radius:8px}
 @keyframes enBlink{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){#entr .enRays{animation:enRays 1s 1.5s forwards}#entr .enTitle{filter:none}}
 @media (max-width:640px){#entr .enCard{left:16px;right:16px;top:14vh}}
+/* ── 技能卡選擇介面（2026-12-05 重做，暫時版）：工具列（搜尋、排序、篩選）、卡片上的標記、旁邊的說明欄、換卡 ── */
+#pgCards>.sec{display:grid;grid-template-columns:minmax(0,1fr) 310px;column-gap:16px;row-gap:10px;align-items:start}
+#pgCards>.sec>h3{grid-column:1/-1}
+#pgCards #trInfo{position:sticky;top:8px;margin-top:0;max-height:calc(100vh - 16px);overflow:auto;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:var(--r);background:#141d2c;min-height:120px;box-shadow:none}
+.loBarB{display:flex;gap:6px;margin-left:auto}.loBarB .tb{font-size:13px;padding:5px 12px;min-height:34px}
+.loTools{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px;padding:10px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px}
+.loFind{display:flex;gap:8px 14px;flex-wrap:wrap}
+.loQ{flex:1 1 220px;display:flex;align-items:center;gap:8px;min-width:0}.loQ span,.loSo span{font-size:12px;color:var(--dim);white-space:nowrap}
+.loQ input{flex:1;min-width:0;font:inherit;font-size:15px;padding:8px 12px;min-height:38px;box-sizing:border-box;background:#0e1420;color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.loQ input::placeholder{color:#6f809a}
+.loQ input:focus-visible,.loSo select:focus-visible{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,210,63,.35)}
+.loSo{display:flex;align-items:center;gap:8px}.loSo select{font:inherit;font-size:14px;padding:8px 10px;min-height:38px;background:#0e1420;color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.loChips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0;border:0}
+.loChip,.loChips .loTab{font:inherit;font-size:13px;font-weight:700;padding:6px 12px;min-height:34px;background:#1a2638;color:var(--dim);border:1px solid var(--line);border-radius:999px;cursor:pointer;box-shadow:none;margin:0;white-space:nowrap}
+.loChip:hover,.loChips .loTab:hover{color:var(--ink);border-color:#56709a}
+.loChip:focus-visible,.loChips .loTab:focus-visible,.loClr:focus-visible,.tiX:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:none}
+.loChip[aria-pressed="true"],.loChips .loTab[aria-pressed="true"]{background:var(--gold);color:#0e1420;border-color:var(--gold)}
+.loChip.opp[aria-pressed="true"]{background:#c89bff;border-color:#c89bff}
+.loChips .loTab.br{border-left:5px solid var(--bc)}.loChips .loTab.br[aria-pressed="true"]{background:var(--bc);border-color:var(--bc)}
+.loSep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.loCnt{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--dim);min-height:24px}
+.loClr{font:inherit;font-size:12px;padding:3px 10px;background:none;color:#ffb0a0;border:1px solid rgba(255,140,120,.5);border-radius:999px;cursor:pointer;box-shadow:none}
+.loClr[hidden]{display:none}
+.loNone{grid-column:1/-1;margin:18px 0;text-align:center;color:var(--dim);font-size:14px}
+.loCard:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* 獨立複查後：「已帶／剋對手」標籤往上移，不蓋住編號；已帶的卡最上面那一列字調亮 */
+.loCard.tc .tcBadge{top:-16px}.loCards{row-gap:18px;padding-top:8px}.loCard.tc.on .tcTop{color:#ffeab0}
+.loCard.tc.sel{outline:2px solid var(--gold);outline-offset:2px}
+.tcNew{position:absolute;right:4px;top:26px;z-index:2;font-style:normal;font-size:11px;font-weight:900;padding:1px 6px;border-radius:6px;background:#ff4f6a;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.tcNew.st{position:static;display:inline-block;margin-right:6px;box-shadow:none}
+.tcWhy{display:block;text-align:center;font-size:11px;line-height:1.3;color:#ffe08a}.tcWhy::before{content:"★ "}
+.loSlot.swap{border-style:dashed;border-color:var(--gold);animation:loSw .9s ease-in-out infinite alternate}.loSlot.swap small{color:#ffe08a}
+.loSlot .loSw{position:absolute;top:2px;right:6px;font-style:normal;font-size:16px;font-weight:700;color:var(--gold)}
+@keyframes loSw{from{box-shadow:0 0 0 0 rgba(255,210,63,0)}to{box-shadow:0 0 0 4px rgba(255,210,63,.45)}}
+@media (prefers-reduced-motion:reduce){.loSlot.swap{animation:none;box-shadow:0 0 0 3px rgba(255,210,63,.45)}}
+.tiTop{display:flex;gap:10px;align-items:flex-start}.tiArt{flex:0 0 56px;width:56px;border-radius:6px;overflow:hidden;border:1px solid #8a6f33}
+.tiTop .tiH{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.tiTop .tiH b{font-size:18px;margin:0}
+.tiX{flex:0 0 auto;width:34px;height:34px;font-size:20px;line-height:1;background:none;border:1px solid var(--line);border-radius:8px;color:var(--dim);cursor:pointer;box-shadow:none;padding:0}
+.tiW{color:#ffe08a;font-size:13px}
+.tiAct{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tiAct .tb{font-size:14px;padding:8px 14px;min-height:38px}
+.tiAct .tb.pri{background:var(--gold);color:#0e1420;font-weight:900}.tiAct .tb.sw{border:1px solid var(--gold)}
+.tiNote{flex:1 1 100%;font-size:13px;color:#ffe08a}
+@media (min-width:901px){.tiX{display:none}}
+@media (max-width:900px){
+  #pgCards>.sec{display:flex}
+  #pgCards #trInfo{top:auto;bottom:0;z-index:6;max-height:46vh;box-shadow:0 -8px 24px rgba(0,0,0,.65);border-left-width:1px;border-top:3px solid var(--gold)}
+  #pgCards #trInfo.none{display:none}
+  .loBarB{margin-left:0;flex-basis:100%}
+}
+@media (max-width:560px){.loCards{grid-template-columns:repeat(2,minmax(0,1fr))}.loTools{padding:8px}.loSo{flex:1 1 100%}.loSo select{flex:1}.loQ{flex-basis:100%}}
 </style>
 </head>
 <body>

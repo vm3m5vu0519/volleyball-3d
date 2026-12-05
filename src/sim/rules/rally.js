@@ -23,6 +23,7 @@ import { mkP } from '../player/factory.js';
 import { IO } from '../ports.js';
 import { PRES } from '../pres.js';
 import { skPoint } from '../skills/runtime.js';
+import { ncScout } from '../skills/cards.js';
 import { LINEUP6, assignPos, atPos, formation6, is6, rotate, spot6 } from './rotation.js';
 import { WORLD, sd, team, zm } from '../world.js';
 
@@ -60,7 +61,7 @@ export function setupServe(t){if(MATCH.mode==='train'){if(trainSetup(t))return;t
   (WORLD.ftLastSrv||(WORLD.ftLastSrv=[-1,-1]))[t]=WORLD.server.id;
   WORLD.server.x=sd(t)*(M.half+1.4);WORLD.server.z=WORLD.server.human?0:(rnd()-.5)*3;WORLD.server.tx=WORLD.server.x;WORLD.server.tz=WORLD.server.z;
   WORLD.ball=newBall();WORLD.ball.held=WORLD.server;placeHeld();WORLD.ball.ox=WORLD.ball.x;WORLD.ball.oy=WORLD.ball.y;WORLD.ball.oz=WORLD.ball.z;
-  WORLD.players.forEach(p=>{p.ox=p.x;p.oy=p.y;p.oz=p.z;});WORLD.PC={};}
+  WORLD.players.forEach(p=>{p.ox=p.x;p.oy=p.y;p.oz=p.z;});WORLD.PC={};ncScout(WORLD.server);} /* 新卡：弱點偵察的提示（sim/skills/cards.js） */
 export function point$fn(w,why){
   statPoint(w);if(WORLD.state!=='play')return;WORLD.state='point';WORLD.stT=0;WORLD.score[w]++;skPoint(w);moodPoint(w);featPoint(w);diffApply();
   if(WORLD.ball.lastTeam===w&&!WORLD.ball.blockTouch){if(WORLD.ball.atk&&WORLD.ball.attacker){perf(WORLD.ball.attacker,'kill');featWin(WORLD.ball.attacker,'kill'); /* 場上解鎖：扣球得分 */trainEv('kill',WORLD.ball.attacker);}else if(WORLD.ball.serve&&WORLD.ball.lastP){perf(WORLD.ball.lastP,'ace');featWin(WORLD.ball.lastP,'ace');}else if(WORLD.ball.tip&&WORLD.ball.lastP)featWin(WORLD.ball.lastP,'tipk');}

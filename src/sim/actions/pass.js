@@ -23,6 +23,7 @@ import { IO } from '../ports.js';
 import { PRES } from '../pres.js';
 import { fault } from '../rules/rally.js';
 import { skHas, skTake, skTouch, teamLead } from '../skills/runtime.js';
+import { ncRecv, ncTouch } from '../skills/cards.js';
 import { DEF6, backRow, frontZoneTakeoff, is6 } from '../rules/rotation.js';
 import { WORLD, sd, team, tnet, zm } from '../world.js';
 
@@ -92,7 +93,7 @@ export function touch(p,z,intent){
     //   玩家照站位加減（球到身體正前方 ×0.45，勉強碰到 ×1.6）、還在跑再加；AI 看接球能力和有沒有在跑
     const zq=clamp(z.q,0,1),pos=p.human?1.6-1.15*zq:1.15-.03*(p.st.rcv-5)+(mv>2.5?.25:0),press=SRV_PRESS[srvK]*SV*clamp(.45+.6*(WORLD.ball.srvQ??.6),.6,1)*pos*(p.human&&mv>2.5?1.2:1)*(pr(srvP,'c_seam')?1.2:1);
     q=Math.max(0,q)-press;
-    q*=1-hard*(1-zq);if(mv>2.5)q*=1-hard*.35;if(p.human&&!p.ready&&hard>.15)q*=.95;}
+    q*=1-hard*(1-zq);if(mv>2.5)q*=1-hard*.35;if(p.human&&!p.ready&&hard>.15)q*=.95;{const sc=ncRecv(p,srvP);if(sc)q-=sc;}} /* 新卡：弱點偵察（sim/skills/cards.js） */
   // 發球大招（data/skilltree.js SRV_ULT）：接球的人發動中的鷹眼可以抵銷（鷹眼用掉）；沒抵銷就照發球類型破壞一傳。穩定一傳（被動）每級減輕 12%
   let ultCancel=false;WORLD.ball.ultHit=null;if(srvK&&WORLD.ball.srvUlt&&z.k!=='air'){const U=SRV_ULT[WORLD.ball.srvUlt.k];
     if(skHas(p,'eye')){ultCancel=true;pop(p,'鷹眼抵銷！','#3ee0a0');say(`${p.ch.name} 用鷹眼抵銷了${U.name}！`,'#3ee0a0',true);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#3ee0a0',26,5);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,U.col,18,4);doShake(.3);}
@@ -123,7 +124,7 @@ export function touch(p,z,intent){
   if(p.pose==='bump')IO.actKey(p,'bump',.06);else if(p.pose==='over')IO.actKey(p,'set',.08);
   else if(p.pose==='spike'&&!(p.act&&p.act.slot==='spike'))IO.actKey(p,'spike',.08);
   if(act==='pass')doPass(p,q,wasAtk,z);else if(act==='set')doSet(p,q,z);else if(act==='spike')doSpike(p,q,z.late||0);else if(act==='tip')doTip(p,q);else doOver(p,q);
-  skTouch(p,act,q);featTouch(p,act,q,fresh&&WORLD.ball.touches===1,srvP,wasAtk&&!srvK); /* 場上解鎖的計數（sim/feats/state.js） */if(WORLD.ball.touches===1&&fresh){if(wasAtk)perf(p,'dig');else if(q>.7)perf(p,'goodPass');if(WORLD.ball.serve||wasAtk)trainEv('pass',p,q);}if(act==='set')perf(p,'set');
+  skTouch(p,act,q);if(act==='pass')ncTouch(p,q,fresh&&WORLD.ball.touches===1,wasAtk&&!srvK); /* 新卡：攻守轉換、越救越勇（sim/skills/cards.js） */featTouch(p,act,q,fresh&&WORLD.ball.touches===1,srvP,wasAtk&&!srvK); /* 場上解鎖的計數（sim/feats/state.js） */if(WORLD.ball.touches===1&&fresh){if(wasAtk)perf(p,'dig');else if(q>.7)perf(p,'goodPass');if(WORLD.ball.serve||wasAtk)trainEv('pass',p,q);}if(act==='set')perf(p,'set');
   if(WORLD.state==='play'&&act!=='pass'&&(p.human||act==='spike')){const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,lab[0],lab[1]);}
   // 頓點：接到、扣到的瞬間整場停一下，你自己的動作停得比較明顯
   freeze(act==='spike'?(p.human?(q>.82?.13:.09):.05):p.human?(z.k==='over'?.03:.07):wasAtk?.035:0); // 舉球的頓點縮短：手貼著球停太久看起來像持球if(p.human)doShake(act==='spike'?.25:.08);
