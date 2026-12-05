@@ -12671,7 +12671,7 @@ function init_ui_settings() {
       }
       if (k === "roster") applyRoster();
       if (k === "lobbyArt") lobbyArtSync();
-      if (k === "sound" && AMB) AMB.gain.value = 0.028 * (+S.sound || 0);
+      if (k === "sound" && AMB) AMB._v = void 0;
     }));
   });
   syncSeg();
@@ -15185,19 +15185,49 @@ function ensureAudio() {
     return;
   }
   try {
-    AC = new (window.AudioContext || window.webkitAudioContext)();
+    AC = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: COARSE ? "playback" : "interactive" });
   } catch (e) {
     return;
   }
-  MASTER = AC.createDynamicsCompressor();
-  MASTER.threshold.value = -14;
-  MASTER.ratio.value = 4;
-  MASTER.connect(AC.destination);
-  const n = AC.sampleRate * 1.5, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+  MASTER = masterBus(AC);
+  const n = AC.sampleRate * 4, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   NOISE = b;
   ambience();
 }
+function masterBus(ac) {
+  const pre = ac.createGain();
+  pre.gain.value = 0.5;
+  const cp = ac.createDynamicsCompressor();
+  cp.threshold.value = -20;
+  cp.knee.value = 10;
+  cp.ratio.value = 8;
+  cp.attack.value = 1e-3;
+  cp.release.value = 0.12;
+  const ws = ac.createWaveShaper(), N = 2048, c = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const x = i / (N - 1) * 2 - 1;
+    c[i] = Math.tanh(x * 1.6) / Math.tanh(1.6) * 0.92;
+  }
+  ws.curve = c;
+  const post = ac.createGain();
+  post.gain.value = 1;
+  let head2 = pre;
+  if (COARSE) {
+    head2 = ac.createBiquadFilter();
+    head2.type = "highpass";
+    head2.frequency.value = 110;
+    head2.Q.value = 0.5;
+    head2.connect(pre);
+  }
+  pre.connect(cp);
+  cp.connect(post);
+  post.connect(ws);
+  ws.connect(ac.destination);
+  return head2;
+}
+var COARSE = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
+var recent = [];
 function spot3() {
   try {
     if (typeof cam === "undefined" || !WORLD.ball) return { pan: 0, vol: 1 };
@@ -15244,8 +15274,9 @@ function tn(dst, t, f0, f1, dur, peak, type = "sine") {
   o.frequency.setValueAtTime(f0, t);
   o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   const g = AC.createGain();
-  g.gain.setValueAtTime(peak, t);
-  g.gain.exponentialRampToValueAtTime(1e-3, t + dur);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(peak, t + 3e-3);
+  g.gain.exponentialRampToValueAtTime(1e-3, t + Math.max(dur, 0.01));
   o.connect(g);
   g.connect(dst);
   o.start(t);
@@ -15253,6 +15284,10 @@ function tn(dst, t, f0, f1, dur, peak, type = "sine") {
 }
 function play2(fn, vol = 1, pos = true) {
   if (!S.sound || !AC || !NOISE) return;
+  const now = AC.currentTime;
+  recent = recent.filter((x) => now - x < 0.06);
+  if (recent.length >= 5) return;
+  recent.push(now);
   const p = pos ? spot3() : { pan: 0, vol: 1 }, d = out(vol * p.vol, p.pan);
   fn(d, AC.currentTime + 5e-3);
 }
@@ -15341,16 +15376,27 @@ function ambience() {
     s.buffer = NOISE;
     s.loop = true;
     const f = AC.createBiquadFilter();
-    f.type = "bandpass";
-    f.frequency.value = 500;
-    f.Q.value = 0.6;
+    f.type = "lowpass";
+    f.frequency.value = 420;
+    f.Q.value = 0.3;
     AMB = AC.createGain();
-    AMB.gain.value = 0.028 * (+S.sound || 0);
+    AMB.gain.value = ambVol();
     s.connect(f);
     f.connect(AMB);
     AMB.connect(MASTER);
     s.start();
   } catch (e) {
+  }
+}
+function ambVol() {
+  return (WORLD.state === "menu" ? 0 : COARSE ? 15e-4 : 3e-3) * (+S.sound || 0);
+}
+function ambTick() {
+  if (!AMB || !AC) return;
+  const v = ambVol();
+  if (Math.abs(AMB._v - v) > 1e-4 || AMB._v === void 0) {
+    AMB._v = v;
+    AMB.gain.setTargetAtTime(v, AC.currentTime, 0.4);
   }
 }
 function cheer() {
@@ -15364,7 +15410,7 @@ function cheer() {
   f.Q.value = 0.4;
   const g = AC.createGain();
   g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(0.16, t + 0.25);
+  g.gain.linearRampToValueAtTime(COARSE ? 0.09 : 0.13, t + 0.25);
   g.gain.exponentialRampToValueAtTime(1e-3, t + 1.8);
   s.connect(f);
   f.connect(g);
@@ -19985,6 +20031,7 @@ function loop(ts) {
   skFrame(d);
   pvFrame(d);
   cutinFrame(d);
+  ambTick();
   autoGfxFrame(d);
   const t2 = performance.now();
   HOOKS.drawHUD();
