@@ -76,7 +76,7 @@ const recoList=()=>{const id=recoId();return id?tourReco(id):[];};
 export function renderProfile(){const box=$('trBody');if(!box)return;const pf=profCur();
   $('trWho').innerHTML=PROF.slots.map((p,i)=>`<button class="pill" data-pslot="${i}" aria-pressed="${i===PROF.cur&&!!p}">${p?esc(p.name):'＋ 新角色'}<small> ${p?`第 ${i+1} 格`:''}</small></button>`).join('');
   const ed=$('pfEdit'),pg=PGS.some(x=>x[0]===TV.page)?TV.page:'team',free=pf?ROLES.filter(r=>r!==prep.role&&mateLeft(pf,r)>0).length:0;
-  $('trTabs').innerHTML=PGS.map(([k,n,d])=>`<button class="pgTab" role="tab" data-pg="${k}" aria-pressed="${k===pg}"><b>${n}</b><small>${d}</small>${k==='team'&&free?`<em>${free} 位有點數沒配</em>`:''}</button>`).join('');
+  $('trTabs').innerHTML=PGS.map(([k,n,d])=>`<button class="pgTab" role="tab" data-pg="${k}" aria-pressed="${k===pg}"><b>${n}</b><small>${d}</small>${k==='team'&&free?`<em>${free} 位隊友有點數沒配</em>`:''}</button>`).join('');
   $('pgTeam').hidden=pg!=='team';if($('pgTac'))$('pgTac').hidden=pg!=='tac';$('pgMe').hidden=pg!=='me';$('pgCards').hidden=pg!=='cards';
   renderMates();
   if(!pf&&$('pfSpec'))$('pfSpec').innerHTML='';
@@ -156,7 +156,7 @@ export function renderMates(){const box=$('pfMates'),pf=profCur();if(!box)return
     const tile=(attr,v,on,name,desc)=>`<button class="mtChip mtTile" ${attr}="${r}" data-v="${v}" aria-pressed="${on}"><b>${name}</b><small>${esc(desc||'')}</small></button>`;
     let sec;
     if(tab==='st')sec=`<div class="mtSec"><h4>能力加點<small>剩 <b>${left}</b> ／ ${tot} 點（一點 +${st100(1)}，每項最多加 ${MATE_MAX} 點，升一級多 1 點）</small></h4>${PK.map(k=>{const a=m.al[k]|0,b0=c.st[k],v=Math.min(10,b0+a);
-        return`<div class="mtR"><span>${STAT[k]}</span><button data-mt="${r}" data-k="${k}" data-d="-1" ${a<=0?'disabled':''} aria-label="${STAT[k]} 減一點">−</button><i class="mtBar"><em style="width:${b0*10}%"></em><em class="add" style="width:${(v-b0)*10}%"></em></i><b>${st100(v)}${a?`<u>+${st100(a)}</u>`:''}</b><button data-mt="${r}" data-k="${k}" data-d="1" ${a>=MATE_MAX||left<=0||b0+a>=10?'disabled':''} aria-label="${STAT[k]} 加一點">＋</button></div>`;}).join('')}</div>`;
+        return`<div class="mtR"><span>${STAT[k]}</span><button data-mt="${r}" data-k="${k}" data-d="-1" ${a<=0?'disabled':''} aria-label="${STAT[k]} 減一點">−</button><i class="mtBar"><em style="width:${b0*10}%"></em><em class="add" style="width:${(v-b0)*10}%"></em></i><b>${st100(v)}${a?`<u>含+${st100(a)}</u>`:''}</b><button data-mt="${r}" data-k="${k}" data-d="1" ${a>=MATE_MAX||left<=0||b0+a>=10?'disabled':''} aria-label="${STAT[k]} 加一點">＋</button></div>`;}).join('')}</div>`;
     else if(tab==='sp')sec=`<div class="mtSec">${specHTML(pf,r)}</div>`;
     else if(tab==='fx')sec=`<div class="mtSec"><h4>特效<small>他扣球時的樣子</small></h4>${fxEdHTML(pf,r)}</div>`;
     else if(tab==='ps')sec=`<div class="mtSec"><h4>打法<small>他整場的習慣：打什麼球路、怎麼發球、多愛攔網</small></h4><div class="mtTiles">${tile('data-mtps','',!m.ps,'照角色',PSTYLE[CHAR_PSTYLE[c.id]||'bal'].name+'為主，有時會換')}${(ROLE_PSTYLE[r]||[]).map(k=>tile('data-mtps',k,m.ps===k,PSTYLE[k].name,PSTYLE[k].desc)).join('')}</div></div>`;
