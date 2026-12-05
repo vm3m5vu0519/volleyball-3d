@@ -673,6 +673,29 @@ input,select{border-radius:8px}
 @keyframes enBlink{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){#entr .enRays{animation:enRays 1s 1.5s forwards}#entr .enTitle{filter:none}}
 @media (max-width:640px){#entr .enCard{left:16px;right:16px;top:14vh}}
+/* 王牌登場演出 2026-12-05 擴充（暫時版）：位置、特質的一句話；「只有字卡」的小卡（#entr.card，不切鏡頭，從畫面上方滑入） */
+#entr .enName small{display:inline-block;font-size:.5em;font-weight:400;letter-spacing:.1em;margin-left:.9em;padding:2px 10px;border:1px solid rgba(255,255,255,.55);border-radius:999px;vertical-align:middle}
+#entr .enTr{flex-wrap:wrap}
+#entr .enLn{font-size:clamp(13px,1.5vw,16px);line-height:1.6;margin:.2em 0 .7em;opacity:0;animation:enIn .4s 2.45s forwards}
+#entr .enLn b{margin-right:.6em}
+#entr .enSkip{padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.45);text-shadow:0 1px 2px #000}
+#entr.card::before{display:none}
+#entr .enShade{position:absolute;left:0;right:0;top:0;height:0;z-index:4;background:linear-gradient(180deg,rgba(4,2,16,.97) 0,rgba(4,2,16,.97) 76%,transparent);opacity:0;animation:enIn .2s forwards}
+#entr.card .enMini{position:absolute;left:50%;top:14px;z-index:5;box-sizing:border-box;width:min(520px,calc(100vw - 24px));padding:10px 14px 12px;color:#fff;background:rgba(12,10,26,.93);border:1px solid color-mix(in srgb,var(--ec) 70%,transparent);border-left:4px solid var(--ec);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.55);transform:translate(-50%,-125%);animation:enDrop .32s cubic-bezier(.2,.9,.3,1.12) forwards}
+@keyframes enDrop{to{transform:translate(-50%,0)}}
+#entr.card .enSch,#entr.card .enTr,#entr.card .enLn,#entr.card .enQuote{opacity:1;animation:none;transform:none}
+#entr.card .enSch{font-size:13px}
+#entr.card .enMN{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:3px 0 6px}
+#entr.card .enMN b{font-size:22px;letter-spacing:.08em}#entr.card .enMN small{font-size:13px;opacity:.8}#entr.card .enMN em{font-style:normal;font-weight:700;font-size:15px;color:var(--ec);margin-left:auto}
+#entr.card .enTr{margin:.3em 0}#entr.card .enTr b{font-size:13px;padding:2px 10px 2px 3px}#entr.card .enTr i{width:20px;height:20px}
+#entr.card .enLn{font-size:14px;margin:.3em 0 0}
+#entr.card .enQuote{font-size:14px;margin-top:6px}
+#entr .enHint{margin-top:8px;text-align:right;font-size:12px;letter-spacing:.05em;opacity:.65}
+@media (prefers-reduced-motion:reduce){#entr.card .enMini{animation:none;transform:translate(-50%,0)}}
+/* 手機橫的（畫面很矮）：字卡整個縮小才放得進上下黑邊之間；手機直的：字卡放下半部，不蓋住臉 */
+@media (max-height:520px){#entr .enBarT,#entr .enBarB{height:9vh}#entr .enCard{top:12vh;max-width:54vw}#entr .enTitle{font-size:clamp(30px,6vw,44px)}#entr .enName{font-size:20px}#entr .enTr{margin:.35em 0}#entr .enTr b{font-size:13px;padding:2px 10px 2px 3px}#entr .enTr i{width:20px;height:20px}#entr .enLn{font-size:12px;margin:.1em 0 .4em}#entr .enQuote{font-size:14px}#entr .enSaw{margin-top:.5em;font-size:12px;line-height:1.5;padding:5px 10px}#entr .enSkip{bottom:calc(9vh + 8px);font-size:12px}
+  #entr.card .enMini{top:8px;width:min(640px,calc(100vw - 24px));padding:6px 12px 7px}#entr.card .enSch{font-size:11px}#entr.card .enMN{margin:1px 0 3px}#entr.card .enMN b{font-size:17px}#entr.card .enMN em{font-size:13px}#entr.card .enTr{margin:.15em 0}#entr.card .enTr b{font-size:12px;padding:1px 8px 1px 2px}#entr.card .enTr i{width:17px;height:17px}#entr.card .enLn,#entr.card .enQuote{font-size:12px;margin-top:3px}#entr .enHint{margin-top:-14px;font-size:11px}}
+@media (max-width:640px) and (orientation:portrait){#entr .enCard{top:auto;bottom:calc(11vh + 56px);padding:12px 14px;border-radius:12px;background:rgba(8,6,20,.62)}}
 /* ── 技能卡選擇介面（2026-12-05 重做，暫時版）：工具列（搜尋、排序、篩選）、卡片上的標記、旁邊的說明欄、換卡 ── */
 #pgCards>.sec{display:grid;grid-template-columns:minmax(0,1fr) 310px;column-gap:16px;row-gap:10px;align-items:start}
 #pgCards>.sec>h3{grid-column:1/-1}
@@ -722,7 +745,8 @@ input,select{border-radius:8px}
   #pgCards #trInfo.none{display:none}
   .loBarB{margin-left:0;flex-basis:100%}
 }
-@media (max-width:560px){.loCards{grid-template-columns:repeat(2,minmax(0,1fr))}.loTools{padding:8px}.loSo{flex:1 1 100%}.loSo select{flex:1}.loQ{flex-basis:100%}}
+body.touch .loKey{display:none}
+@media (max-width:560px){.loCards{grid-template-columns:repeat(2,minmax(0,1fr))}.loChip,.loChips .loTab,.loBarB .tb{min-height:38px}.loClr{min-height:36px;padding:6px 14px}.loCard .tcTop{font-size:11px}.loCard .tcTop .tcNo.s{font-size:10px}.loTools{padding:8px}.loSo{flex:1 1 100%}.loSo select{flex:1}.loQ{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -934,6 +958,7 @@ input,select{border-radius:8px}
   <div class="row"><span>音效</span><div class="seg" data-k="sound"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>角色陣容</span><div class="seg" data-k="roster"><button class="opt" data-v="1">新角色</button><button class="opt" data-v="0">內建（電腦跑不動選這個）</button></div></div>
   <div class="row"><span>大招演出</span><div class="seg" data-k="cutin"><button class="opt" data-v="1">完整（自己發動時慢動作）</button><button class="opt" data-v="2">精簡</button><button class="opt" data-v="0">關</button></div></div>
+  <div class="row"><span>王牌登場演出</span><div class="seg" data-k="ent" data-def="1"><button class="opt" data-v="1">完整</button><button class="opt" data-v="2">只有字卡</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>畫面震動</span><div class="seg" data-k="shake"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>畫質</span><div class="seg" data-k="gfx"><button class="opt" data-v="2">高</button><button class="opt" data-v="1">中</button><button class="opt" data-v="0">低</button></div></div>
   <h3>按鍵設定</h3>

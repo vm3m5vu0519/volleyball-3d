@@ -14,6 +14,7 @@ import { TSK } from '../data/skilltree.js';
 import { SCHOOLS } from '../data/tournament.js';
 import { TRAITS } from '../data/traits.js';
 import { MATCH } from '../sim/modes/config.js';
+import { entranceOn, entranceShown } from './entrance.js';
 import { TH, renderer, scene } from '../view/renderer.js';
 
 const on=new Map();let rt=null,pc=null,custom=null,busyT=0,warmT=0;
@@ -43,8 +44,8 @@ export function cutinFor(p){const sk=skOf(p);if(!sk)return;custom=custom||load('
 let warmed=false;
 // 全國大賽：對手王牌第一次輪到發球時（還沒有人介紹過就先介紹第一位）跳一張登場字卡：學校、名字、稱號、特質、台詞
 const intro=new WeakSet();let introAny=null;
-function starIntro(){if(MATCH.mode!=='tour'||WORLD.state!=='serve'||busyT>0)return;const S=WORLD.players.filter(p=>p.star&&!intro.has(p));if(!S.length)return;
-  const first=introAny!==WORLD.players,p=S.includes(WORLD.server)?WORLD.server:first?S[0]:null;if(!p)return;const R=rigs[WORLD.players.indexOf(p)];if(R&&R.g&&!shots.has(R.g))return;
+function starIntro(){if(MATCH.mode!=='tour'||WORLD.state!=='serve'||busyT>0||+S.ent===0||entranceOn())return;   /* 設定「王牌登場演出」關：這張也不跳；開賽前介紹過的（ui/entrance.js）不再介紹一次 */const L=WORLD.players.filter(p=>p.star&&!intro.has(p)&&!entranceShown(p));if(!L.length)return;
+  const first=introAny!==WORLD.players,p=L.includes(WORLD.server)?WORLD.server:first?L[0]:null;if(!p)return;const R=rigs[WORLD.players.indexOf(p)];if(R&&R.g&&!shots.has(R.g))return;
   intro.add(p);introAny=WORLD.players;busyT=2.2;const sc=SCHOOLS[MATCH.school]||{};
   playCutin({name:`${p.star.school}　${p.ch.name}${p.star.quote&&innerWidth>700?'「'+p.star.quote+'」':''}`,skill:p.star.title||p.ch.name,col:sc.col||'#ffd23f',tag:'王牌　'+(p.traits||[]).map(t=>TRAITS[t]?TRAITS[t].name:'').filter(Boolean).join('・'),dur:2.2,img:R&&R.g&&shots.get(R.g)||null,right:true,mini:true});}
 export function cutinFrame(dt){busyT-=dt;const st=WORLD.state;if(st!=='play'&&st!=='serve'&&st!=='point'){on.clear();return;}if(+S.cutin===0)return;

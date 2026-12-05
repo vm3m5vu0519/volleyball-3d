@@ -101,11 +101,11 @@ export function renderProfile(){const box=$('trBody');if(!box)return;const pf=pr
     if(!s)return`<button class="loSlot empty" data-slot="${key}"><span class="loK">${kind}</span><b>＋ 空格</b><small>點下面的卡片放進來</small></button>`;
     return`<button class="loSlot has${s.act?' act':''}${sw?' swap':''}" data-slot="${key}" data-cur="${id}" data-sid="${rm?id:''}" style="--bc:${cardCol(s)}"${sw?` aria-label="把${s.name}換成${TS[pend].name}"`:''}><span class="loArt">${cardArt(s,'s')}</span><span class="loK">${kind}</span><b>${s.name}</b><small>${sw?'點這格：換成「'+TS[pend].name+'」':s.sh||''}</small>${sw?'<i class="loSw">⇄</i>':rm?'<i class="loX" title="拿下來">×</i>':''}</button>`;};
   // 主動一排、被動一排
-  const slots=`<div class="loRow a"><span class="loRl">◆<br>主動</span>${slot(lo.act,'a',`主動・${k1('skill')}`)}${C.act>1?slot(lo.act2,'a2',`主動 2・${k1('skill2')}`):lock('主動 2',SLOT_UNLOCK.act2)}</div>`
+  const slots=`<div class="loRow a"><span class="loRl">◆<br>主動</span>${slot(lo.act,'a',`主動 1<span class="loKey">・${k1('skill')}</span>`)}${C.act>1?slot(lo.act2,'a2',`主動 2<span class="loKey">・${k1('skill2')}</span>`):lock('主動 2',SLOT_UNLOCK.act2)}</div>`
     +`<div class="loRow p"><span class="loRl">●<br>被動</span>${Array.from({length:SLOT_MAX.pas},(_,i)=>i<C.pas?slot(lo.pas[i],String(i),'被動'):lock('被動 4',SLOT_UNLOCK.pas4)).join('')}</div>`;
   const chip=(k,txt,cls)=>`<button class="loChip${cls?' '+cls:''}" data-lof="${k}" aria-pressed="${!!F[k]}">${txt}</button>`;
   $('trTree').innerHTML=`<div class="big2">${tabs}<small style="color:var(--dim);align-self:center">選中的組合就是下一場帶上場的</small></div>
-    <div class="loBarH"><b>這場帶上場</b><small>◆ 主動卡：量表滿了按鍵發動　● 被動卡：一直有效　點格子＝拿下來</small><span class="loBarB">${TV.undo?'<button class="tb" data-undo>復原</button>':''}<button class="tb" data-rolereco title="照你現在打的位置換成一套推薦的組合（可以復原）">一鍵帶「${rn}」推薦</button></span></div>
+    <div class="loBarH"><b>這場帶上場</b><small>◆ 主動卡：技能能量滿了就能發動　● 被動卡：一直有效　點格子＝拿下來</small><span class="loBarB">${TV.undo?'<button class="tb" data-undo>復原</button>':''}<button class="tb" data-rolereco title="照你現在打的位置換成一套推薦的組合（可以復原）">一鍵帶「${rn}」推薦</button></span></div>
     <div class="loBar${pend?' swapping':''}" aria-label="這場帶上場的技能卡">${slots}</div>
     ${sc?`<div class="loReco"><span class="loRcL">對 <b></b> 推薦：${R.map(id=>TS[id]?`<em class="${isOn(lo,id)?'got':''}">${TS[id].name}</em>`:'').join('')}</span><span class="loRcB"><button class="tb" data-reco>一鍵帶推薦</button></span></div>`:''}
     <p class="loMsg" aria-live="polite"></p>
@@ -185,13 +185,14 @@ const oppTraits=()=>{const sc=recoSchool();return new Set(sc?(sc.stars||[]).flat
 // 選中的卡還沒帶、而且它那一種的格子滿了 → 回傳那張卡（等使用者選要換掉哪一張；上面同一種的格子會亮起來）
 function swapId(pf){const s=TV.sel&&TS[TV.sel];if(!pf||!s)return null;const C=slotsOf(pf),lo=loOf(pf);if(isOn(lo,s.id))return null;return(s.act?C.act<2||!!lo.act2:lo.pas.length>=C.pas)?s.id:null;}
 function cardList(pf){const F=TV.f,lo=loOf(pf),role=prep.role,R=recoList(),q=F.q.trim().toLowerCase().split(/\s+/).filter(Boolean),xp=s=>pf.cards[s.id]|0;
-  const L=TSK.map((s,i)=>({s,i,sc:cardScore(s,role,R)})).filter(({s})=>(F.kind==='all'||(F.kind==='act')===!!s.act)&&(!F.brs.length||F.brs.includes(s.br))&&(!F.fit||cardFits(s,role))&&(!F.opp||R.includes(s.id))&&(!F.eqd||isOn(lo,s.id))&&(!F.nw||!!s.nw)&&q.every(w=>loText(s).includes(w)));
-  L.sort(F.sort==='lv'?(a,b)=>xp(b.s)-xp(a.s)||a.i-b.i:F.sort==='name'?(a,b)=>a.s.name.localeCompare(b.s.name,'zh-Hant')||a.i-b.i:F.sort==='no'?(a,b)=>a.i-b.i:(a,b)=>b.sc-a.sc||xp(b.s)-xp(a.s)||a.i-b.i);
-  return L.map(x=>x.s);}
+  const hit=s=>!q.length?0:q.every(w=>s.name.toLowerCase().includes(w))?3:q.every(w=>(s.name+' '+(s.sh||'')+' '+TB.find(x=>x.id===s.br).name).toLowerCase().includes(w))?2:1;
+  const L=TSK.map((s,i)=>({s,i,sc:cardScore(s,role,R),h:hit(s)})).filter(({s})=>(F.kind==='all'||(F.kind==='act')===!!s.act)&&(!F.brs.length||F.brs.includes(s.br))&&(!F.fit||cardFits(s,role))&&(!F.opp||R.includes(s.id))&&(!F.eqd||isOn(lo,s.id))&&(!F.nw||!!s.nw)&&q.every(w=>loText(s).includes(w)));
+  L.sort(F.sort==='lv'?(a,b)=>xp(b.s)-xp(a.s)||a.i-b.i:F.sort==='name'?(a,b)=>a.s.name.localeCompare(b.s.name,'zh-Hant')||a.i-b.i:F.sort==='no'?(a,b)=>a.i-b.i:(a,b)=>b.h-a.h||b.sc-a.sc||xp(b.s)-xp(a.s)||a.i-b.i);
+  TV.hit={};for(const x of L)TV.hit[x.s.id]=x.h;return L.map(x=>x.s);}
 // 只重畫卡片牆和張數（打字搜尋時不動輸入框，注音打到一半不會被打斷）
 //   塔羅牌風格的卡：編號＋種類、插圖（ui/skillArt.js）、名字橫幅、一句話效果、為什麼推薦、剋什麼；角落：已帶／剋對手、等級、新（位置推薦不另外貼標籤，看金色那一行理由）
 export function renderCards(){const pf=profCur(),box=$('loCards');if(!pf||!box)return;const lo=loOf(pf),role=prep.role,R=recoList(),oppT=oppTraits(),L=cardList(pf);
-  const card=s=>{const b=TB.find(x=>x.id===s.br),on=isOn(lo,s.id),cn=counters(s.id),opp=R.includes(s.id),star=opp||cardStar(s,role),why=star?cardWhy(s,role,R,oppT):'',no=cardNo(s.id),lv=cardLv(pf.cards[s.id]);
+  const card=s=>{const b=TB.find(x=>x.id===s.br),on=isOn(lo,s.id),cn=counters(s.id),opp=R.includes(s.id),star=opp||cardStar(s,role),why=TV.hit&&TV.hit[s.id]===1?'完整說明裡提到「'+esc(TV.f.q.trim())+'」':star?cardWhy(s,role,R,oppT):'',no=cardNo(s.id),lv=cardLv(pf.cards[s.id]);
     return`<button class="loCard tc${on?' on':''}${s.act?' act':''}${TV.sel===s.id?' sel':''}" data-sk="${s.id}" aria-pressed="${on}" aria-label="${s.name}：${s.act?'主動':'被動'}、${b.name}、Lv ${lv}${on?'、已帶上':''}${s.nw?'、新卡':''}${why?'、推薦：'+why:''}" style="--bc:${cardCol(s)}">
       ${on?'<em class="loOk tcBadge">✔ 已帶</em>':opp?'<em class="loRc tcBadge">剋對手</em>':''}<em class="tcLv">Lv ${lv}</em>${s.nw?'<em class="tcNew">新</em>':''}
       <span class="tcTop"><i>${s.act?'◆ 主動':'● 被動'}</i><i class="tcNo${no.length>4?' s':''}">${no}</i><i>${b.name}</i></span>
@@ -212,7 +213,7 @@ export function renderInfo(){const pf=profCur(),box=$('trInfo');if(!pf||!box)ret
   box.innerHTML=`<div class="tiTop"><span class="tiArt">${cardArt(s,'i')}</span><div class="tiH"><b style="color:${cardCol(s)}">${s.name}</b><span>${s.nw?'<em class="tcNew st">新</em>':''}${s.act?'◆ 主動卡':'● 被動卡'}・${b.name}・Lv ${cl}${on?'・<em class="loOn">已帶上場</em>':''}</span><span>${s.act?'用掉的時機：'+(s.when||''):'一直有效，不用按'}</span></div><button class="tiX" data-loclose aria-label="關閉說明">×</button></div>
       <div class="tiE">${rd(s.d(s.max*cardK(cl),m))}</div>${why?`<div class="tiW">★ ${why}</div>`:''}
       <div class="tiAct">${act}</div>
-      <div class="tiM">卡片熟練度 Lv ${cl}（效果 ${Math.round(cardK(cl)*100)}%）${cl<5?`・再用 ${CARD_NEED[cl]-(pf.cards[s.id]|0)} 點升級（帶上場一場 +1，${s.act?'每發動一次 +2':'被動卡每場 +1'}）`:'・已經最高'}</div>${cn.length?`<div class="tiM">剋：${cn.map(t=>TRAITS[t].name).join('、')}</div>`:''}${s.act?`<div class="tiM">威力看${STAT[b.stat]}：目前 ${st100(st[b.stat])} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>`:''}`;}
+      <div class="tiM">卡片熟練度 Lv ${cl}（效果 ${Math.round(cardK(cl)*100)}%）${cl<5?`・還差 ${CARD_NEED[cl]-(pf.cards[s.id]|0)} 點熟練度升級（帶上場一場 +1，${s.act?'每發動一次 +2':'被動卡每場 +1'}）`:'・已經最高'}</div>${cn.length?`<div class="tiM">剋：${cn.map(t=>TRAITS[t].name).join('、')}</div>`:''}${s.act?`<div class="tiM">威力看${STAT[b.stat]}：目前 ${st100(st[b.stat])} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>`:''}`;}
 // 目前這套組合（照這個角色開了幾格整理）
 const loOf=pf=>normLo(pf.sets[pf.set],'oh',slotsOf(pf));
 const isOn=(lo,id)=>lo.act===id||lo.act2===id||lo.pas.includes(id);

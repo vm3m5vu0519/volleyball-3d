@@ -4,6 +4,9 @@ import { ROLE_TRAITS, TRAITS } from '../data/traits.js';
 import { CHARS } from '../data/characters.js';
 import { profSave } from './profile.js';
 export const tourOf=pf=>{if(!pf)return{clear:{},tries:{}};if(!pf.tour)pf.tour={clear:{},tries:{}};pf.tour.clear=pf.tour.clear||{};pf.tour.tries=pf.tour.tries||{};return pf.tour;};
+// 王牌登場演出（ui/entrance.js，暫時版 2026-12-05）：這所學校的完整演出看過了沒。看過＝打完過一場（tries）或完整演出播過（pf.tour.seen[學校]，播的時候才寫，沒播過的存檔不會多這一欄）
+export const tourEntSeen=(pf,id)=>{if(!pf)return false;const T=tourOf(pf);return (T.tries[id]|0)>0||!!(T.seen&&T.seen[id]);};
+export function tourEntMark(pf,id){if(!pf||!id)return;const T=tourOf(pf);if(T.seen&&T.seen[id])return;T.seen=T.seen||{};T.seen[id]=1;profSave();}
 export const tourCleared=(pf,id)=>!!tourOf(pf).clear[id];
 // 照順序打：前面的學校全部打過才開下一所（打過的隨時可以重打）
 export function tourOpen(pf,id){const i=SCHOOL_ORDER.indexOf(id);if(i<0)return false;for(let k=0;k<i;k++)if(!tourCleared(pf,SCHOOL_ORDER[k]))return false;return true;}

@@ -19,7 +19,7 @@ import { TRAITS } from '../data/traits.js';
 import { PSTYLE } from '../data/playstyles.js';
 import { WORLD } from '../sim/world.js';
 import { show } from './screens.js';
-import { startEntrance } from './entrance.js';
+import { playEntrance } from './entrance.js';
 import { CHAR_SKIN } from '../data/skins.js';
 import { rebuildRigs } from '../view/character/rig.js';
 import { SKINS, loadRemote } from '../view/character/skins.js';
@@ -75,5 +75,5 @@ if($('pMode')){$('pMode').onclick=e=>{const b=e.target.closest('button');if(!b)r
 
 export function init_ui_prep_2(){
 $('pStage').onclick=()=>show('vStage');
-$('pGo').onclick=()=>{show(null);newGame();{const sh=MATCH.mode==='tour'&&WORLD.players.find(p=>p.team!==WORLD.ME&&p.traits&&p.traits.includes('shadow'));if(sh)startEntrance(sh,oppIntro);else oppIntro();}   /* 影子王牌：開賽前登場演出（ui/entrance.js） */g3.focus();try{const r=g3.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
+$('pGo').onclick=()=>{show(null);newGame();playEntrance(oppIntro);   /* 全國大賽：開賽前王牌登場演出，播完（或不用播）才列對手陣容（ui/entrance.js） */g3.focus();try{const r=g3.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
 }

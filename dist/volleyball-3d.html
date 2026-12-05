@@ -673,6 +673,29 @@ input,select{border-radius:8px}
 @keyframes enBlink{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){#entr .enRays{animation:enRays 1s 1.5s forwards}#entr .enTitle{filter:none}}
 @media (max-width:640px){#entr .enCard{left:16px;right:16px;top:14vh}}
+/* 王牌登場演出 2026-12-05 擴充（暫時版）：位置、特質的一句話；「只有字卡」的小卡（#entr.card，不切鏡頭，從畫面上方滑入） */
+#entr .enName small{display:inline-block;font-size:.5em;font-weight:400;letter-spacing:.1em;margin-left:.9em;padding:2px 10px;border:1px solid rgba(255,255,255,.55);border-radius:999px;vertical-align:middle}
+#entr .enTr{flex-wrap:wrap}
+#entr .enLn{font-size:clamp(13px,1.5vw,16px);line-height:1.6;margin:.2em 0 .7em;opacity:0;animation:enIn .4s 2.45s forwards}
+#entr .enLn b{margin-right:.6em}
+#entr .enSkip{padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.45);text-shadow:0 1px 2px #000}
+#entr.card::before{display:none}
+#entr .enShade{position:absolute;left:0;right:0;top:0;height:0;z-index:4;background:linear-gradient(180deg,rgba(4,2,16,.97) 0,rgba(4,2,16,.97) 76%,transparent);opacity:0;animation:enIn .2s forwards}
+#entr.card .enMini{position:absolute;left:50%;top:14px;z-index:5;box-sizing:border-box;width:min(520px,calc(100vw - 24px));padding:10px 14px 12px;color:#fff;background:rgba(12,10,26,.93);border:1px solid color-mix(in srgb,var(--ec) 70%,transparent);border-left:4px solid var(--ec);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.55);transform:translate(-50%,-125%);animation:enDrop .32s cubic-bezier(.2,.9,.3,1.12) forwards}
+@keyframes enDrop{to{transform:translate(-50%,0)}}
+#entr.card .enSch,#entr.card .enTr,#entr.card .enLn,#entr.card .enQuote{opacity:1;animation:none;transform:none}
+#entr.card .enSch{font-size:13px}
+#entr.card .enMN{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:3px 0 6px}
+#entr.card .enMN b{font-size:22px;letter-spacing:.08em}#entr.card .enMN small{font-size:13px;opacity:.8}#entr.card .enMN em{font-style:normal;font-weight:700;font-size:15px;color:var(--ec);margin-left:auto}
+#entr.card .enTr{margin:.3em 0}#entr.card .enTr b{font-size:13px;padding:2px 10px 2px 3px}#entr.card .enTr i{width:20px;height:20px}
+#entr.card .enLn{font-size:14px;margin:.3em 0 0}
+#entr.card .enQuote{font-size:14px;margin-top:6px}
+#entr .enHint{margin-top:8px;text-align:right;font-size:12px;letter-spacing:.05em;opacity:.65}
+@media (prefers-reduced-motion:reduce){#entr.card .enMini{animation:none;transform:translate(-50%,0)}}
+/* 手機橫的（畫面很矮）：字卡整個縮小才放得進上下黑邊之間；手機直的：字卡放下半部，不蓋住臉 */
+@media (max-height:520px){#entr .enBarT,#entr .enBarB{height:9vh}#entr .enCard{top:12vh;max-width:54vw}#entr .enTitle{font-size:clamp(30px,6vw,44px)}#entr .enName{font-size:20px}#entr .enTr{margin:.35em 0}#entr .enTr b{font-size:13px;padding:2px 10px 2px 3px}#entr .enTr i{width:20px;height:20px}#entr .enLn{font-size:12px;margin:.1em 0 .4em}#entr .enQuote{font-size:14px}#entr .enSaw{margin-top:.5em;font-size:12px;line-height:1.5;padding:5px 10px}#entr .enSkip{bottom:calc(9vh + 8px);font-size:12px}
+  #entr.card .enMini{top:8px;width:min(640px,calc(100vw - 24px));padding:6px 12px 7px}#entr.card .enSch{font-size:11px}#entr.card .enMN{margin:1px 0 3px}#entr.card .enMN b{font-size:17px}#entr.card .enMN em{font-size:13px}#entr.card .enTr{margin:.15em 0}#entr.card .enTr b{font-size:12px;padding:1px 8px 1px 2px}#entr.card .enTr i{width:17px;height:17px}#entr.card .enLn,#entr.card .enQuote{font-size:12px;margin-top:3px}#entr .enHint{margin-top:-14px;font-size:11px}}
+@media (max-width:640px) and (orientation:portrait){#entr .enCard{top:auto;bottom:calc(11vh + 56px);padding:12px 14px;border-radius:12px;background:rgba(8,6,20,.62)}}
 /* ── 技能卡選擇介面（2026-12-05 重做，暫時版）：工具列（搜尋、排序、篩選）、卡片上的標記、旁邊的說明欄、換卡 ── */
 #pgCards>.sec{display:grid;grid-template-columns:minmax(0,1fr) 310px;column-gap:16px;row-gap:10px;align-items:start}
 #pgCards>.sec>h3{grid-column:1/-1}
@@ -722,7 +745,8 @@ input,select{border-radius:8px}
   #pgCards #trInfo.none{display:none}
   .loBarB{margin-left:0;flex-basis:100%}
 }
-@media (max-width:560px){.loCards{grid-template-columns:repeat(2,minmax(0,1fr))}.loTools{padding:8px}.loSo{flex:1 1 100%}.loSo select{flex:1}.loQ{flex-basis:100%}}
+body.touch .loKey{display:none}
+@media (max-width:560px){.loCards{grid-template-columns:repeat(2,minmax(0,1fr))}.loChip,.loChips .loTab,.loBarB .tb{min-height:38px}.loClr{min-height:36px;padding:6px 14px}.loCard .tcTop{font-size:11px}.loCard .tcTop .tcNo.s{font-size:10px}.loTools{padding:8px}.loSo{flex:1 1 100%}.loSo select{flex:1}.loQ{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -934,6 +958,7 @@ input,select{border-radius:8px}
   <div class="row"><span>音效</span><div class="seg" data-k="sound"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>角色陣容</span><div class="seg" data-k="roster"><button class="opt" data-v="1">新角色</button><button class="opt" data-v="0">內建（電腦跑不動選這個）</button></div></div>
   <div class="row"><span>大招演出</span><div class="seg" data-k="cutin"><button class="opt" data-v="1">完整（自己發動時慢動作）</button><button class="opt" data-v="2">精簡</button><button class="opt" data-v="0">關</button></div></div>
+  <div class="row"><span>王牌登場演出</span><div class="seg" data-k="ent" data-def="1"><button class="opt" data-v="1">完整</button><button class="opt" data-v="2">只有字卡</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>畫面震動</span><div class="seg" data-k="shake"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>畫質</span><div class="seg" data-k="gfx"><button class="opt" data-v="2">高</button><button class="opt" data-v="1">中</button><button class="opt" data-v="0">低</button></div></div>
   <h3>按鍵設定</h3>
@@ -1597,7 +1622,7 @@ var TSK = [
   { id: "c_seam", sh: "發球讓對方更難接", br: "cnt", tier: 1, max: 1, name: "刁鑽發球", d: () => "發球讓對方一傳更難接（扣得比一般發球多 35%），接球鐵壁也一樣" },
   { id: "c_tip", sh: "吊球、輕打接得到", br: "cnt", tier: 1, max: 1, name: "吊球剋星", d: () => "對方吊球、輕打時，你接球的範圍大 35%" },
   { id: "c_lefty", sh: "面對左撇子不會看錯邊", br: "cnt", tier: 1, max: 1, name: "左手習慣", d: () => "面對左撇子不會看錯邊：你隊上的攔網判斷、你看到的預判光帶跟面對一般攻手一樣" },
-  { id: "c_lead", sh: "全隊量表變快、隊友更穩", br: "cnt", tier: 1, max: 1, name: "指揮", d: () => "全隊技能量表累積快 15%，AI 隊友碰球品質 +3%（多人合作時每個人都算）" },
+  { id: "c_lead", sh: "全隊技能能量變快、隊友更穩", br: "cnt", tier: 1, max: 1, name: "指揮", d: () => "全隊技能能量累積快 15%，AI 隊友碰球品質 +3%（多人合作時每個人都算）" },
   // ── 2026-12-05 新增 10 張（暫時版，等使用者試玩）──
   //   nw＝卡片上標「新」；全部 noAI：電腦對手、電腦隊友都不會帶（不影響現有平衡）。效果集中在 sim/skills/cards.js，數字在下面的 NC
   //   放在最後面：前面的卡編號（羅馬數字）不變。fit＝適合的位置（選卡畫面的「推薦給這個位置」）
@@ -2425,6 +2450,19 @@ var tourOf = (pf) => {
   pf.tour.tries = pf.tour.tries || {};
   return pf.tour;
 };
+var tourEntSeen = (pf, id) => {
+  if (!pf) return false;
+  const T = tourOf(pf);
+  return (T.tries[id] | 0) > 0 || !!(T.seen && T.seen[id]);
+};
+function tourEntMark(pf, id) {
+  if (!pf || !id) return;
+  const T = tourOf(pf);
+  if (T.seen && T.seen[id]) return;
+  T.seen = T.seen || {};
+  T.seen[id] = 1;
+  profSave();
+}
 var tourCleared = (pf, id) => !!tourOf(pf).clear[id];
 function tourOpen(pf, id) {
   const i = SCHOOL_ORDER.indexOf(id);
@@ -7129,8 +7167,8 @@ function figure(F, front) {
   };
   const ux = F.p[1] - F.n[1], uy = -(F.p[0] - F.n[0]), ud = Math.hypot(ux, uy) || 1, u = [ux / ud, uy / ud];
   const torso = (st2, g) => `<polygon points="${[[F.n[0] + u[0] * 7.5, F.n[1] + u[1] * 7.5], [F.n[0] - u[0] * 7.5, F.n[1] - u[1] * 7.5], [F.p[0] - u[0] * 5, F.p[1] - u[1] * 5], [F.p[0] + u[0] * 5, F.p[1] + u[1] * 5]].map((q) => q.map((v) => v.toFixed(1)).join(",")).join(" ")}" fill="${st2}" stroke="${st2}" stroke-width="${3.4 + g}" stroke-linejoin="round"/>`;
-  const head = (st2, g) => ln(F.n, F.h, 4.6 + g, st2) + dot(F.h, 7.2 + g / 2, st2);
-  const pass = (a, b, g) => leg(F.l[1], b, g) + arm(F.a[1], b, g) + torso(a, g) + head(a, g) + leg(F.l[0], a, g) + arm(F.a[0], a, g);
+  const head2 = (st2, g) => ln(F.n, F.h, 4.6 + g, st2) + dot(F.h, 7.2 + g / 2, st2);
+  const pass = (a, b, g) => leg(F.l[1], b, g) + arm(F.a[1], b, g) + torso(a, g) + head2(a, g) + leg(F.l[0], a, g) + arm(F.a[0], a, g);
   return `<g stroke-linecap="round" fill="none">${pass(INK, INK, 3.6)}${pass(front, BACK, 0)}</g>`;
 }
 function cardArt(s, pre) {
@@ -7349,10 +7387,10 @@ function renderProfile() {
     if (!s) return `<button class="loSlot empty" data-slot="${key}"><span class="loK">${kind}</span><b>＋ 空格</b><small>點下面的卡片放進來</small></button>`;
     return `<button class="loSlot has${s.act ? " act" : ""}${sw ? " swap" : ""}" data-slot="${key}" data-cur="${id}" data-sid="${rm ? id : ""}" style="--bc:${cardCol(s)}"${sw ? ` aria-label="把${s.name}換成${TS[pend].name}"` : ""}><span class="loArt">${cardArt(s, "s")}</span><span class="loK">${kind}</span><b>${s.name}</b><small>${sw ? "點這格：換成「" + TS[pend].name + "」" : s.sh || ""}</small>${sw ? '<i class="loSw">⇄</i>' : rm ? '<i class="loX" title="拿下來">×</i>' : ""}</button>`;
   };
-  const slots = `<div class="loRow a"><span class="loRl">◆<br>主動</span>${slot2(lo.act, "a", `主動・${k1("skill")}`)}${C.act > 1 ? slot2(lo.act2, "a2", `主動 2・${k1("skill2")}`) : lock("主動 2", SLOT_UNLOCK.act2)}</div><div class="loRow p"><span class="loRl">●<br>被動</span>${Array.from({ length: SLOT_MAX.pas }, (_, i) => i < C.pas ? slot2(lo.pas[i], String(i), "被動") : lock("被動 4", SLOT_UNLOCK.pas4)).join("")}</div>`;
+  const slots = `<div class="loRow a"><span class="loRl">◆<br>主動</span>${slot2(lo.act, "a", `主動 1<span class="loKey">・${k1("skill")}</span>`)}${C.act > 1 ? slot2(lo.act2, "a2", `主動 2<span class="loKey">・${k1("skill2")}</span>`) : lock("主動 2", SLOT_UNLOCK.act2)}</div><div class="loRow p"><span class="loRl">●<br>被動</span>${Array.from({ length: SLOT_MAX.pas }, (_, i) => i < C.pas ? slot2(lo.pas[i], String(i), "被動") : lock("被動 4", SLOT_UNLOCK.pas4)).join("")}</div>`;
   const chip = (k, txt, cls) => `<button class="loChip${cls ? " " + cls : ""}" data-lof="${k}" aria-pressed="${!!F[k]}">${txt}</button>`;
   $("trTree").innerHTML = `<div class="big2">${tabs}<small style="color:var(--dim);align-self:center">選中的組合就是下一場帶上場的</small></div>
-    <div class="loBarH"><b>這場帶上場</b><small>◆ 主動卡：量表滿了按鍵發動　● 被動卡：一直有效　點格子＝拿下來</small><span class="loBarB">${TV.undo ? '<button class="tb" data-undo>復原</button>' : ""}<button class="tb" data-rolereco title="照你現在打的位置換成一套推薦的組合（可以復原）">一鍵帶「${rn}」推薦</button></span></div>
+    <div class="loBarH"><b>這場帶上場</b><small>◆ 主動卡：技能能量滿了就能發動　● 被動卡：一直有效　點格子＝拿下來</small><span class="loBarB">${TV.undo ? '<button class="tb" data-undo>復原</button>' : ""}<button class="tb" data-rolereco title="照你現在打的位置換成一套推薦的組合（可以復原）">一鍵帶「${rn}」推薦</button></span></div>
     <div class="loBar${pend ? " swapping" : ""}" aria-label="這場帶上場的技能卡">${slots}</div>
     ${sc ? `<div class="loReco"><span class="loRcL">對 <b></b> 推薦：${R2.map((id) => TS[id] ? `<em class="${isOn(lo, id) ? "got" : ""}">${TS[id].name}</em>` : "").join("")}</span><span class="loRcB"><button class="tb" data-reco>一鍵帶推薦</button></span></div>` : ""}
     <p class="loMsg" aria-live="polite"></p>
@@ -7469,8 +7507,11 @@ function swapId(pf) {
 }
 function cardList(pf) {
   const F = TV.f, lo = loOf(pf), role = prep.role, R2 = recoList(), q = F.q.trim().toLowerCase().split(/\s+/).filter(Boolean), xp = (s) => pf.cards[s.id] | 0;
-  const L = TSK.map((s, i) => ({ s, i, sc: cardScore(s, role, R2) })).filter(({ s }) => (F.kind === "all" || F.kind === "act" === !!s.act) && (!F.brs.length || F.brs.includes(s.br)) && (!F.fit || cardFits(s, role)) && (!F.opp || R2.includes(s.id)) && (!F.eqd || isOn(lo, s.id)) && (!F.nw || !!s.nw) && q.every((w) => loText(s).includes(w)));
-  L.sort(F.sort === "lv" ? (a, b) => xp(b.s) - xp(a.s) || a.i - b.i : F.sort === "name" ? (a, b) => a.s.name.localeCompare(b.s.name, "zh-Hant") || a.i - b.i : F.sort === "no" ? (a, b) => a.i - b.i : (a, b) => b.sc - a.sc || xp(b.s) - xp(a.s) || a.i - b.i);
+  const hit = (s) => !q.length ? 0 : q.every((w) => s.name.toLowerCase().includes(w)) ? 3 : q.every((w) => (s.name + " " + (s.sh || "") + " " + TB.find((x) => x.id === s.br).name).toLowerCase().includes(w)) ? 2 : 1;
+  const L = TSK.map((s, i) => ({ s, i, sc: cardScore(s, role, R2), h: hit(s) })).filter(({ s }) => (F.kind === "all" || F.kind === "act" === !!s.act) && (!F.brs.length || F.brs.includes(s.br)) && (!F.fit || cardFits(s, role)) && (!F.opp || R2.includes(s.id)) && (!F.eqd || isOn(lo, s.id)) && (!F.nw || !!s.nw) && q.every((w) => loText(s).includes(w)));
+  L.sort(F.sort === "lv" ? (a, b) => xp(b.s) - xp(a.s) || a.i - b.i : F.sort === "name" ? (a, b) => a.s.name.localeCompare(b.s.name, "zh-Hant") || a.i - b.i : F.sort === "no" ? (a, b) => a.i - b.i : (a, b) => b.h - a.h || b.sc - a.sc || xp(b.s) - xp(a.s) || a.i - b.i);
+  TV.hit = {};
+  for (const x of L) TV.hit[x.s.id] = x.h;
   return L.map((x) => x.s);
 }
 function renderCards() {
@@ -7478,7 +7519,7 @@ function renderCards() {
   if (!pf || !box2) return;
   const lo = loOf(pf), role = prep.role, R2 = recoList(), oppT = oppTraits(), L = cardList(pf);
   const card = (s) => {
-    const b = TB.find((x) => x.id === s.br), on2 = isOn(lo, s.id), cn = counters(s.id), opp = R2.includes(s.id), star = opp || cardStar(s, role), why = star ? cardWhy(s, role, R2, oppT) : "", no = cardNo(s.id), lv = cardLv(pf.cards[s.id]);
+    const b = TB.find((x) => x.id === s.br), on2 = isOn(lo, s.id), cn = counters(s.id), opp = R2.includes(s.id), star = opp || cardStar(s, role), why = TV.hit && TV.hit[s.id] === 1 ? "完整說明裡提到「" + esc(TV.f.q.trim()) + "」" : star ? cardWhy(s, role, R2, oppT) : "", no = cardNo(s.id), lv = cardLv(pf.cards[s.id]);
     return `<button class="loCard tc${on2 ? " on" : ""}${s.act ? " act" : ""}${TV.sel === s.id ? " sel" : ""}" data-sk="${s.id}" aria-pressed="${on2}" aria-label="${s.name}：${s.act ? "主動" : "被動"}、${b.name}、Lv ${lv}${on2 ? "、已帶上" : ""}${s.nw ? "、新卡" : ""}${why ? "、推薦：" + why : ""}" style="--bc:${cardCol(s)}">
       ${on2 ? '<em class="loOk tcBadge">✔ 已帶</em>' : opp ? '<em class="loRc tcBadge">剋對手</em>' : ""}<em class="tcLv">Lv ${lv}</em>${s.nw ? '<em class="tcNew">新</em>' : ""}
       <span class="tcTop"><i>${s.act ? "◆ 主動" : "● 被動"}</i><i class="tcNo${no.length > 4 ? " s" : ""}">${no}</i><i>${b.name}</i></span>
@@ -7507,7 +7548,7 @@ function renderInfo() {
   box2.innerHTML = `<div class="tiTop"><span class="tiArt">${cardArt(s, "i")}</span><div class="tiH"><b style="color:${cardCol(s)}">${s.name}</b><span>${s.nw ? '<em class="tcNew st">新</em>' : ""}${s.act ? "◆ 主動卡" : "● 被動卡"}・${b.name}・Lv ${cl}${on2 ? '・<em class="loOn">已帶上場</em>' : ""}</span><span>${s.act ? "用掉的時機：" + (s.when || "") : "一直有效，不用按"}</span></div><button class="tiX" data-loclose aria-label="關閉說明">×</button></div>
       <div class="tiE">${rd(s.d(s.max * cardK(cl), m))}</div>${why ? `<div class="tiW">★ ${why}</div>` : ""}
       <div class="tiAct">${act2}</div>
-      <div class="tiM">卡片熟練度 Lv ${cl}（效果 ${Math.round(cardK(cl) * 100)}%）${cl < 5 ? `・再用 ${CARD_NEED[cl] - (pf.cards[s.id] | 0)} 點升級（帶上場一場 +1，${s.act ? "每發動一次 +2" : "被動卡每場 +1"}）` : "・已經最高"}</div>${cn.length ? `<div class="tiM">剋：${cn.map((t) => TRAITS[t].name).join("、")}</div>` : ""}${s.act ? `<div class="tiM">威力看${STAT[b.stat]}：目前 ${st100(st2[b.stat])} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>` : ""}`;
+      <div class="tiM">卡片熟練度 Lv ${cl}（效果 ${Math.round(cardK(cl) * 100)}%）${cl < 5 ? `・還差 ${CARD_NEED[cl] - (pf.cards[s.id] | 0)} 點熟練度升級（帶上場一場 +1，${s.act ? "每發動一次 +2" : "被動卡每場 +1"}）` : "・已經最高"}</div>${cn.length ? `<div class="tiM">剋：${cn.map((t) => TRAITS[t].name).join("、")}</div>` : ""}${s.act ? `<div class="tiM">威力看${STAT[b.stat]}：目前 ${st100(st2[b.stat])} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>` : ""}`;
 }
 var loOf = (pf) => normLo(pf.sets[pf.set], "oh", slotsOf(pf));
 var isOn = (lo, id) => lo.act === id || lo.act2 === id || lo.pas.includes(id);
@@ -8149,83 +8190,196 @@ function init_ui_tour() {
   });
 }
 
+// src/data/entrances.js
+var ENT_LINE = {
+  lefty: "用左手扣球，攔網看肩膀會猜錯邊",
+  power: "球又重又快，接到也常被打飛",
+  spring: "跳得很高，常從攔網上面打下來",
+  libero: "怎麼打都救得起來，吊球沒什麼用",
+  magic: "看不出要舉給誰，還會二次吊球",
+  multi: "吊球、輕打、改線路都會，專打空檔",
+  server: "發球很兇，專挑一傳最差的人",
+  quick: "什麼球都打快的，攔網還沒站好球就過來了",
+  sniper: "專打邊線和底線的角落",
+  floater: "只發飄球，球會晃，很難接到位",
+  reader: "攔網幾乎不會猜錯邊，假動作騙不到",
+  shadow: "看過你打球，專挑你防不到的地方",
+  mirror: "她學的是你的打法：你愛打哪裡，她就打哪裡",
+  tower: "攔網手又寬又高，扣球很難過去"
+};
+var ENT_NOTE = {
+  shadow: { head: "他看過你打球，你的習慣他都記得" },
+  mirror: { head: "她學的是你的打法", lines: ["你愛打哪裡，她就打哪裡", "想想自己最常打的落點，先守那裡"] }
+};
+var ENT_TIME = { full: 7.2, next: 4.6, note: 0.8, card: 2, cardNext: 1.5, guard: 0.35 };
+
 // src/ui/entrance.js
-var ENT_DUR = 7.2;
+var ENT_DUR = ENT_TIME.full;
 var esc3 = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+var EVS = ["keydown", "pointerdown", "mousedown", "touchstart"], EVO = { capture: true, passive: false };
+var shown = /* @__PURE__ */ new WeakSet(), skipTxt = () => TCH && TCH.on ? "點一下跳過" : "按任意鍵或點一下跳過";
 var cur = null;
 var entranceOn = () => !!cur;
-function startEntrance(p, done) {
-  if (cur) endEntrance(true);
-  const st2 = p.star || {}, tr = (p.traits || []).map((k) => TRAITS[k]).filter(Boolean), T = tr[0] || { col: "#ffd23f", name: "王牌", icon: "★" }, col = T.col || "#b388ff";
-  const shadow = (p.traits || []).includes("shadow");
-  const el2 = document.createElement("div");
-  el2.id = "entr";
-  el2.style.setProperty("--ec", col);
-  el2.innerHTML = `<div class="enBarT"></div><div class="enBarB"></div><div class="enRays"></div><div class="enFlash"></div>
-    <div class="enCard"><div class="enSch">${esc3(st2.school || "")}<span>・王牌登場</span></div>
-      <div class="enTitle">${esc3(st2.title || T.name)}</div>
-      <div class="enName">${esc3(p.name || p.ch && p.ch.name || "")}</div>
-      <div class="enTr">${tr.map((t) => `<b style="--tc:${t.col}"><i>${esc3(t.icon)}</i>${esc3(t.name)}</b>`).join("")}</div>
-      ${st2.quote ? `<div class="enQuote">「${esc3(st2.quote)}」</div>` : ""}
-      ${shadow ? `<div class="enSaw"><em>他看過你打球</em>${LEARNED_SAY.map((s, i) => `<div style="animation-delay:${3.3 + i * 0.35}s">・${esc3(s)}</div>`).join("")}</div>` : ""}</div>
-    <div class="enSkip">任何鍵跳過</div>`;
-  document.body.appendChild(el2);
-  const t0 = performance.now(), I = { p, t: 0 };
-  PRES.intro = I;
-  PRES.paused = true;
-  p.introT = 1e-3;
-  let slam = false;
-  const skip2 = (e) => {
-    if (I.t < 0.35) return;
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    endEntrance(false);
+var entranceShown = (p) => shown.has(p);
+function entranceMode() {
+  if (MATCH.mode !== "tour" || NET && NET.on) return "off";
+  const v = S.ent === void 0 ? 1 : +S.ent;
+  if (!v) return "off";
+  if (v === 2) return "card";
+  return tourEntSeen(profCur(), MATCH.school) ? "card" : "full";
+}
+function entranceStars() {
+  const sc = SCHOOLS[MATCH.school], ord = (sc && sc.stars || []).map((s) => s.name), at = (p) => {
+    const i = ord.indexOf(p.name);
+    return i < 0 ? 99 : i;
   };
-  cur = { el: el2, p, done, skip: skip2, raf: 0 };
+  return (WORLD.players || []).filter((p) => p.team !== WORLD.ME && p.star).sort((a, b) => at(a) - at(b));
+}
+function entranceCard(p) {
+  const st2 = p.star || {}, sc = SCHOOLS[MATCH.school] || {}, ks = (p.traits || []).filter((k) => TRAITS[k]);
+  const tr = ks.map((k) => ({ k, name: TRAITS[k].name || "", icon: TRAITS[k].icon || "", col: TRAITS[k].col || "#ffd23f", line: ENT_LINE[k] || "" })), nk = ks.find((k) => ENT_NOTE[k]);
+  const note = nk ? { k: nk, head: ENT_NOTE[nk].head || "", lines: (nk === "shadow" ? LEARNED_SAY : ENT_NOTE[nk].lines) || [] } : null;
+  return { school: st2.school || sc.name || "", title: st2.title || (tr[0] ? tr[0].name : "王牌"), name: p.name || p.ch && p.ch.name || "", pos: ROLE[p.role] ? ROLE[p.role].name : "", tr, quote: st2.quote || "", note, col: tr[0] && tr[0].col || sc.col || "#ffd23f" };
+}
+var chips = (D3) => D3.tr.length ? `<div class="enTr">${D3.tr.map((t) => `<b style="--tc:${esc3(t.col)}"><i>${esc3(t.icon)}</i>${esc3(t.name)}</b>`).join("")}</div>` : "";
+var head = (D3, i, n) => `<div class="enSch">${esc3(D3.school)}<span>${D3.school ? "・" : ""}王牌登場${n > 1 ? `　${i + 1}／${n}` : ""}</span></div>`;
+function fullHTML(D3, i, n) {
+  const ln = D3.tr.filter((t) => t.line && !(D3.note && D3.note.k === t.k));
+  return `<div class="enRays"></div><div class="enFlash"></div><div class="enCard">${head(D3, i, n)}
+    <div class="enTitle">${esc3(D3.title)}</div>
+    <div class="enName">${esc3(D3.name)}${D3.pos ? `<small>${esc3(D3.pos)}</small>` : ""}</div>${chips(D3)}
+    ${ln.length ? `<div class="enLn">${ln.map((t) => `<div><b style="color:${esc3(t.col)}">${esc3(t.name)}</b>${esc3(t.line)}</div>`).join("")}</div>` : ""}
+    ${D3.quote ? `<div class="enQuote">「${esc3(D3.quote)}」</div>` : ""}
+    ${D3.note ? `<div class="enSaw"><em>${esc3(D3.note.head)}</em>${D3.note.lines.map((s, k) => `<div style="animation-delay:${3.3 + k * 0.35}s">・${esc3(s)}</div>`).join("")}</div>` : ""}</div>`;
+}
+function miniHTML(D3, i, n) {
+  const t = D3.tr.find((t2) => t2.line);
+  return `<div class="enMini">${head(D3, i, n)}
+    <div class="enMN"><b>${esc3(D3.name)}</b>${D3.pos ? `<small>${esc3(D3.pos)}</small>` : ""}${D3.title ? `<em>${esc3(D3.title)}</em>` : ""}</div>${chips(D3)}
+    ${t ? `<div class="enLn"><div>${esc3(t.line)}</div></div>` : ""}
+    ${D3.quote ? `<div class="enQuote">「${esc3(D3.quote)}」</div>` : ""}<div class="enHint">${skipTxt()}</div></div><div class="enShade"></div>`;
+}
+function padDown() {
   try {
-    SFX.call && SFX.call();
+    const L = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const g of L) if (g && g.buttons && [...g.buttons].some((b) => b && (b.pressed || b.value > 0.5))) return true;
   } catch (e) {
   }
-  const tick = () => {
-    if (!cur || cur.p !== p) return;
-    I.t = (performance.now() - t0) / 1e3;
-    p.introT = Math.max(1e-3, I.t);
-    if (!slam && I.t >= 1.6) {
-      slam = true;
-      PRES.shake = Math.max(PRES.shake || 0, 0.9);
-      try {
-        SFX.spike && SFX.spike();
-      } catch (e) {
-      }
+  return false;
+}
+var sfx = (k) => {
+  try {
+    SFX[k] && SFX[k]();
+  } catch (e) {
+  }
+};
+function nextStar() {
+  const c = cur;
+  if (!c) return;
+  c.i++;
+  if (c.i >= c.L.length) {
+    endEntrance(false);
+    return;
+  }
+  const p = c.L[c.i], D3 = entranceCard(p), first2 = c.i === 0, full = c.mode === "full";
+  if (c.p && c.p.introT) c.p.introT = 0;
+  c.p = p;
+  c.t0 = performance.now();
+  c.slam = false;
+  shown.add(p);
+  c.dur = full ? first2 ? ENT_TIME.full : ENT_TIME.next + (D3.note ? ENT_TIME.note : 0) : first2 ? ENT_TIME.card : ENT_TIME.cardNext;
+  c.el.style.setProperty("--ec", D3.col);
+  if (c.seg) c.seg.remove();
+  c.seg = document.createElement("div");
+  c.seg.className = "enSeg";
+  c.seg.innerHTML = full ? fullHTML(D3, c.i, c.L.length) : miniHTML(D3, c.i, c.L.length);
+  c.el.appendChild(c.seg);
+  if (!full) {
+    const m = c.seg.querySelector(".enMini"), sh = c.seg.querySelector(".enShade");
+    if (m && sh) sh.style.height = m.offsetHeight + 54 + "px";
+  }
+  if (full) {
+    PRES.intro = { p, t: 0 };
+    p.introT = 1e-3;
+    PRES.shake = 0;
+  }
+  sfx("call");
+}
+function tick() {
+  const c = cur;
+  if (!c) return;
+  const now = performance.now(), t = (now - c.t0) / 1e3;
+  if (c.mode === "full") {
+    PRES.intro.t = t;
+    c.p.introT = Math.max(1e-3, t);
+    if (!c.slam && t >= 1.6) {
+      c.slam = true;
+      if (+S.shake !== 0) PRES.shake = Math.max(PRES.shake || 0, 0.9);
+      sfx("spike");
     }
-    if (I.t >= ENT_DUR) {
-      endEntrance(false);
-      return;
+  }
+  const pad = padDown();
+  if (pad && !c.pad && now - c.t00 >= ENT_TIME.guard * 1e3) {
+    endEntrance(false);
+    return;
+  }
+  c.pad = pad;
+  if (t >= c.dur) {
+    nextStar();
+    if (cur !== c) return;
+  }
+  c.raf = requestAnimationFrame(tick);
+}
+function playEntrance(done) {
+  if (cur) endEntrance(true);
+  const mode = entranceMode(), L = mode === "off" ? [] : entranceStars();
+  if (!L.length) {
+    if (done) done();
+    return "off";
+  }
+  if (mode === "full") tourEntMark(profCur(), MATCH.school);
+  const el2 = document.createElement("div");
+  el2.id = "entr";
+  if (mode === "card") el2.className = "card";
+  el2.innerHTML = mode === "full" ? `<div class="enBarT"></div><div class="enBarB"></div><div class="enSkip">${skipTxt()}</div>` : "";
+  {
+    const oi = document.getElementById("oppIntro");
+    if (oi) oi.classList.remove("on");
+  }
+  document.body.appendChild(el2);
+  const skip2 = (e) => {
+    if (e) {
+      if (e.type !== "keydown" || !(e.ctrlKey || e.metaKey || e.altKey || /^Fd+$/.test(e.code || ""))) e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.repeat) return;
     }
-    cur.raf = requestAnimationFrame(tick);
+    if (!cur || performance.now() - cur.t00 < ENT_TIME.guard * 1e3) return;
+    endEntrance(false);
   };
-  cur.raf = requestAnimationFrame(tick);
-  window.addEventListener("keydown", skip2, true);
-  window.addEventListener("mousedown", skip2, true);
-  window.addEventListener("touchstart", skip2, true);
+  cur = { el: el2, L, i: -1, mode, done, skip: skip2, raf: 0, t0: 0, t00: performance.now(), dur: 0, slam: false, seg: null, p: null, pad: padDown() };
+  for (const p of L) shown.add(p);
+  PRES.paused = true;
+  for (const n of EVS) window.addEventListener(n, skip2, EVO);
+  nextStar();
+  if (cur) cur.raf = requestAnimationFrame(tick);
+  return mode;
 }
 function endEntrance(silent) {
   if (!cur) return;
-  const { el: el2, p, done, skip: skip2, raf } = cur;
+  const c = cur;
   cur = null;
-  cancelAnimationFrame(raf);
-  window.removeEventListener("keydown", skip2, true);
-  window.removeEventListener("mousedown", skip2, true);
-  window.removeEventListener("touchstart", skip2, true);
-  p.introT = 0;
+  cancelAnimationFrame(c.raf);
+  for (const n of EVS) window.removeEventListener(n, c.skip, EVO);
+  for (const p of c.L) {
+    shown.add(p);
+    if (p.introT) p.introT = 0;
+  }
   PRES.intro = null;
   PRES.paused = false;
   PRES.shake = 0;
-  el2.classList.add("out");
-  setTimeout(() => el2.remove(), 450);
-  if (!silent && done) done();
+  c.el.classList.add("out");
+  setTimeout(() => c.el.remove(), 450);
+  if (!silent && c.done) c.done();
 }
 
 // src/data/accessories.js
@@ -11175,10 +11329,10 @@ function buildRig(p, sc = scene) {
   spine.position.y = 0.03;
   hips.add(spine);
   add(spine, new TH.CylinderGeometry(0.17, 0.15, 0.55, 12).translate(0, 0.28, 0), body);
-  const head = new TH.Group();
-  head.position.y = 0.64;
-  spine.add(head);
-  add(head, new TH.SphereGeometry(0.11, 14, 10), skin, 0, 0.12, 0);
+  const head2 = new TH.Group();
+  head2.position.y = 0.64;
+  spine.add(head2);
+  add(head2, new TH.SphereGeometry(0.11, 14, 10), skin, 0, 0.12, 0);
   const arms = [-1, 1].map((s) => {
     const sh = new TH.Group();
     sh.position.set(s * 0.205, 0.48, 0);
@@ -11198,10 +11352,10 @@ function buildRig(p, sc = scene) {
   aura.scale.set(0.85, 1.45, 0.85);
   root.add(aura);
   sc.add(root);
-  const R2 = { g: root, hips, spine, head, legs, arms, aura, simple, pl: p, mw: 0 };
+  const R2 = { g: root, hips, spine, head: head2, legs, arms, aura, simple, pl: p, mw: 0 };
   const hair = hairGroup(p);
   if (!attachGLB(R2, p, hair)) {
-    head.add(hair);
+    head2.add(hair);
     hair.position.y = 0.12;
     hair.scale.setScalar(1.05);
   }
@@ -11914,11 +12068,7 @@ function init_ui_prep_2() {
   $("pGo").onclick = () => {
     show(null);
     newGame();
-    {
-      const sh = MATCH.mode === "tour" && WORLD.players.find((p) => p.team !== WORLD.ME && p.traits && p.traits.includes("shadow"));
-      if (sh) startEntrance(sh, oppIntro);
-      else oppIntro();
-    }
+    playEntrance(oppIntro);
     g3.focus();
     try {
       const r = g3.requestPointerLock();
@@ -12048,8 +12198,8 @@ function init_ui_screens() {
 // src/ui/settings.js
 function syncSeg() {
   document.querySelectorAll(".seg[data-k]").forEach((seg) => {
-    const k = seg.dataset.k;
-    seg.querySelectorAll(".opt").forEach((b) => b.setAttribute("aria-pressed", String(String(S[k]) === b.dataset.v)));
+    const k = seg.dataset.k, v = S[k] === void 0 && seg.dataset.def !== void 0 ? seg.dataset.def : S[k];
+    seg.querySelectorAll(".opt").forEach((b) => b.setAttribute("aria-pressed", String(String(v) === b.dataset.v)));
   });
 }
 var setFromPause = false;
@@ -17694,11 +17844,11 @@ var BODY = { leg: 0.1, torso: 0.13, head: 0.11 };
 function bodyParts(p) {
   if (p.dive > 0 || p.rec > 0 || p.stun > 0) return null;
   const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), x = p.x, y = p.y, z = p.z, crouch = p.ready && p.y <= 0;
-  const hip = crouch ? 0.72 : 0.95, lean = crouch ? 0.24 : 0.03, top = crouch ? 1.24 : 1.45, head = crouch ? 1.42 : 1.72, hf = crouch ? 0.32 : 0.05;
+  const hip = crouch ? 0.72 : 0.95, lean = crouch ? 0.24 : 0.03, top = crouch ? 1.24 : 1.45, head2 = crouch ? 1.42 : 1.72, hf = crouch ? 0.32 : 0.05;
   return [
     [x, y + 0.12, z, x, y + hip - 0.08, z, BODY.leg],
     [x, y + hip, z, x + fx * lean, y + top, z + fz * lean, BODY.torso],
-    [x + fx * hf, y + head, z + fz * hf, x + fx * hf, y + head, z + fz * hf, BODY.head]
+    [x + fx * hf, y + head2, z + fz * hf, x + fx * hf, y + head2, z + fz * hf, BODY.head]
   ];
 }
 function segSeg(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz) {
@@ -18894,10 +19044,10 @@ var warmed = false;
 var intro = /* @__PURE__ */ new WeakSet();
 var introAny = null;
 function starIntro() {
-  if (MATCH.mode !== "tour" || WORLD.state !== "serve" || busyT > 0) return;
-  const S2 = WORLD.players.filter((p2) => p2.star && !intro.has(p2));
-  if (!S2.length) return;
-  const first2 = introAny !== WORLD.players, p = S2.includes(WORLD.server) ? WORLD.server : first2 ? S2[0] : null;
+  if (MATCH.mode !== "tour" || WORLD.state !== "serve" || busyT > 0 || +S.ent === 0 || entranceOn()) return;
+  const L = WORLD.players.filter((p2) => p2.star && !intro.has(p2) && !entranceShown(p2));
+  if (!L.length) return;
+  const first2 = introAny !== WORLD.players, p = L.includes(WORLD.server) ? WORLD.server : first2 ? L[0] : null;
   if (!p) return;
   const R2 = rigs[WORLD.players.indexOf(p)];
   if (R2 && R2.g && !shots.has(R2.g)) return;
