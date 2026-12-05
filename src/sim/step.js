@@ -54,9 +54,11 @@ export function update0(dt){
     if(s.human&&!WORLD.ball.toss&&WORLD.stT<=SRV_WAIT)s.autoSrv=0;
     if(s.human&&!WORLD.ball.toss&&WORLD.stT>SRV_WAIT&&MATCH.mode!=='train'){startToss(s,'stand');s.autoSrv=WORLD.time+WORLD.ball.tossT;}
     if(s.human&&WORLD.ball.toss&&s.autoSrv&&WORLD.time>=s.autoSrv-.02){s.autoSrv=0;doServe(s,WORLD.ball.tossKind==='stand'?'stand':WORLD.ball.tossKind,.5);return;}
-    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6){s.tk=featSrv(s)||(learnOn(s)?learnSrvKind():hasT(s,'floater')?(rnd()<.6?'jf':'jfloat'):rnd()<aiJumpServeChance(s)*(hasT(s,'server')?2.2:1)*(psOf(s).jsrv||1)*jsrvMul(s)*(WORLD.tac&&WORLD.tac[s.team].srv==='bomb'?1.8:1)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand');startToss(s,s.tk);
+    if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6&&WORLD.ball.aiK&&(Math.abs(s.x-s.tx)<.12||WORLD.stT>4.6)){s.tk=WORLD.ball.aiK;startToss(s,s.tk);if(jumpSrv(s.tk)){s.tx=srvContact(s,s.tk).x-tnet(s.team)*.3;}}
+    else if(!s.human&&!WORLD.ball.toss&&WORLD.stT>2.6&&!WORLD.ball.aiK){s.tk=featSrv(s)||(learnOn(s)?learnSrvKind():hasT(s,'floater')?(rnd()<.6?'jf':'jfloat'):rnd()<aiJumpServeChance(s)*(hasT(s,'server')?2.2:1)*(psOf(s).jsrv||1)*jsrvMul(s)*(WORLD.tac&&WORLD.tac[s.team].srv==='bomb'?1.8:1)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand');WORLD.ball.aiK=s.tk;   /* 先決定發哪一種；大力跳發要先退後再拋（上一行等他走到位） */
+      if(jumpSrv(s.tk)&&s.tk!=='jf')s.tx=sd(s.team)*(M.half+2.4);
       // 跳發：一路跑到拋球的落點下面（以前助跑 0.4 秒後就往回走，擊球時人離球還有 1.3 公尺）
-      if(jumpSrv(s.tk)){s.tx=srvContact(s,s.tk).x-tnet(s.team)*.3;}}
+      else{startToss(s,s.tk);if(jumpSrv(s.tk))s.tx=srvContact(s,s.tk).x-tnet(s.team)*.3;}}
     if(WORLD.ball.toss){WORLD.ball.vy-=G*dt;WORLD.ball.y+=WORLD.ball.vy*dt;WORLD.ball.x+=WORLD.ball.vx*dt;WORLD.ball.z+=WORLD.ball.vz*dt;
       if(!s.human){if(jumpSrv(s.tk)&&s.y===0){if(WORLD.time-s.tossAt>.12&&WORLD.ball.vy>2.4){s.vx=tnet(s.team)*(s.tk==='jf'?1.5:2.6);s.vz=0;s.lungeT=.05;}if(WORLD.ball.vy<2.6&&WORLD.ball.vy>0&&s.loadT<=0){s.loadT=.1;s.loadApp=.6;}}
         if(WORLD.ball.vy<0&&WORLD.ball.y<=s.y+HANDUP+.2&&(!jumpSrv(s.tk)||s.y>.3))doServe(s,s.tk,clamp(.5+rnd()*.45+D(s).q,0,1));}

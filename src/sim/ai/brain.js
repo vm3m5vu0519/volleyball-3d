@@ -39,6 +39,7 @@ export const TSTAT={decoy:0,kill:0};   // 測試用：各怪招決定要用的�
 export const LAG={jump:.7,min:.05,max:.3};
 function settle(t){const B=WORLD.ball,now=WORLD.time,play=WORLD.state==='play'&&!!B,T=team(t);
   for(let i=0;i<T.length;i++){const p=T[i];if(p.human||p.tx===undefined)continue;const dx=p.tx,dz=p.tz;
+    if(WORLD.state==='serve'&&p===WORLD.server){p.gx=dx;p.gz=dz;p.gT=0;continue;}   /* 發球員不延遲：站位和助跑終點只設一次，被延遲蓋掉就會走進場內發球（2026-12-05 修） */
     const urgent=play&&(B.call[t]===p||B.setter===p||B.quickMB===p||B.setInfo&&B.setInfo.hitter===p||p.approach||p.mark&&p.mark.s===B.serial||p.dgS===B.serial||p.y>0||p.dive>0||p.jumpAt>0
       ||B.lastTeam!==t&&B.lastTeam!==null&&B.touches>=1&&Math.abs(p.x)<2.4||B.dcy&&B.dcy.p===p||B.nk&&B.nk.p[t]===p);
     if(p.gx===undefined||urgent){p.gx=dx;p.gz=dz;p.gT=0;continue;}

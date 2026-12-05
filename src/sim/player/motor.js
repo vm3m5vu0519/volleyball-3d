@@ -34,7 +34,7 @@ export function updatePlayer(p,dt){
     if(p.y<=0){p.y=0;p.vy=0;p.app=0;p.plan=null;p.jset=null;p.assist=false;p.landT=p.jk==='blk'?.1:.2;p.jk='';p.charging=false;p.swingReq=null;if(!p.act||['jump','spike','block','serve'].includes(p.act.slot))IO.actKey(p,'land',.02);}}
   else{const toward=p.vx*tnet(p.team);p.run=toward>1.6?Math.min(1,p.run+dt*2.2):Math.max(0,p.run-dt*3);}
   const lim=M.half+M.gx-1,s=sd(p.team),zl=M.wid+M.gz-1;   /* 牆在 |x|=half+7、|z|=wid+6：以前可以走到牆上甚至穿過去（z 到 wid+6.5），鏡頭跟到牆外就看到牆的背面，整個畫面全黑 */p.x=s<0?clamp(p.x,-lim,-.3):clamp(p.x,.3,lim);p.z=clamp(p.z,-zl,zl);
-  if(WORLD.state==='serve'&&p===WORLD.server&&!WORLD.ball.toss)p.x=s<0?Math.min(p.x,-(M.half+.4)):Math.max(p.x,M.half+.4);
+  if(WORLD.state==='serve'&&p===WORLD.server&&(!WORLD.ball.toss||p.y<=0)){const lx=M.half+(WORLD.ball.toss?.15:.4);p.x=s<0?Math.min(p.x,-lx):Math.max(p.x,lx);}   /* 拋球後：腳還在地上就不能踩進場內（.15＝身體中心，腳尖剛好在線後）；跳起來之後落進場內是合法的 */
   const toNet=p.team?-Math.PI/2:Math.PI/2,sp=Math.hypot(p.vx,p.vz);let want=toNet;
   if(p.dive>0)want=Math.atan2(p.vx,p.vz);
   else if(WORLD.state==='play'&&Math.sign(WORLD.ball.x)===s&&Math.hypot(WORLD.ball.x-p.x,WORLD.ball.z-p.z)<3.5&&p.y===0)want=Math.atan2(WORLD.ball.x-p.x,WORLD.ball.z-p.z);

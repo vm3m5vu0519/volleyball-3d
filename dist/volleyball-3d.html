@@ -4680,7 +4680,7 @@ function blockResolve(zc, yc, atkT, defT) {
     return true;
   }
   if (back) {
-    say(Math.abs(vz) > 4 ? "碰手彈開！" : "攔回！", Math.abs(vz) > 4 ? "#ffb347" : "#7af0c0", true);
+    say(Math.abs(vz) > 4 ? "碰手彈開！" : "攔回！重新三次", Math.abs(vz) > 4 ? "#ffb347" : "#7af0c0", true);
     if (typeof HOOKS.blockFx === "function") HOOKS.blockFx(0, yc, zc, "back");
     pop(b, "BLOCK", "#7af0c0");
     fxAt("#7af0c0", 14);
@@ -4701,7 +4701,7 @@ function blockResolve(zc, yc, atkT, defT) {
     return true;
   }
   if (k === "tip" && !SOFT) {
-    say("擦到手！", "#c9f0ff");
+    say("擦到手！還有三次", "#c9f0ff");
     fxAt("#c9f0ff", 8);
     IO.SFX.block();
     res("tip");
@@ -4716,7 +4716,7 @@ function blockResolve(zc, yc, atkT, defT) {
     res("through");
     return true;
   }
-  say(Math.abs(vz) > 4 ? "碰手彈開！" : "撐起！", "#c9f0ff");
+  say(Math.abs(vz) > 4 ? "碰手彈開！" : "撐起！還有三次", "#c9f0ff");
   if (typeof HOOKS.blockFx === "function") HOOKS.blockFx(0, yc, zc, "soft");
   fxAt("#c9f0ff", 12);
   IO.SFX.block();
@@ -17435,6 +17435,12 @@ function settle(t) {
     const p = T[i];
     if (p.human || p.tx === void 0) continue;
     const dx = p.tx, dz = p.tz;
+    if (WORLD.state === "serve" && p === WORLD.server) {
+      p.gx = dx;
+      p.gz = dz;
+      p.gT = 0;
+      continue;
+    }
     const urgent = play3 && (B.call[t] === p || B.setter === p || B.quickMB === p || B.setInfo && B.setInfo.hitter === p || p.approach || p.mark && p.mark.s === B.serial || p.dgS === B.serial || p.y > 0 || p.dive > 0 || p.jumpAt > 0 || B.lastTeam !== t && B.lastTeam !== null && B.touches >= 1 && Math.abs(p.x) < 2.4 || B.dcy && B.dcy.p === p || B.nk && B.nk.p[t] === p);
     if (p.gx === void 0 || urgent) {
       p.gx = dx;
@@ -18353,7 +18359,10 @@ function updatePlayer(p, dt) {
   const lim = M.half + M.gx - 1, s = sd(p.team), zl = M.wid + M.gz - 1;
   p.x = s < 0 ? clamp(p.x, -lim, -0.3) : clamp(p.x, 0.3, lim);
   p.z = clamp(p.z, -zl, zl);
-  if (WORLD.state === "serve" && p === WORLD.server && !WORLD.ball.toss) p.x = s < 0 ? Math.min(p.x, -(M.half + 0.4)) : Math.max(p.x, M.half + 0.4);
+  if (WORLD.state === "serve" && p === WORLD.server && (!WORLD.ball.toss || p.y <= 0)) {
+    const lx = M.half + (WORLD.ball.toss ? 0.15 : 0.4);
+    p.x = s < 0 ? Math.min(p.x, -lx) : Math.max(p.x, lx);
+  }
   const toNet = p.team ? -Math.PI / 2 : Math.PI / 2, sp2 = Math.hypot(p.vx, p.vz);
   let want = toNet;
   if (p.dive > 0) want = Math.atan2(p.vx, p.vz);
@@ -18445,11 +18454,19 @@ function update0(dt) {
       doServe(s, WORLD.ball.tossKind === "stand" ? "stand" : WORLD.ball.tossKind, 0.5);
       return;
     }
-    if (!s.human && !WORLD.ball.toss && WORLD.stT > 2.6) {
-      s.tk = featSrv(s) || (learnOn(s) ? learnSrvKind() : hasT2(s, "floater") ? rnd() < 0.6 ? "jf" : "jfloat" : rnd() < aiJumpServeChance(s) * (hasT2(s, "server") ? 2.2 : 1) * (psOf(s).jsrv || 1) * jsrvMul(s) * (WORLD.tac && WORLD.tac[s.team].srv === "bomb" ? 1.8 : 1) ? "jump" : rnd() < 0.35 ? "jf" : rnd() < 0.35 ? "jfloat" : "stand");
+    if (!s.human && !WORLD.ball.toss && WORLD.stT > 2.6 && WORLD.ball.aiK && (Math.abs(s.x - s.tx) < 0.12 || WORLD.stT > 4.6)) {
+      s.tk = WORLD.ball.aiK;
       startToss(s, s.tk);
       if (jumpSrv(s.tk)) {
         s.tx = srvContact(s, s.tk).x - tnet(s.team) * 0.3;
+      }
+    } else if (!s.human && !WORLD.ball.toss && WORLD.stT > 2.6 && !WORLD.ball.aiK) {
+      s.tk = featSrv(s) || (learnOn(s) ? learnSrvKind() : hasT2(s, "floater") ? rnd() < 0.6 ? "jf" : "jfloat" : rnd() < aiJumpServeChance(s) * (hasT2(s, "server") ? 2.2 : 1) * (psOf(s).jsrv || 1) * jsrvMul(s) * (WORLD.tac && WORLD.tac[s.team].srv === "bomb" ? 1.8 : 1) ? "jump" : rnd() < 0.35 ? "jf" : rnd() < 0.35 ? "jfloat" : "stand");
+      WORLD.ball.aiK = s.tk;
+      if (jumpSrv(s.tk) && s.tk !== "jf") s.tx = sd(s.team) * (M.half + 2.4);
+      else {
+        startToss(s, s.tk);
+        if (jumpSrv(s.tk)) s.tx = srvContact(s, s.tk).x - tnet(s.team) * 0.3;
       }
     }
     if (WORLD.ball.toss) {
