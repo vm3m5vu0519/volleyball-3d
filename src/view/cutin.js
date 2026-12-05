@@ -1,6 +1,6 @@
 // 大招演出（cut-in）：只用網頁元素和 CSS 動畫，不碰 3D 場景；遊戲和角色工作室共用
 // mini:true＝精簡版（側邊小標籤）
-// playCutin({name:角色名, skill:技能名, col:主色, col2:副色, tag:小字, style, dur, img:角色特寫圖（可以沒有）, right:從右邊進場})
+// playCutin({name:角色名, skill:技能名, col:主色, col2:副色, tag:小字, style, dur, img:角色特寫圖（可以沒有）, art:立繪（data/lobbyArt.js 的一筆，有的話優先用，照 face 裁成頭肩特寫）, right:從右邊進場})
 let host=null;
 const CSS=`
 .cutin{position:fixed;left:0;right:0;top:80%;height:min(21vh,180px);transform:translateY(-50%);z-index:60;pointer-events:none;overflow:hidden;
@@ -20,6 +20,9 @@ const CSS=`
 .cutin .ciFlash{position:absolute;inset:0;background:#fff;animation:ciFlash var(--d) linear both}
 .cutin.right .ciImg{right:auto;left:6%}.cutin.right .ciTxt{left:auto;right:7%;text-align:right}
 .cutin.right{clip-path:polygon(0 0,100% 18%,100% 100%,0 82%)}.cutin.right .ciEdge{transform:rotate(2.2deg)}
+/* 立繪特寫：透明底，比 3D 特寫大一點、往上多露一點，不加左右漸層以外的濾鏡 */
+.cutin .ciImg.art{top:-14%;bottom:-14%;background-repeat:no-repeat;background-size:var(--bw) auto;background-position:var(--bx) var(--by);filter:drop-shadow(0 0 10px rgba(0,0,0,.6));-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%)}
+.cutin.mini .ciImg.art{top:0;bottom:0}
 /* 精簡版：畫面側邊的小標籤，不擋球場中央（隊友、對手發動，或多人連線時用） */
 .cutin.mini{top:15%;left:0;right:auto;width:min(430px,48vw);height:84px;transform:none;clip-path:polygon(0 0,100% 0,calc(100% - 28px) 100%,0 100%);animation:ciMini var(--d) cubic-bezier(.2,.9,.2,1) both}
 .cutin.mini.right{left:auto;right:0;clip-path:polygon(28px 0,100% 0,100% 100%,0 100%);animation-name:ciMiniR}
@@ -46,5 +49,8 @@ export function playCutin(o){
   el.style.setProperty('--c',o.col||'#ffd400');el.style.setProperty('--c2',o.col2||'#ffffff');el.style.setProperty('--d',d+'s');
   el.innerHTML='<div class="ciBg"></div><div class="ciLines"></div><div class="ciImg"></div><div class="ciEdge t"></div><div class="ciEdge b"></div><div class="ciTxt"><span class="ciTag"></span><div class="ciSk"></div><div class="ciNm"></div></div><div class="ciFlash"></div>';
   const q=c=>el.querySelector(c);q('.ciTag').textContent=o.tag||'SKILL';q('.ciSk').textContent=o.skill||'';q('.ciNm').textContent=o.name||'';
-  if(o.img)q('.ciImg').style.backgroundImage=`url(${o.img})`;else q('.ciImg').remove();
+  const im=q('.ciImg'),A=o.art;
+  if(A&&A.url&&A.face){const b=A.face[2]*A.h,l=A.face[0]*A.w-b/2,t=A.face[1]*A.h-b*.42;im.classList.add('art');im.style.backgroundImage=`url(${A.url})`;
+    im.style.setProperty('--bw',(A.w/b*100).toFixed(1)+'%');im.style.setProperty('--bx',(l/(A.w-b)*100).toFixed(1)+'%');im.style.setProperty('--by',(t/(A.h-b)*100).toFixed(1)+'%');}
+  else if(o.img)im.style.backgroundImage=`url(${o.img})`;else im.remove();
   host.appendChild(el);setTimeout(()=>el.remove(),d*1000+80);return el;}

@@ -21,6 +21,7 @@ ap.add_argument('src'); ap.add_argument('dst')
 ap.add_argument('--h', type=int, default=1600, help='成品高度（像素）')
 ap.add_argument('--q', type=int, default=86, help='WebP 品質')
 ap.add_argument('--model', default='isnet-anime')
+ap.add_argument('--white', type=int, default=0, help='1＝衣服或球的顏色跟底色幾乎一樣（白衣服配白底）：被線條圍住的小塊只有在分割也說是底的時候才挖掉，人裡面一律補實')
 ap.add_argument('--check', default='', help='檢查圖要存到哪個資料夾（不給就不存）')
 a = ap.parse_args()
 try: sys.stdout.reconfigure(encoding='utf-8')
@@ -53,7 +54,7 @@ far = ndi.distance_transform_edt(~out_bg)                # 每個像素離「確
 for i in np.where(sizes > 60)[0] + 1:
     if i in border: continue
     blob = lab == i
-    if dist[blob].mean() < 9 and (far[blob].min() < 30 or mask[blob].mean() < 0.5): out_bg |= blob; pocket |= blob
+    if dist[blob].mean() < 9 and (mask[blob].mean() < 0.5 if a.white else (far[blob].min() < 30 or mask[blob].mean() < 0.5)): out_bg |= blob; pocket |= blob
 alpha = mask.copy()
 soft = np.clip((dist - 6) / 22, 0, 1)                   # 底色附近的柔邊（0＝就是底色）
 alpha = np.where(ndi.binary_dilation(out_bg, iterations=2), np.minimum(alpha, soft), alpha)
@@ -71,6 +72,9 @@ alpha[hole] = 1.0
 # 前景裡面半透明、顏色又明顯不是底色的地方（白衣服上被削弱的區塊）也補實
 inner = ndi.binary_erosion(filled, iterations=6)
 alpha = np.where(inner & (dist > 20), 1.0, alpha)
+if a.white:
+    solid = ndi.binary_fill_holes(mask > 0.5)
+    alpha = np.where(ndi.binary_erosion(solid, iterations=3) & (mask > 0.5), 1.0, alpha)
 # 只留最大的一塊加上夠大的碎片（去掉飄在外面的雜點）
 lab2, n2 = ndi.label(alpha > 0.05)
 if n2 > 1:

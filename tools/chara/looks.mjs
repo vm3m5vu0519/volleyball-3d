@@ -92,3 +92,39 @@ export const LOOKS = {
     neg: '1girl, female, breasts, long hair, twintails, skirt, bodysuit, shirtless, bare chest, navel, midriff, bodybuilder, muscular, abs, pectorals, thick thighs, bare legs, short shorts, tight clothes, skin tight, shiny skin, oily skin, sleeveless, old, beard, facial hair, hat, child, shota, chibi, round face, big eyes, fang, spiked hair, long eyelashes, makeup, tactical vest, military, pouch, holster, harness, leggings, pantyhose, tights, long pants, gloves, coat, cape, armor, boots, brand logo, red, orange, blue, green, pink, purple',
   },
 };
+// 2026-12-06：照遊戲現有 12 位角色（src/data/characters.js 的髮色、髮型、類型）補的五位女角色。寫法共用，只填不一樣的地方。
+//   ch＝對應的場上角色　hair／eyes／face＝外觀標籤　acc＝強調色（英文）　jacket＝外套　hold＝怎麼拿球　not＝這個角色不要的髮型和顏色
+const GIRL_NEG = 'pantyhose, leggings, tights, pants, bodysuit, skin tight, impossible clothes, covered navel, abs, navel, midriff, crop top, cleavage, large breasts, skirt, hat, glasses';
+const girl = o => ({
+  name: o.name, zh: o.zh,
+  prompt: `1girl, solo, original, young woman, slender, tall, long legs, small face, medium breasts, ${o.hair}, ${o.eyes}, ${o.face}, sportswear, techwear, sleeveless shirt, two-tone shirt, (black and white shirt:1.3), color block, asymmetrical clothes, cropped jacket, ${o.jacket}, off shoulder, jacket partially removed, ${o.acc} trim, ${o.acc} lining, (${o.acc} stripes:1.1), (black shorts:1.3), short shorts, bare legs, ${o.acc} straps, belt, black knee pads, white sneakers, black and white color scheme, ${o.acc} accents`,
+  pose: `full body, standing, contrapposto, (holding volleyball:1.2), (volleyball \\(object\\):1.1), ${o.hold}, looking at viewer, white background, simple background`,
+  neg: `${GIRL_NEG}, ${o.not}`,
+});
+Object.assign(LOOKS, {
+  sora: girl({ name: '空', zh: `【人設】空，9 號，左攻（高點型，對應外攻二）。跳得最高，喜歡從攔網手上面打下去，自信、愛挑戰。二十歲上下。
+【臉】眼尾上揚的藍色眼睛，自信的笑。【髮型】深藍色短髮，髮尾往外翹。【服裝】黑白底、寶藍點綴的無袖拼接球衣、黑色短版外套（寶藍內裡）、黑短褲、護膝、白鞋。
+【姿勢】站姿，一手把球夾在腰側，一手叉腰。【不要出現】長髮、文字和標誌、其他強調色。`,
+    hair: '(dark blue hair:1.2), short hair, flipped hair, messy hair, hair between eyes', eyes: '(blue eyes:1.1), tsurime', face: 'grin, confident, v-shaped eyebrows',
+    acc: 'blue', jacket: 'black jacket', hold: 'ball under arm, hand on own hip', not: 'long hair, ponytail, twintails, red, orange, green, pink, purple, yellow' }),
+  nagi: girl({ name: '凪', zh: `【人設】凪，6 號，左攻（全能型，對應外攻三）。攻守都穩，隊上的大姊，總是笑笑地把爛球處理好。二十一歲上下。
+【臉】溫和的綠色眼睛，微笑。【髮型】棕色中短髮，狼尾剪，瀏海側分。【服裝】黑白底、草綠點綴的無袖拼接球衣、白色短版外套、黑短褲、護膝、白鞋。
+【姿勢】站姿，雙手把球抱在腰前。【不要出現】長髮、文字和標誌、其他強調色。`,
+    hair: '(brown hair:1.2), medium hair, wolf cut, swept bangs', eyes: '(green eyes:1.1), gentle eyes', face: 'smile, closed mouth, calm',
+    acc: 'lime green', jacket: 'white jacket', hold: 'holding ball with both hands, ball at waist', not: 'long hair, ponytail, twintails, red, orange, blue, pink, purple, yellow' }),
+  hikari: girl({ name: '光', zh: `【人設】光，10 號，快攻手（速攻型，對應中柱二）。起跳最快，坐不住，什麼都搶第一。十九歲上下。
+【臉】圓亮的金色眼睛，咧嘴笑。【髮型】金色短髮，亂翹，頭頂一撮呆毛。【服裝】黑白底、金黃點綴的無袖拼接球衣、黑色短版外套（金黃內裡）、黑短褲、護膝、白鞋。
+【姿勢】站姿，單手把球舉在肩上，另一手握拳。【不要出現】長髮、文字和標誌、其他強調色。`,
+    hair: '(blonde hair:1.2), short hair, spiked hair, messy hair, ahoge', eyes: '(yellow eyes:1.1), bright eyes', face: 'open mouth, grin, energetic, tomboy',
+    acc: 'yellow', jacket: 'black jacket', hold: 'ball on shoulder, clenched hand', not: 'long hair, ponytail, twintails, red, orange, blue, green, pink, purple' }),
+  akane: girl({ name: '茜', zh: `【人設】茜，4 號，右攻（速度型，對應對角一）。全隊跑最快，防守範圍大，嘴上不饒人。二十歲上下。
+【臉】眼尾上揚的青綠色眼睛，挑釁的笑。【髮型】橘色高馬尾，長到背，瀏海往旁邊撥。【服裝】黑白底、青綠點綴的無袖拼接球衣、白色短版外套（青綠滾邊）、黑短褲、護膝、白鞋。
+【姿勢】站姿，一手把球夾在腰側，一手撥頭髮。【不要出現】短髮、文字和標誌、其他強調色。`,
+    hair: '(orange hair:1.2), long hair, high ponytail, swept bangs', eyes: '(aqua eyes:1.1), tsurime', face: 'smirk, closed mouth, confident',
+    acc: 'teal', jacket: 'white jacket', hold: 'ball under arm, hand in own hair', not: 'short hair, twintails, red, blue, green, pink, purple, yellow' }),
+  yuki: girl({ name: '雪', zh: `【人設】雪，3 號，舉球員（攻擊型，對應舉球二）。會自己二次吊球的舉球手，優雅、有點壞心眼。二十歲上下。
+【臉】半瞇的紫色眼睛，得意的淺笑。【髮型】淡紫色長髮綁低馬尾，垂在一側肩上，齊眉瀏海。【服裝】黑白底、紫色點綴的無袖拼接球衣、黑色短版外套（紫色內裡）、黑短褲、護膝、白鞋。
+【姿勢】站姿，單手手指托著球，另一手叉腰。【不要出現】短髮、文字和標誌、其他強調色。`,
+    hair: '(light purple hair:1.2), lavender hair, long hair, low ponytail, hair over shoulder, blunt bangs', eyes: '(purple eyes:1.1), half-closed eyes', face: 'smug, light smile, closed mouth',
+    acc: 'purple', jacket: 'black jacket', hold: 'ball in one hand, hand on own hip', not: 'short hair, twintails, red, orange, blue, green, pink, yellow' }),
+});

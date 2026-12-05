@@ -750,13 +750,27 @@ body.touch .loKey{display:none}
 /* ===== 大廳立繪（暫時版，2026-12-05）：主選單一側的角色立繪＋名牌。元素由 ui/lobbyArt.js 在圖載到之後才加進 #vMenu；整塊不接滑鼠 ===== */
 .lbArt{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;--lb:#ff7a1a;--lbH:112vh;--lbR:clamp(10px,7vw,150px)}
 #vMenu>.wrap{position:relative;z-index:1}
+/* 底：把背後的比賽畫面整個蓋掉。深色底＋主角顏色的光暈＋慢慢移動的斜線 */
+.lbBack{position:absolute;inset:0;background:radial-gradient(110% 95% at 76% 42%,color-mix(in srgb,var(--lb) 30%,#0e1420) 0,#0e1420 52%,#070a11 100%)}
+.lbBack::before{content:"";position:absolute;inset:-20%;background:repeating-linear-gradient(115deg,transparent 0 58px,rgba(255,255,255,.035) 58px 60px,transparent 60px 150px,color-mix(in srgb,var(--lb) 16%,transparent) 150px 156px);animation:lbDrift 26s linear infinite}
+.lbBack::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,10,17,.75) 0,rgba(7,10,17,.35) 42%,transparent 62%)}
+@media (prefers-reduced-motion:reduce){.lbBack::before{animation:none}}
+@keyframes lbDrift{to{transform:translateX(-166px)}}
+.lbStage{position:absolute;inset:0;z-index:0}
 /* 背後的斜切色塊：角色的強調色，上亮下暗；白頭髮在亮的 3D 背景上也看得清楚 */
 .lbSlab{position:absolute;top:-10vh;bottom:-10vh;right:calc(var(--lbR) + var(--lbH)*.4075*.5 - var(--lbH)*.21);width:calc(var(--lbH)*.42);transform:skewX(-11deg);
   background:linear-gradient(180deg,var(--lb) 0%,color-mix(in srgb,var(--lb) 62%,#1a0c05) 58%,rgba(14,20,32,.92) 100%);box-shadow:-14px 0 0 rgba(255,255,255,.1),18px 0 0 rgba(14,20,32,.55),0 0 90px rgba(0,0,0,.5)}
 .lbSlab::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 2px,transparent 2px 22px)}
 .lbNo{position:absolute;top:1vh;right:calc(var(--lbR) - var(--lbH)*.035);font-family:var(--num);font-weight:700;font-size:calc(var(--lbH)*.26);line-height:1;color:rgba(255,255,255,.2);letter-spacing:-.02em}
-.lbFig{position:absolute;top:3vh;right:var(--lbR);height:var(--lbH);aspect-ratio:652/1600}
-.lbFig img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 22px rgba(0,0,0,.5));user-select:none;-webkit-user-drag:none}
+.lbFig{position:absolute;top:3vh;right:var(--lbR);height:var(--lbH);aspect-ratio:652/1600;display:flex;justify-content:center;z-index:2}
+/* 配角：在主角後面兩側，小一點、暗一點、帶主角的顏色 */
+.lbFig.s1,.lbFig.s2{z-index:0;top:9vh;height:calc(var(--lbH)*.9);opacity:.9}.lbFig.s1{right:calc(var(--lbR) + var(--lbH)*.27)}
+/* 第二位配角只在寬螢幕出現（放在更左邊、更小更暗）；窄一點的畫面放不下 */
+.lbFig.s2{display:none;top:14vh;height:calc(var(--lbH)*.8);right:calc(var(--lbR) + var(--lbH)*.52)}
+@media (min-width:1500px) and (min-height:521px){.lbFig.s2{display:flex}}
+.lbFig.s1 img{filter:brightness(.3) saturate(.6)}.lbFig.s2 img{filter:brightness(.2) saturate(.5)}
+.lbSlab{z-index:1}.lbNo{z-index:1}.lbTag{z-index:3}
+.lbFig img{display:block;flex:none;width:auto;max-width:none;height:100%;filter:drop-shadow(0 10px 22px rgba(0,0,0,.5));user-select:none;-webkit-user-drag:none}
 /* 名牌 */
 .lbTag{position:absolute;right:calc(var(--lbR) + var(--lbH)*.4075 - 40px);bottom:7vh;max-width:min(330px,30vw);padding:12px 18px 12px 16px;background:rgba(14,20,32,.9);border:1px solid var(--line);border-left:5px solid var(--lb);border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .lbTop{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
@@ -767,23 +781,24 @@ body.touch .loKey{display:none}
 .lbQ{margin:8px 0 0;font-size:15px;line-height:1.55;color:var(--ink)}
 /* 進場滑入＋很慢的呼吸浮動；系統設定「減少動態」時不動 */
 @media (prefers-reduced-motion:no-preference){
-  .lbFig{animation:lbIn .7s cubic-bezier(.2,.8,.2,1) both}.lbFig img{animation:lbFloat 6.5s ease-in-out .7s infinite}
+  .lbFig{animation:lbIn .7s cubic-bezier(.2,.8,.2,1) both}.lbFig.s1{animation:lbInS .9s cubic-bezier(.2,.8,.2,1) .12s both}.lbFig.s2{animation:lbInS .9s cubic-bezier(.2,.8,.2,1) .22s both}.lbFig.s1 img{animation-duration:8s}.lbFig.s2 img{animation-duration:7.2s;animation-direction:reverse}.lbFig img{animation:lbFloat 6.5s ease-in-out .7s infinite}
   .lbSlab{animation:lbSlabIn .6s cubic-bezier(.2,.8,.2,1) both}.lbTag{animation:lbTagIn .5s ease-out .35s both}.lbNo{animation:lbTagIn .8s ease-out .2s both}
 }
 @keyframes lbIn{from{opacity:0;transform:translateX(56px)}to{opacity:1;transform:none}}
+@keyframes lbInS{from{opacity:0;transform:translateX(-40px)}to{opacity:.9;transform:none}}
 @keyframes lbFloat{0%,100%{transform:none}50%{transform:translateY(-7px)}}
 @keyframes lbSlabIn{from{opacity:0;transform:skewX(-11deg) translateX(110px)}to{opacity:1;transform:skewX(-11deg)}}
 @keyframes lbTagIn{from{opacity:0}to{opacity:1}}
 /* 橫的矮畫面（手機橫放）：選單佔左邊，立繪放大成半身；名牌只留一行（不放台詞），貼在右下角她的腿邊，不蓋到球，也避開瀏海和圓角 */
-@media (max-height:520px){.lbArt{--lbH:185vh;--lbR:clamp(6px,5vw,70px)}.lbFig{top:2vh}.lbQ,.lbEn{display:none}
+@media (max-height:520px){.lbFig.s1,.lbFig.s2{display:none}.lbArt{--lbH:185vh;--lbR:clamp(6px,5vw,70px)}.lbFig{top:2vh}.lbQ,.lbEn{display:none}
   .lbTag{right:max(14px,env(safe-area-inset-right,0px));bottom:max(4vh,env(safe-area-inset-bottom,0px));padding:6px 12px;max-width:none}.lbName{font-size:19px}.lbNum{font-size:21px}.lbPos{font-size:12px}}
 /* 窄畫面（手機直放、選單是一欄）：像手遊大廳那樣上面站人、下面是按鈕。選單改成靠下排；立繪只在標題上面那一段看得到（半身），選單那一段整塊鋪深色底，人不會從按鈕縫裡露出來。名牌縮成一行，放在狀態列下面、跟選單左邊對齊 */
 @media (max-width:700px) and (min-height:521px){
   #vMenu.lbOn>.wrap{justify-content:flex-end;padding-bottom:max(30px,calc(env(safe-area-inset-bottom,0px) + 22px))}
   .lbArt{--lbH:min(104vh,225vw);--lbR:calc(50vw - var(--lbH)*.4075*.5 - 4vw)}.lbFig{top:calc(env(safe-area-inset-top,0px) + 1vh)}
   .lbArt::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgb(14,20,32) 0,rgb(14,20,32) 585px,rgba(14,20,32,.6) 625px,transparent 680px)}
-  .lbNo{display:none}.lbQ,.lbEn{display:none}
-  .lbTag{right:auto;left:32px;top:calc(env(safe-area-inset-top,0px) + 52px);bottom:auto;max-width:none;padding:5px 10px;z-index:1}.lbName{font-size:17px}.lbNum{font-size:19px}.lbPos{font-size:11px;padding:1px 8px}
+  .lbNo{display:none}.lbQ,.lbEn{display:none}.lbFig.s1,.lbFig.s2{display:none}
+  .lbTag{right:auto;left:32px;top:calc(env(safe-area-inset-top,0px) + 52px);bottom:auto;max-width:none;padding:5px 10px;z-index:3}.lbName{font-size:17px}.lbNum{font-size:19px}.lbPos{font-size:11px;padding:1px 8px}
 }
 </style>
 </head>

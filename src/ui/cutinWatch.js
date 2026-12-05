@@ -3,6 +3,7 @@
 import { load } from '../core/storage.js';
 import { COL } from '../data/court.js';
 import { cutinOf } from '../data/cutins.js';
+import { artById, artOfChar } from '../data/lobbyArt.js';
 import { S } from '../model/settings.js';
 import { NET } from '../net/session.js';
 import { skOf } from '../sim/skills/runtime.js';
@@ -17,6 +18,11 @@ import { MATCH } from '../sim/modes/config.js';
 import { entranceOn, entranceShown } from './entrance.js';
 import { TH, renderer, scene } from '../view/renderer.js';
 
+// 立繪（外部圖檔）：比賽開始先下載好，載得到的才用；載不到（單獨開網頁檔、圖沒放）就退回 3D 特寫
+const artOk={};
+function artGet(a){if(!a||artOk[a.id]!==undefined||typeof Image==='undefined')return;artOk[a.id]=false;const im=new Image();im.onload=()=>{artOk[a.id]=im.naturalWidth>0;};im.src=a.url;}
+function artWarm(){custom=custom||load('v3d-cutin',{})||{};for(const p of WORLD.players)artGet(artOfChar(p.ch&&p.ch.id));for(const s of TSK)if(s.act)artGet(artById(cutinOf(s.id,custom).art));}
+export function cutinArt(id,p){const a=id==='auto'?artOfChar(p&&p.ch&&p.ch.id):artById(id);return a&&artOk[a.id]?a:null;}
 const on=new Map();let rt=null,pc=null,custom=null,busyT=0,warmT=0;
 // 特寫先拍好存起來：拍一張要多畫一次整個場景、再把畫面讀回來，實測 80～150 毫秒（電腦慢的更久），
 // 以前是發動技能那一刻才拍，所以一開技能畫面就頓一下；連線時房主頓住，所有人跟著頓。
@@ -40,7 +46,7 @@ export function cutinPortrait(p){if(!renderer||!scene)return null;try{const N=32
 export function cutinFor(p){const sk=skOf(p);if(!sk)return;custom=custom||load('v3d-cutin',{})||{};const c=cutinOf(sk.id,custom);
   const full=+S.cutin===1&&p===WORLD.human&&!NET.on,dur=full?Math.min(+c.dur||1.25,1.1):1.6;
   const AWK=featAwake(p,sk.id);   // 大絕覺醒：橫幅換成升級後的名字，小字寫多了什麼
-  playCutin({name:`${COL[p.team].name}　${p.ch.name}`,skill:AWK?AWK.name:c.text||sk.name,col:AWK?'#ff5ad1':c.col||sk.col,col2:AWK?sk.col:c.col2,tag:AWK?'覺醒　'+AWK.sh:c.tag,style:c.style,dur,img:(r=>r&&r.g&&shots.get(r.g)||null)(rigs[WORLD.players.indexOf(p)]),right:p.team!==WORLD.ME,mini:!full});}
+  playCutin({name:`${COL[p.team].name}　${p.ch.name}`,skill:AWK?AWK.name:c.text||sk.name,col:AWK?'#ff5ad1':c.col||sk.col,col2:AWK?sk.col:c.col2,tag:AWK?'覺醒　'+AWK.sh:c.tag,style:c.style,dur,art:cutinArt(c.art,p),img:(r=>r&&r.g&&shots.get(r.g)||null)(rigs[WORLD.players.indexOf(p)]),right:p.team!==WORLD.ME,mini:!full});}
 let warmed=false;
 // 全國大賽：對手王牌第一次輪到發球時（還沒有人介紹過就先介紹第一位）跳一張登場字卡：學校、名字、稱號、特質、台詞
 const intro=new WeakSet();let introAny=null;
@@ -49,6 +55,6 @@ function starIntro(){if(MATCH.mode!=='tour'||WORLD.state!=='serve'||busyT>0||+S.
   intro.add(p);introAny=WORLD.players;busyT=2.2;const sc=SCHOOLS[MATCH.school]||{};
   playCutin({name:`${p.star.school}　${p.ch.name}${p.star.quote&&innerWidth>700?'「'+p.star.quote+'」':''}`,skill:p.star.title||p.ch.name,col:sc.col||'#ffd23f',tag:'王牌　'+(p.traits||[]).map(t=>TRAITS[t]?TRAITS[t].name:'').filter(Boolean).join('・'),dur:2.2,img:R&&R.g&&shots.get(R.g)||null,right:true,mini:true});}
 export function cutinFrame(dt){busyT-=dt;const st=WORLD.state;if(st!=='play'&&st!=='serve'&&st!=='point'){on.clear();return;}if(+S.cutin===0)return;
-  if(!warmed&&st==='serve'){warmed=true;cutinWarm(TSK.filter(s=>s.act).map(s=>s.name).join(''));}warm(dt);starIntro();
+  if(!warmed&&st==='serve'){warmed=true;artWarm();cutinWarm(TSK.filter(s=>s.act).map(s=>s.name).join(''));}warm(dt);starIntro();
   for(const p of WORLD.players){const was=on.get(p)||0,now=p.skSeq|0;on.set(p,now);
     if(p.skOn&&now>was&&busyT<=0){busyT=.6;cutinFor(p);}}}   // 同時好幾個人發動時只播第一個，不疊在一起

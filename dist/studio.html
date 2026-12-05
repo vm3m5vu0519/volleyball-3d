@@ -51,9 +51,10 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     <h2>姿勢</h2>
     <button id="tpose">T-pose／原始姿勢</button>
     <h2>繪圖工坊：大招演出</h2>
-    <div class="sub">主動技能發動時閃過畫面的動畫。特寫用目前畫面上的角色（先轉到想要的角度）。</div>
+    <div class="sub">主動技能發動時閃過畫面的動畫。特寫預設用發動那位角色自己的立繪；可以每個技能改成固定某一張，或選「不用立繪」改用目前畫面上的角色。</div>
     <div class="ws">
       <label>技能<select id="ciSk"></select></label>
+      <label>立繪<select id="ciArt"></select><select id="ciWho"></select></label>
       <label>小字<input id="ciTag" maxlength="24"></label>
       <label>顯示名稱<input id="ciText" maxlength="16"></label>
       <label>樣式<select id="ciStyle"></select></label>
@@ -339,7 +340,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
 
   // src/data/cutins.js
   var CUTIN_STYLES = [["slash", "斜切色帶"], ["burst", "放射集中線"]];
-  var CUTIN_DEF = { style: "slash", dur: 1.25, col2: "#ffffff", tag: "SKILL" };
+  var CUTIN_DEF = { art: "auto", style: "slash", dur: 1.25, col2: "#ffffff", tag: "SKILL" };
   var CUTINS = {
     power: { tag: "FULL POWER", style: "burst" },
     precise: { tag: "PIN POINT" }
@@ -347,6 +348,193 @@ button:hover,label.btn:hover{border-color:var(--acc)}
   function cutinOf(id, custom2) {
     return Object.assign({}, CUTIN_DEF, CUTINS[id] || {}, custom2 && custom2[id] || {});
   }
+
+  // src/data/lobbyArt.js
+  var LOBBY_ART = [
+    {
+      id: "haru",
+      ch: "oh1",
+      name: "晴",
+      en: "HARU",
+      no: 5,
+      pos: "主攻手",
+      color: "#ff7a1a",
+      quote: "最後一分？交給我，越關鍵我越想打。",
+      url: "skins/_temp/art/haru.webp",
+      w: 651,
+      h: 1600,
+      face: [0.53, 0.115, 0.25],
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    // 以下四位的主圖還沒定稿（暫時用目前最好的一張），大廳預設還是晴；先給大招演出用
+    {
+      id: "mio",
+      ch: "s1",
+      name: "澪",
+      en: "MIO",
+      no: 2,
+      pos: "舉球員",
+      color: "#3aa0ff",
+      quote: "先看完對面怎麼站，再決定球給誰。",
+      url: "skins/_temp/art/mio.webp",
+      w: 577,
+      h: 1600,
+      face: [0.56, 0.11, 0.25],
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    {
+      id: "ran",
+      ch: "mb3",
+      name: "嵐",
+      en: "RAN",
+      no: 11,
+      pos: "攔中手",
+      color: "#3fe0a8",
+      quote: "網前這一步，我不會讓。",
+      url: "skins/_temp/art/ran.webp",
+      w: 583,
+      h: 1600,
+      face: [0.47, 0.13, 0.25],
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    {
+      id: "momo",
+      ch: "op3",
+      name: "小桃",
+      en: "MOMO",
+      no: 8,
+      pos: "自由球員",
+      color: "#ff5fb0",
+      quote: "還沒落地！都還沒落地！",
+      url: "skins/_temp/art/momo.webp",
+      w: 784,
+      h: 1600,
+      face: [0.52, 0.13, 0.28],
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    {
+      id: "jin",
+      ch: "op2",
+      name: "迅",
+      en: "JIN",
+      no: 1,
+      pos: "右攻手",
+      color: "#ff3b3b",
+      quote: "後排也是我的起跳點。",
+      url: "skins/_temp/art/jin.webp",
+      w: 615,
+      h: 1600,
+      face: [0.5, 0.105, 0.25],
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    // 2026-12-06：照現有角色補的七位（小圖、還沒放大，先給大招演出和主選單用）
+    {
+      id: "sora",
+      ch: "oh2",
+      name: "空",
+      en: "SORA",
+      no: 9,
+      pos: "左攻手",
+      color: "#2f7dff",
+      quote: "攔網再高，我也從上面打下去。",
+      url: "skins/_temp/art/sora.webp",
+      w: 755,
+      h: 1216,
+      face: [0.64, 0.11, 0.25],
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    {
+      id: "nagi",
+      ch: "oh3",
+      name: "凪",
+      en: "NAGI",
+      no: 6,
+      pos: "左攻手",
+      color: "#a6e22e",
+      quote: "爛球給我，我來處理。",
+      url: "skins/_temp/art/nagi.webp",
+      w: 495,
+      h: 1216,
+      face: [0.52, 0.1, 0.25],
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    {
+      id: "hikari",
+      ch: "mb2",
+      name: "光",
+      en: "HIKARI",
+      no: 10,
+      pos: "快攻手",
+      color: "#ffd23f",
+      quote: "球還沒到，我已經在上面了！",
+      url: "skins/_temp/art/hikari.webp",
+      w: 515,
+      h: 1216,
+      face: [0.5, 0.105, 0.25],
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    {
+      id: "akane",
+      ch: "op1",
+      name: "茜",
+      en: "AKANE",
+      no: 4,
+      pos: "右攻手",
+      color: "#22c7b8",
+      quote: "追得到的球，就不算好球。",
+      url: "skins/_temp/art/akane.webp",
+      w: 632,
+      h: 1216,
+      face: [0.57, 0.13, 0.25],
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    {
+      id: "yuki",
+      ch: "s2",
+      name: "雪",
+      en: "YUKI",
+      no: 3,
+      pos: "舉球員",
+      color: "#9b6bff",
+      quote: "你們以為我會舉給誰？",
+      url: "skins/_temp/art/yuki.webp",
+      w: 515,
+      h: 1216,
+      face: [0.48, 0.09, 0.25],
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    {
+      id: "gaku",
+      ch: "mb1",
+      name: "岳",
+      en: "GAKU",
+      no: 12,
+      pos: "攔中手",
+      color: "#8a5cff",
+      quote: "……過不去的。",
+      url: "skins/_temp/art/gaku.webp",
+      w: 473,
+      h: 1216,
+      face: [0.52, 0.07, 0.2],
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    {
+      id: "saku",
+      ch: "s3",
+      name: "朔",
+      en: "SAKU",
+      no: 7,
+      pos: "舉球員",
+      color: "#ffcf33",
+      quote: "下一球給誰，猜猜看。",
+      url: "skins/_temp/art/saku.webp",
+      w: 754,
+      h: 1216,
+      face: [0.56, 0.078, 0.23],
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    }
+  ];
+  var artById = (id) => LOBBY_ART.find((a) => a.id === id) || null;
 
   // src/data/skilltree.js
   var apEq = (x) => "等同力量 +" + Math.round(x / 0.5 * 10);
@@ -435,6 +623,9 @@ button:hover,label.btn:hover{border-color:var(--acc)}
 .cutin .ciFlash{position:absolute;inset:0;background:#fff;animation:ciFlash var(--d) linear both}
 .cutin.right .ciImg{right:auto;left:6%}.cutin.right .ciTxt{left:auto;right:7%;text-align:right}
 .cutin.right{clip-path:polygon(0 0,100% 18%,100% 100%,0 82%)}.cutin.right .ciEdge{transform:rotate(2.2deg)}
+/* 立繪特寫：透明底，比 3D 特寫大一點、往上多露一點，不加左右漸層以外的濾鏡 */
+.cutin .ciImg.art{top:-14%;bottom:-14%;background-repeat:no-repeat;background-size:var(--bw) auto;background-position:var(--bx) var(--by);filter:drop-shadow(0 0 10px rgba(0,0,0,.6));-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%)}
+.cutin.mini .ciImg.art{top:0;bottom:0}
 /* 精簡版：畫面側邊的小標籤，不擋球場中央（隊友、對手發動，或多人連線時用） */
 .cutin.mini{top:15%;left:0;right:auto;width:min(430px,48vw);height:84px;transform:none;clip-path:polygon(0 0,100% 0,calc(100% - 28px) 100%,0 100%);animation:ciMini var(--d) cubic-bezier(.2,.9,.2,1) both}
 .cutin.mini.right{left:auto;right:0;clip-path:polygon(28px 0,100% 0,100% 100%,0 100%);animation-name:ciMiniR}
@@ -470,8 +661,16 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     q(".ciTag").textContent = o.tag || "SKILL";
     q(".ciSk").textContent = o.skill || "";
     q(".ciNm").textContent = o.name || "";
-    if (o.img) q(".ciImg").style.backgroundImage = `url(${o.img})`;
-    else q(".ciImg").remove();
+    const im = q(".ciImg"), A = o.art;
+    if (A && A.url && A.face) {
+      const b = A.face[2] * A.h, l = A.face[0] * A.w - b / 2, t = A.face[1] * A.h - b * 0.42;
+      im.classList.add("art");
+      im.style.backgroundImage = `url(${A.url})`;
+      im.style.setProperty("--bw", (A.w / b * 100).toFixed(1) + "%");
+      im.style.setProperty("--bx", (l / (A.w - b) * 100).toFixed(1) + "%");
+      im.style.setProperty("--by", (t / (A.h - b) * 100).toFixed(1) + "%");
+    } else if (o.img) im.style.backgroundImage = `url(${o.img})`;
+    else im.remove();
     host.appendChild(el);
     setTimeout(() => el.remove(), d * 1e3 + 80);
     return el;
@@ -485,6 +684,11 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     const sk = $("ciSk"), cur = () => ACT.find((s) => s.id === sk.value) || ACT[0];
     sk.innerHTML = ACT.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
     $("ciStyle").innerHTML = CUTIN_STYLES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+    $("ciArt").innerHTML = '<option value="auto">照角色（誰發動就用誰的）</option><option value="">不用立繪（3D 特寫）</option>' + LOBBY_ART.map((a) => `<option value="${a.id}">${a.name}（${a.pos}）</option>`).join("");
+    $("ciWho").innerHTML = LOBBY_ART.map((a) => `<option value="${a.id}">預覽用：${a.name}</option>`).join("");
+    $("ciArt").addEventListener("change", () => {
+      $("ciWho").style.display = $("ciArt").value === "auto" ? "" : "none";
+    });
     const conf = () => {
       const s = cur(), c = cutinOf(s.id, custom);
       return { ...c, col: c.col || s.col, text: c.text || "" };
@@ -492,6 +696,8 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     const fill = () => {
       const c = conf();
       $("ciTag").value = c.tag;
+      $("ciArt").value = c.art || "";
+      $("ciWho").style.display = c.art === "auto" ? "" : "none";
       $("ciText").value = c.text;
       $("ciText").placeholder = cur().name;
       $("ciStyle").value = c.style;
@@ -501,7 +707,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       $("ciDurV").textContent = (+c.dur).toFixed(2) + " 秒";
     };
     const read = () => {
-      const o = { tag: $("ciTag").value.slice(0, 24), style: $("ciStyle").value, col: $("ciCol").value, col2: $("ciCol2").value, dur: +$("ciDur").value };
+      const o = { art: $("ciArt").value, tag: $("ciTag").value.slice(0, 24), style: $("ciStyle").value, col: $("ciCol").value, col2: $("ciCol2").value, dur: +$("ciDur").value };
       const t = $("ciText").value.trim().slice(0, 16);
       if (t) o.text = t;
       custom[cur().id] = o;
@@ -509,13 +715,13 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     };
     const play = () => {
       const c = conf();
-      playCutin({ name: name() || "角色名稱", skill: c.text || cur().name, col: c.col, col2: c.col2, tag: c.tag, style: c.style, dur: c.dur, img: snap() });
+      playCutin({ name: name() || "角色名稱", skill: c.text || cur().name, col: c.col, col2: c.col2, tag: c.tag, style: c.style, dur: c.dur, art: artById(c.art === "auto" ? $("ciWho").value : c.art), img: snap() });
     };
     const say = (t) => {
       $("ciMsg").textContent = t;
     };
     sk.onchange = fill;
-    for (const id of ["ciTag", "ciText", "ciStyle", "ciCol", "ciCol2", "ciDur"]) $(id).oninput = read;
+    for (const id of ["ciArt", "ciTag", "ciText", "ciStyle", "ciCol", "ciCol2", "ciDur"]) $(id).oninput = read;
     $("ciPlay").onclick = play;
     $("ciSave").onclick = () => {
       read();
