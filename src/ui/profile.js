@@ -107,7 +107,7 @@ export function renderProfile(){const box=$('trBody');if(!box)return;const pf=pr
   const card=s=>{const b=TB.find(x=>x.id===s.br),on=isOn(lo,s.id),cn=counters(s.id);
     return`<button class="loCard tc${on?' on':''}${s.act?' act':''}" data-sk="${s.id}" aria-pressed="${on}" aria-label="${s.name}" style="--bc:${cardCol(s)}">
       ${on?'<em class="loOk tcBadge">✔ 已帶</em>':RS.has(s.id)?'<em class="loRc tcBadge">推薦</em>':''}<em class="tcLv">Lv ${cardLv(pf.cards[s.id])}</em>
-      <span class="tcTop"><i>${s.act?'◆ 主動':'● 被動'}</i><i class="tcNo">${cardNo(s.id)}</i><i>${b.name}</i></span>
+      <span class="tcTop"><i>${s.act?'◆ 主動':'● 被動'}</i><i class="tcNo${cardNo(s.id).length>4?' s':''}">${cardNo(s.id)}</i><i>${b.name}</i></span>
       <span class="tcArt">${cardArt(s,'p')}</span>
       <b class="tcNm">${s.name}</b><small>${s.sh||''}</small>${cn.length?`<span class="loCn">${cn.map(t=>`<i style="background:${TRAITS[t].col}">剋${TRAITS[t].name}</i>`).join('')}</span>`:''}</button>`;};
   $('trTree').innerHTML=`<div class="big2">${tabs}<small style="color:var(--dim);align-self:center">選中的組合就是下一場帶上場的</small></div>

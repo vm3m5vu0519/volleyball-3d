@@ -5,6 +5,8 @@
 // 技能不綁位置：任何球員都能學任何技能；主動技能挑 1 個帶上場（Q 發動），被動技能全部生效。
 // 威力看能力值：每個分支綁一項能力（扣球＝力量、防守＝接球、攔網＝攔網、舉球發球＝舉球），倍率 0.7＋能力×0.06（能力 5＝×1.0、10＝×1.3；內部數值，畫面上顯示 50、100）。
 // 點數：每升 1 級各得 1 屬性點（加六項能力，雷達圖）和 1 技能點（點技能樹）。每個球員各自一套，存在 vb-growth。
+// 攻擊力、攔網力量的加成換成玩家看得懂的「等同能力 +N」（能力顯示 0～100）：攻擊力＝力量×.5、攔網力量＝攔網×.8（model/mechanics.js 的 attackPowerBase／blockStrengthBase，改那邊這裡要跟著改）
+const apEq=x=>'等同力量 +'+Math.round(x/.5*10),bpEq=x=>'等同攔網 +'+Math.round(x/.8*10);
 export const TIER_REQ={1:0,2:3,3:6};
 export const TB=[
   {id:'atk',name:'扣球',stat:'pow',col:'#ff9a3c'},
@@ -15,12 +17,12 @@ export const TB=[
 // sh：一句話效果（技能卡片上顯示）；d：完整說明
 // act：主動技能。2026-11-28 重新設計（使用者：持續 8 秒那種很難用）：全部改成「留到用掉」或「到這一球結束」（rally:1），沒有倒數秒數；when＝HUD 上顯示什麼時候用掉；noAI＝電腦不會帶
 export const TSK=[
-  {id:'power',sh:'下次扣球必定好球，更快更重',br:'atk',tier:1,max:3,act:1,name:'強力扣球',col:'#ff9a3c',when:'下一次扣球',d:(r,m)=>`下一次扣球品質至少 GOOD、球速 +${pc((.05+.02*r)*m)}、攻擊力 +${(2+r*.6*m).toFixed(1)}`},
-  {id:'a_pow',sh:'扣球更快更重',br:'atk',tier:1,max:3,name:'重砲',d:r=>`扣球球速 +${3*r}%、攻擊力 +${(.3*r).toFixed(1)}`},
+  {id:'power',sh:'下次扣球必定好球，更快更重',br:'atk',tier:1,max:3,act:1,name:'強力扣球',col:'#ff9a3c',when:'下一次扣球',d:(r,m)=>`下一次扣球品質至少 GOOD、球速 +${pc((.05+.02*r)*m)}、對上攔網的攻擊力提高（${apEq(2+r*.6*m)}）`},
+  {id:'a_pow',sh:'扣球更快更重',br:'atk',tier:1,max:3,name:'重砲',d:r=>`扣球球速 +${3*r}%、對上攔網的攻擊力提高（${apEq(.3*r)}）`},
   {id:'a_aim',sh:'扣球落點更準',br:'atk',tier:2,max:2,name:'落點控制',d:r=>`扣球落點偏差 −${10*r}%`},
   {id:'a_tool',sh:'打到攔網手更常出界',br:'atk',tier:2,max:2,name:'打手出界',d:r=>`打到攔網手外緣時，打手出界機率 +${6*r}%`},
-  {id:'precise',sh:'下次扣球照準星打，完全不偏',br:'atk',tier:2,max:1,act:1,name:'精準扣球',col:'#5ad1ff',when:'下一次扣球',d:(r,m)=>`下一次扣球照準星落點、完全不偏，品質至少 GOOD、攻擊力 +${(1+m).toFixed(1)}`},
-  {id:'pierce',sh:'下次扣球把攔網的手撞開',br:'atk',tier:3,max:1,act:1,name:'破牆扣球',col:'#ff4f6a',when:'下一次扣球',d:(r,m)=>`下一次扣球碰到攔網時攻擊力 +${(4*m).toFixed(1)}（很容易把手撞開或打手出界），品質至少 GOOD`},
+  {id:'precise',sh:'下次扣球照準星打，完全不偏',br:'atk',tier:2,max:1,act:1,name:'精準扣球',col:'#5ad1ff',when:'下一次扣球',d:(r,m)=>`下一次扣球照準星落點、完全不偏，品質至少 GOOD、對上攔網的攻擊力提高（${apEq(1+m)}）`},
+  {id:'pierce',sh:'下次扣球把攔網的手撞開',br:'atk',tier:3,max:1,act:1,name:'破牆扣球',col:'#ff4f6a',when:'下一次扣球',d:(r,m)=>`下一次扣球碰到攔網時攻擊力提高（${apEq(4*m)}）（很容易把手撞開或打手出界），品質至少 GOOD`},
   {id:'curve',sh:'下次扣球帶強烈側旋，繞過攔網手',br:'atk',tier:3,max:1,act:1,name:'迴旋扣球',col:'#c9bde0',when:'下一次扣球',d:()=>'下一次扣球自動帶強烈側旋，過網的位置往沒有攔網手的那一邊偏半公尺（繞過攔網），品質至少 GOOD'},
   {id:'feint',sh:'下次吊球對方慢半拍才反應',br:'atk',tier:2,max:2,act:1,name:'假扣真吊',col:'#ffb3e6',when:'下一次吊球',d:(r,m)=>`下一次吊球（輕打鍵）做出扣球的樣子再輕輕一點：落點完全照準星，對方防守晚 ${((.28+.1*r)*m).toFixed(2)} 秒才起步`},
   {id:'p_clutch',sh:'20 分以後每一下都更穩',br:'atk',tier:2,max:2,name:'關鍵分',d:r=>`任何一隊到 20 分以後，你扣球、接球、舉球的品質 +${3*r}%`},
@@ -33,11 +35,11 @@ export const TSK=[
   {id:'kipup',sh:'這一球撲倒後馬上起身',br:'def',tier:2,max:1,act:1,rally:1,name:'鯉魚打挺',col:'#8affc1',when:'到這一球結束',d:()=>'到這一球結束為止：飛撲後起身快一倍，撲完球馬上能再跑、再跳（撲倒接球後還想自己扣的時候用）'},
   {id:'focus',sh:'這一球每一下都更穩',br:'def',tier:1,max:3,act:1,rally:1,name:'專注',col:'#e8f1ff',when:'到這一球結束',d:(r,m)=>`到這一球結束為止：你每次碰球（接球、舉球、扣球）品質 +${Math.round((6+2*r)*m)}%`},
   {id:'p_comeback',sh:'落後時接得更穩、集氣更快',br:'def',tier:2,max:2,name:'逆境',d:r=>`落後 3 分以上時：接球品質 +${3*r}%、技能能量多 ${20*r}%`},
-  {id:'wall',sh:'這一球攔網手更寬更強',br:'blk',tier:1,max:3,act:1,rally:1,name:'鐵壁攔網',col:'#7af0c0',when:'到這一球結束',d:(r,m)=>`到這一球結束為止：攔網手寬 +${Math.round((8+3*r)*m)} 公分、攔網力量 +${((2+r)*m).toFixed(1)}`},
+  {id:'wall',sh:'這一球攔網手更寬更強',br:'blk',tier:1,max:3,act:1,rally:1,name:'鐵壁攔網',col:'#7af0c0',when:'到這一球結束',d:(r,m)=>`到這一球結束為止：攔網手寬 +${Math.round((8+3*r)*m)} 公分、攔網力量提高（${bpEq((2+r)*m)}）`},
   {id:'b_reach',sh:'攔網手更寬',br:'blk',tier:1,max:3,name:'手長',d:r=>`攔網手的寬度 +${4*r}%`},
-  {id:'b_str',sh:'攔網更有力',br:'blk',tier:2,max:2,name:'壓網',d:r=>`攔網力量 +${(.5*r).toFixed(1)}`},
+  {id:'b_str',sh:'攔網更有力',br:'blk',tier:2,max:2,name:'壓網',d:r=>`攔網力量提高（${bpEq(.5*r)}）`},
   {id:'b_soft',sh:'攔網比較不會被打手出界',br:'blk',tier:2,max:2,name:'收手',d:r=>`被打手出界的機率 −${6*r}%`},
-  {id:'kill',sh:'下次攔網很容易直接得分',br:'blk',tier:3,max:1,act:1,name:'攔死',col:'#b6ff7a',when:'下一次攔網碰到球',d:(r,m)=>`下一次攔網碰到球時攔網力量 +${(3*m).toFixed(1)}（很容易直接攔網得分）`},
+  {id:'kill',sh:'下次攔網很容易直接得分',br:'blk',tier:3,max:1,act:1,name:'攔死',col:'#b6ff7a',when:'下一次攔網碰到球',d:(r,m)=>`下一次攔網碰到球時攔網力量提高（${bpEq(3*m)}）（很容易直接攔網得分）`},
   {id:'toss',sh:'下次舉球完全精準，攻手更好打',br:'set',tier:1,max:3,act:1,name:'神準舉球',col:'#ffd23f',when:'下一次舉球',d:(r,m)=>`下一次舉球完全不偏、不會被降級，攻手扣球品質 +${pc((.06+.04*r)*m)}`},
   {id:'s_toss',sh:'舉球更準',br:'set',tier:1,max:3,name:'手感',d:r=>`舉球偏差 −${12*r}%`},
   {id:'s_serve',sh:'發球更準更快',br:'set',tier:2,max:2,name:'發球手',d:r=>`發球落點偏差 −${12*r}%、球速 +${2*r}%`},
