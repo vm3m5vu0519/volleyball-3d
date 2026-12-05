@@ -3,19 +3,21 @@
 //   - 畫面元素是圖載到之後才用程式加進 #vMenu 的，整塊不接滑鼠和觸控（pointer-events:none），不會擋到任何按鈕；樣式在 shell.html「大廳立繪」那一段。
 //   - 設定「大廳立繪」開／關＝S.lobbyArt（1／0）。不放進 S 的預設值，沒存過就當開（跟 S.ent 同一個做法，沒改過設定的人存檔內容不變）。
 //   - S.lobbyChar 存選了誰當第一位的 id（還沒做選單）；沒選就照清單順序。
+//   - 2026-12-06 開場動畫：第一次顯示時，五位角色的斜切直條一條一條滑進來（各自的顏色、背號、名字），停一下再往兩邊滑開，露出主選單和主角。
+//     按任何鍵或點一下就跳過；系統設成「減少動態」時不播。換主角時舊的先滑出去、一道光掃過、新的再進來。
 //   - 2026-12-06：背後鋪一層底把比賽畫面蓋掉；主角後面多兩位配角；每 9 秒換下一位當主角（暫時版）。
 import { $ } from '../core/dom.js';
 import { LOBBY_ART } from '../data/lobbyArt.js';
 import { S } from '../model/settings.js';
 
-export const LBA={el:null,cur:null,ok:{},busy:false,t:0,TURN:9000};   // el：畫面上那一塊　cur：現在主角是誰　ok：哪幾位的圖確定載得到　t：輪播的計時器　TURN：幾毫秒換一位
+export const LBA={el:null,cur:null,ok:{},busy:false,t:0,TURN:7000,intro:0,t0:0};   // el：畫面上那一塊　cur：現在主角是誰　ok：哪幾位的圖確定載得到　intro：開場動畫播過了沒（一次載入只播一次）　t0：第一張圖載到的時間　t：輪播的計時器　TURN：幾毫秒換一位
 export function lobbyArtOn(){return S.lobbyArt===undefined?true:+S.lobbyArt!==0;}
 function lbaOrder(){const pick=LOBBY_ART.find(a=>a.id===S.lobbyChar);return pick?[pick,...LOBBY_ART.filter(a=>a!==pick)]:LOBBY_ART.slice();}
 function lbaEsc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function lbaFig(a,cls){return '<div class="lbFig'+(cls?' '+cls:'')+'"><img src="'+lbaEsc(a.url)+'" width="'+a.w+'" height="'+a.h+'" alt="'+(cls?'':lbaEsc(a.name)+'的立繪')+'" draggable="false"></div>';}
 // 一幕：主角（最前面、有名牌）＋後面兩位配角（暗一點、染上主角的顏色）。換人時整幕重畫，進場動畫會重新跑一次
 function lbaScene(a){const L=lbaOrder().filter(x=>LBA.ok[x.id]),i=L.indexOf(a),s1=L.length>1?L[(i+1)%L.length]:null,s2=L.length>2?L[(i+2)%L.length]:null;
-  return '<i class="lbSlab"></i><b class="lbNo" aria-hidden="true">'+String(a.no).padStart(2,'0')+'</b>'+lbaFig(a)+(s1?lbaFig(s1,'s1'):'')+(s2?lbaFig(s2,'s2'):'')
+  return '<i class="lbSweep"></i><i class="lbSlab"></i><b class="lbNo" aria-hidden="true">'+String(a.no).padStart(2,'0')+'</b>'+lbaFig(a)+(s1?lbaFig(s1,'s1'):'')+(s2?lbaFig(s2,'s2'):'')
     +'<div class="lbTag"><div class="lbTop"><span class="lbNum">'+a.no+'</span><b class="lbName">'+lbaEsc(a.name)+'</b><small class="lbEn">'+lbaEsc(a.en||'')+'</small><span class="lbPos">'+lbaEsc(a.pos)+'</span></div><p class="lbQ">「'+lbaEsc(a.quote)+'」</p></div>';}
 function lbaShow(a){if(!LBA.el){LBA.el=document.createElement('div');LBA.el.id='lbArt';LBA.el.className='lbArt';LBA.el.innerHTML='<i class="lbBack"></i><div class="lbStage"></div>';const menu=$('vMenu');menu.insertBefore(LBA.el,menu.firstChild);menu.classList.add('lbOn');}
   LBA.el.style.setProperty('--lb',a.color);LBA.el.querySelector('.lbStage').innerHTML=lbaScene(a);LBA.cur=a.id;}
@@ -24,22 +26,39 @@ function lbaFill(){const st=LBA.el&&LBA.el.querySelector('.lbStage');if(!st)retu
   for(const [k,c] of [[1,'s1'],[2,'s2']])if(L.length>k&&!st.querySelector('.lbFig.'+c))st.querySelector('.lbTag').insertAdjacentHTML('beforebegin',lbaFig(L[(i+k)%L.length],c));}
 function lbaClear(){clearInterval(LBA.t);LBA.t=0;if(LBA.el){LBA.el.remove();LBA.el=null;LBA.cur=null;const m=$('vMenu');if(m)m.classList.remove('lbOn');}}   // lbOn：主選單現在有立繪（背後鋪底蓋掉比賽畫面；手機直放時選單改靠下排，見 shell.html）
 // 輪播：主選單看得到的時候，每隔一段時間換下一位當主角。系統設成「減少動態」時不輪播
-function lbaTurn(){const menu=$('vMenu');if(!LBA.el||!menu||!menu.offsetParent||document.hidden)return;const L=lbaOrder().filter(x=>LBA.ok[x.id]);if(L.length<2)return;
-  const i=L.findIndex(x=>x.id===LBA.cur);lbaShow(L[(i+1)%L.length]);}
+function lbaTurn(){const menu=$('vMenu');if(!LBA.el||!menu||!lbaSeen(menu)||document.hidden)return;const L=lbaOrder().filter(x=>LBA.ok[x.id]);if(L.length<2)return;
+  const i=L.findIndex(x=>x.id===LBA.cur),st=LBA.el.querySelector('.lbStage');st.classList.add('out');setTimeout(()=>{st.classList.remove('out');if(LBA.el)lbaShow(L[(i+1)%L.length]);},380);}
 // 照設定和「哪幾張圖載得到」決定要不要顯示、顯示誰。改設定之後呼叫
 export function lobbyArtSync(){const menu=$('vMenu');if(!menu)return;
   if(!lobbyArtOn()){lbaClear();return;}
   const a=lbaOrder().find(x=>LBA.ok[x.id]);
   if(!a){lbaClear();lbaLoad();return;}
-  if(!LBA.cur)lbaShow(a);else lbaFill();
-  if(!LBA.t&&typeof matchMedia==='function'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)LBA.t=setInterval(lbaTurn,LBA.TURN);
+  const wait=LOBBY_ART.some(x=>LBA.ok[x.id]===undefined);LBA.t0=LBA.t0||Date.now();
+  if(!LBA.cur){if(wait&&Date.now()-LBA.t0<1800&&!LBA.intro&&lbaMotion()){lbaLoad();setTimeout(lobbyArtSync,300);return;}   /* 開場要好幾位一起出現：等其他圖一下（最多 1.8 秒） */
+    lbaShow(a);lbaIntro();}else lbaFill();
+  if(!LBA.t&&LBA.intro!==1&&lbaMotion())LBA.t=setInterval(lbaTurn,LBA.TURN);
   lbaLoad();}
-// 一張一張照順序下載；第一張載得到的先顯示，其他的在背後繼續載（載到了下一次換人就會出現）。都載不到就安靜地不顯示。設定關著的時候不下載
-function lbaLoad(){if(LBA.busy||typeof Image==='undefined')return;const L=lbaOrder().filter(a=>LBA.ok[a.id]===undefined);if(!L.length)return;
-  LBA.busy=true;const a=L[0],im=new Image();
-  im.onload=()=>{LBA.busy=false;LBA.ok[a.id]=im.naturalWidth>0;if(lobbyArtOn())lobbyArtSync();};
-  im.onerror=()=>{LBA.busy=false;LBA.ok[a.id]=false;if(lobbyArtOn())lbaLoad();};
-  im.src=a.url;}
+// 全部一起下載；都載不到就安靜地不顯示。設定關著的時候不下載
+function lbaLoad(){if(LBA.busy||typeof Image==='undefined')return;LBA.busy=true;
+  for(const a of lbaOrder()){if(LBA.ok[a.id]!==undefined||LBA['q'+a.id])continue;LBA['q'+a.id]=1;const im=new Image();
+    im.onload=()=>{LBA.ok[a.id]=im.naturalWidth>0;if(lobbyArtOn())lobbyArtSync();};im.onerror=()=>{LBA.ok[a.id]=false;if(lobbyArtOn())lobbyArtSync();};im.src=a.url;}
+  LBA.busy=false;}
+// 主選單現在看不看得到（主選單是固定定位，offsetParent 永遠是空的，不能用它判斷）
+function lbaSeen(m){return !!m&&!m.hidden&&m.getClientRects().length>0;}
+function lbaMotion(){return typeof matchMedia==='function'&&!matchMedia('(prefers-reduced-motion:reduce)').matches;}
+// 開場動畫：斜切直條一條一條滑進來，停一下再滑開。蓋在主選單上面但不接滑鼠；按鍵或點一下就收掉
+function lbaIntro(){if(LBA.intro||!LBA.el||!lbaMotion())return;LBA.intro=2;   /* 1＝正在播　2＝播過或不播 */const menu=$('vMenu');if(!menu||!lbaSeen(menu))return;
+  const L=lbaOrder().filter(x=>LBA.ok[x.id]),N=Math.min(L.length,innerWidth<700?3:5);if(N<2)return;
+  const W=innerWidth,H=innerHeight,pw=W/N*1.3,el=document.createElement('div');el.className='lbIntro';
+  el.innerHTML=L.slice(0,N).map((a,k)=>{const ih=H*1.7,iw=ih*a.w/a.h,x=pw/2-a.face[0]*iw,y=H*.36-a.face[1]*ih;
+    return '<div class="lbiP'+(k%2?' dn':'')+'" style="--lb:'+a.color+';--k:'+k+';left:'+(W/N*k-W/N*.15).toFixed(0)+'px;width:'+pw.toFixed(0)+'px"><i style="background-image:url('+lbaEsc(a.url)+');background-size:'+iw.toFixed(0)+'px '+ih.toFixed(0)+'px;background-position:'+x.toFixed(0)+'px '+y.toFixed(0)+'px"></i><b>'+String(a.no).padStart(2,'0')+'</b><span>'+lbaEsc(a.name)+'</span></div>';}).join('')+'<u></u>';
+  menu.classList.add('lbIntroOn');LBA.el.appendChild(el);LBA.intro=1;
+  let done=false;const end=()=>{if(done)return;done=true;LBA.intro=2;removeEventListener('pointerdown',end,true);removeEventListener('keydown',end,true);el.classList.add('bye');menu.classList.remove('lbIntroOn');menu.classList.add('lbIntroEnd');
+    const a=L.find(x=>x.id===LBA.cur);if(a&&LBA.el)lbaShow(a);if(!LBA.t&&LBA.el)LBA.t=setInterval(lbaTurn,LBA.TURN);setTimeout(()=>el.remove(),600);setTimeout(()=>menu.classList.remove('lbIntroEnd'),1500);};
+  addEventListener('pointerdown',end,true);addEventListener('keydown',end,true);
+  // 剛載入時畫面常會卡（在載 3D 角色），用時鐘算會整段被吃掉：等最後一條真的滑到位，再停 1.3 秒才收；保險起見最久 6 秒
+  const last=el.querySelector('.lbiP:nth-last-of-type(1) span')||el.lastChild;last.addEventListener('animationend',()=>setTimeout(end,1300),{once:true});setTimeout(end,6000);
+  clearInterval(LBA.t);LBA.t=0;}
 
 export function init_ui_lobbyArt(){
 lobbyArtSync();

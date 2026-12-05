@@ -755,6 +755,36 @@ body.touch .loKey{display:none}
 .lbBack::before{content:"";position:absolute;inset:-20%;background:repeating-linear-gradient(115deg,transparent 0 58px,rgba(255,255,255,.035) 58px 60px,transparent 60px 150px,color-mix(in srgb,var(--lb) 16%,transparent) 150px 156px);animation:lbDrift 26s linear infinite}
 .lbBack::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,10,17,.75) 0,rgba(7,10,17,.35) 42%,transparent 62%)}
 @media (prefers-reduced-motion:reduce){.lbBack::before{animation:none}}
+/* 開場動畫：斜切直條（每條一位角色）交錯從上、下滑進來，最後往反方向滑開 */
+.lbIntro{position:absolute;inset:0;z-index:9;overflow:hidden;background:#070a11}
+.lbIntro.bye{background:transparent;transition:background .3s}
+.lbiP{position:absolute;top:-6%;bottom:-6%;transform:skewX(-11deg);overflow:hidden;background:linear-gradient(180deg,var(--lb),color-mix(in srgb,var(--lb) 45%,#0e1420) 70%,#0e1420);box-shadow:0 0 0 3px #070a11,0 0 40px rgba(0,0,0,.6);
+  animation:lbiIn .42s cubic-bezier(.15,.85,.2,1) calc(var(--k)*.11s) both}
+.lbiP.dn{animation-name:lbiInD}
+.lbiP>i{position:absolute;inset:0 -12%;transform:skewX(11deg);background-repeat:no-repeat;animation:lbiZoom 2.4s ease-out both}
+.lbiP>b{position:absolute;right:8%;top:5%;transform:skewX(11deg);font-family:var(--num);font-weight:700;font-size:min(15vw,22vh);line-height:1;color:rgba(255,255,255,.22)}
+.lbiP>span{position:absolute;left:12%;bottom:11%;transform:skewX(11deg);font-size:clamp(22px,4.4vw,56px);font-weight:900;color:#fff;text-shadow:0 3px 0 #000,0 0 20px rgba(0,0,0,.7);letter-spacing:.08em;animation:lbiName .5s ease-out calc(var(--k)*.11s + .25s) both}
+.lbIntro>u{position:absolute;inset:0;background:#fff;opacity:0;animation:lbiFlash .5s ease-out both}
+.lbIntro.bye .lbiP{animation:lbiOut .45s cubic-bezier(.6,0,.9,.4) calc(var(--k)*.04s) both}.lbIntro.bye .lbiP.dn{animation-name:lbiOutD}
+.lbIntro.bye>u{animation:lbiFlash2 .5s ease-out both}
+@keyframes lbiIn{from{transform:skewX(-11deg) translateY(-110%)}to{transform:skewX(-11deg)}}
+@keyframes lbiInD{from{transform:skewX(-11deg) translateY(110%)}to{transform:skewX(-11deg)}}
+@keyframes lbiOut{from{transform:skewX(-11deg)}to{transform:skewX(-11deg) translateY(112%)}}
+@keyframes lbiOutD{from{transform:skewX(-11deg)}to{transform:skewX(-11deg) translateY(-112%)}}
+@keyframes lbiZoom{from{transform:skewX(11deg) scale(1.12)}to{transform:skewX(11deg) scale(1)}}
+@keyframes lbiName{from{opacity:0;transform:skewX(11deg) translateX(-30px)}to{opacity:1;transform:skewX(11deg)}}
+@keyframes lbiFlash{0%{opacity:.85}100%{opacity:0}}
+@keyframes lbiFlash2{0%{opacity:.7}100%{opacity:0}}
+/* 開場播的時候選單先藏著，收掉時標題和按鈕由下往上浮出來 */
+#vMenu.lbIntroOn>.wrap{opacity:0}
+#vMenu.lbIntroEnd>.wrap{animation:lbWrapIn .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lbWrapIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+/* 換主角：舊的往左滑出去，新的進來時一道光斜斜掃過 */
+.lbStage.out .lbFig,.lbStage.out .lbTag,.lbStage.out .lbNo{transition:transform .36s cubic-bezier(.6,0,.9,.4),opacity .36s;transform:translateX(-70px);opacity:0!important}
+.lbStage.out .lbSlab{transition:opacity .36s;opacity:0}
+.lbSweep{position:absolute;top:-20%;bottom:-20%;left:0;width:26vw;z-index:4;transform:skewX(-11deg) translateX(-60vw);background:linear-gradient(90deg,transparent,rgba(255,255,255,.28) 45%,rgba(255,255,255,.5) 50%,rgba(255,255,255,.28) 55%,transparent);mix-blend-mode:screen;opacity:0}
+@media (prefers-reduced-motion:no-preference){.lbSweep{animation:lbSweep .75s ease-out .05s both}}
+@keyframes lbSweep{0%{opacity:1;transform:skewX(-11deg) translateX(30vw)}100%{opacity:0;transform:skewX(-11deg) translateX(110vw)}}
 @keyframes lbDrift{to{transform:translateX(-166px)}}
 .lbStage{position:absolute;inset:0;z-index:0}
 /* 背後的斜切色塊：角色的強調色，上亮下暗；白頭髮在亮的 3D 背景上也看得清楚 */
@@ -784,9 +814,9 @@ body.touch .loKey{display:none}
   .lbFig{animation:lbIn .7s cubic-bezier(.2,.8,.2,1) both}.lbFig.s1{animation:lbInS .9s cubic-bezier(.2,.8,.2,1) .12s both}.lbFig.s2{animation:lbInS .9s cubic-bezier(.2,.8,.2,1) .22s both}.lbFig.s1 img{animation-duration:8s}.lbFig.s2 img{animation-duration:7.2s;animation-direction:reverse}.lbFig img{animation:lbFloat 6.5s ease-in-out .7s infinite}
   .lbSlab{animation:lbSlabIn .6s cubic-bezier(.2,.8,.2,1) both}.lbTag{animation:lbTagIn .5s ease-out .35s both}.lbNo{animation:lbTagIn .8s ease-out .2s both}
 }
-@keyframes lbIn{from{opacity:0;transform:translateX(56px)}to{opacity:1;transform:none}}
+@keyframes lbIn{from{opacity:0;transform:translateX(140px) scale(1.06)}to{opacity:1;transform:none}}
 @keyframes lbInS{from{opacity:0;transform:translateX(-40px)}to{opacity:.9;transform:none}}
-@keyframes lbFloat{0%,100%{transform:none}50%{transform:translateY(-7px)}}
+@keyframes lbFloat{0%,100%{transform:none}50%{transform:translateY(-12px)}}
 @keyframes lbSlabIn{from{opacity:0;transform:skewX(-11deg) translateX(110px)}to{opacity:1;transform:skewX(-11deg)}}
 @keyframes lbTagIn{from{opacity:0}to{opacity:1}}
 /* 橫的矮畫面（手機橫放）：選單佔左邊，立繪放大成半身；名牌只留一行（不放台詞），貼在右下角她的腿邊，不蓋到球，也避開瀏海和圓角 */
