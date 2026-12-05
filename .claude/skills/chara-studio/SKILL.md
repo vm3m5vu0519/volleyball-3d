@@ -63,3 +63,10 @@ node tools/chara/edit2d.mjs <輸入圖> <輸出圖> "<英文指示>" [--seed 11]
 ## 不要無限重試
 
 同一種做法失敗一輪就換方法（標籤、指示、種子）或回報，不要一直重跑。
+
+## 附：Blender 環境（2026-12-05 裝好並實測）
+
+- 免安裝版 Blender 5.3.0 在 `%LOCALAPPDATA%\Programs\Blender\blender-5.3.0-windows-x64\blender.exe`（用 winget 裝會卡在要管理員權限的視窗，所以改用壓縮檔）。
+- VRM 外掛：`blender.exe --online-mode --command extension install --sync -e vrm`。
+- 無頭模式實測可用：`blender.exe -b --python 腳本.py -- 參數`，`bpy.ops.import_scene.vrm(filepath=…)`、`bpy.ops.export_scene.vrm(filepath=…)`（匯出前把骨架設成作用中物件）。用遊戲內建的 seed 角色匯入再匯出成功（VRM 1.0、141 根骨）。
+- **不要呼叫 `bpy.ops.wm.read_factory_settings()`**，它會把外掛關掉；要清場景就逐一刪物件。
