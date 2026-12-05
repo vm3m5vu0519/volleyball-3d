@@ -1,9 +1,12 @@
 // 熟練度：做什麼動作就漲什麼（取代升級加點），見 docs/tournament-design.md §1.2
-//   六條熟練度對應六項能力；每條 0～PF_MAXL 級，能力＝PF_BASE＋級數×PF_STEP（起始 5、最高 10）
+//   六條熟練度對應六項能力；每條 0～PF_MAXL 級，能力＝PF_BASE＋級數×PF_STEP（內部起始 5、最高 10；畫面上顯示 50、100，見 st100）
 //   一場比賽每條最多漲 PF_CAP 級（防刷）；需要的經驗值隨級數增加（前面快、後面慢）
 export const PK=['pow','jmp','spd','rcv','set','blk'];
 export const PK_N={pow:'扣球',jmp:'彈跳',spd:'移動',rcv:'接球',set:'舉球',blk:'攔網'};
 export const PK_HOW={pow:'扣球、吊球、發球（得分加倍）',jmp:'起跳扣球、攔網、跳發',spd:'跑動、飛撲',rcv:'一傳、防守（品質越好越多）',set:'舉球（好球、助攻加倍）',blk:'攔網起跳、攔網得分'};
+// 能力顯示（2026-12-05，暫時版）：內部數值還是 3～10 這把尺（公式、存檔、連線都沒動），畫面上一律 ×10 顯示成 0～100
+//   5.3 → 53、10 → 100；超過 10 的（王牌、特質）照算超過 100。加成也用它：+0.1 → +1、配 1 點 → +10
+export const st100=v=>Math.round(v*10);
 export const PF_BASE=5,PF_MAXL=50,PF_STEP=.1,PF_CAP=3;
 export const pfNeed=L=>40+L*6;
 // 賽後把比賽中累積的動作分數（p.pfx）和比賽數據（p.ms）換算成經驗值

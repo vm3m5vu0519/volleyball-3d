@@ -41,7 +41,7 @@ export function makeMimic(G, P) {
         if ((p.srvType || 'stand') !== srvWant) { if (f % 6 === 0) press('stype'); return; }   // 跟使用者一樣用「換」把發球換成想要的那種
         if (!tossed || W.time - (p.tossAt || -9) > 1.2) { const zs = U(P.srvSide[0], P.srvSide[1]), ds = U(P.srvDepth[0], P.srvDepth[1]), far = sg => Math.min(9, ...team(O).map(q => Math.hypot(Math.abs(q.x) - ds, q.z - sg * zs)));
           const side = P.srvSmart && Math.abs(far(1) - far(-1)) > .3 ? (far(1) > far(-1) ? 1 : -1) : pick([-1, 1]);   /* srvSmart：發到離接球的人比較遠的那一角（預設關） */ bot.aim = srvH && srvH.d ? { x: sd(O) * srvH.d, z: srvH.z, ok: true } : { x: sd(O) * ds, z: side * zs, ok: true }; if (srvH && srvH.kind === 'jump') bot.keys.add('mod'); bot.yaw = Math.atan2(bot.aim.x - p.x, bot.aim.z - p.z);
-          press('atk'); tossed = true; S.srv++; } }
+          if (HK.onSrv) HK.onSrv(p, bot.aim, srvWant); press('atk'); tossed = true; S.srv++; } }
       else { const hy = p.y + HANDUP + .12; if (b.vy < 0 && b.y < hy + .3) press('atk'); }
       return; }
     if (W.state === 'serve' && W.server && W.server.team !== ME) { const g = spot(p, 'r'); goTo(p, s * P.rcvD, g.z, .3); }   // 對方發球前：站到使用者習慣的接發位置
@@ -87,7 +87,7 @@ export function makeMimic(G, P) {
     if (phase === 'load' && p.y > 0) { phase = 'air'; if (!(tPress > W.time - 1)) tPress = W.time + timeToApex(p); }
     if (phase === 'air' || phase === 'load') { if (phase === 'air') bot.keys.delete('fwd'); if (phase === 'air' && (!aimT || W.time > tPress - .12 && !aimT.fresh)) { aimT = pickAim(p, O); aimT.fresh = 1; }   // 快打之前再看一次對手站哪
       if (aimT) { bot.yaw = Math.atan2(aimT.x - p.x, aimT.z - p.z); bot.aim = aimT; }
-      if (phase === 'air' && W.time >= tPress && !p.hitDone && !p.swingReq) { bot.spin = aimT && aimT.spin || 0; press(aimT && aimT.tip ? 'tip' : 'atk'); }
+      if (phase === 'air' && W.time >= tPress && !p.hitDone && !p.swingReq) { bot.spin = aimT && aimT.spin || 0; if (HK.onAtk && aimT) HK.onAtk(p, aimT); press(aimT && aimT.tip ? 'tip' : 'atk'); }
       if (phase === 'air' && p.y === 0) { phase = 'done'; aimT = null; } }
     if (phase === 'air' && p.hitDone && b.lastP === p) { S.hit++; phase = 'done'; aimT = null; }
   }

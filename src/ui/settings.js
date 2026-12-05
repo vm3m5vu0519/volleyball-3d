@@ -3,6 +3,7 @@ import { applyRoster } from '../view/character/skins.js';
 import { AMB } from '../audio/synth.js';
 import { $ } from '../core/dom.js';
 import { STAT } from '../data/characters.js';
+import { st100 } from '../data/proficiency.js';
 import { INP } from '../input/devices.js';
 import { S, saveS } from '../model/settings.js';
 import { PRES } from '../sim/pres.js';
@@ -17,7 +18,7 @@ export let setFromPause=false;
 export function openSettings(){setFromPause=inMatch();if(setFromPause){PRES.paused=true;$('vPause').hidden=true;}INP.capture=null;renderKB();$('vSet').hidden=false;$('vSet').querySelector('.opt').focus();}
 export function closeSettings(){INP.capture=null;$('vSet').hidden=true;if(setFromPause)show('vPause');}
 export function statBars(base,add){return Object.keys(STAT).map(k=>{const b=base[k],x=add&&add[k]||0;
-  return `<span>${STAT[k]}</span><i><em style="width:${Math.min(100,(b+x)*100/10)}%"></em><b style="width:${Math.min(100,b*100/10)}%"></b></i><span>${Math.round((b+x)*10)/10}</span>`;}).join('');}
+  return `<span>${STAT[k]}</span><i><em style="width:${Math.min(100,(b+x)*100/10)}%"></em><b style="width:${Math.min(100,b*100/10)}%"></b></i><span>${st100(b+x)}</span>`;}).join('');}
 export function press(box,v){box.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));}
 
 export function init_ui_settings(){

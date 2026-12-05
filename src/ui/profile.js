@@ -4,7 +4,7 @@
 import { SFX } from '../audio/synth.js';
 import { $ } from '../core/dom.js';
 import { CHARS, STAT } from '../data/characters.js';
-import { CARD_NEED, MATE_MAX, MATE_MAXL, mateNeed, mateSkLv, PF_AMAX, PF_BASE, PF_BASE0, PF_MAXL, PF_PTS, PF_STEP, PF_STMAX, PK, PK_HOW, PK_N, cardK, cardLv, pfNeed } from '../data/proficiency.js';
+import { CARD_NEED, MATE_MAX, MATE_MAXL, mateNeed, mateSkLv, PF_AMAX, PF_BASE, PF_BASE0, PF_MAXL, PF_PTS, PF_STEP, PF_STMAX, PK, PK_HOW, PK_N, cardK, cardLv, pfNeed, st100 } from '../data/proficiency.js';
 import { ROLE_TRAITS } from '../data/traits.js';
 import { CHAR_PSTYLE, PSTYLE, ROLE_PSTYLE, TACTICS, TAC_KEYS, normTac } from '../data/playstyles.js';
 import { ROLE_ACT } from '../data/skilltree.js';
@@ -40,7 +40,7 @@ export function openProfile(opt){TV.from=PAGES.find(x=>x!=='vTree'&&!$(x).hidden
 //   who＝'me' 或位置。一列只有：名字、等級、現在加多少、管什麼、加減鈕（按鈕上寫要幾點）
 export function specHTML(pf,who){const o=spOf(pf,who);if(!o)return'';const t=spTitle(o.sp),tot=spSum(o.sp),pts=o.spp|0;
   const row=s=>{const L=o.sp[s.id]|0,c=spNeed(L),sig=L>=SP_SIG;return`<div class="spR${L?' has':''}" style="--sc:${s.col}"><div class="spN"><b>${s.name}</b>${sig?'<em>招牌</em>':''}<small>${s.fx}</small></div>
-      <div class="spL"><b>Lv ${L}</b><small>${L?'等同能力 +'+spEff(L).toFixed(1):'還沒練'}</small></div>
+      <div class="spL"><b>Lv ${L}</b><small>${L?'等同能力 +'+st100(spEff(L)):'還沒練'}</small></div>
       <button class="spB" data-sp="${who}" data-k="${s.id}" data-d="-1" ${L?'':'disabled'} aria-label="${s.name} 退一級">−</button><button class="spB add" data-sp="${who}" data-k="${s.id}" data-d="1" ${pts>=c?'':'disabled'} aria-label="${s.name} 升一級，要 ${c} 點">＋<small>${c} 點</small></button></div>`;};
   return`<div class="spH" style="--sc:${t?t.col:'#5b6b85'}"><div class="spT"><small>流派</small><b>${t?t.name:'還沒有流派'}</b><span>${t?'場上會顯示這個稱號和這個顏色的光環':`細項加總練到 ${SP_TITLE} 級就有稱號（現在 ${tot} 級）`}</span></div>
       <div class="spP"><b>${pts}</b><small>專精點</small></div><button class="tb" data-spreset="${who}" ${tot?'':'disabled'}>全部重配</button></div>
@@ -57,14 +57,14 @@ export function fxEdHTML(pf,who){const o=spOf(pf,who);if(!o)return'';const f=nor
         <button class="tb" data-fxall="${who}" data-v="">全部用原本的</button></div></div></div>`;}
 // 畫完之後把預覽接上（畫布每次重畫都是新的）
 export function fxEdStart(){const pf=profCur();if(!pf)return;document.querySelectorAll('canvas[data-fxpv]:not([data-fxlive])').forEach(cv=>{const who=cv.dataset.fxpv;fxPreview(cv,()=>{const o=spOf(profCur(),who);return o?normFx(o.fx):null;});});}
-// 能力雷達圖（5～10）
+// 能力雷達圖（內部 5～10，數字顯示 50～100）
 export function radarSvg(st){const K=['pow','jmp','spd','blk','set','rcv'],R=86,c=110,MX=PF_STMAX;
   const pt=(i,v)=>{const a=-Math.PI/2+i*Math.PI/3,r=R*(.1+.9*Math.min(1,v/MX));return[c+Math.cos(a)*r,c+Math.sin(a)*r];};
   const poly=S=>K.map((k,i)=>pt(i,S[k]).map(v=>v.toFixed(1)).join(',')).join(' ');
   const ring=s=>K.map((k,i)=>{const a=-Math.PI/2+i*Math.PI/3;return(c+Math.cos(a)*R*s).toFixed(1)+','+(c+Math.sin(a)*R*s).toFixed(1);}).join(' ');
   const base={};K.forEach(k=>base[k]=PF_BASE);
   const lab=K.map((k,i)=>{const a=-Math.PI/2+i*Math.PI/3,x=c+Math.cos(a)*(R+16),y=c+Math.sin(a)*(R+16)+4,an=Math.abs(x-c)<4?'middle':x>c?'start':'end';
-    return`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${an}" class="rdL">${STAT[k]} <tspan class="rdV">${st[k].toFixed(1)}</tspan></text>`;}).join('');
+    return`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${an}" class="rdL">${STAT[k]} <tspan class="rdV">${st100(st[k])}</tspan></text>`;}).join('');
   return`<svg viewBox="-34 -6 288 232" class="radar" role="img" aria-label="能力雷達圖">${[.25,.5,.75,1].map(s=>`<polygon points="${ring(s)}" class="rdG"/>`).join('')}
     <polygon points="${poly(st)}" class="rdCur"/><polygon points="${poly(base)}" class="rdBase"/>${lab}</svg>`;}
 // 這張卡剋哪些特質（從特質的建議對策反查）
@@ -126,11 +126,11 @@ export function renderProfile(){const box=$('trBody');if(!box)return;const pf=pr
   // 能力與熟練度
   const st=profStats(pf);
   const left=allocLeft(pf);
-  $('trRadar').innerHTML=radarSvg(st)+`<div class="pfAl"><div class="pfAlH"><span>每項基本 ${PF_BASE0}，最多再加 ${PF_AMAX}</span><span>剩 <b>${left}</b> ／ ${PF_PTS} 點</span></div>${PK.map(k=>{const a=pf.alloc[k]|0;
-      return`<div class="pfA"><span>${STAT[k]}</span><button data-al="${k}" data-d="-1" ${a<=0?'disabled':''} aria-label="${STAT[k]} 減一點">−</button><span class="dots">${Array.from({length:PF_AMAX},(_,i)=>`<u class="${i<a?'on':''}"></u>`).join('')}</span><button data-al="${k}" data-d="1" ${a>=PF_AMAX||left<=0?'disabled':''} aria-label="${STAT[k]} 加一點">＋</button><b>${st[k].toFixed(1)}</b></div>`;}).join('')}</div>`;
+  $('trRadar').innerHTML=radarSvg(st)+`<div class="pfAl"><div class="pfAlH"><span>每項基本 ${st100(PF_BASE0)}，一點 +${st100(1)}，最多加 ${PF_AMAX} 點</span><span>剩 <b>${left}</b> ／ ${PF_PTS} 點</span></div>${PK.map(k=>{const a=pf.alloc[k]|0;
+      return`<div class="pfA"><span>${STAT[k]}</span><button data-al="${k}" data-d="-1" ${a<=0?'disabled':''} aria-label="${STAT[k]} 減一點">−</button><span class="dots">${Array.from({length:PF_AMAX},(_,i)=>`<u class="${i<a?'on':''}"></u>`).join('')}</span><button data-al="${k}" data-d="1" ${a>=PF_AMAX||left<=0?'disabled':''} aria-label="${STAT[k]} 加一點">＋</button><b>${st100(st[k])}</b></div>`;}).join('')}</div>`;
   $('pfProf').innerHTML=`<div class="pfLv" style="margin-top:0">${PK.map(k=>{const L=pfLv(pf,k),need=pfNeed(L),x=pf.xp[k]||0,mx=L>=PF_MAXL;
-      return`<div class="pfK" title="${PK_HOW[k]}"><span>${PK_N[k]} <small>→ ${STAT[k]} +${(L*PF_STEP).toFixed(1)}</small></span><b>Lv ${L}</b><i><em style="width:${mx?100:Math.round(x*100/need)}%"></em></i><small>${mx?'MAX':x+' / '+need}</small></div>`;}).join('')}</div>
-    <p class="sub" style="font-size:12px;margin:6px 0 0">每級能力 +${PF_STEP}，能力最高 ${PF_STMAX}。${PK.map(k=>`${PK_N[k]}＝${PK_HOW[k]}`).join('；')}。一場每條最多漲 3 級；自由比賽、訓練、多人連線都算。</p>`;}
+      return`<div class="pfK" title="${PK_HOW[k]}"><span>${PK_N[k]} <small>→ ${STAT[k]} +${st100(L*PF_STEP)}</small></span><b>Lv ${L}</b><i><em style="width:${mx?100:Math.round(x*100/need)}%"></em></i><small>${mx?'MAX':x+' / '+need}</small></div>`;}).join('')}</div>
+    <p class="sub" style="font-size:12px;margin:6px 0 0">每級能力 +${st100(PF_STEP)}，能力最高 ${st100(PF_STMAX)}。${PK.map(k=>`${PK_N[k]}＝${PK_HOW[k]}`).join('；')}。一場每條最多漲 3 級；自由比賽、訓練、多人連線都算。</p>`;}
 // 隊伍分頁：左邊半個球場（四個位置各一位，點一位選取），右邊是那一位的面板
 //   隊友：換角色、等級和經驗、加點、主動技能、王牌特質；自己：能力和這場帶的卡，連到另外兩個分頁
 const CT_POS={set:[72,19],mb:[42,43],oh:[16,72],op:[84,72]};
@@ -141,7 +141,7 @@ export function renderMates(){const box=$('pfMates'),pf=profCur();if(!box)return
     return`<button class="ctTk${me?' me':''}" data-mtsel="${r}" aria-pressed="${r===sel}" style="left:${P[0]}%;top:${P[1]}%;--hc:${me?'#ff4f5e':c.hair}"><i class="ctAv">${ROLE[r].short}</i><b>${esc(me?pf.name:c.name)}</b><small>${ROLE[r].name}${me?'':'・Lv '+(m.lv|0)}</small>${me?'<em class="ctMe">你</em>':''}${left+(me?pf.spp|0:m.spp|0)>0?`<em class="ctPt">＋${left+(me?pf.spp|0:m.spp|0)} 點</em>`:''}</button>`;};
   // 右邊：球員卡（綜合能力、位置、等級）＋分頁，一次只看一種（能力／打法／技能／特質／角色）
   //   2026-11-29 重做：以前五種設定全部攤在同一個面板，使用者說太亂。照實際看過的養成畫面的共通做法：卡片上只放名字、位置、一個數字，其餘分頁；選項做成大磚塊
-  const ovr=st=>Math.round(PK.reduce((n,k)=>n+st[k],0)/PK.length*10);
+  const ovr=st=>st100(PK.reduce((n,k)=>n+st[k],0)/PK.length);
   const card=(r,name,sub,st,lv)=>`<div class="pcH" style="--rc:${RCOL[r]}"><div class="pcO"><b>${ovr(st)}</b><small>綜合能力</small></div><div class="pcN"><em>${ROLE[r].name}</em><b>${esc(name)}</b><small>${esc(sub)}</small></div>${lv||''}</div>`;
   let panel;
   if(sel===prep.role){const st=profStats(pf),lo=profLo(pf);
@@ -155,8 +155,8 @@ export function renderMates(){const box=$('pfMates'),pf=profCur();if(!box)return
     const MT=[['st','能力',left>0?left+' 點':''],['sp','專精',(m.spp|0)>0?(m.spp|0)+' 點':''],['ps','打法',''],['sk','技能',''],['fx','特效',''],['tr','特質',''],['ch','角色','']],tab=MT.some(x=>x[0]===TV.mtab)?TV.mtab:'st';
     const tile=(attr,v,on,name,desc)=>`<button class="mtChip mtTile" ${attr}="${r}" data-v="${v}" aria-pressed="${on}"><b>${name}</b><small>${esc(desc||'')}</small></button>`;
     let sec;
-    if(tab==='st')sec=`<div class="mtSec"><h4>能力加點<small>剩 <b>${left}</b> ／ ${tot} 點（每項最多 +${MATE_MAX}，升一級多 1 點）</small></h4>${PK.map(k=>{const a=m.al[k]|0,b0=c.st[k],v=Math.min(10,b0+a);
-        return`<div class="mtR"><span>${STAT[k]}</span><button data-mt="${r}" data-k="${k}" data-d="-1" ${a<=0?'disabled':''} aria-label="${STAT[k]} 減一點">−</button><i class="mtBar"><em style="width:${b0*10}%"></em><em class="add" style="width:${(v-b0)*10}%"></em></i><b>${v}${a?`<u>+${a}</u>`:''}</b><button data-mt="${r}" data-k="${k}" data-d="1" ${a>=MATE_MAX||left<=0||b0+a>=10?'disabled':''} aria-label="${STAT[k]} 加一點">＋</button></div>`;}).join('')}</div>`;
+    if(tab==='st')sec=`<div class="mtSec"><h4>能力加點<small>剩 <b>${left}</b> ／ ${tot} 點（一點 +${st100(1)}，每項最多加 ${MATE_MAX} 點，升一級多 1 點）</small></h4>${PK.map(k=>{const a=m.al[k]|0,b0=c.st[k],v=Math.min(10,b0+a);
+        return`<div class="mtR"><span>${STAT[k]}</span><button data-mt="${r}" data-k="${k}" data-d="-1" ${a<=0?'disabled':''} aria-label="${STAT[k]} 減一點">−</button><i class="mtBar"><em style="width:${b0*10}%"></em><em class="add" style="width:${(v-b0)*10}%"></em></i><b>${st100(v)}${a?`<u>+${st100(a)}</u>`:''}</b><button data-mt="${r}" data-k="${k}" data-d="1" ${a>=MATE_MAX||left<=0||b0+a>=10?'disabled':''} aria-label="${STAT[k]} 加一點">＋</button></div>`;}).join('')}</div>`;
     else if(tab==='sp')sec=`<div class="mtSec">${specHTML(pf,r)}</div>`;
     else if(tab==='fx')sec=`<div class="mtSec"><h4>特效<small>他扣球時的樣子</small></h4>${fxEdHTML(pf,r)}</div>`;
     else if(tab==='ps')sec=`<div class="mtSec"><h4>打法<small>他整場的習慣：打什麼球路、怎麼發球、多愛攔網</small></h4><div class="mtTiles">${tile('data-mtps','',!m.ps,'照角色',PSTYLE[CHAR_PSTYLE[c.id]||'bal'].name+'為主，有時會換')}${(ROLE_PSTYLE[r]||[]).map(k=>tile('data-mtps',k,m.ps===k,PSTYLE[k].name,PSTYLE[k].desc)).join('')}</div></div>`;
@@ -179,7 +179,7 @@ export function renderInfo(){const pf=profCur();if(!pf)return;const st=profStats
   const sid=TV.hov||TV.sel,s=sid&&TS[sid];
   if(s){const b=TB.find(x=>x.id===s.br),m=skMul(st,s.id),on=isOn(lo,s.id),cn=counters(s.id),cl=cardLv(pf.cards[s.id]),rd=t=>t.replace(/\d+\.\d{3,}/g,x=>String(+(+x).toFixed(1)));
     $('trInfo').innerHTML=`<div class="tiH"><b style="color:${s.col||b.col}">${s.name}</b><span>${s.act?'主動卡（量表滿了按鍵發動）':'被動卡（一直有效）'}・${b.name}${on?'・<em class="loOn">已帶上場</em>':''}</span></div>
-      <div class="tiE">${rd(s.d(s.max*cardK(cl),m))}</div><div class="tiM">卡片熟練度 Lv ${cl}（效果 ${Math.round(cardK(cl)*100)}%）${cl<5?`・再用 ${CARD_NEED[cl]-(pf.cards[s.id]|0)} 點升級（帶上場一場 +1，${s.act?'每發動一次 +2':'被動卡每場 +1'}）`:'・已經最高'}</div>${cn.length?`<div class="tiM">剋：${cn.map(t=>TRAITS[t].name).join('、')}</div>`:''}${s.act?`<div class="tiM">威力看${STAT[b.stat]}：目前 ${st[b.stat].toFixed(1)} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>`:''}`;}
+      <div class="tiE">${rd(s.d(s.max*cardK(cl),m))}</div><div class="tiM">卡片熟練度 Lv ${cl}（效果 ${Math.round(cardK(cl)*100)}%）${cl<5?`・再用 ${CARD_NEED[cl]-(pf.cards[s.id]|0)} 點升級（帶上場一場 +1，${s.act?'每發動一次 +2':'被動卡每場 +1'}）`:'・已經最高'}</div>${cn.length?`<div class="tiM">剋：${cn.map(t=>TRAITS[t].name).join('、')}</div>`:''}${s.act?`<div class="tiM">威力看${STAT[b.stat]}：目前 ${st100(st[b.stat])} → 倍率 ×${m.toFixed(2)}（能力越高，技能越強）</div>`:''}`;}
   else $('trInfo').innerHTML='<div class="tiE">滑鼠指著（或點）卡片可以看完整說明。點卡片＝帶上場或拿下來；點上面的格子＝拿下來。</div>';}
 // 目前這套組合（照這個角色開了幾格整理）
 const loOf=pf=>normLo(pf.sets[pf.set],'oh',slotsOf(pf));
@@ -204,7 +204,7 @@ function takeReco(){const pf=profCur(),R=recoList();if(!pf||!R.length)return'';c
   const left=rp.filter(id=>!pas.includes(id)).map(id=>TS[id].name);
   lo.pas=pas;pf.sets[pf.set]=lo;profSave();return'帶上推薦的技能卡了'+(left.length?`（格子不夠，沒帶：${left.join('、')}）`:'');}
 
-// 換隊友的角色類型：加的點數不能讓能力超過 10
+// 換隊友的角色類型：加的點數不能讓能力超過 10（內部值；畫面上是 100）
 export function mateChar(r,id){pickChar(r,id);const pf=profCur();if(pf&&pf.mates&&pf.mates[r]){for(const k of PK)pf.mates[r].al[k]=Math.min(pf.mates[r].al[k]|0,Math.max(0,10-charOf(r,id).st[k]));profSave();}}
 export function init_ui_profile(){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-openprof]');if(b)openProfile({tab:b.dataset.openprof==='team'?'team':'me'});});
