@@ -13,7 +13,7 @@ const HOST = 'https://asahina2k-animagine-xl-4-0.hf.space';
 // Hugging Face 權杖（選用，有的話用帳號的額度）：環境變數 HF_TOKEN，或放在使用者資料夾的 .hf_token 檔（不在專案裡，不會被 commit）
 const TF = path.join(process.env.USERPROFILE || process.env.HOME || '', '.hf_token'), TOKEN = (process.env.HF_TOKEN || (fs.existsSync(TF) ? fs.readFileSync(TF, 'utf8') : '')).trim(), AUTH = TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {};
 const L = LOOKS[ID], P = POSES[POSE];
-const prompt = [L.prompt, P.prompt, STYLE].join(', '), neg = [NEG, L.neg, P.neg].filter(Boolean).join(', ');
+const prompt = [L.prompt, (POSE === 'full' && L.pose) || P.prompt, STYLE].join(', '), neg = [NEG, L.neg, P.neg].filter(Boolean).join(', ');
 const dir = path.join('art/originals', ID, 'cand'); fs.mkdirSync(dir, { recursive: true });
 async function one(seed) {
   const data = [prompt, neg, seed, P.w, P.h, 5, 28, 'Euler a', 'Custom', '(None)', UP, .5, 1.5, true];
