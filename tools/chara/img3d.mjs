@@ -18,7 +18,7 @@ const M = {
     data: img => [img, SEED, String(opt('--res', '1024')), 7.5, 0.7, 12, 5, 7.5, 0.5, 12, 3, 1, 0, 12, 3, +opt('--faces', 300000), TEX], pick: o => o[0] },
 }[MODEL];
 if (!M) { console.error('沒有這個模型：' + MODEL); process.exit(1); }
-const TF = path.join(process.env.USERPROFILE || process.env.HOME || '', '.hf_token'), TOKEN = (process.env.HF_TOKEN || (fs.existsSync(TF) ? fs.readFileSync(TF, 'utf8') : '')).trim(), AUTH = TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {};
+const TF = path.join(process.env.USERPROFILE || process.env.HOME || '', '.hf_token'), TOKEN = process.argv.includes('--anon') ? '' : (process.env.HF_TOKEN || (fs.existsSync(TF) ? fs.readFileSync(TF, 'utf8') : '')).trim(), AUTH = TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {};
 const clean = s => TOKEN ? String(s).replaceAll(TOKEN, '***') : String(s);
 console.log(MODEL + '　' + (TOKEN ? '用帳號額度' : '匿名額度'));
 const cfg = await (await fetch(M.host + '/config', { headers: AUTH })).json(), API = M.host + (cfg.api_prefix || ''), SESSION = crypto.randomBytes(6).toString('hex');
