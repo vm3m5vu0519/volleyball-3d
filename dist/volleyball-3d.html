@@ -747,6 +747,44 @@ input,select{border-radius:8px}
 }
 body.touch .loKey{display:none}
 @media (max-width:560px){.loCards{grid-template-columns:repeat(2,minmax(0,1fr))}.loChip,.loChips .loTab,.loBarB .tb{min-height:38px}.loClr{min-height:36px;padding:6px 14px}.loCard .tcTop{font-size:11px}.loCard .tcTop .tcNo.s{font-size:10px}.loTools{padding:8px}.loSo{flex:1 1 100%}.loSo select{flex:1}.loQ{flex-basis:100%}}
+/* ===== 大廳立繪（暫時版，2026-12-05）：主選單一側的角色立繪＋名牌。元素由 ui/lobbyArt.js 在圖載到之後才加進 #vMenu；整塊不接滑鼠 ===== */
+.lbArt{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;--lb:#ff7a1a;--lbH:112vh;--lbR:clamp(10px,7vw,150px)}
+#vMenu>.wrap{position:relative;z-index:1}
+/* 背後的斜切色塊：角色的強調色，上亮下暗；白頭髮在亮的 3D 背景上也看得清楚 */
+.lbSlab{position:absolute;top:-10vh;bottom:-10vh;right:calc(var(--lbR) + var(--lbH)*.4075*.5 - var(--lbH)*.21);width:calc(var(--lbH)*.42);transform:skewX(-11deg);
+  background:linear-gradient(180deg,var(--lb) 0%,color-mix(in srgb,var(--lb) 62%,#1a0c05) 58%,rgba(14,20,32,.92) 100%);box-shadow:-14px 0 0 rgba(255,255,255,.1),18px 0 0 rgba(14,20,32,.55),0 0 90px rgba(0,0,0,.5)}
+.lbSlab::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 2px,transparent 2px 22px)}
+.lbNo{position:absolute;top:1vh;right:calc(var(--lbR) - var(--lbH)*.035);font-family:var(--num);font-weight:700;font-size:calc(var(--lbH)*.26);line-height:1;color:rgba(255,255,255,.2);letter-spacing:-.02em}
+.lbFig{position:absolute;top:3vh;right:var(--lbR);height:var(--lbH);aspect-ratio:652/1600}
+.lbFig img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 22px rgba(0,0,0,.5));user-select:none;-webkit-user-drag:none}
+/* 名牌 */
+.lbTag{position:absolute;right:calc(var(--lbR) + var(--lbH)*.4075 - 40px);bottom:7vh;max-width:min(330px,30vw);padding:12px 18px 12px 16px;background:rgba(14,20,32,.9);border:1px solid var(--line);border-left:5px solid var(--lb);border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.lbTop{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+.lbNum{font-family:var(--num);font-weight:700;font-size:30px;line-height:1;color:var(--lb)}.lbNum::before{content:"#";font-size:.6em;opacity:.8;margin-right:1px}
+.lbName{font-size:28px;font-weight:900;line-height:1.1;color:var(--ink)}
+.lbEn{font-family:var(--num);font-size:14px;font-weight:700;letter-spacing:.24em;color:var(--dim)}
+.lbPos{font-size:13px;font-weight:800;color:#0e1420;background:var(--lb);border-radius:999px;padding:2px 11px}
+.lbQ{margin:8px 0 0;font-size:15px;line-height:1.55;color:var(--ink)}
+/* 進場滑入＋很慢的呼吸浮動；系統設定「減少動態」時不動 */
+@media (prefers-reduced-motion:no-preference){
+  .lbFig{animation:lbIn .7s cubic-bezier(.2,.8,.2,1) both}.lbFig img{animation:lbFloat 6.5s ease-in-out .7s infinite}
+  .lbSlab{animation:lbSlabIn .6s cubic-bezier(.2,.8,.2,1) both}.lbTag{animation:lbTagIn .5s ease-out .35s both}.lbNo{animation:lbTagIn .8s ease-out .2s both}
+}
+@keyframes lbIn{from{opacity:0;transform:translateX(56px)}to{opacity:1;transform:none}}
+@keyframes lbFloat{0%,100%{transform:none}50%{transform:translateY(-7px)}}
+@keyframes lbSlabIn{from{opacity:0;transform:skewX(-11deg) translateX(110px)}to{opacity:1;transform:skewX(-11deg)}}
+@keyframes lbTagIn{from{opacity:0}to{opacity:1}}
+/* 橫的矮畫面（手機橫放）：選單佔左邊，立繪放大成半身；名牌只留一行（不放台詞），貼在右下角她的腿邊，不蓋到球，也避開瀏海和圓角 */
+@media (max-height:520px){.lbArt{--lbH:185vh;--lbR:clamp(6px,5vw,70px)}.lbFig{top:2vh}.lbQ,.lbEn{display:none}
+  .lbTag{right:max(14px,env(safe-area-inset-right,0px));bottom:max(4vh,env(safe-area-inset-bottom,0px));padding:6px 12px;max-width:none}.lbName{font-size:19px}.lbNum{font-size:21px}.lbPos{font-size:12px}}
+/* 窄畫面（手機直放、選單是一欄）：像手遊大廳那樣上面站人、下面是按鈕。選單改成靠下排；立繪只在標題上面那一段看得到（半身），選單那一段整塊鋪深色底，人不會從按鈕縫裡露出來。名牌縮成一行，放在狀態列下面、跟選單左邊對齊 */
+@media (max-width:700px) and (min-height:521px){
+  #vMenu.lbOn>.wrap{justify-content:flex-end;padding-bottom:max(30px,calc(env(safe-area-inset-bottom,0px) + 22px))}
+  .lbArt{--lbH:min(104vh,225vw);--lbR:calc(50vw - var(--lbH)*.4075*.5 - 4vw)}.lbFig{top:calc(env(safe-area-inset-top,0px) + 1vh)}
+  .lbArt::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgb(14,20,32) 0,rgb(14,20,32) 585px,rgba(14,20,32,.6) 625px,transparent 680px)}
+  .lbNo{display:none}.lbQ,.lbEn{display:none}
+  .lbTag{right:auto;left:32px;top:calc(env(safe-area-inset-top,0px) + 52px);bottom:auto;max-width:none;padding:5px 10px;z-index:1}.lbName{font-size:17px}.lbNum{font-size:19px}.lbPos{font-size:11px;padding:1px 8px}
+}
 </style>
 </head>
 <body>
@@ -765,7 +803,7 @@ body.touch .loKey{display:none}
       <button class="mb" id="mTrain">訓練<small>單項練習</small></button>
     </nav>
     <div class="menuMini"><button class="tb" id="mTree">球隊培養</button><button class="tb" id="mSettings">設定</button><button class="tb" id="mHelp">操作說明</button><button class="tb" id="mSkin">上傳模型</button><button class="tb" id="mMocap">動作擷取</button></div>
-    <p class="sub menuCred">角色模型：three-vrm-girl、VRM1_Constraint_Twist_Sample © pixiv Inc.；Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）；人偶 Quaternius（CC0）。</p>
+    <p class="sub menuCred">角色模型：three-vrm-girl、VRM1_Constraint_Twist_Sample © pixiv Inc.；Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）；人偶 Quaternius（CC0）；原創角色立繪以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）。</p>
   </div></div>
 </div>
 
@@ -959,6 +997,7 @@ body.touch .loKey{display:none}
   <div class="row"><span>角色陣容</span><div class="seg" data-k="roster"><button class="opt" data-v="1">新角色</button><button class="opt" data-v="0">內建（電腦跑不動選這個）</button></div></div>
   <div class="row"><span>大招演出</span><div class="seg" data-k="cutin"><button class="opt" data-v="1">完整（自己發動時慢動作）</button><button class="opt" data-v="2">精簡</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>王牌登場演出</span><div class="seg" data-k="ent" data-def="1"><button class="opt" data-v="1">完整</button><button class="opt" data-v="2">只有字卡</button><button class="opt" data-v="0">關</button></div></div>
+  <div class="row"><span>大廳立繪</span><div class="seg" data-k="lobbyArt" data-def="1"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>畫面震動</span><div class="seg" data-k="shake"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>畫質</span><div class="seg" data-k="gfx"><button class="opt" data-v="2">高</button><button class="opt" data-v="1">中</button><button class="opt" data-v="0">低</button></div></div>
   <h3>按鍵設定</h3>
@@ -12195,6 +12234,94 @@ function init_ui_screens() {
   });
 }
 
+// src/data/lobbyArt.js
+var LOBBY_ART = [
+  {
+    id: "haru",
+    name: "晴",
+    en: "HARU",
+    no: 5,
+    pos: "主攻手",
+    color: "#ff7a1a",
+    quote: "最後一分？交給我，越關鍵我越想打。",
+    url: "skins/_temp/art/haru.webp",
+    w: 651,
+    h: 1600,
+    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+  }
+];
+
+// src/ui/lobbyArt.js
+var LBA = { el: null, cur: null, ok: {}, busy: false };
+function lobbyArtOn() {
+  return S.lobbyArt === void 0 ? true : +S.lobbyArt !== 0;
+}
+function lbaOrder() {
+  const pick3 = LOBBY_ART.find((a) => a.id === S.lobbyChar);
+  return pick3 ? [pick3, ...LOBBY_ART.filter((a) => a !== pick3)] : LOBBY_ART.slice();
+}
+function lbaEsc(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+}
+function lbaBuild(a) {
+  const el2 = document.createElement("div");
+  el2.id = "lbArt";
+  el2.className = "lbArt";
+  el2.style.setProperty("--lb", a.color);
+  el2.innerHTML = `<i class="lbSlab"></i><b class="lbNo" aria-hidden="true">${String(a.no).padStart(2, "0")}</b><div class="lbFig"><img src="${lbaEsc(a.url)}" width="${a.w}" height="${a.h}" alt="${lbaEsc(a.name)}的立繪" draggable="false"></div><div class="lbTag"><div class="lbTop"><span class="lbNum">${a.no}</span><b class="lbName">${lbaEsc(a.name)}</b><small class="lbEn">${lbaEsc(a.en || "")}</small><span class="lbPos">${lbaEsc(a.pos)}</span></div><p class="lbQ">「${lbaEsc(a.quote)}」</p></div>`;
+  return el2;
+}
+function lbaClear() {
+  if (LBA.el) {
+    LBA.el.remove();
+    LBA.el = null;
+    LBA.cur = null;
+    const m = $("vMenu");
+    if (m) m.classList.remove("lbOn");
+  }
+}
+function lobbyArtSync() {
+  const menu = $("vMenu");
+  if (!menu) return;
+  if (!lobbyArtOn()) {
+    lbaClear();
+    return;
+  }
+  const a = lbaOrder().find((x) => LBA.ok[x.id]);
+  if (!a) {
+    lbaClear();
+    lbaLoad();
+    return;
+  }
+  if (LBA.cur === a.id) return;
+  lbaClear();
+  LBA.el = lbaBuild(a);
+  LBA.cur = a.id;
+  menu.insertBefore(LBA.el, menu.firstChild);
+  menu.classList.add("lbOn");
+}
+function lbaLoad() {
+  if (LBA.busy || typeof Image === "undefined") return;
+  const L = lbaOrder().filter((a2) => LBA.ok[a2.id] === void 0);
+  if (!L.length) return;
+  LBA.busy = true;
+  const a = L[0], im = new Image();
+  im.onload = () => {
+    LBA.busy = false;
+    LBA.ok[a.id] = im.naturalWidth > 0;
+    lobbyArtSync();
+  };
+  im.onerror = () => {
+    LBA.busy = false;
+    LBA.ok[a.id] = false;
+    if (lobbyArtOn()) lbaLoad();
+  };
+  im.src = a.url;
+}
+function init_ui_lobbyArt() {
+  lobbyArtSync();
+}
+
 // src/ui/settings.js
 function syncSeg() {
   document.querySelectorAll(".seg[data-k]").forEach((seg) => {
@@ -12240,6 +12367,7 @@ function init_ui_settings() {
         rebuildRigs();
       }
       if (k === "roster") applyRoster();
+      if (k === "lobbyArt") lobbyArtSync();
       if (k === "sound" && AMB) AMB.gain.value = 0.028 * (+S.sound || 0);
     }));
   });
@@ -20297,6 +20425,7 @@ init_ui_tunePanel();
 init_ui_tour();
 init_ui_prep_2();
 init_app_boot();
+init_ui_lobbyArt();
 
 </script>
 </body>

@@ -30,7 +30,7 @@ if(process.argv[2]==='log'){const N=+process.argv[3]||10,L=[];try{for(const f of
     for(const x of R.filter(x=>x.ev==='leave'))console.log('  '+x.ts.slice(11,19)+' '+x.name+' 離開');}
   if(!M.size)console.log('還沒有紀錄');process.exit(0);}
 const PORT=+(process.env.PORT||process.argv[2]||8787),SAVE=require('./savedb.js').create(ROOT);
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.glb':'model/gltf-binary','.vrm':'model/gltf-binary','.wasm':'application/wasm'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.glb':'model/gltf-binary','.vrm':'model/gltf-binary','.wasm':'application/wasm'};
 
 // ---------- 靜態檔案 ----------
 const server=http.createServer((req,res)=>{
