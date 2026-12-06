@@ -43,7 +43,7 @@ function jcJudge(h){if(!jcMine(h))return null;
   if(h.jk==='blk')return null;const tA=h.vy>0?timeToApex(h):0,L=predict(heightAfter(h,tA)+HANDUP-.05);
   return L?tA-L.t+JC_LEAD:.5;} // 球已經比手低＝晚了
 
-function jcText(g,s,x,y,size,fill,edge){g.font=`900 ${size}px "Noto Sans TC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+export function jcText(g,s,x,y,size,fill,edge){g.font=`900 ${size}px "Noto Sans TC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
   g.lineWidth=Math.max(5,size/3.2);g.strokeStyle='rgba(20,12,6,.75)';g.strokeText(s,x,y);g.lineWidth=Math.max(3,size/5.5);g.strokeStyle=edge;g.strokeText(s,x,y);g.fillStyle=fill;g.fillText(s,x,y);}
 
 export function drawJumpCue(g,cw,ch,sc){const h=WORLD.human,b=WORLD.ball;JCUE.on=false;JCUE.toPress=null;JCUE.label='';

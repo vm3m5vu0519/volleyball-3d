@@ -13,6 +13,7 @@ import { REQ_N } from '../sim/actions/request.js';
 import { SERVEN, srvOrder } from '../sim/actions/serve.js';
 import { drawFeats } from './featHud.js';
 import { JCUE, drawJumpCue } from './jumpCue.js';
+import { BCUE, BC_ZONE, drawBlockCue } from './blockCue.js';
 import { CUE_COL, CUE_TIP, SET_TN, SET_TYPES, hitCue, setCue, setPhase, setTarget, setTypeFor } from '../sim/actions/set.js';
 import { predict, stepB } from '../sim/ball/physics.js';
 import { jumpProf } from '../sim/player/motion.js';
@@ -28,7 +29,7 @@ import { TH, cam } from './renderer.js';
 import { showAim, srvGuide } from './trajectory.js';
 export let _v;
  // 上旋的下墜在過網後才算（瞄準和過網判定不受影響）
-export function drawBlockWall(g,cw,ch,sc){if(!WORLD.human||WORLD.state!=='play'||!WORLD.ball)return;
+export function drawBlockWall(g,cw,ch,sc){BCUE.far=false;if(!WORLD.human||WORLD.state!=='play'||!WORLD.ball)return;
   const atk=WORLD.human.y>.2&&WORLD.ball.lastTeam===WORLD.human.team&&WORLD.ball.touches>=1||WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter===WORLD.human&&WORLD.ball.touches===2;
   if(!atk){drawMyBlock(g,cw,ch,sc);return;}const R=blockRects(1-WORLD.human.team);
   for(const r of R){const pts=[[r.cz-r.hw,r.top],[r.cz+r.hw,r.top],[r.cz+r.hw,r.hb],[r.cz-r.hw,r.hb]].map(([z,y])=>proj(0,y,z,cw,ch));
@@ -45,9 +46,11 @@ export function drawBlockWall(g,cw,ch,sc){if(!WORLD.human||WORLD.state!=='play'|
 //   藍框＝手掌區（攔得住），上面細條＝指尖區，外側虛線＝邊緣（容易打手出界），下面淡色＝手臂區；左右淡虛線＝手會往球伸的範圍
 //   對方扣出來之後，網面上標出球會穿過的位置：在框裡＝綠點
 function poly(g,pts,cw,ch){const q=pts.map(([z,y])=>proj(0,y,z,cw,ch));if(q.some(v=>!v.ok))return false;g.beginPath();q.forEach((v,i)=>i?g.lineTo(v.x,v.y):g.moveTo(v.x,v.y));g.closePath();return true;}
-function drawMyBlock(g,cw,ch,sc){const p=WORLD.human,b=WORLD.ball;if(b.lastTeam===p.team||b.serve)return;
+function drawMyBlock(g,cw,ch,sc){const p=WORLD.human,b=WORLD.ball;BCUE.far=false;if(b.lastTeam===p.team||b.serve)return;
   let r=blockRects(p.team).find(x=>x.b===p),pre=false;
-  if(!r){if(p.y>0||Math.abs(p.x)>1.6)return;const hw=blockHalfWidth(p)*(1+.04*pr(p,'b_reach')),top=jumpProf(p,0,'blk').hApex+HANDUP+.36;r={cz:p.z,hw,top,hb:top-BLK.handH,aw:hw*BLK.armK};pre=true;}
+  if(!r){if(p.y>0||Math.abs(p.x)>BC_ZONE)return;
+    // 離網超過 BLK.netX：這裡按跳會變成攔網跳，但手不算在網上（duel/attackBlock.js blockRects）→ 不畫預覽，改提醒靠近
+    if(Math.abs(p.x)>BLK.netX){if(!p.human||backRow(p)||Math.sign(b.x)===sd(p.team))return;const q=proj(0,NETH+.55,p.z,cw,ch);if(q.ok){BCUE.far=true;g.save();g.font=`900 ${20*sc}px "Noto Sans TC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=5*sc;g.strokeStyle='rgba(20,12,6,.8)';g.strokeText('再靠近網子',q.x,q.y);g.lineWidth=2.5*sc;g.strokeStyle='#ff7a1a';g.strokeText('再靠近網子',q.x,q.y);g.fillStyle='#fff';g.fillText('再靠近網子',q.x,q.y);g.restore();}return;}const hw=blockHalfWidth(p)*(1+.04*pr(p,'b_reach')),top=jumpProf(p,0,'blk').hApex+HANDUP+.36;r={cz:p.z,hw,top,hb:top-BLK.handH,aw:hw*BLK.armK};pre=true;}
   const reach=blockReach(p),A=pre?.5:1;g.save();g.lineWidth=1.6*sc;
   if(!pre&&poly(g,[[r.cz-r.aw,r.hb],[r.cz+r.aw,r.hb],[r.cz+r.aw,NETH],[r.cz-r.aw,NETH]],cw,ch)){g.globalAlpha=.16;g.fillStyle='#4aa8ff';g.fill();}
   if(poly(g,[[r.cz-r.hw,r.top],[r.cz+r.hw,r.top],[r.cz+r.hw,r.hb],[r.cz-r.hw,r.hb]],cw,ch)){if(!pre){g.globalAlpha=.28;g.fillStyle='#4aa8ff';g.fill();}else g.setLineDash([5*sc,4*sc]);g.globalAlpha=.85*A;g.strokeStyle='#9fd4ff';g.stroke();g.setLineDash([]);}
@@ -124,7 +127,8 @@ export function drawHUD$fn(){
     if(q.ok){const q2=proj(hc.x,hc.y+.35,hc.z,cw,ch),r=clamp(Math.abs(q2.y-q.y),8,40),pl=1+.12*Math.sin(WORLD.time*12);g.save();g.strokeStyle=col;g.lineWidth=3*sc;g.globalAlpha=.95;
       g.beginPath();g.arc(q.x,q.y,r*pl,0,Math.PI*2);g.stroke();if(q0.ok){g.setLineDash([4*sc,5*sc]);g.lineWidth=1.5*sc;g.globalAlpha=.6;g.beginPath();g.moveTo(q.x,q.y+r);g.lineTo(q0.x,q0.y);g.stroke();g.setLineDash([]);}
       g.globalAlpha=1;T2(g,`${SET_TN[hc.type]||''} ${hc.t.toFixed(1)}s`,q.x,q.y-r-(JCUE.on?26:10)*sc,13*sc,col);g.restore();}}} /* 起跳時機圈套在外面的時候，球路的字往上讓一點 */
-  drawJumpCue(g,cw,ch,sc); // 起跳時機提示：往內縮的圈＋「跳！」、起跳後的早晚回饋（view/jumpCue.js；設定「落點光圈」關掉就不畫）
+  drawBlockCue(g,cw,ch,sc); // 攔網時機提示：畫面下方的縮圈＋「攔！」、起跳後的早晚回饋（view/blockCue.js）
+  drawJumpCue(g,cw,ch,sc); // 起跳時機提示：往內縮的圈＋「跳！」、起跳後的早晚回饋（view/jumpCue.js；設定「起跳提示」關掉就不畫）
   {const cu=setCue(WORLD.human);if(cu){const big=!cu.other,col=big?CUE_COL[cu.k]:'#e6eef2';
     const tx=big?`暗號・給你：${cu.k==='back'?'後排攻擊':SET_TN[cu.type]}`:`暗號：${SET_TN[cu.type]} → ${ROLE[cu.other.role].name}`;
     g.font=`800 ${(big?18:13)*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+34*sc,y0=ch*.17;rr(g,cw/2-tw/2,y0,tw,(big?34:26)*sc,14,big?'rgba(8,22,30,.82)':'rgba(8,22,30,.55)');

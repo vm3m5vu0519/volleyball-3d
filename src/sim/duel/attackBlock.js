@@ -8,7 +8,7 @@ import { attackPowerBase, blockHalfWidth, blockReach, blockStrengthBase } from '
 import { stepB } from '../ball/physics.js';
 import { doShake, freeze, pop, say, slowmo, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
-import { blame, perf } from '../modes/stats.js';
+import { blame, ms, perf } from '../modes/stats.js';
 import { trainEv } from '../modes/training.js';
 import { IO } from '../ports.js';
 import { skHas, skTake } from '../skills/runtime.js';
@@ -23,16 +23,16 @@ import { WORLD, sd, team } from '../world.js';
 // 4) 旋球：扣球前滑鼠甩動 → 側旋／上旋（簡化 Magnus：加速度跟速度方向垂直）；側旋會讓判定用的過網位置往旋轉方向偏（擦著手旋出去）
 // 5) 軌跡：打在手的哪裡（越靠邊、越靠指尖越不穩）、斜線角度（斜著打到手容易彈開）、球速、下壓角度（很陡的球遇到伸過網的手容易被蓋回去）都會影響結果
 // 6) 時機：攔網手不在最高點時，手臂矩形變窄、力量變弱
-export const BLK={handH:.42,tipH:.08,armK:.55,edge:.55,spinZ:.45};
+export const BLK={handH:.42,tipH:.08,armK:.55,edge:.55,spinZ:.45,netX:1.15};   // netX：離網這麼近以內，起跳的手才算在網上（HUD 的攔網預覽、攔網時機提示也讀這個）
 export function attackPower(p,q,SK){
   const jf=clamp(p.y/Math.max(.3,p.jumpH||.9),0,1);           // 起跳高度比：越接近最高點越大
   return attackPowerBase(p)+(p.app||0)*2.5+jf*2+q*3+(SK==='power'?2+skRk(p,'power')*.6*skM(p,'power'):SK==='precise'?1+skM(p,'precise'):SK==='pierce'?4*skM(p,'pierce'):SK==='curve'?1:0)+pr(p,'a_pow')*.3;}
 // 攔網牆：回傳每位攔網手的矩形（網面座標：z 橫向、y 高度）
 export function blockRects(defT){const R=[];
-  for(const b of team(defT)){if(b.y<.12||Math.abs(b.x)>1.15||b.stun>0)continue;
+  for(const b of team(defT)){if(b.y<.12||Math.abs(b.x)>BLK.netX||b.stun>0)continue;
     const wall=skHas(b,'wall'),apex=1-Math.min(1,Math.abs(b.vy)/3);
     const hw=(blockHalfWidth(b)*(1+.04*pr(b,'b_reach'))+(wall?(.08+.03*skRk(b,'wall'))*skM(b,'wall'):0))*(.7+.3*apex),top=b.y+HANDUP+.3+apex*.06+(wall?.05:0)+(pr(b,'c_high')?.15:0);
-    R.push({b,cz:b.z,hw,top,hb:top-BLK.handH,aw:hw*BLK.armK,apex,wall,pen:clamp(1-Math.abs(b.x)/1.15,0,1)});}
+    R.push({b,cz:b.z,hw,top,hb:top-BLK.handH,aw:hw*BLK.armK,apex,wall,pen:clamp(1-Math.abs(b.x)/BLK.netX,0,1)});}
   return R;}
 // 判定球穿過網面的點落在哪一區
 export function blockZone(R,zc,yc){let best=null;
@@ -63,7 +63,7 @@ export function blockResolve(zc,yc,atkT,defT){
   b.swing=.4;b.pose='block';b.touchFx=.8;b.touchN='攔';WORLD.ball.cool=.12;WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.letGo=null;WORLD.ball.spS=0;WORLD.ball.spT=0;WORLD.ball.trail=[];WORLD.PC={};
   const fxAt=(c,n)=>{HOOKS.burst(0,yc,zc,c,n,3);};
   const own=(vx,vy)=>{WORLD.ball.blkAtk=WORLD.ball.lastP;WORLD.ball.blkSet=WORLD.ball.prevP;WORLD.ball.hitK='blk';WORLD.ball.prevP=null;WORLD.ball.drive=false;WORLD.ball.vx=vx;WORLD.ball.vy=vy;WORLD.ball.lastTeam=defT;WORLD.ball.lastP=b;WORLD.ball.touches=0;WORLD.ball.blockTouch=true;WORLD.ball.reactT=WORLD.time+.24;WORLD.ball.atk=false;WORLD.ball.perfect=false;WORLD.ball.heavy=false;};
-  const res=k=>{BSTAT[k]=(BSTAT[k]||0)+1;if(k!=='stuff')trainEv('block',b,k);};
+  const res=k=>{ms(b,'bt'); /* 結算表：攔網碰到球的次數（只是計數，不影響判定） */BSTAT[k]=(BSTAT[k]||0)+1;if(k!=='stuff')trainEv('block',b,k);};
   // 力量對決：d 越大攔網越穩（手臂區較穩、手掌外緣較不穩）
   let d=B-P+(rnd()-.5)*3+(k==='arm'?1:k==='edge'?-1-.3*pr(WORLD.ball.attacker,'a_tool')+.3*pr(b,'b_soft'):0);
   // 完美擊球（完整助跑＋時機 PERFECT＋接近最高點）：攔網手跳早跳晚、手沒伸過網時，有機會把手撞開

@@ -14,25 +14,27 @@ import { careerAfter } from './career.js';
 
 // 比賽結束時放開鎖定的滑鼠
 export function releasePointer(){if(document.pointerLockElement)document.exitPointerLock();}
-// 全場數據表（兩隊每個人）：得分率＝得分 ÷ 出手次數（扣球得分／攻擊次數、攔網得分／攔網起跳、發球得分／發球次數）
+// 全場數據表（兩隊每個人）：得分率＝得分 ÷ 出手次數（扣球得分／攻擊次數、發球得分／發球次數）；攔網顯示 攔死／碰到／起跳
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
 const rate=(a,b)=>b?`<b>${pct(a,b)}</b><small>${a}/${b}</small>`:'<i>—</i>';
+// 攔網那一欄：攔死（直接得分）／碰到球／起跳次數。以前是「攔網得分 ÷ 起跳」，每一次起跳都算分母，幾乎永遠是 0%，看不出有沒有碰到球
+const blkCell=o=>o.bj?`<b>${o.blk||0}</b><small>${o.bt||0}/${o.bj}</small>`:'<i>—</i>';
 const sumMs=ps=>{const o={};for(const p of ps)for(const k in p.ms||{})o[k]=(o[k]||0)+p.ms[k];return o;};
 const ptsOf=o=>(o.kill||0)+(o.blk||0)+(o.ace||0)+(o.oth||0),errOf=o=>(o.atkE||0)+(o.srvE||0)+(o.err||0);
 export function statsHTML(){if(!WORLD.players.length)return'';
   const val=p=>{const o=p.ms||{};return ptsOf(o)+(o.ast||0)*.5+(o.dig||0)*.3-errOf(o)*.5;},mvp=WORLD.players.reduce((m,p)=>val(p)>val(m)?p:m);
   const row=p=>{const o=p.ms||{},e=errOf(o);
     return `<tr class="${p.human?'me':''}"><td class="nm"><span class="no">${p.num}</span>${p.ch.name}<small>${(ROLE[p.role]||{}).name||p.role}${p===mvp?' <em>MVP</em>':''}${p.human?' <em>你</em>':''}</small></td>
-      <td class="pt">${ptsOf(o)}</td><td>${rate(o.kill||0,o.atk||0)}</td><td>${rate(o.blk||0,o.bj||0)}</td><td>${rate(o.ace||0,o.srv||0)}</td>
+      <td class="pt">${ptsOf(o)}</td><td>${rate(o.kill||0,o.atk||0)}</td><td>${blkCell(o)}</td><td>${rate(o.ace||0,o.srv||0)}</td>
       <td>${o.ast||0}</td><td>${o.dig||0}</td><td title="攻擊 ${o.atkE||0}・發球 ${o.srvE||0}・其他 ${o.err||0}">${e}</td></tr>`;};
   const order=WORLD.ME?[1,0]:[0,1];
   return order.map(t=>{const ps=team(t),o=sumMs(ps),gift=Math.max(0,WORLD.score[t]-ptsOf(o));
     return `<div class="stT"><div class="stH" style="color:${COL[t].ui}"><b>${COL[t].name}${t===WORLD.ME?'（我方）':''} ${WORLD.score[t]} 分</b>
       <span>扣球 ${o.kill||0}・攔網 ${o.blk||0}・發球 ${o.ace||0}${o.oth?`・其他 ${o.oth}`:''}・對方失誤 ${gift}</span></div>
-      <div class="stW"><table><thead><tr><th>球員</th><th>得分</th><th>扣球得分率</th><th>攔網得分率</th><th>發球得分率</th><th>助攻</th><th>防守</th><th>失誤</th></tr></thead>
+      <div class="stW"><table><thead><tr><th>球員</th><th>得分</th><th>扣球得分率</th><th>攔網<br><small>攔死 / 碰到 / 起跳</small></th><th>發球得分率</th><th>助攻</th><th>防守</th><th>失誤</th></tr></thead>
       <tbody>${ps.map(row).join('')}</tbody>
-      <tfoot><tr><td class="nm">全隊</td><td class="pt">${ptsOf(o)}</td><td>${rate(o.kill||0,o.atk||0)}</td><td>${rate(o.blk||0,o.bj||0)}</td><td>${rate(o.ace||0,o.srv||0)}</td><td>${o.ast||0}</td><td>${o.dig||0}</td><td>${errOf(o)}</td></tr></tfoot></table></div></div>`;}).join('')
-    +'<p class="stN">得分率＝得分 ÷ 出手次數：扣球（含吊球）÷ 攻擊次數、攔網得分 ÷ 攔網起跳次數、發球得分 ÷ 發球次數。對方第一下沒接起來也算得分。</p>';}
+      <tfoot><tr><td class="nm">全隊</td><td class="pt">${ptsOf(o)}</td><td>${rate(o.kill||0,o.atk||0)}</td><td>${blkCell(o)}</td><td>${rate(o.ace||0,o.srv||0)}</td><td>${o.ast||0}</td><td>${o.dig||0}</td><td>${errOf(o)}</td></tr></tfoot></table></div></div>`;}).join('')
+    +'<p class="stN">得分率＝得分 ÷ 出手次數：扣球（含吊球）÷ 攻擊次數、發球得分 ÷ 發球次數。攔網那一欄是「攔死（直接得分）」，小字是「碰到球的次數/起跳次數」。對方第一下沒接起來也算得分。</p>';}
 // 把數據表放進結算畫面（沒有數據就收起來，例如訓練模式）
 export function putStats(on){const el=$('resStat');if(!el)return;const h=on?statsHTML():'';el.innerHTML=h;el.hidden=!h;el.closest('.res')?.classList.toggle('wide',!!h);}
 // 熟練度結算（settleProf 的結果）：每條拿到多少經驗、有沒有升級

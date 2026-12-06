@@ -4976,7 +4976,7 @@ function srvPreview(p, kind) {
 }
 
 // src/sim/duel/attackBlock.js
-var BLK = { handH: 0.42, tipH: 0.08, armK: 0.55, edge: 0.55, spinZ: 0.45 };
+var BLK = { handH: 0.42, tipH: 0.08, armK: 0.55, edge: 0.55, spinZ: 0.45, netX: 1.15 };
 function attackPower(p, q2, SK) {
   const jf = clamp(p.y / Math.max(0.3, p.jumpH || 0.9), 0, 1);
   return attackPowerBase(p) + (p.app || 0) * 2.5 + jf * 2 + q2 * 3 + (SK === "power" ? 2 + skRk(p, "power") * 0.6 * skM(p, "power") : SK === "precise" ? 1 + skM(p, "precise") : SK === "pierce" ? 4 * skM(p, "pierce") : SK === "curve" ? 1 : 0) + pr(p, "a_pow") * 0.3;
@@ -4984,10 +4984,10 @@ function attackPower(p, q2, SK) {
 function blockRects(defT) {
   const R2 = [];
   for (const b of team(defT)) {
-    if (b.y < 0.12 || Math.abs(b.x) > 1.15 || b.stun > 0) continue;
+    if (b.y < 0.12 || Math.abs(b.x) > BLK.netX || b.stun > 0) continue;
     const wall = skHas(b, "wall"), apex = 1 - Math.min(1, Math.abs(b.vy) / 3);
     const hw = (blockHalfWidth(b) * (1 + 0.04 * pr(b, "b_reach")) + (wall ? (0.08 + 0.03 * skRk(b, "wall")) * skM(b, "wall") : 0)) * (0.7 + 0.3 * apex), top = b.y + HANDUP + 0.3 + apex * 0.06 + (wall ? 0.05 : 0) + (pr(b, "c_high") ? 0.15 : 0);
-    R2.push({ b, cz: b.z, hw, top, hb: top - BLK.handH, aw: hw * BLK.armK, apex, wall, pen: clamp(1 - Math.abs(b.x) / 1.15, 0, 1) });
+    R2.push({ b, cz: b.z, hw, top, hb: top - BLK.handH, aw: hw * BLK.armK, apex, wall, pen: clamp(1 - Math.abs(b.x) / BLK.netX, 0, 1) });
   }
   return R2;
 }
@@ -5068,6 +5068,7 @@ function blockResolve(zc, yc, atkT, defT) {
     WORLD.ball.heavy = false;
   };
   const res = (k2) => {
+    ms(b, "bt");
     BSTAT[k2] = (BSTAT[k2] || 0) + 1;
     if (k2 !== "stuff") trainEv("block", b, k2);
   };
@@ -13673,13 +13674,13 @@ function renderHelp() {
     { t: "移動與鏡頭", rows: [["滑鼠", "轉鏡頭（點一下畫面鎖定游標）"], [`${K("fwd")}${K("left")}${K("back")}${K("right")}`, "往鏡頭方向跑"], [K("jump"), "跳；往網前跑幾步再跳＝助跑，跳更高、打更重"], [K("cam"), "切換鏡頭：動作視角／固定視角／轉播"]] },
     { t: "進攻", sub: "球托給你時", rows: [[`${K("jump")} → ${air}${K("atk")}`, "扣球：按下去就一定打得到，在跳躍最高點出手最強"], ["準星", "畫面中央的準星指到哪裡，球就往哪裡打"], ["攔網牆", "起跳後網上會出現對方攔網手的紅色矩形：打縫隙或頭上＝乾淨過網；虛線外側＝可能打手出界；打正中間要看力量"], ["力量", "助跑越長、跳越高、在最高點出手，球越重越難攔"], ["旋球", "空中按滑鼠左鍵＝左旋扣球、右鍵＝右旋扣球（球會往那邊彎），鍵盤扣球鍵＝不旋；出手前滑鼠甩動會再加旋轉，往下甩＝上旋"], [`${K("call")}`, "要球：舉球員會把下一球舉給你"], [`${K("stype")}／滾輪`, "要哪種球（只有你看得到）：中間手 自動／A快／B快／背快／高球；左右攻 自動／高球／平快／半快（快攻要先衝到黃圈、舉球前就起跳；一傳不好會降級）"], [`${air}${K("tip")}`, "輕打：把球輕輕推到準星位置"], [K("call"), "叫球（按一下開、再按一下關）：開著時舉球手優先托給你；好幾個人都開著就由舉球手挑"]] },
     { t: "舉球", sub: "你選舉球手時，隊友一傳後輪到你", rows: [["黃圈", "地上的黃圈是球落到頭上的位置，跑過去（一傳會傳高一點，球飛過來時畫面變慢，慢的程度在設定「舉球思考時間」調整）"], ["準星", "對準要托給的攻手（頭上出現黃色標記）"], [K("atk"), "舉球（差一點會自動跨一步）"], [`${K("jump")} → ${air}${K("rcv")}`, "跳舉：一傳靠網又高時跳起來，在空中按右鍵托球，節奏更快"], [`${K("jump")} → ${air}${K("atk")}`, "二次攻擊：跳起來按左鍵直接扣過網"], [`${K("jump")} → ${air}${K("tip")}`, "二次球：舉球員直接吊過網"], [`${K("s1")}${K("s2")}${K("s3")}`, "直接指定托給左攻／中間／右攻（不按就看準星）；對方發球或進攻時就能先選好下一球"], [`${K("stype")}／滾輪`, "切換攻擊方式：自動、高球（最穩）、平快（邊線低平快）、半快（左攻網前偏中間、右攻你背後）、A快（你正前方）、B快（你前方約 2 公尺）、背快（你背後約 1 公尺）；快攻家族只有中間手，選給左右攻會改平快／半快；一傳太差時改托修正高球"], [K("tip"), "二次吊球：直接把球推過網"], [`${hold}${K("rcv")}`, "墊球舉：比較保險，但沒那麼準"]] },
-    { t: "接球・防守", rows: [[`${hold}${K("rcv")}`, "接球姿勢：球掉進手臂就自動墊給舉球手"], [`<i>跑動中</i>${K("rcv")}`, "球太遠時飛撲"], [`<i>網前</i>${K("block")}`, "攔網：對方攻手起跳時按，原地起跳、手自動舉高、會往球的位置橫移"]] },
+    { t: "接球・防守", rows: [[`${hold}${K("rcv")}`, "接球姿勢：球掉進手臂就自動墊給舉球手"], [`<i>跑動中</i>${K("rcv")}`, "球太遠時飛撲"], [`<i>網前</i>${K("block")}`, "攔網：先貼近網子（離網一公尺內手才算數，太遠網上會寫「再靠近網子」），站到對方攻手正前面。不要他一起跳就按，那樣球過網時你已經落地；等他揮臂、球快到他手上才按。原地起跳、手自動舉高、會往球的位置橫移一點"]] },
     { t: "發球", sub: "輪到你發球時", rows: [[K("stype") + "／滾輪", "切換發球類型：飄球、跳發、平飄、跳飄（畫面上會顯示目前選的）"], [K("atk"), "拋球（發目前選的類型），球到手上方再按一次"], [`${hold}${K("mod")}＋${K("atk")}`, "跳發：快又重"], [K("rcv"), "跳飄球：右鍵拋球，自動助跑起跳，在空中再按一次（左右鍵都可以）。球不旋轉、弧線平、會飄，最難接"], ["準星", "發球落點"]] },
     { t: "技能", sub: "右下角量表滿了才能用", rows: [[K("skill"), "發動技能：在「我的角色」挑技能卡帶上場：主動卡 1 張＋被動卡 3 張（全部都能選，看對手換；練越多開越多格，第 2 張主動卡按另一個鍵）"], ["集氣", "碰到球、得分、每打完一球都會集氣；一場至少能放一兩次"]] },
     { t: "其他", rows: [[K("pause"), "暫停（Esc 也會放開滑鼠；多人連線時不會暫停）"]] }
   ];
   const notes = [
-    ["畫面提示", ["球後面的白線是飛行軌跡，前面的點是接下來會飛的路線：黃色會落在我方，藍色落在對方", "球跑出畫面時，畫面邊緣會有黃色箭頭指向球", "地上的光圈是落點（設定「落點光圈」要開）", "球舉給你的時候，空中的擊球點外面有一個往內縮的白圈：先跑到圈的下面，白圈縮到橘色圈上、出現大字「跳！」的那一刻按跳，在空中再按扣球", "還太早會顯示「等一下…」；起跳後會告訴你這次是「太早」「剛好！」還是「太晚」（設定「落點光圈」關掉就不顯示）"]],
+    ["畫面提示", ["球後面的白線是飛行軌跡，前面的點是接下來會飛的路線：黃色會落在我方，藍色落在對方", "球跑出畫面時，畫面邊緣會有黃色箭頭指向球", "地上的光圈是落點（設定「落點光圈」要開）", "球舉給你的時候，空中的擊球點外面有一個往內縮的白圈：先跑到圈的下面，白圈縮到橘色圈上、出現大字「跳！」的那一刻按跳，在空中再按扣球", "還太早會顯示「等一下…」；起跳後會告訴你這次是「太早」「剛好！」還是「太晚」（設定「起跳提示」關掉就不顯示）", "攔網也有時機圈：對方要扣球、你貼在網前時，畫面下方的白圈縮到橘色圈上、出現大字「攔！」的那一刻按攔網；按了之後一樣會告訴你太早、剛好還是太晚"]],
     ["成長（熟練度）", ["主選單「我的角色」：最多 3 個角色；能力＝基本 30＋自己配的 18 點（一點 +10）＋熟練度，最高 100；可以選左右撇子、編成隊友", "做什麼動作就漲什麼：扣球漲力量、接球漲接球、攔網漲攔網…不用自己加點；一場每條最多漲 3 級", "自由比賽、訓練、多人連線都會累積，同一個角色每個模式都能用", "每場兩隊有一樣多位「王牌」（頭上有 ★），屬性 +20：普通 1 位、困難 2 位、地獄 3 位；全國大賽對手有幾位特殊敵人，我方就有幾位"]],
     ["全國大賽", ["主選單「全國大賽」：地區預賽 3 所、縣市決賽 3 所、全國大賽 4 所，照順序打，打贏才開下一所；決賽三局兩勝", "每所學校有特殊敵人（左撇子、怪力、彈力、接球鐵壁、魔術舉球、百變攻手、發球怪物、巨塔），出賽前看對手情報，挑對策技能帶上場", "輸了可以換技能重打，進度不會掉；進度記在你的角色上"]],
     ["多人連線", ["主選單「多人連線」：房主建立房間，朋友輸入代碼加入，各自選位置，沒人坐的位置由 AI 打", "需要先執行 server.js（離線包裡有「多人連線伺服器.bat」），再用 cloudflared 分享網址"]],
@@ -15076,6 +15077,7 @@ function releasePointer() {
 }
 var pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
 var rate = (a, b) => b ? `<b>${pct(a, b)}</b><small>${a}/${b}</small>` : "<i>—</i>";
+var blkCell = (o) => o.bj ? `<b>${o.blk || 0}</b><small>${o.bt || 0}/${o.bj}</small>` : "<i>—</i>";
 var sumMs = (ps) => {
   const o = {};
   for (const p of ps) for (const k in p.ms || {}) o[k] = (o[k] || 0) + p.ms[k];
@@ -15091,7 +15093,7 @@ function statsHTML() {
   const row = (p) => {
     const o = p.ms || {}, e = errOf(o);
     return `<tr class="${p.human ? "me" : ""}"><td class="nm"><span class="no">${p.num}</span>${p.ch.name}<small>${(ROLE[p.role] || {}).name || p.role}${p === mvp ? " <em>MVP</em>" : ""}${p.human ? " <em>你</em>" : ""}</small></td>
-      <td class="pt">${ptsOf(o)}</td><td>${rate(o.kill || 0, o.atk || 0)}</td><td>${rate(o.blk || 0, o.bj || 0)}</td><td>${rate(o.ace || 0, o.srv || 0)}</td>
+      <td class="pt">${ptsOf(o)}</td><td>${rate(o.kill || 0, o.atk || 0)}</td><td>${blkCell(o)}</td><td>${rate(o.ace || 0, o.srv || 0)}</td>
       <td>${o.ast || 0}</td><td>${o.dig || 0}</td><td title="攻擊 ${o.atkE || 0}・發球 ${o.srvE || 0}・其他 ${o.err || 0}">${e}</td></tr>`;
   };
   const order = WORLD.ME ? [1, 0] : [0, 1];
@@ -15099,10 +15101,10 @@ function statsHTML() {
     const ps = team(t), o = sumMs(ps), gift = Math.max(0, WORLD.score[t] - ptsOf(o));
     return `<div class="stT"><div class="stH" style="color:${COL[t].ui}"><b>${COL[t].name}${t === WORLD.ME ? "（我方）" : ""} ${WORLD.score[t]} 分</b>
       <span>扣球 ${o.kill || 0}・攔網 ${o.blk || 0}・發球 ${o.ace || 0}${o.oth ? `・其他 ${o.oth}` : ""}・對方失誤 ${gift}</span></div>
-      <div class="stW"><table><thead><tr><th>球員</th><th>得分</th><th>扣球得分率</th><th>攔網得分率</th><th>發球得分率</th><th>助攻</th><th>防守</th><th>失誤</th></tr></thead>
+      <div class="stW"><table><thead><tr><th>球員</th><th>得分</th><th>扣球得分率</th><th>攔網<br><small>攔死 / 碰到 / 起跳</small></th><th>發球得分率</th><th>助攻</th><th>防守</th><th>失誤</th></tr></thead>
       <tbody>${ps.map(row).join("")}</tbody>
-      <tfoot><tr><td class="nm">全隊</td><td class="pt">${ptsOf(o)}</td><td>${rate(o.kill || 0, o.atk || 0)}</td><td>${rate(o.blk || 0, o.bj || 0)}</td><td>${rate(o.ace || 0, o.srv || 0)}</td><td>${o.ast || 0}</td><td>${o.dig || 0}</td><td>${errOf(o)}</td></tr></tfoot></table></div></div>`;
-  }).join("") + '<p class="stN">得分率＝得分 ÷ 出手次數：扣球（含吊球）÷ 攻擊次數、攔網得分 ÷ 攔網起跳次數、發球得分 ÷ 發球次數。對方第一下沒接起來也算得分。</p>';
+      <tfoot><tr><td class="nm">全隊</td><td class="pt">${ptsOf(o)}</td><td>${rate(o.kill || 0, o.atk || 0)}</td><td>${blkCell(o)}</td><td>${rate(o.ace || 0, o.srv || 0)}</td><td>${o.ast || 0}</td><td>${o.dig || 0}</td><td>${errOf(o)}</td></tr></tfoot></table></div></div>`;
+  }).join("") + '<p class="stN">得分率＝得分 ÷ 出手次數：扣球（含吊球）÷ 攻擊次數、發球得分 ÷ 發球次數。攔網那一欄是「攔死（直接得分）」，小字是「碰到球的次數/起跳次數」。對方第一下沒接起來也算得分。</p>';
 }
 function putStats(on2) {
   const el2 = $("resStat");
@@ -18279,6 +18281,104 @@ function drawJumpCue(g, cw, ch, sc) {
   }
 }
 
+// src/view/blockCue.js
+var BC_FLY = (x) => 0.02 + 0.045 * Math.abs(x);
+var BC_NOW = 0.06;
+var BC_EARLY = 0.13, BC_LATE = 0.13;
+var BC_ZONE = 1.6;
+var BCUE = { on: false, toPress: null, label: "", far: false, exact: false, fb: "", fbErr: 0, fbAt: -9, fbJump: -1 };
+function blockCross(h) {
+  const b = WORLD.ball;
+  if (!h || !b || WORLD.state !== "play" || b.serve || b.lastTeam === null || b.lastTeam === h.team || Math.sign(b.x) === sd(h.team)) return null;
+  if (b.atk || b.tip) {
+    const c = { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, spS: b.spS || 0, spT: b.spT || 0, spX: b.spX || 0 };
+    for (let i = 1; i <= 120; i++) {
+      stepB(c, 1 / 60);
+      if (Math.sign(c.x) === sd(h.team)) return { t: i / 60, z: c.z, exact: true };
+      if (c.y <= 0) return null;
+    }
+    return null;
+  }
+  const I = b.setInfo, a = I && I.hitter;
+  if (!a || b.touches !== 2 || a.team !== b.lastTeam || b.lastP === a) return null;
+  const hA = a.y > 0 ? a.vy > 0 ? heightAfter(a, timeToApex(a)) : a.y : jumpProf(a, 0.7).hApex, L = predict(HANDUP + hA - 0.05);
+  if (!L || Math.sign(L.x) === sd(h.team)) return null;
+  return { t: L.t + BC_FLY(L.x), z: L.z, exact: false };
+}
+function blockCueInfo(h) {
+  if (!h || h.y > 0 || h.dive > 0 || h.rec > 0 || h.stun > 0 || Math.abs(h.x) > BC_ZONE || backRow(h)) return null;
+  const c = blockCross(h);
+  if (!c) return null;
+  return { toPress: c.t - jumpProf(h, 0, "blk").tApex, z: c.z, dz: Math.abs(h.z - c.z), exact: c.exact, far: Math.abs(h.x) > BLK.netX };
+}
+function drawBlockCue(g, cw, ch, sc) {
+  const h = WORLD.human, b = WORLD.ball;
+  BCUE.on = false;
+  BCUE.toPress = null;
+  BCUE.label = "";
+  if (+S.jcue === 0 || !h || !h.human || !b || WORLD.state === "menu" || WORLD.state === "over") return;
+  if (h.y > 0 && h.jk === "blk" && BCUE.fbJump !== h.jumpN) {
+    BCUE.fbJump = h.jumpN;
+    const c2 = blockCross(h);
+    if (c2) {
+      const e = (h.vy > 0 ? timeToApex(h) : 0) - c2.t;
+      BCUE.fbErr = e;
+      BCUE.fb = e < -BC_EARLY ? "太早" : e > BC_LATE ? "太晚" : "剛好！";
+      BCUE.fbAt = WORLD.time;
+    }
+  }
+  const ax = cw / 2, ay = ch * 0.74, R2 = 24 * sc;
+  const c = blockCueInfo(h);
+  if (c && !c.far) {
+    const now = Math.abs(c.toPress) <= BC_NOW, late = c.toPress < -BC_NOW, k = clamp(c.toPress / 0.9, 0, 1), off2 = c.dz > 1.2 && c.toPress > BC_NOW;
+    BCUE.on = true;
+    BCUE.toPress = c.toPress;
+    BCUE.exact = c.exact;
+    BCUE.label = now ? "攔！" : late ? "快攔！" : off2 ? "對準攻手" : "等一下…";
+    g.save();
+    g.globalAlpha = now || late ? 1 : 0.9;
+    g.strokeStyle = JC_ORANGE;
+    g.lineWidth = (now ? 7 : 4) * sc;
+    g.beginPath();
+    g.arc(ax, ay, R2, 0, Math.PI * 2);
+    g.stroke();
+    if (now) {
+      g.strokeStyle = "#fff";
+      g.lineWidth = 2.5 * sc;
+      g.beginPath();
+      g.arc(ax, ay, R2 + 6 * sc, 0, Math.PI * 2);
+      g.stroke();
+    } else if (!late) {
+      const r2 = R2 * (1 + 1.7 * k);
+      g.strokeStyle = "rgba(20,12,6,.55)";
+      g.lineWidth = 6 * sc;
+      g.beginPath();
+      g.arc(ax, ay, r2, 0, Math.PI * 2);
+      g.stroke();
+      g.strokeStyle = "#fff";
+      g.lineWidth = 3.5 * sc;
+      g.beginPath();
+      g.arc(ax, ay, r2, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    const ty = ay - (now ? R2 + 40 * sc : late ? R2 + 28 * sc : R2 * (1 + 1.7 * k) + 20 * sc);
+    if (now) jcText(g, "攔！", ax, ty, 48 * sc, JC_ORANGE, "#fff");
+    else if (late) jcText(g, "快攔！", ax, ty, 30 * sc, JC_ORANGE, "#fff");
+    else jcText(g, BCUE.label, ax, ty, 24 * sc, "#fff", JC_ORANGE);
+    g.restore();
+  }
+  const ft = WORLD.time - BCUE.fbAt;
+  if (BCUE.fb && ft >= 0 && ft < 1) {
+    const ok = BCUE.fb === "剛好！", y = ay - 50 * sc - ft * 26 * sc;
+    g.save();
+    g.globalAlpha = ft > 0.7 ? (1 - ft) / 0.3 : 1;
+    jcText(g, BCUE.fb, ax, y, (ok ? 36 : 32) * sc, ok ? JC_ORANGE : "#fff", ok ? "#fff" : JC_ORANGE);
+    if (!ok) jcText(g, `${BCUE.fbErr < 0 ? "早" : "晚"}了 ${Math.abs(BCUE.fbErr).toFixed(1)} 秒`, ax, y + 30 * sc, 15 * sc, "#fff", JC_ORANGE);
+    g.restore();
+  }
+}
+
 // src/view/scratch.js
 var dummy, tmpC, ray;
 function init_view_scratch() {
@@ -18352,6 +18452,7 @@ function init_view_trajectory() {
 // src/view/hud.js
 var _v;
 function drawBlockWall(g, cw, ch, sc) {
+  BCUE.far = false;
   if (!WORLD.human || WORLD.state !== "play" || !WORLD.ball) return;
   const atk = WORLD.human.y > 0.2 && WORLD.ball.lastTeam === WORLD.human.team && WORLD.ball.touches >= 1 || WORLD.ball.setInfo && WORLD.ball.setInfo.hitter === WORLD.human && WORLD.ball.touches === 2;
   if (!atk) {
@@ -18406,10 +18507,33 @@ function poly(g, pts, cw, ch) {
 }
 function drawMyBlock(g, cw, ch, sc) {
   const p = WORLD.human, b = WORLD.ball;
+  BCUE.far = false;
   if (b.lastTeam === p.team || b.serve) return;
   let r = blockRects(p.team).find((x) => x.b === p), pre = false;
   if (!r) {
-    if (p.y > 0 || Math.abs(p.x) > 1.6) return;
+    if (p.y > 0 || Math.abs(p.x) > BC_ZONE) return;
+    if (Math.abs(p.x) > BLK.netX) {
+      if (!p.human || backRow(p) || Math.sign(b.x) === sd(p.team)) return;
+      const q2 = proj(0, NETH + 0.55, p.z, cw, ch);
+      if (q2.ok) {
+        BCUE.far = true;
+        g.save();
+        g.font = `900 ${20 * sc}px "Noto Sans TC",sans-serif`;
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.lineJoin = "round";
+        g.lineWidth = 5 * sc;
+        g.strokeStyle = "rgba(20,12,6,.8)";
+        g.strokeText("再靠近網子", q2.x, q2.y);
+        g.lineWidth = 2.5 * sc;
+        g.strokeStyle = "#ff7a1a";
+        g.strokeText("再靠近網子", q2.x, q2.y);
+        g.fillStyle = "#fff";
+        g.fillText("再靠近網子", q2.x, q2.y);
+        g.restore();
+      }
+      return;
+    }
     const hw = blockHalfWidth(p) * (1 + 0.04 * pr(p, "b_reach")), top = jumpProf(p, 0, "blk").hApex + HANDUP + 0.36;
     r = { cz: p.z, hw, top, hb: top - BLK.handH, aw: hw * BLK.armK };
     pre = true;
@@ -18680,6 +18804,7 @@ function drawHUD$fn() {
       }
     }
   }
+  drawBlockCue(g, cw, ch, sc);
   drawJumpCue(g, cw, ch, sc);
   {
     const cu = setCue(WORLD.human);
