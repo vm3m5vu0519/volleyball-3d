@@ -10,6 +10,7 @@ import { WORLD, team } from '../sim/world.js';
 import { TU, tourAfter } from './tour.js';
 import { show } from './screens.js';
 import { playStory } from './story.js';
+import { careerAfter } from './career.js';
 
 // 比賽結束時放開鎖定的滑鼠
 export function releasePointer(){if(document.pointerLockElement)document.exitPointerLock();}
@@ -39,9 +40,9 @@ export function profHTML(R){if(!R)return'';const L=PK.filter(k=>R.gain[k]&&(R.ga
   return `<div class="resGr"><span class="pfH">${R.name} 熟練度</span>`+(L.length?L.map(k=>{const g=R.gain[k],up=g.to-g.from;return`<span>${PK_N[k]} <b>+${g.xp}</b>${up?` <em>Lv ${g.to}（能力 +${st100(g.to*PF_STEP)}）</em>`:''}</span>`;}).join(''):'<span>這場沒有累積</span>')+'</div>'+(R.sp?`<div class="resGr"><span class="pfH">專精點</span><span>你和上場的隊友各 <b>+${R.sp}</b> 點<em>到「我的球隊」練專精</em></span></div>`:'')+((R.cards||[]).length?'<div class="resGr"><span class="pfH">卡片升級</span>'+R.cards.map(c=>TS[c.id]?`<span>${TS[c.id].name} <em>Lv ${c.from} → ${c.to}</em></span>`:'').join('')+'</div>':'')+((R.mates||[]).length?'<div class="resGr"><span class="pfH">隊友成長（到「我的球隊」可以加點）</span>'+R.mates.map(m=>`<span>${charOf(m.r,prep.chars[m.r]).name}（${ROLE[m.r].name}）經驗 <b>+${m.xp}</b>　${m.to>m.from?`<em>升到 Lv ${m.to}，多 ${m.to-m.from} 點可以配</em>`:`Lv ${m.to}${m.need?`（${m.cur} / ${m.need}）`:'（最高）'}`}</span>`).join('')+'</div>':'');}
 // GR：settleProf 的結果
 export function showResults(win,GR){$('resG').innerHTML=profHTML(GR);
-  const tu=MATCH.mode==='tour'?tourAfter(win):null;$('bAgain').hidden=false;$('bAgain').textContent=tu&&!win?'換技能前先再打一次':'再來一場';$('bMenu').textContent=tu?'回全國大賽 ▶':'回主選單';
+  const cr=careerAfter(win),tu=!cr&&MATCH.mode==='tour'?tourAfter(win):null;$('bAgain').hidden=false;$('bAgain').textContent=tu&&!win?'換技能前先再打一次':'再來一場';$('bMenu').textContent=cr?'回生涯 ▶':tu?'回全國大賽 ▶':'回主選單';if(cr){$('bAgain').hidden=true;$('bMenu').dataset.to='vCareer';}else delete $('bMenu').dataset.to;
   putStats(true);const nx=$('bNext');if(nx){nx.hidden=!(tu&&tu.next);nx.textContent='下一場 ▶';if(tu&&tu.next)TU.sel=tu.next;if(tu&&win)TU.view='map';}
   $('resT').textContent=win?'勝利！':'落敗…';$('resS').textContent=(WORLD.setLog&&WORLD.setLog.length?WORLD.setLog.concat([WORLD.score]).map(x=>x[0]+'-'+x[1]).join('　'):`${WORLD.score[0]} - ${WORLD.score[1]}`);
-  $('resN').textContent=tu?tu.msg:(win?'漂亮的比賽！':'再來一場！');show('vOver');
+  $('resN').textContent=cr||(tu?tu.msg:(win?'漂亮的比賽！':'再來一場！'));show('vOver');
   // 全國大賽：賽後劇情（贏、輸各只自動播一次），打贏最後一所接尾聲
   if(tu){const id=MATCH.school,me=WORLD.score[WORLD.ME],op=WORLD.score[1-WORLD.ME];playStory(id+(win?'.win':'.lose'),()=>{if(win&&id==='wangzhe')playStory('ending',null,{once:true});},{once:true,extra:{win:win?1:0,shutout:win&&op<8?1:0,close:Math.abs(me-op)<=2?1:0}});}}

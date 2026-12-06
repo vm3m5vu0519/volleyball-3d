@@ -18,7 +18,7 @@ import { IO } from '../ports.js';
 import { WORLD, team } from '../world.js';
 
 export function endMatch(){WORLD.state='over';if(IO.NET.on){IO.netOver();return;}IO.releasePointer();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];
-  if(MATCH.mode==='tour')tourRecord(profCur(),MATCH.school,win,(WORLD.setLog||[]).concat([WORLD.score.slice()]).map(s=>s.join('-')).join('、'));
+  if(MATCH.mode==='tour'&&!MATCH.career)tourRecord(profCur(),MATCH.school,win,(WORLD.setLog||[]).concat([WORLD.score.slice()]).map(s=>s.join('-')).join('、'));
   if(MATCH.mode==='train'){trainEnd();return;}
   const GR=settleProf(win);IO.showResults(win,GR);}
 
@@ -48,7 +48,9 @@ export function tacSay(){const o=1-WORLD.ME;if(!WORLD.tac)return;say('對手戰�
   const L=team(o).filter(p=>p.ps&&p.ps!=='bal').map(p=>p.ch.name+'＝'+PSTYLE[p.ps].name);if(L.length)say('對手打法：'+L.join('、'),'#9fd0ff');}
 export function aceSay(){tacSay();const A2=WORLD.players.filter(p=>p.ace);if(A2.length)say('本場王牌：'+A2.map(p=>`${COL[p.team].name} ${p.ch.name}${(p.traits||[]).length&&MATCH.mode==='free'?'（'+p.traits.map(k=>TRAITS[k].name).join('、')+'）':''}`).join('、'),'#ffd23f');}
 // 對手能力加成（關卡）：每項 +n，最多 10
-export function applyBonus(){for(const p of WORLD.players){const b=MATCH.bonus[p.team]||0;if(!b)continue;const st={};for(const k in p.st)st[k]=clamp(p.st[k]+b,1,10);p.st=st;p.jumpH=.62+st.jmp*.045;}}
+export function applyBonus(){for(const p of WORLD.players){const b=MATCH.bonus[p.team]||0;if(!b)continue;const st={};for(const k in p.st)st[k]=clamp(p.st[k]+b,1,10);p.st=st;p.jumpH=.62+st.jmp*.045;}
+  // 生涯模式的比賽：這一輪練出來的能力加成只加在玩家自己身上（MATCH.boost 由 ui/career.js 放進來）
+  if(MATCH.mode==='tour'&&MATCH.career&&MATCH.boost){const h=WORLD.players.find(p=>p.human);if(h){const st={...h.st};for(const k in MATCH.boost)if(k in st)st[k]=clamp(st[k]+MATCH.boost[k],1,10);h.st=st;h.jumpH=.62+st.jmp*.045;}}}
 // 背水一戰（2026-12-03 使用者：「要是分差太大，對手能不能突然變強，我還是能打出 25 比 9 之類的比數」）
 //   落後 RAGE.on 分以上 → 這一隊的電腦參數（失誤、接球品質、移動、判斷、攔網）往 DIFF.rage 拉，落後越多拉越滿（RAGE.full 分拉滿）；追到只差 RAGE.off 分才解除。
 //   單機只給對手（我方隊友不會）；連線兩隊的電腦都會。修羅難度的對手平常就用 DIFF.god。每一分算一次，結果放在球員的 p.dk（data/difficulty.js D）。

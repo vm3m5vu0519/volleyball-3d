@@ -70,6 +70,6 @@ document.addEventListener('click',e=>{if($('vTour').hidden)return;
   if(e.target.closest('#tuScout')){TU.view='scout';renderTour();$('vTour').scrollTop=0;return;}
   if(e.target.closest('#tuBack')){if(TU.view==='scout'){TU.view='map';renderTour();}else toMenu('vMenu');return;}
   if(e.target.id==='tuSkill'){openProfile({school:TU.sel});return;}
-  if(e.target.id==='tuGo'){MATCH.mode='tour';MATCH.school=TU.sel;playStory(TU.sel+'.pre',()=>show('vPrep'),{once:true});return;}
+  if(e.target.id==='tuGo'){MATCH.mode='tour';MATCH.school=TU.sel;MATCH.career=false;playStory(TU.sel+'.pre',()=>show('vPrep'),{once:true});return;}
   if(e.target.id==='tuStory'){playStory(TU.sel+'.pre',null,{nosave:true});return;}});
 }

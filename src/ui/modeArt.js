@@ -10,7 +10,8 @@ import { WORLD } from '../sim/world.js';
 export const MODES={
   vPrep:{k:'match',en:'QUICK MATCH',zh:'快速比賽',col:'#ff7a1a',hero:'haru',btn:'mStart'},
   vTour:{k:'tour',en:'NATIONALS',zh:'全國大賽',col:'#ffc02e',hero:'jin',btn:'mTour'},
-  vTree:{k:'career',en:'CAREER',zh:'生涯・我的球隊',col:'#3fe0a8',hero:'ran',btn:'mTree'},
+  vCareer:{k:'career',en:'CAREER',zh:'生涯・一學年',col:'#3fe0a8',hero:'ran',btn:'mTree'},
+  vTree:{k:'team',en:'MY TEAM',zh:'我的球隊',col:'#7bd88f',hero:'gaku',btn:''},
   vNet:{k:'net',en:'ONLINE',zh:'多人連線',col:'#3aa0ff',hero:'mio',btn:'mNet'},
   vTrain:{k:'train',en:'TRAINING',zh:'訓練',col:'#22c7b8',hero:'akane',btn:'mTrain'},
   vStage:{k:'stage',en:'SHOWCASE',zh:'展示台',col:'#9b6bff',hero:'yuki',btn:'mStage'},
@@ -34,7 +35,7 @@ function watch(id,m){const pg=$(id);if(!pg||typeof MutationObserver==='undefined
   new MutationObserver(()=>{const h=pg.hidden;if(h===was)return;was=h;if(h)return;
     if(MD.last!==id){modeWipe(m);pg.classList.remove('mdIn');void pg.offsetWidth;pg.classList.add('mdIn');}MD.last=id;}).observe(pg,{attributes:true,attributeFilter:['hidden']});}
 // 主選單的模式按鈕：各自的顏色＋角落探頭的小人
-function button(m){const b=$(m.btn);if(!b||b.dataset.md)return;b.dataset.md=m.k;b.style.setProperty('--mc',m.col);const a=artById(m.hero);
+function button(m){const b=m.btn&&$(m.btn);if(!b||b.dataset.md)return;b.dataset.md=m.k;b.style.setProperty('--mc',m.col);const a=artById(m.hero);
   if(a&&b.classList.contains('mb')){const c=document.createElement('i');c.className='mbC';c.setAttribute('aria-hidden','true');c.style.backgroundImage='url('+chibiUrl(a)+')';b.appendChild(c);}}
 
 // 結算畫面：我方角色的小人，贏了一起跳、輸了垂頭

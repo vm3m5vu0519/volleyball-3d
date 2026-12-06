@@ -1092,6 +1092,42 @@ body.touch .loKey{display:none}
 .mb:active,.tb:active,.pill:active,.slot:active,.rsT:active,.stg:active{transform:scale(.97);transition-duration:.08s}
 @media (max-width:900px){.lbNav{display:none}}
 @media (prefers-reduced-motion:reduce){.lbFig,.lbNo{translate:none}.lbFig.poke,.lbQ.pop,.lbCh.jump{animation:none!important}}
+/* ===== 生涯模式「一學年」（2026-12-07，暫時版） ===== */
+.page[data-md=career] .mdPat,.page[data-md=team] .mdPat{inset:0;background:linear-gradient(color-mix(in srgb,var(--mc) 13%,transparent) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,color-mix(in srgb,var(--mc) 13%,transparent) 1px,transparent 1px) 0 0/56px 56px;animation:mdGrid 7s linear infinite;-webkit-mask-image:linear-gradient(200deg,#000 0,transparent 75%);mask-image:linear-gradient(200deg,#000 0,transparent 75%)}
+.page[data-md=team] .mdHero{opacity:.14}
+#crBody{display:flex;flex-direction:column;gap:14px}#crBody h4{margin:0 0 8px;font-size:15px}#crBody h4 small{margin-left:8px;color:var(--dim);font-weight:500;font-size:12px}
+.crTop{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.crCal b{display:block;margin-bottom:8px;font-size:17px}.crWeeks{display:flex;gap:5px}
+.crW{flex:1;height:34px;display:flex;align-items:center;justify-content:center;border-radius:7px;background:rgba(255,255,255,.07);font:800 13px var(--num);font-style:normal;color:var(--dim)}
+.crW.mt{background:color-mix(in srgb,var(--sc) 35%,#141b2a);color:#fff;font-family:var(--pix);border:1px solid var(--sc)}.crW.past{opacity:.45}.crW.now{outline:2px solid var(--mc);outline-offset:2px;color:#fff;animation:trNx .8s ease-in-out infinite alternate}
+.crW.win{background:var(--sc);opacity:1}.crW.lose{background:#5a2330;opacity:1}
+.crRes{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:13px}.crRes em{font:800 14px var(--num);font-style:normal}
+.crBar{display:block;height:9px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;text-decoration:none}.crBar i{display:block;height:100%;border-radius:5px;transition:width .4s cubic-bezier(.2,.8,.2,1)}
+.crWide{grid-column:span 2}.crMood{font-family:var(--pix)!important}.crMood.m1{color:#7aa2ff}.crMood.m2{color:#a9b4c8}.crMood.m4{color:#ffb066}.crMood.m5{color:#ff5fb0}
+.crMain{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:14px;align-items:start}
+.crSt{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:13px;margin-bottom:14px}.crSt em{font:800 14px var(--num);font-style:normal;min-width:3.2em;text-align:right}.crSt em b{color:var(--mc);margin-left:4px}
+.crMates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.crMate{text-align:center;font-size:12px}.crMate i{display:block;width:100%;aspect-ratio:1/1;border-radius:10px;background-color:color-mix(in srgb,var(--lb) 35%,#141b2a);border-bottom:3px solid var(--lb)}
+.crMate b{display:block;margin-top:3px}.crMate span{color:var(--lb);font-size:10px;letter-spacing:1px}
+.crActs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.crAct{position:relative;display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px;min-height:118px;border:1px solid var(--line);border-top:4px solid var(--mc);border-radius:var(--r);background:var(--panel2);color:var(--ink);font:inherit;cursor:pointer;transition:transform .12s,border-color .12s}
+.crAct:hover,.crAct.on{transform:translateY(-3px);border-color:var(--mc)}.crAct b{font-size:19px}.crAct span{font-size:12px;line-height:1.5;color:var(--dim)}.crAct em{font-style:normal;font-size:12px;font-weight:800;color:#ff6b5a}
+.crSub{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:var(--r);background:rgba(255,255,255,.05);animation:mdWrapIn .25s ease-out both}.crSub span{font-weight:800;margin-right:4px}
+.crEv{display:flex;gap:16px;align-items:center;padding:6px 0 14px}.crEvF{flex:none;width:120px;aspect-ratio:1/1;border-radius:14px;border:3px solid var(--lb);background-color:color-mix(in srgb,var(--lb) 35%,#141b2a);animation:rvStar .35s cubic-bezier(.2,1.6,.4,1) both}
+.crEvF.no{display:flex;align-items:center;justify-content:center;font:900 60px var(--num);font-style:normal;color:var(--mc)}.crEv small{color:var(--mc);font-weight:800;letter-spacing:.2em}.crEv p{margin:6px 0 0;font-size:18px;line-height:1.7;font-weight:700}
+.crOpts{display:flex;flex-direction:column;gap:8px;margin-top:6px}.crOpts .mb{align-items:flex-start}
+.crMt{display:flex;gap:16px;align-items:center;padding-bottom:8px}.crCrest{flex:none;width:92px;height:104px;display:flex;align-items:center;justify-content:center;font:900 52px var(--pix);color:#0e1420;background:var(--sc);clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%)}
+.crMt small{color:var(--mc);font-weight:800}.crMt h3{margin:2px 0;font-size:32px}.crMt span{color:var(--dim);font-size:13px}
+.crLog{margin-top:14px;padding:10px 12px;border-left:4px solid var(--mc);background:rgba(255,255,255,.05);border-radius:0 8px 8px 0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;animation:mdWrapIn .3s ease-out both}.crLog b{flex-basis:100%;color:var(--mc)}
+.crFoot{display:flex;justify-content:flex-end}
+.crStart{display:flex;flex-direction:column;gap:14px;max-width:820px}.crStart p{line-height:1.8;margin:0 0 10px}
+.crHall{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.crCard{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.crCard>b{flex:none;width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:12px;font:900 30px var(--num);color:#0e1420;background:#a9b4c8}.crCard.rS>b{background:linear-gradient(135deg,#ff5fb0,#ffc02e,#3fe0a8,#3aa0ff)}.crCard.rA>b{background:#ffc02e}.crCard.rB>b{background:#3aa0ff}
+.crCard strong{display:block}.crCard small,.crCard span{display:block;font-size:12px;color:var(--dim)}
+.crGrad{max-width:560px;margin:0 auto;padding:22px 26px;text-align:center;border:1px solid var(--line);border-radius:16px;background:var(--panel);animation:mdWrapIn .4s ease-out both}
+.crGrad small{letter-spacing:.4em;color:var(--mc);font-weight:800}.crRank{display:block;font:900 120px/1 var(--num);color:#a9b4c8;animation:rvStar .5s cubic-bezier(.2,1.8,.4,1) .2s both}
+.crGrad.rS .crRank{background:linear-gradient(135deg,#ff5fb0,#ffc02e,#3fe0a8,#3aa0ff);-webkit-background-clip:text;background-clip:text;color:transparent}.crGrad.rA .crRank{color:#ffc02e}.crGrad.rB .crRank{color:#3aa0ff}
+.crGrad h3{margin:0;font-size:30px}.crGrad .crSt{text-align:left;margin-top:14px}
+@media (max-width:860px){.crTop,.crMain{grid-template-columns:1fr}.crW{height:28px;font-size:11px}.crEvF{width:84px}.crEv p{font-size:15px}}
 /* 進場轉場 */
 .mdWipe{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
 .mdWipe>i{position:absolute;top:-10%;bottom:-10%;left:-25%;width:150%;background:var(--mc);animation:mdWp .78s cubic-bezier(.75,0,.2,1) both}
@@ -1161,7 +1197,7 @@ body.touch .loKey{display:none}
     <nav class="menuNav">
       <button class="mb big" id="mStart">快速比賽<small>選位置，馬上打</small></button>
       <button class="mb" id="mTour">全國大賽<small>一所一所打上去</small></button>
-      <button class="mb" id="mTree">生涯<small>我的球隊・角色成長</small></button>
+      <button class="mb" id="mTree">生涯<small>一學年・養出畢業球員</small></button>
       <button class="mb" id="mNet">多人連線<small>加入房間</small></button>
       <button class="mb" id="mTrain">訓練<small>單項練習</small></button>
       <button class="mb" id="mStage">展示台<small>換外觀</small></button>
@@ -1251,6 +1287,10 @@ body.touch .loKey{display:none}
   <div class="tuGrid"><div class="tuMap" id="tuMap"></div><div class="sec tuIntel" id="tuIntel"></div></div>
 </div></div>
 
+<div class="page" id="vCareer" hidden><div class="wrap">
+  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>生涯<small>CAREER</small></h2><button class="tb" id="crTeam" style="margin-left:auto">我的球隊・技能卡 ▶</button></div>
+  <div id="crBody"></div>
+</div></div>
 <div class="page" id="vRoster" hidden><div class="wrap">
   <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>角色圖鑑<small>CHARACTERS</small></h2></div>
   <div class="rsBody"><div class="rsList" id="rsList"></div><div class="rsShow" id="rsShow"></div></div>
@@ -1261,7 +1301,7 @@ body.touch .loKey{display:none}
 </div></div>
 
 <div class="page" id="vTree" hidden><div class="wrap">
-  <div class="head"><button class="tb" id="trBack">← 賽前準備</button><h2>生涯・我的球隊<small>CAREER</small></h2><div class="big2" id="trWho" style="margin-left:auto"></div></div>
+  <div class="head"><button class="tb" id="trBack">← 賽前準備</button><h2>我的球隊<small>MY TEAM</small></h2><div class="big2" id="trWho" style="margin-left:auto"></div></div>
   <div class="pgTabs" id="trTabs" role="tablist"></div>
   <div id="trBody">
     <div class="pgP" id="pgTeam"><div id="pfMates"></div></div>
@@ -4018,12 +4058,12 @@ function skActivate(p, slot2) {
   p.skSeq = (p.skSeq | 0) + 1;
   p.skT = 0;
   (p.skN || (p.skN = {}))[S2.id] = (p.skN[S2.id] | 0) + 1;
-  const AW2 = featAwakeGive(p, S2.id), nm = AW2 ? AW2.name : S2.name;
-  pop(p, nm, S2.col);
+  const AW2 = featAwakeGive(p, S2.id), nm2 = AW2 ? AW2.name : S2.name;
+  pop(p, nm2, S2.col);
   talk(p, "看我的！");
   HOOKS.burst(p.x, 1.2 + p.y, p.z, S2.col, AW2 ? 28 : 12, AW2 ? 3.4 : 2.2);
   if (IO.SFX.call) IO.SFX.call();
-  if (p.human || AW2) say((AW2 ? "覺醒大絕：" : "技能發動：") + nm + (AW2 ? "（" + AW2.sh + "）" : ""), AW2 ? "#ff5ad1" : S2.col, !!AW2);
+  if (p.human || AW2) say((AW2 ? "覺醒大絕：" : "技能發動：") + nm2 + (AW2 ? "（" + AW2.sh + "）" : ""), AW2 ? "#ff5ad1" : S2.col, !!AW2);
   if (S2.id === "timeout") {
     delete p.skS.timeout;
     p.skOn = Object.keys(p.skS)[0] || null;
@@ -5737,13 +5777,13 @@ function endMatch() {
   }
   IO.releasePointer();
   const win = WORLD.score[WORLD.ME] > WORLD.score[1 - WORLD.ME];
-  if (MATCH.mode === "tour") tourRecord(profCur(), MATCH.school, win, (WORLD.setLog || []).concat([WORLD.score.slice()]).map((s) => s.join("-")).join("、"));
+  if (MATCH.mode === "tour" && !MATCH.career) tourRecord(profCur(), MATCH.school, win, (WORLD.setLog || []).concat([WORLD.score.slice()]).map((s) => s.join("-")).join("、"));
   if (MATCH.mode === "train") {
     trainEnd();
     return;
   }
-  const GR = settleProf(win);
-  IO.showResults(win, GR);
+  const GR2 = settleProf(win);
+  IO.showResults(win, GR2);
 }
 var winPts = () => MATCH.mode === "tour" ? lastSet() ? 15 : (SCHOOLS[MATCH.school] || { win: 21 }).win : MATCH.mode === "net" ? MATCH.win : MATCH.mode === "train" ? 999 : +S.win;
 function matchSetup() {
@@ -5837,6 +5877,15 @@ function applyBonus() {
     for (const k in p.st) st2[k] = clamp(p.st[k] + b, 1, 10);
     p.st = st2;
     p.jumpH = 0.62 + st2.jmp * 0.045;
+  }
+  if (MATCH.mode === "tour" && MATCH.career && MATCH.boost) {
+    const h = WORLD.players.find((p) => p.human);
+    if (h) {
+      const st2 = { ...h.st };
+      for (const k in MATCH.boost) if (k in st2) st2[k] = clamp(st2[k] + MATCH.boost[k], 1, 10);
+      h.st = st2;
+      h.jumpH = 0.62 + st2.jmp * 0.045;
+    }
   }
 }
 var RAGE = { on: 6, off: 2, full: 10, min: 0.5, st: 3 };
@@ -7078,12 +7127,12 @@ function next() {
       const a = artById(s.who);
       if (a) fig(s.who);
       speak(s.who);
-      const nm = nameOf(s.who), nb = q(".stName");
-      nb.textContent = nm;
-      nb.hidden = !nm;
+      const nm2 = nameOf(s.who), nb = q(".stName");
+      nb.textContent = nm2;
+      nb.hidden = !nm2;
       nb.style.setProperty("--lb", a ? a.color : s.who === "me" ? "#ff7a1a" : s.who === "n" ? "#fff" : "#c9d1e0");
       q(".stBox").classList.toggle("narr", s.who === "n");
-      STY.log.push([nm, s.text]);
+      STY.log.push([nm2, s.text]);
       type(s.text);
       return;
     }
@@ -9570,6 +9619,7 @@ function init_ui_tour() {
     if (e.target.id === "tuGo") {
       MATCH.mode = "tour";
       MATCH.school = TU.sel;
+      MATCH.career = false;
       playStory(TU.sel + ".pre", () => show("vPrep"), { once: true });
       return;
     }
@@ -9584,7 +9634,8 @@ function init_ui_tour() {
 var MODES = {
   vPrep: { k: "match", en: "QUICK MATCH", zh: "快速比賽", col: "#ff7a1a", hero: "haru", btn: "mStart" },
   vTour: { k: "tour", en: "NATIONALS", zh: "全國大賽", col: "#ffc02e", hero: "jin", btn: "mTour" },
-  vTree: { k: "career", en: "CAREER", zh: "生涯・我的球隊", col: "#3fe0a8", hero: "ran", btn: "mTree" },
+  vCareer: { k: "career", en: "CAREER", zh: "生涯・一學年", col: "#3fe0a8", hero: "ran", btn: "mTree" },
+  vTree: { k: "team", en: "MY TEAM", zh: "我的球隊", col: "#7bd88f", hero: "gaku", btn: "" },
   vNet: { k: "net", en: "ONLINE", zh: "多人連線", col: "#3aa0ff", hero: "mio", btn: "mNet" },
   vTrain: { k: "train", en: "TRAINING", zh: "訓練", col: "#22c7b8", hero: "akane", btn: "mTrain" },
   vStage: { k: "stage", en: "SHOWCASE", zh: "展示台", col: "#9b6bff", hero: "yuki", btn: "mStage" },
@@ -9646,7 +9697,7 @@ function watch(id, m) {
   }).observe(pg, { attributes: true, attributeFilter: ["hidden"] });
 }
 function button(m) {
-  const b = $(m.btn);
+  const b = m.btn && $(m.btn);
   if (!b || b.dataset.md) return;
   b.dataset.md = m.k;
   b.style.setProperty("--mc", m.col);
@@ -9690,13 +9741,13 @@ function teamIntro() {
   if (old) old.remove();
   const L = WORLD.players.filter((p) => p.team === WORLD.ME);
   if (!L.length) return;
-  const pf = profCur(), esc8 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const pf = profCur(), esc9 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const el2 = document.createElement("div");
   el2.id = "teamIntro";
   el2.setAttribute("aria-hidden", "true");
   el2.innerHTML = '<b class="tiL">STARTING<br>LINEUP</b>' + L.map((p, k) => {
-    const mine2 = p.human && pf, a = !mine2 && p.ch ? artOfChar(p.ch.id) : null, ok = a && a.name === p.ch.name, nm = mine2 ? pf.name : p.ch && p.ch.name || "";
-    return '<div class="tiC" style="--k:' + k + ";--lb:" + (ok ? a.color : "#ff7a1a") + '"><i style="' + (ok ? artFaceCss(a, 1, 0.85) : "") + '">' + (ok ? "" : esc8(String(nm).slice(0, 1))) + "</i>" + (p.human ? "<em>YOU</em>" : "") + "<b>" + esc8(nm) + "</b><small>" + esc8((ROLE[p.role] || {}).name || "") + "</small></div>";
+    const mine2 = p.human && pf, a = !mine2 && p.ch ? artOfChar(p.ch.id) : null, ok = a && a.name === p.ch.name, nm2 = mine2 ? pf.name : p.ch && p.ch.name || "";
+    return '<div class="tiC" style="--k:' + k + ";--lb:" + (ok ? a.color : "#ff7a1a") + '"><i style="' + (ok ? artFaceCss(a, 1, 0.85) : "") + '">' + (ok ? "" : esc9(String(nm2).slice(0, 1))) + "</i>" + (p.human ? "<em>YOU</em>" : "") + "<b>" + esc9(nm2) + "</b><small>" + esc9((ROLE[p.role] || {}).name || "") + "</small></div>";
   }).join("");
   document.body.appendChild(el2);
   setTimeout(() => el2.remove(), motion2() ? 2900 : 2200);
@@ -11929,16 +11980,16 @@ var VRMB = {
 var NEED = ["Hips", "Spine", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot"];
 var BONE_ZH = { Hips: "骨盆", Spine: "脊椎", LeftArm: "左上臂", LeftForeArm: "左前臂", LeftHand: "左手", RightArm: "右上臂", RightForeArm: "右前臂", RightHand: "右手", LeftUpLeg: "左大腿", LeftLeg: "左小腿", LeftFoot: "左腳", RightUpLeg: "右大腿", RightLeg: "右小腿", RightFoot: "右腳" };
 function vrmMap(g) {
-  const j = g.parser && g.parser.json, ex = j && j.extensions || {}, hm = {}, nm = (i) => {
+  const j = g.parser && g.parser.json, ex = j && j.extensions || {}, hm = {}, nm2 = (i) => {
     const n = j.nodes[i] && j.nodes[i].name;
     return n ? TH.PropertyBinding.sanitizeNodeName(n) : null;
   };
   if (ex.VRM && ex.VRM.humanoid && Array.isArray(ex.VRM.humanoid.humanBones)) ex.VRM.humanoid.humanBones.forEach((b) => {
-    if (VRMB[b.bone] && b.node != null) hm[VRMB[b.bone]] = nm(b.node);
+    if (VRMB[b.bone] && b.node != null) hm[VRMB[b.bone]] = nm2(b.node);
   });
   const h1 = ex.VRMC_vrm && ex.VRMC_vrm.humanoid && ex.VRMC_vrm.humanoid.humanBones;
   if (h1) {
-    for (const k in h1) if (VRMB[k] && h1[k] && h1[k].node != null) hm[VRMB[k]] = nm(h1[k].node);
+    for (const k in h1) if (VRMB[k] && h1[k] && h1[k].node != null) hm[VRMB[k]] = nm2(h1[k].node);
   }
   const meta = ex.VRM && ex.VRM.meta || ex.VRMC_vrm && ex.VRMC_vrm.meta || null;
   return { hm, title: meta && (meta.title || meta.name) || "" };
@@ -12087,8 +12138,8 @@ function skRender() {
   SK_ROLES.forEach((r) => {
     const row = document.createElement("label");
     row.className = "skAs";
-    const nm = charOf(r, prep.chars[r]).name;
-    row.innerHTML = `<span>${ROLE[r].name}<small>${nm}${r === prep.role ? "・你" : ""}</small></span><select></select>`;
+    const nm2 = charOf(r, prep.chars[r]).name;
+    row.innerHTML = `<span>${ROLE[r].name}<small>${nm2}${r === prep.role ? "・你" : ""}</small></span><select></select>`;
     const sel = row.querySelector("select");
     sel.innerHTML = '<option value="__char">跟著球員（原本樣貌）</option><option value="">預設人偶</option>' + ids.filter((id) => SKINS[id].gltf).map((id) => `<option value="${id}"></option>`).join("");
     ids.filter((id) => SKINS[id].gltf).forEach((id, i) => {
@@ -12932,7 +12983,7 @@ function attachGLB(R2, p, hair) {
   const c = COL[p.team], m = TH.SkeletonUtils.clone(src.scene);
   const toon = (o, mt) => {
     if (!mt) return mt;
-    const nm = (mt.name || "") + " " + (o.name || ""), flat2 = /face|eye|mouth|brow|lash/i.test(nm);
+    const nm2 = (mt.name || "") + " " + (o.name || ""), flat2 = /face|eye|mouth|brow|lash/i.test(nm2);
     const n = new TH.MeshToonMaterial({
       color: mt.color ? mt.color.clone() : new TH.Color("#fff"),
       map: mt.map || null,
@@ -12957,7 +13008,7 @@ function attachGLB(R2, p, hair) {
       o.frustumCulled = false;
       if (sk) o.material = Array.isArray(o.material) ? o.material.map((mt) => toon(o, mt)) : toon(o, o.material);
       else {
-        const nm = (o.material && o.material.name || "") + o.name, joint = /joint|dark|shoe/i.test(nm);
+        const nm2 = (o.material && o.material.name || "") + o.name, joint = /joint|dark|shoe/i.test(nm2);
         o.material = new TH.MeshToonMaterial({ color: joint ? c.dark : c.shirt, gradientMap: gm, skinning: !!o.isSkinnedMesh });
       }
     }
@@ -12967,8 +13018,8 @@ function attachGLB(R2, p, hair) {
     const HAIRS = ["#ffffff", "#d9a27a", "#f2d27a", "#c9b6ff"], hc = new TH.Color(HAIRS[(ROLES.indexOf(p.role) + p.team * 2) % 4]), tc = new TH.Color(c.shirt).lerp(new TH.Color("#ffffff"), 0.35);
     m.traverse((o) => {
       if (!o.isMesh) return;
-      const ms2 = Array.isArray(o.material) ? o.material : [o.material], nm = o.name + " " + (o.parent ? o.parent.name : "");
-      if (/robo_arm/i.test(nm) || ms2.some((mt) => /^(backpack|robo_|arm_plastic|armgear|green_emit|anim_logo)/i.test(mt.name || ""))) {
+      const ms2 = Array.isArray(o.material) ? o.material : [o.material], nm2 = o.name + " " + (o.parent ? o.parent.name : "");
+      if (/robo_arm/i.test(nm2) || ms2.some((mt) => /^(backpack|robo_|arm_plastic|armgear|green_emit|anim_logo)/i.test(mt.name || ""))) {
         o.visible = false;
         return;
       }
@@ -13503,10 +13554,10 @@ function renderMode() {
   $("pGo").textContent = sc ? `出賽：對 ${sc.name} ▶` : "開始比賽 ▶";
 }
 function slotsHTML(sel, you) {
-  const pf = profCur(), esc8 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const pf = profCur(), esc9 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   return ROLES.map((r) => {
     const me = r === prep.role && pf, c = CHARS[r].find((c2) => c2.id === prep.chars[r]) || CHARS[r][0], sid = pvFace(r), art = me ? null : artOfChar(c.id), th = art ? "" : PV2.thumbs[sid];
-    return `<button class="slot" data-v="${r}" aria-pressed="${r === sel}" ${PLAYABLE.includes(r) || !you ? "" : "disabled"}><img class="th" data-th="${art ? "" : sid}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw${art ? " af" : ""}" style="background-color:${art ? art.color : c.hair};${art ? artFaceCss(art, 1, 0.8) : ""}" ${th ? "hidden" : ""}></span>${r === prep.role ? '<span class="you">YOU</span>' : ""}<span class="sr">${ROLE[r].name}</span><span class="sn">${esc8(me ? pf.name : c.name)}</span></button>`;
+    return `<button class="slot" data-v="${r}" aria-pressed="${r === sel}" ${PLAYABLE.includes(r) || !you ? "" : "disabled"}><img class="th" data-th="${art ? "" : sid}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw${art ? " af" : ""}" style="background-color:${art ? art.color : c.hair};${art ? artFaceCss(art, 1, 0.8) : ""}" ${th ? "hidden" : ""}></span>${r === prep.role ? '<span class="you">YOU</span>' : ""}<span class="sr">${ROLE[r].name}</span><span class="sn">${esc9(me ? pf.name : c.name)}</span></button>`;
   }).join("");
 }
 function oppIntro() {
@@ -13729,8 +13780,516 @@ function renderRoster() {
   rsShow(artById(RS.cur) || LOBBY_ART[0]);
 }
 
+// src/data/career.js
+var CAR_WEEKS = 12, CAR_MATCH = { 4: ["hedi", "nanmen", "qingshan"], 8: ["gangdu", "beichen", "bailu"], 12: ["tiebi", "leiting", "cangqiong", "wangzhe"] };
+var CAR_TERM = ["第一學期", "第二學期", "第三學期"];
+var CAR_STAT = ["pow", "jmp", "spd", "rcv", "set", "blk"];
+var CAR_MOOD = ["", "低潮", "沒勁", "普通", "來勁", "絕好調"], CAR_MOOD_X = [0, 0.6, 0.8, 1, 1.2, 1.5];
+var CAR_ACT = {
+  train: { name: "練習", desc: "選一項能力練。體力 −22；幹勁越高練得越多；體力低於 50 有受傷風險", sta: -22, injury: true },
+  scrim: { name: "練習賽", desc: "跟隊友打一場短的。教練信任 +6、隨機一位隊友默契 +1、隨機一項能力 +1，體力 −18", sta: -18, injury: true },
+  bond: { name: "陪隊友", desc: "選一位隊友一起自主練習、聊天。默契 +1、幹勁 +1、體力 +5", sta: 5 },
+  scout: { name: "球探", desc: "去看下一個對手的比賽。下一場正式比賽的評分提高一級，教練信任 +3，體力 −5", sta: -5 },
+  rest: { name: "休息", desc: "好好睡一覺。體力 +40；幹勁低於普通時 +1", sta: 40 }
+};
+var CAR_MATES = ["haru", "mio", "gaku", "akane", "momo", "ran", "jin", "sora"];
+var CAR_EVENTS = [
+  {
+    id: "senior",
+    w: [1, 11],
+    weight: 3,
+    once: true,
+    who: "haru",
+    text: "練習結束後，晴還留在體育館。「欸，要不要多打三十球？」",
+    opts: [{ t: "留下來陪她", fx: { bond: ["haru", 1], grow: ["pow", 1], sta: -10 } }, { t: "今天先回家", fx: { sta: 10 } }]
+  },
+  {
+    id: "exam",
+    w: [5, 7],
+    weight: 5,
+    once: true,
+    text: "期中考到了。黑板上寫著「不及格的人禁止參加社團活動」。",
+    opts: [{ t: "認真唸書（這週不能練球，但心情輕鬆）", fx: { mood: 1, sta: 15 } }, { t: "邊唸邊偷練（很累）", fx: { grow: ["any", 1], sta: -20, mood: -1 } }]
+  },
+  {
+    id: "position",
+    w: [2, 10],
+    weight: 2,
+    once: true,
+    need: { trustMin: 35 },
+    text: "教練：「下一場練習賽，你去打平常不打的位置試試。」",
+    opts: [{ t: "好，我試試看", fx: { trust: 12, grow: ["rcv", 1], sta: -8 } }, { t: "我想專心練自己的位置", fx: { trust: -5, grow: ["pow", 1] } }]
+  },
+  {
+    id: "ankle",
+    w: [2, 11],
+    weight: 3,
+    need: { staMax: 45 },
+    text: "落地的時候腳踝拐了一下。不嚴重，但是會痛。",
+    opts: [{ t: "去保健室，這週好好休息", fx: { sta: 25, mood: -1 } }, { t: "貼個貼布繼續練", fx: { grow: ["any", 1], sta: -15, flag: "hurt" } }]
+  },
+  {
+    id: "quarrel",
+    w: [3, 10],
+    weight: 2,
+    once: true,
+    who: "jin",
+    text: "迅跟空為了誰該接那顆球吵起來了。兩個人都看著你。",
+    opts: [{ t: "站在迅那邊", fx: { bond: ["jin", 2], mood: -1 } }, { t: "站在空那邊", fx: { bond: ["sora", 2], mood: -1 } }, { t: "「下一球我來接。」", fx: { trust: 8, bond: ["jin", 1] } }]
+  },
+  {
+    id: "rival",
+    w: [2, 11],
+    weight: 3,
+    once: true,
+    text: "校門口站著別校的王牌。「聽說你們今年有新人？下一場，我會專打你。」",
+    opts: [{ t: "「來啊。」", fx: { mood: 1, flag: "fired" } }, { t: "笑笑不回話，回去加練接球", fx: { grow: ["rcv", 1], sta: -10 } }]
+  },
+  {
+    id: "camp",
+    w: [5, 9],
+    weight: 4,
+    once: true,
+    text: "連假三天，社團決定辦合宿。從早練到晚，晚上還要洗全隊的球衣。",
+    opts: [{ t: "全程參加", fx: { grow: ["any", 2], bond: ["any", 1], sta: -30 } }, { t: "只參加白天", fx: { grow: ["any", 1], sta: -10 } }]
+  },
+  {
+    id: "rain",
+    w: [1, 11],
+    weight: 2,
+    text: "下大雨，體育館屋頂漏水。今天沒辦法上場地。",
+    opts: [{ t: "去重訓室", fx: { grow: ["pow", 1], sta: -10 } }, { t: "看比賽影片", fx: { grow: ["set", 1], trust: 3 } }]
+  },
+  {
+    id: "bento",
+    w: [1, 11],
+    weight: 3,
+    who: "momo",
+    text: "小桃端著便當盒跑過來。「我做太多了，幫我吃！」",
+    opts: [{ t: "開動！", fx: { sta: 30, bond: ["momo", 1] } }]
+  },
+  {
+    id: "slump",
+    w: [5, 11],
+    weight: 5,
+    need: { lost: true },
+    text: "輸球之後，怎麼打都不對勁。球好像變重了。",
+    opts: [{ t: "找隊友聊聊", fx: { mood: 1, bond: ["any", 1] } }, { t: "一個人加練到天黑", fx: { grow: ["any", 1], sta: -25, mood: -1 } }]
+  },
+  {
+    id: "press",
+    w: [5, 12],
+    weight: 2,
+    once: true,
+    need: { trustMin: 45 },
+    text: "校刊社來採訪。「請問這次大賽的目標是？」",
+    opts: [{ t: "「一場一場來。」", fx: { trust: 8 } }, { t: "「當然是冠軍。」", fx: { mood: 1, flag: "boast" } }]
+  },
+  {
+    id: "junior",
+    w: [9, 12],
+    weight: 2,
+    once: true,
+    need: { trustMin: 55 },
+    text: "一年級的學弟妹站在場邊偷看你練球。「學長姊，可以教我嗎？」",
+    opts: [{ t: "教他們接球", fx: { grow: ["rcv", 1], trust: 5, flag: "mentor" } }, { t: "「先看我打。」", fx: { grow: ["pow", 1] } }]
+  },
+  {
+    id: "alumni",
+    w: [6, 11],
+    weight: 2,
+    once: true,
+    text: "畢業的學長回來看球。他把你拉到一邊，教了你一個小動作。",
+    opts: [{ t: "馬上練起來", fx: { grow: ["jmp", 1], grow2: ["spd", 1], sta: -8 } }]
+  },
+  {
+    id: "mio",
+    w: [2, 11],
+    weight: 3,
+    once: true,
+    who: "mio",
+    text: "澪拿著筆記本走過來。「你的助跑，第三步太早了。要不要對一下時間？」",
+    opts: [{ t: "麻煩妳了", fx: { bond: ["mio", 1], grow: ["jmp", 1], sta: -8 } }, { t: "我自己再想想", fx: { mood: -1 } }]
+  },
+  {
+    id: "gaku",
+    w: [2, 11],
+    weight: 3,
+    once: true,
+    who: "gaku",
+    text: "岳默默站到網子對面，舉起雙手。意思大概是：扣過來。",
+    opts: [{ t: "扣到他攔不到為止", fx: { bond: ["gaku", 1], grow: ["pow", 1], sta: -12 } }, { t: "換我攔他", fx: { bond: ["gaku", 1], grow: ["blk", 1], sta: -12 } }]
+  },
+  {
+    id: "akane",
+    w: [2, 11],
+    weight: 3,
+    once: true,
+    who: "akane",
+    text: "茜：「放學後比折返跑，輸的請飲料。」",
+    opts: [{ t: "比就比", fx: { bond: ["akane", 1], grow: ["spd", 1], sta: -12 } }, { t: "我直接請妳", fx: { bond: ["akane", 1], mood: 1 } }]
+  }
+];
+var CAR_RANK = [[125, "S"], [100, "A"], [70, "B"], [0, "C"]];
+
+// src/model/career.js
+var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
+function carRnd(c) {
+  let t = c.seed = c.seed + 1831565813 | 0;
+  t = Math.imul(t ^ t >>> 15, t | 1);
+  t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+}
+function carNew(role, seed3) {
+  const c = { ver: 1, seed: seed3 | 0 || 1, week: 1, role: role || "oh", res: { sta: 80, trust: 30, mood: 3 }, bond: {}, grow: {}, flags: {}, seen: [], retry: 2, log: [], wins: 0, losses: 0, pend: null, done: false, vs: {} };
+  for (const m of CAR_MATES) c.bond[m] = 0;
+  for (const k of CAR_STAT) c.grow[k] = 0;
+  for (const w in CAR_MATCH) {
+    const L = CAR_MATCH[w];
+    c.vs[w] = L[Math.floor(carRnd(c) * L.length)];
+  }
+  return c;
+}
+var carIsMatch = (c) => !!CAR_MATCH[c.week];
+var carSchool = (c) => c.vs[c.week] || null;
+var carRisk = (c) => c.res.sta >= 50 ? 0 : clamp2((50 - c.res.sta) * 0.02 * (c.flags.hurt ? 2 : 1), 0, 0.9);
+function gain(c, k, n) {
+  if (k === "any") k = CAR_STAT[Math.floor(carRnd(c) * CAR_STAT.length)];
+  c.grow[k] = clamp2((c.grow[k] || 0) + n, 0, 30);
+  return k;
+}
+function bondUp(c, w, n) {
+  if (w === "any") w = CAR_MATES[Math.floor(carRnd(c) * CAR_MATES.length)];
+  c.bond[w] = clamp2((c.bond[w] || 0) + n, 0, 5);
+  return w;
+}
+function carFx(c, fx) {
+  const out2 = [];
+  if (!fx) return out2;
+  const R2 = c.res;
+  if (fx.sta) {
+    R2.sta = clamp2(R2.sta + fx.sta, 0, 100);
+    out2.push(["sta", fx.sta]);
+  }
+  if (fx.trust) {
+    R2.trust = clamp2(R2.trust + fx.trust, 0, 100);
+    out2.push(["trust", fx.trust]);
+  }
+  if (fx.mood) {
+    R2.mood = clamp2(R2.mood + fx.mood, 1, 5);
+    out2.push(["mood", fx.mood]);
+  }
+  for (const g of [fx.grow, fx.grow2]) if (g) {
+    const k = gain(c, g[0], g[1]);
+    out2.push(["grow", g[1], k]);
+  }
+  if (fx.bond) {
+    const w = bondUp(c, fx.bond[0], fx.bond[1]);
+    out2.push(["bond", fx.bond[1], w]);
+  }
+  if (fx.flag) {
+    c.flags[fx.flag] = 1;
+    out2.push(["flag", 1, fx.flag]);
+  }
+  if (fx.unflag) delete c.flags[fx.unflag];
+  return out2;
+}
+function carAct(c, id, arg) {
+  const A = CAR_ACT[id];
+  if (!A || c.done || carIsMatch(c) || c.pend) return { ok: false };
+  const out2 = [];
+  let injured = false;
+  if (A.injury && carRnd(c) < carRisk(c)) {
+    injured = true;
+    c.res.mood = clamp2(c.res.mood - 1, 1, 5);
+    c.res.sta = clamp2(c.res.sta + 10, 0, 100);
+    c.flags.hurt = 1;
+    out2.push(["injured", 1]);
+  } else {
+    if (id === "train") {
+      const k = CAR_STAT.includes(arg) ? arg : "pow", n = Math.max(1, Math.round(2 * CAR_MOOD_X[c.res.mood]));
+      gain(c, k, n);
+      out2.push(["grow", n, k]);
+      delete c.flags.hurt;
+    } else if (id === "scrim") {
+      out2.push(...carFx(c, { trust: 6, bond: ["any", 1], grow: ["any", 1] }));
+    } else if (id === "bond") {
+      out2.push(...carFx(c, { bond: [CAR_MATES.includes(arg) ? arg : "any", 1], mood: 1 }));
+    } else if (id === "scout") {
+      c.flags.scout = 1;
+      out2.push(...carFx(c, { trust: 3 }), ["flag", 1, "scout"]);
+    } else if (id === "rest") {
+      if (c.res.mood < 3) out2.push(...carFx(c, { mood: 1 }));
+      delete c.flags.hurt;
+    }
+    c.res.sta = clamp2(c.res.sta + A.sta, 0, 100);
+    out2.push(["sta", A.sta]);
+  }
+  c.log.push({ w: c.week, act: id, arg: arg || "", injured });
+  c.pend = carPick(c);
+  if (!c.pend) carNext(c);
+  return { ok: true, out: out2, injured, event: c.pend };
+}
+var okNeed = (c, n) => !n || (n.trustMin === void 0 || c.res.trust >= n.trustMin) && (n.trustMax === void 0 || c.res.trust <= n.trustMax) && (n.staMax === void 0 || c.res.sta <= n.staMax) && (n.moodMax === void 0 || c.res.mood <= n.moodMax) && (!n.flag || c.flags[n.flag]) && (!n.noflag || !c.flags[n.noflag]) && (!n.lost || c.flags.lost);
+function carPick(c) {
+  if (carRnd(c) > 0.6) return null;
+  const L = CAR_EVENTS.filter((e) => c.week >= e.w[0] && c.week <= e.w[1] && !(e.once && c.seen.includes(e.id)) && okNeed(c, e.need));
+  if (!L.length) return null;
+  let t = carRnd(c) * L.reduce((n, e) => n + e.weight, 0);
+  for (const e of L) {
+    t -= e.weight;
+    if (t <= 0) return e.id;
+  }
+  return L[L.length - 1].id;
+}
+var carEvent = (c) => CAR_EVENTS.find((e) => e.id === c.pend) || null;
+function carChoose(c, k) {
+  const e = carEvent(c);
+  if (!e) return { ok: false };
+  const o = e.opts[k] || e.opts[0], out2 = carFx(c, o.fx);
+  c.seen.push(e.id);
+  c.pend = null;
+  c.log.push({ w: c.week, ev: e.id, k });
+  carNext(c);
+  return { ok: true, out: out2 };
+}
+function carNext(c) {
+  c.week++;
+  if (c.week > CAR_WEEKS) {
+    c.done = true;
+  }
+}
+var GR = ["D", "C", "B", "A", "S"];
+function carGrade(c, m) {
+  let v = (m.win ? 2 : 0) + (m.pts >= 8 ? 2 : m.pts >= 4 ? 1 : 0) - (m.err >= 5 ? 1 : 0);
+  v = clamp2(v, 0, 4);
+  if (c.flags.scout) v = clamp2(v + 1, 0, 4);
+  return GR[v];
+}
+function carMatchDone(c, m) {
+  if (c.done || !carIsMatch(c)) return { ok: false };
+  const g = carGrade(c, m), gi = GR.indexOf(g), out2 = [];
+  delete c.flags.scout;
+  c.log.push({ w: c.week, vs: carSchool(c), win: !!m.win, grade: g });
+  if (m.win) {
+    c.wins++;
+    delete c.flags.lost;
+    out2.push(...carFx(c, { trust: 10 + gi * 2, mood: 1, sta: -25 }));
+    if (c.flags.fired || c.flags.boast) {
+      out2.push(...carFx(c, { grow: ["any", 2] }));
+      delete c.flags.fired;
+      delete c.flags.boast;
+    }
+    carNext(c);
+    return { ok: true, grade: g, out: out2, retry: false };
+  }
+  c.losses++;
+  c.flags.lost = 1;
+  out2.push(...carFx(c, { trust: gi - 2, mood: -1, sta: -25 }));
+  delete c.flags.fired;
+  delete c.flags.boast;
+  if (c.retry > 0) {
+    c.retry--;
+    return { ok: true, grade: g, out: out2, retry: true };
+  }
+  c.done = true;
+  c.early = true;
+  return { ok: true, grade: g, out: out2, retry: false, over: true };
+}
+function carBoost(c) {
+  const o = {};
+  for (const k of CAR_STAT) o[k] = clamp2(Math.floor((c.grow[k] || 0) / 3), 0, 3);
+  return o;
+}
+function carScore(c) {
+  const g = CAR_STAT.reduce((n, k) => n + (c.grow[k] || 0), 0), b = CAR_MATES.reduce((n, k) => n + (c.bond[k] || 0), 0);
+  return Math.round(g * 2 + c.wins * 18 + c.res.trust * 0.3 + b * 1.5 - (c.early ? 15 : 0));
+}
+function carRank(c) {
+  const s = carScore(c);
+  return (CAR_RANK.find((r) => s >= r[0]) || CAR_RANK[CAR_RANK.length - 1])[1];
+}
+function carGraduate(c, name) {
+  const best = CAR_STAT.slice().sort((a, b) => (c.grow[b] || 0) - (c.grow[a] || 0))[0], pal = CAR_MATES.slice().sort((a, b) => (c.bond[b] || 0) - (c.bond[a] || 0))[0];
+  return { id: "g" + Date.now().toString(36), name: name || "畢業生", role: c.role, grow: { ...c.grow }, boost: carBoost(c), best, pal: c.bond[pal] > 0 ? pal : "", wins: c.wins, losses: c.losses, trust: c.res.trust, score: carScore(c), rank: carRank(c), early: !!c.early, at: Date.now() };
+}
+var CAR = load("v3d-career", { cur: null, hall: [] }) || { cur: null, hall: [] };
+if (!Array.isArray(CAR.hall)) CAR.hall = [];
+var carSave = () => store("v3d-career", CAR);
+
+// src/ui/career.js
+var CRU = { pick: "", last: [], note: "" };
+var esc7 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+var nm = (id) => (artById(id) || { name: id }).name, sign = (n) => (n > 0 ? "+" : "") + n;
+function outText(out2) {
+  return (out2 || []).map((o) => o[0] === "sta" ? `體力 ${sign(o[1])}` : o[0] === "trust" ? `教練信任 ${sign(o[1])}` : o[0] === "mood" ? `幹勁 ${o[1] > 0 ? "上升" : "下降"}` : o[0] === "grow" ? `${STAT[o[2]] || o[2]} ${sign(o[1])}` : o[0] === "bond" ? `和${nm(o[2])}的默契 ${sign(o[1])}` : o[0] === "injured" ? "受傷了！這週白練，幹勁下降" : o[0] === "flag" && o[2] === "scout" ? "下一場的評分提高一級" : "").filter(Boolean);
+}
+var bar = (v, max, col) => `<u class="crBar"><i style="width:${Math.max(0, Math.min(100, v / max * 100))}%;background:${col}"></i></u>`;
+function weeksHTML(c) {
+  let h = "";
+  for (let w = 1; w <= CAR_WEEKS; w++) {
+    const m = CAR_MATCH[w], sc = m && SCHOOLS[c.vs[w]], lg = c.log.filter((x) => x.w === w && x.vs).pop();
+    h += `<i class="crW${w < c.week || c.done ? " past" : w === c.week ? " now" : ""}${m ? " mt" : ""}${lg ? lg.win ? " win" : " lose" : ""}" ${sc ? `style="--sc:${sc.col}"` : ""} title="第 ${w} 週${sc ? "：對 " + sc.name : ""}">${sc ? esc7(sc.name.slice(0, 1)) : w}</i>`;
+  }
+  return h;
+}
+function leftHTML(c) {
+  const b = carBoost(c);
+  return `<h4>本輪成長<small>每 3 點＝比賽能力 +1（每項最多 +3）</small></h4><div class="crSt">${CAR_STAT.map((k) => `<span>${STAT[k]}</span>${bar(c.grow[k] || 0, 9, "var(--mc)")}<em>${c.grow[k] || 0}${b[k] ? `<b>+${b[k]}</b>` : ""}</em>`).join("")}</div>
+    <h4>隊友默契</h4><div class="crMates">${CAR_MATES.map((m) => {
+    const a = artById(m);
+    return `<div class="crMate" style="--lb:${a ? a.color : "#888"}"><i style="${a ? artFaceCss(a, 1, 0.85) : ""}"></i><b>${esc7(nm(m))}</b><span>${"●".repeat(c.bond[m] || 0)}${"○".repeat(5 - (c.bond[m] || 0))}</span></div>`;
+  }).join("")}</div>`;
+}
+function panelHTML(c) {
+  const ev = carEvent(c);
+  if (ev) {
+    const a = ev.who && artById(ev.who);
+    return `<div class="crEv" style="--lb:${a ? a.color : "var(--mc)"}">${a ? `<i class="crEvF" style="${artFaceCss(a, 1, 0.8)}"></i>` : '<i class="crEvF no">！</i>'}<div><small>事件</small><p>${esc7(ev.text)}</p></div></div>
+      <div class="crOpts">${ev.opts.map((o, k) => `<button class="mb" data-ev="${k}">${esc7(o.t)}</button>`).join("")}</div>`;
+  }
+  if (carIsMatch(c)) {
+    const sc = SCHOOLS[carSchool(c)] || { name: "？", col: "#888", theme: "" }, lost = c.flags.lost && c.log.length && c.log[c.log.length - 1].vs && !c.log[c.log.length - 1].win;
+    return `<div class="crMt" style="--sc:${sc.col}"><b class="crCrest">${esc7(sc.name.slice(0, 1))}</b><div><small>第 ${c.week} 週・正式比賽${lost ? "（重賽）" : ""}</small><h3>${esc7(sc.name)}</h3><span>${esc7(sc.theme || "")}的球隊${c.flags.scout ? "・已球探（評分提高一級）" : ""}</span></div></div>
+      <p class="sub">打贏才能往下一個學期；輸了可以重賽，還剩 ${c.retry} 次。重賽用完再輸就提前畢業。這一輪練出來的能力加成會帶上場。</p>
+      <div class="crOpts"><button class="mb big" id="crGo">出賽 ▶</button></div>`;
+  }
+  const risk2 = Math.round(carRisk(c) * 100), sub = CRU.pick === "train" ? `<div class="crSub"><span>練哪一項？</span>${CAR_STAT.map((k) => `<button class="pill" data-arg="${k}">${STAT[k]}</button>`).join("")}</div>` : CRU.pick === "bond" ? `<div class="crSub"><span>找誰？</span>${CAR_MATES.map((m) => `<button class="pill" data-arg="${m}">${esc7(nm(m))}</button>`).join("")}</div>` : "";
+  return `<div class="crActs">${Object.keys(CAR_ACT).map((id) => {
+    const A = CAR_ACT[id];
+    return `<button class="crAct${CRU.pick === id ? " on" : ""}" data-act="${id}"><b>${A.name}</b><span>${esc7(A.desc)}</span>${A.injury && risk2 ? `<em>受傷率 ${risk2}%</em>` : ""}</button>`;
+  }).join("")}</div>${sub}`;
+}
+function hallHTML() {
+  return CAR.hall.length ? `<h4>名人堂<small>畢業的球員</small></h4><div class="crHall">${CAR.hall.map((g) => `<div class="crCard r${g.rank}"><b>${g.rank}</b><div><strong>${esc7(g.name)}</strong><small>${(ROLE[g.role] || {}).name || ""}・${g.wins} 勝 ${g.losses} 敗・${g.score} 分</small><span>最強：${STAT[g.best] || ""}${g.pal ? `　最好的隊友：${esc7(nm(g.pal))}` : ""}</span></div></div>`).join("")}</div>` : "";
+}
+function renderCareer() {
+  const box2 = $("crBody");
+  if (!box2) return;
+  const c = CAR.cur, pf = profCur();
+  if (!c) {
+    box2.innerHTML = `<div class="crStart"><div class="sec"><h3>一學年<small>12 週・3 場正式比賽</small></h3>
+      <p>從新生打到學年結束。每週選一件事做：練習、練習賽、陪隊友、球探、休息；第 4、8、12 週是正式比賽。體力太低硬練會受傷，幹勁高練得多，跟隊友混熟會有額外的事件。打完產出一張「畢業球員卡」，評價從 C 到 S。</p>
+      <p class="sub">用你在「快速比賽」頁選的位置（現在是 ${(ROLE[prep.role] || {}).name || prep.role}）${pf ? `和角色「${esc7(pf.name)}」` : ""}。生涯裡練出來的能力只在這一輪的比賽有效；比賽照常累積你原本角色的熟練度。</p>
+      <div class="crOpts"><button class="mb big" id="crNew">開始新的一學年 ▶</button></div></div>${hallHTML()}</div>`;
+    return;
+  }
+  if (c.done) {
+    const g = carGraduate(c, pf ? pf.name : "我的角色");
+    box2.innerHTML = `<div class="crGrad r${g.rank}"><small>${c.early ? "提前畢業" : "畢業"}</small><b class="crRank">${g.rank}</b><h3>${esc7(g.name)}</h3>
+      <p>${g.wins} 勝 ${g.losses} 敗・教練信任 ${g.trust}・總分 ${g.score}</p><div class="crSt">${CAR_STAT.map((k) => `<span>${STAT[k]}</span>${bar(g.grow[k] || 0, 9, "var(--mc)")}<em>${g.grow[k] || 0}</em>`).join("")}</div>
+      <p class="sub">最強的一項：${STAT[g.best]}${g.pal ? `　最好的隊友：${esc7(nm(g.pal))}` : ""}</p><div class="crOpts"><button class="mb big" id="crKeep">收進名人堂，再來一輪 ▶</button></div></div>`;
+    return;
+  }
+  const R2 = c.res, term = CAR_TERM[Math.min(2, Math.floor((c.week - 1) / 4))];
+  box2.innerHTML = `<div class="crTop"><div class="crCal"><b>${term}・第 ${c.week} 週</b><div class="crWeeks">${weeksHTML(c)}</div></div>
+      <div class="crRes"><span>體力</span>${bar(R2.sta, 100, R2.sta < 50 ? "#ff6b5a" : "#3fe0a8")}<em>${R2.sta}</em><span>教練信任</span>${bar(R2.trust, 100, "#ffc02e")}<em>${R2.trust}</em><span>幹勁</span><em class="crMood crWide m${R2.mood}">${CAR_MOOD[R2.mood]}</em><span>重賽機會</span><em class="crWide">${c.retry} 次</em></div></div>
+    <div class="crMain"><div class="crL sec">${leftHTML(c)}</div><div class="crR sec">${panelHTML(c)}${CRU.last.length ? `<div class="crLog">${CRU.note ? `<b>${esc7(CRU.note)}</b>` : ""}${CRU.last.map((t) => `<span>${esc7(t)}</span>`).join("")}</div>` : ""}</div></div>
+    <div class="crFoot"><button class="tb" id="crQuit">放棄這一輪</button></div>`;
+}
+function startMatch() {
+  const c = CAR.cur;
+  if (!c || !carIsMatch(c)) return;
+  MATCH.mode = "tour";
+  MATCH.school = carSchool(c);
+  MATCH.career = true;
+  MATCH.boost = carBoost(c);
+  show("vPrep");
+}
+function careerAfter(win) {
+  const c = CAR.cur;
+  if (!(MATCH.mode === "tour" && MATCH.career) || !c || c.done || !carIsMatch(c)) return null;
+  const h = (WORLD.players || []).find((p) => p.human) || {}, o = h.ms || {}, pts = (o.kill || 0) + (o.blk || 0) + (o.ace || 0), err = (o.atkE || 0) + (o.srvE || 0) + (o.err || 0), r = carMatchDone(c, { win, pts, err });
+  carSave();
+  CRU.pick = "";
+  CRU.note = `正式比賽：${win ? "贏了" : "輸了"}・評分 ${r.grade}`;
+  CRU.last = outText(r.out);
+  MATCH.career = false;
+  return `生涯・評分 ${r.grade}（你得 ${pts} 分、失誤 ${err}）` + (r.over ? "　重賽用完了，提前畢業。" : r.retry ? `　可以重賽，還剩 ${c.retry} 次。` : c.done ? "　學年結束！" : "");
+}
+function init_ui_career() {
+  const pg = $("vCareer");
+  if (!pg) return;
+  pg.addEventListener("click", (e) => {
+    const c = CAR.cur, t = e.target;
+    if (t.closest("#crNew")) {
+      CAR.cur = carNew(prep.role, Date.now() ^ Math.random() * 1e9 | 0);
+      CRU.pick = "";
+      CRU.last = [];
+      CRU.note = "";
+      carSave();
+      renderCareer();
+      return;
+    }
+    if (t.closest("#crKeep")) {
+      const pf = profCur();
+      CAR.hall.unshift(carGraduate(c, pf ? pf.name : "我的角色"));
+      CAR.hall = CAR.hall.slice(0, 12);
+      CAR.cur = null;
+      CRU.last = [];
+      carSave();
+      renderCareer();
+      return;
+    }
+    if (t.closest("#crQuit")) {
+      if (CRU.pick === "quit") {
+        CAR.cur = null;
+        CRU.pick = "";
+        CRU.last = [];
+        carSave();
+      } else {
+        CRU.pick = "quit";
+        CRU.note = "再按一次「放棄這一輪」就會清掉這一輪的進度";
+        CRU.last = [" "];
+      }
+      renderCareer();
+      return;
+    }
+    if (!c) return;
+    if (t.closest("#crGo")) {
+      startMatch();
+      return;
+    }
+    const ev = t.closest("[data-ev]");
+    if (ev) {
+      const e0 = carEvent(c), k = +ev.dataset.ev, r = carChoose(c, k);
+      CRU.note = e0 ? `事件：${e0.opts[k].t}` : "";
+      CRU.last = outText(r.out);
+      CRU.pick = "";
+      carSave();
+      renderCareer();
+      return;
+    }
+    const arg = t.closest("[data-arg]");
+    if (arg && (CRU.pick === "train" || CRU.pick === "bond")) {
+      const id = CRU.pick, r = carAct(c, id, arg.dataset.arg);
+      CRU.note = `第 ${c.week - (c.pend ? 0 : 1)} 週：${CAR_ACT[id].name}`;
+      CRU.last = outText(r.out);
+      CRU.pick = "";
+      carSave();
+      renderCareer();
+      return;
+    }
+    const a = t.closest("[data-act]");
+    if (a) {
+      const id = a.dataset.act;
+      if (id === "train" || id === "bond") {
+        CRU.pick = CRU.pick === id ? "" : id;
+        renderCareer();
+        return;
+      }
+      const r = carAct(c, id);
+      CRU.note = `第 ${c.week - (c.pend ? 0 : 1)} 週：${CAR_ACT[id].name}`;
+      CRU.last = outText(r.out);
+      CRU.pick = "";
+      carSave();
+      renderCareer();
+    }
+  });
+}
+
 // src/ui/screens.js
-var PAGES = ["vMenu", "vPrep", "vHelp", "vPause", "vOver", "vSet", "vMocap", "vSkin", "vNet", "vTrain", "vTree", "vTour", "vStage", "vRoster"];
+var PAGES = ["vMenu", "vPrep", "vHelp", "vPause", "vOver", "vSet", "vMocap", "vSkin", "vNet", "vTrain", "vTree", "vTour", "vStage", "vRoster", "vCareer"];
 function show(id) {
   PAGES.filter((x) => x !== "vSet").forEach((x) => $(x).hidden = x !== id);
   if (id) {
@@ -13742,6 +14301,7 @@ function show(id) {
   if (id === "vHelp") renderHelp();
   if (id === "vTour") renderTour();
   if (id === "vRoster") renderRoster();
+  if (id === "vCareer") renderCareer();
 }
 function toMenu(v) {
   if (v === "vMenu") {
@@ -14496,12 +15056,16 @@ function profHTML(R2) {
     return `<span>${PK_N[k]} <b>+${g.xp}</b>${up ? ` <em>Lv ${g.to}（能力 +${st100(g.to * PF_STEP)}）</em>` : ""}</span>`;
   }).join("") : "<span>這場沒有累積</span>") + "</div>" + (R2.sp ? `<div class="resGr"><span class="pfH">專精點</span><span>你和上場的隊友各 <b>+${R2.sp}</b> 點<em>到「我的球隊」練專精</em></span></div>` : "") + ((R2.cards || []).length ? '<div class="resGr"><span class="pfH">卡片升級</span>' + R2.cards.map((c) => TS[c.id] ? `<span>${TS[c.id].name} <em>Lv ${c.from} → ${c.to}</em></span>` : "").join("") + "</div>" : "") + ((R2.mates || []).length ? '<div class="resGr"><span class="pfH">隊友成長（到「我的球隊」可以加點）</span>' + R2.mates.map((m) => `<span>${charOf(m.r, prep.chars[m.r]).name}（${ROLE[m.r].name}）經驗 <b>+${m.xp}</b>　${m.to > m.from ? `<em>升到 Lv ${m.to}，多 ${m.to - m.from} 點可以配</em>` : `Lv ${m.to}${m.need ? `（${m.cur} / ${m.need}）` : "（最高）"}`}</span>`).join("") + "</div>" : "");
 }
-function showResults(win, GR) {
-  $("resG").innerHTML = profHTML(GR);
-  const tu = MATCH.mode === "tour" ? tourAfter(win) : null;
+function showResults(win, GR2) {
+  $("resG").innerHTML = profHTML(GR2);
+  const cr = careerAfter(win), tu = !cr && MATCH.mode === "tour" ? tourAfter(win) : null;
   $("bAgain").hidden = false;
   $("bAgain").textContent = tu && !win ? "換技能前先再打一次" : "再來一場";
-  $("bMenu").textContent = tu ? "回全國大賽 ▶" : "回主選單";
+  $("bMenu").textContent = cr ? "回生涯 ▶" : tu ? "回全國大賽 ▶" : "回主選單";
+  if (cr) {
+    $("bAgain").hidden = true;
+    $("bMenu").dataset.to = "vCareer";
+  } else delete $("bMenu").dataset.to;
   putStats(true);
   const nx = $("bNext");
   if (nx) {
@@ -14512,7 +15076,7 @@ function showResults(win, GR) {
   }
   $("resT").textContent = win ? "勝利！" : "落敗…";
   $("resS").textContent = WORLD.setLog && WORLD.setLog.length ? WORLD.setLog.concat([WORLD.score]).map((x) => x[0] + "-" + x[1]).join("　") : `${WORLD.score[0]} - ${WORLD.score[1]}`;
-  $("resN").textContent = tu ? tu.msg : win ? "漂亮的比賽！" : "再來一場！";
+  $("resN").textContent = cr || (tu ? tu.msg : win ? "漂亮的比賽！" : "再來一場！");
   show("vOver");
   if (tu) {
     const id = MATCH.school, me = WORLD.score[WORLD.ME], op = WORLD.score[1 - WORLD.ME];
@@ -14637,14 +15201,14 @@ function renderNet() {
     if ($("nTeam")) press($("nTeam"), String(netN()));
   }
 }
-var esc7 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+var esc8 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 var RT2 = 0, RBUSY = false;
 function roomsHTML(L) {
   if (!L) return '<p class="sub nrEmpty">連不上伺服器，看不到房間列表。確認是從伺服器的網址打開遊戲。</p>';
   if (!L.length) return '<p class="sub nrEmpty">現在沒有人開房間。按上面的「建立房間」開一間，其他人打開遊戲就會在這裡看到。</p>';
   return L.slice().sort((a, b) => a.playing - b.playing || b.at - a.at).map((r) => {
     const full = r.n >= r.max, st2 = r.playing ? "比賽中" : full ? "滿了" : "等人加入";
-    return `<div class="nrRow${r.playing || full ? " off" : ""}"><div class="nrN"><b>${esc7(r.name || "房主")} 的房間</b><small>${r.team} 人制・${r.n} ／ ${r.max} 人・代碼 ${esc7(r.code)}</small></div><span class="nrS">${st2}</span><button class="mb" data-nrjoin="${esc7(r.code)}" ${r.playing || full ? "disabled" : ""}>加入</button></div>`;
+    return `<div class="nrRow${r.playing || full ? " off" : ""}"><div class="nrN"><b>${esc8(r.name || "房主")} 的房間</b><small>${r.team} 人制・${r.n} ／ ${r.max} 人・代碼 ${esc8(r.code)}</small></div><span class="nrS">${st2}</span><button class="mb" data-nrjoin="${esc8(r.code)}" ${r.playing || full ? "disabled" : ""}>加入</button></div>`;
   }).join("");
 }
 async function roomsTick(now) {
@@ -14962,14 +15526,14 @@ function netConnect(create, code) {
 function netPauseUI(by) {
   const on2 = NET.on && NET.frozen && inMatch();
   if (by !== void 0) NET.frozenBy = by;
-  let bar = NET.bar;
-  if (!bar) {
-    bar = NET.bar = document.createElement("div");
-    bar.style.cssText = "position:fixed;top:84px;left:50%;transform:translateX(-50%) skewX(-10deg);z-index:40;background:#ffd400;color:#000;font-weight:900;font-style:italic;padding:8px 28px;font-size:18px;pointer-events:none;white-space:nowrap";
-    document.body.appendChild(bar);
+  let bar2 = NET.bar;
+  if (!bar2) {
+    bar2 = NET.bar = document.createElement("div");
+    bar2.style.cssText = "position:fixed;top:84px;left:50%;transform:translateX(-50%) skewX(-10deg);z-index:40;background:#ffd400;color:#000;font-weight:900;font-style:italic;padding:8px 28px;font-size:18px;pointer-events:none;white-space:nowrap";
+    document.body.appendChild(bar2);
   }
-  bar.hidden = !on2;
-  if (on2) bar.textContent = `⏸ ${NET.frozenBy || "有人"} 暫停了比賽（按 Esc 開選單可以解除）`;
+  bar2.hidden = !on2;
+  if (on2) bar2.textContent = `⏸ ${NET.frozenBy || "有人"} 暫停了比賽（按 Esc 開選單可以解除）`;
   syncPauseBtns();
 }
 function netPauseSet(v, by) {
@@ -15060,6 +15624,15 @@ function init_ui_pause() {
     }
   };
   $("bMenu").onclick = () => {
+    if ($("bMenu").dataset.to === "vCareer" && !NET.on) {
+      delete $("bMenu").dataset.to;
+      $("bMenu").textContent = "回主選單";
+      $("bAgain").hidden = false;
+      MATCH.mode = "free";
+      toMenu("vMenu");
+      show("vCareer");
+      return;
+    }
     if (NET.on) {
       if (NET.host) {
         netSend({ t: "lock", v: false });
@@ -21948,7 +22521,8 @@ function init_ui_menu() {
     renderTrain();
     show("vTrain");
   };
-  $("mTree").onclick = () => openProfile();
+  $("mTree").onclick = () => show("vCareer");
+  $("crTeam").onclick = () => openProfile();
   $("mStage").onclick = () => show("vStage");
   $("mRoster").onclick = () => show("vRoster");
 }
@@ -22239,6 +22813,7 @@ init_ui_tunePanel();
 init_ui_tour();
 init_ui_prep_2();
 init_app_boot();
+init_ui_career();
 init_ui_story();
 init_ui_modeArt();
 init_ui_lobbyArt();
