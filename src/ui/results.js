@@ -9,6 +9,7 @@ import { TS } from '../model/loadout.js';
 import { WORLD, team } from '../sim/world.js';
 import { TU, tourAfter } from './tour.js';
 import { show } from './screens.js';
+import { playStory } from './story.js';
 
 // 比賽結束時放開鎖定的滑鼠
 export function releasePointer(){if(document.pointerLockElement)document.exitPointerLock();}
@@ -41,4 +42,6 @@ export function showResults(win,GR){$('resG').innerHTML=profHTML(GR);
   const tu=MATCH.mode==='tour'?tourAfter(win):null;$('bAgain').hidden=false;$('bAgain').textContent=tu&&!win?'換技能前先再打一次':'再來一場';$('bMenu').textContent=tu?'回全國大賽 ▶':'回主選單';
   putStats(true);const nx=$('bNext');if(nx){nx.hidden=!(tu&&tu.next);nx.textContent='下一場 ▶';if(tu&&tu.next)TU.sel=tu.next;if(tu&&win)TU.view='map';}
   $('resT').textContent=win?'勝利！':'落敗…';$('resS').textContent=(WORLD.setLog&&WORLD.setLog.length?WORLD.setLog.concat([WORLD.score]).map(x=>x[0]+'-'+x[1]).join('　'):`${WORLD.score[0]} - ${WORLD.score[1]}`);
-  $('resN').textContent=tu?tu.msg:(win?'漂亮的比賽！':'再來一場！');show('vOver');}
+  $('resN').textContent=tu?tu.msg:(win?'漂亮的比賽！':'再來一場！');show('vOver');
+  // 全國大賽：賽後劇情（贏、輸各只自動播一次），打贏最後一所接尾聲
+  if(tu){const id=MATCH.school,me=WORLD.score[WORLD.ME],op=WORLD.score[1-WORLD.ME];playStory(id+(win?'.win':'.lose'),()=>{if(win&&id==='wangzhe')playStory('ending',null,{once:true});},{once:true,extra:{win:win?1:0,shutout:win&&op<8?1:0,close:Math.abs(me-op)<=2?1:0}});}}

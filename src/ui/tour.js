@@ -3,6 +3,8 @@
 //   路線圖當入口（一路往上、終點是大場館）、每場出賽前固定過一張球探報告（對手校色的橫幅＋三欄）、一個畫面只有一顆主按鈕
 //   資料在 data/tournament.js（SCHOOLS 學校和王牌、SCOUT 球探資料），進度記在角色檔案（model/tournament.js）
 import { $ } from '../core/dom.js';
+import { playStory } from './story.js';
+import { storyHas } from '../model/story.js';
 import { ROLE } from '../data/roles.js';
 import { TS } from '../model/loadout.js';
 import { TACTICS, TAC_KEYS } from '../data/playstyles.js';
@@ -17,7 +19,7 @@ import { show, toMenu } from './screens.js';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export const TU={sel:null,view:'map'};
 const VENUE={local:'市立體育館',city:'縣立體育館',nation:'中央球場'};
-export function openTour(){const pf=profCur();TU.sel=tourNext(pf)||SCHOOL_ORDER[SCHOOL_ORDER.length-1];TU.view='map';show('vTour');}
+export function openTour(){const pf=profCur();TU.sel=tourNext(pf)||SCHOOL_ORDER[SCHOOL_ORDER.length-1];TU.view='map';show('vTour');playStory('prologue',null,{once:true});}
 const fmt=s=>s.sets>1?`${s.win} 分・三局兩勝`:`${s.win} 分一局`;
 // 校徽：盾牌＋校名第一個字，用學校的代表色（ink＝字的顏色）
 export const crest=(s,w,bg,ink)=>`<svg class="crest" width="${w}" height="${Math.round(w*60/52)}" viewBox="0 0 52 60" aria-hidden="true"><path d="M2 2h48v34c0 12-10 18-24 22C12 54 2 48 2 36z" fill="${bg||s.col}"/><text x="26" y="36" text-anchor="middle" fill="${ink||'#0e1420'}">${esc(s.name[0])}</text></svg>`;
@@ -40,7 +42,7 @@ export function renderIntel(){const pf=profCur(),id=TU.sel,s=SCHOOLS[id],el=$('t
   // 路線圖下面：選中的學校一條，只有一顆主按鈕
   if(TU.view!=='scout'){el.innerHTML=`${crest(s,72)}<div class="trSN"><small>${tierOf(id).name}・${roundOf(id)}</small><b></b><em>${esc(s.theme)}的球隊</em></div>
       <div class="trSD"><p></p><div>${s.stars.map(x=>`<span><b>${esc(x.name)}</b> ${ROLE[x.role].name}・${x.traits.map(t=>TRAITS[t].name).join('、')}</span>`).join('')}</div></div>
-      <div class="trSB"><button class="mb big" id="tuScout" ${open?'':'disabled'}>看對手 ▶</button><small>${hist}</small></div>`;
+      <div class="trSB"><button class="mb big" id="tuScout" ${open?'':'disabled'}>看對手 ▶</button><small>${hist}</small>${storyHas(id+'.pre')?'<button class="tb" id="tuStory">重看賽前劇情</button>':''}</div>`;
     el.querySelector('.trSN b').textContent=s.name;el.querySelector('.trSD p').textContent=s.note||'';return;}
   // 球探報告
   const lo=pf?normLo(pf.sets[pf.set],'oh',slotsOf(pf)):null,have=new Set(lo?[lo.act,lo.act2,...lo.pas]:[]),reco=tourReco(id).filter(c=>TS[c]).slice(0,4);
@@ -68,5 +70,6 @@ document.addEventListener('click',e=>{if($('vTour').hidden)return;
   if(e.target.closest('#tuScout')){TU.view='scout';renderTour();$('vTour').scrollTop=0;return;}
   if(e.target.closest('#tuBack')){if(TU.view==='scout'){TU.view='map';renderTour();}else toMenu('vMenu');return;}
   if(e.target.id==='tuSkill'){openProfile({school:TU.sel});return;}
-  if(e.target.id==='tuGo'){MATCH.mode='tour';MATCH.school=TU.sel;show('vPrep');}});
+  if(e.target.id==='tuGo'){MATCH.mode='tour';MATCH.school=TU.sel;playStory(TU.sel+'.pre',()=>show('vPrep'),{once:true});return;}
+  if(e.target.id==='tuStory'){playStory(TU.sel+'.pre',null,{nosave:true});return;}});
 }

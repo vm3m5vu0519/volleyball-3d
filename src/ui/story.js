@@ -1,0 +1,54 @@
+// 劇情播放器（2026-12-07，暫時版）：蓋滿畫面的一層。立繪進出場、說話的人亮其他人暗、打字效果、選項、自動播、跳過、紀錄。
+// 點一下或按空白鍵／Enter：字還在跑就先顯示整句，不然下一句；Esc＝跳過整段（選項的旗標不會立）。播完呼叫 done。
+import { $ } from '../core/dom.js';
+import { artById, artFaceCss } from '../data/lobbyArt.js';
+import { STORY_BG } from '../data/story.js';
+import { profCur } from '../model/profile.js';
+import { STP, saveSP, storyCond, storyHas, storySteps } from '../model/story.js';
+
+export const STY={on:false,el:null,steps:[],i:0,done:null,id:'',extra:null,figs:{},typing:0,full:'',auto:false,autoT:0,log:[],wait:null};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const q=c=>STY.el.querySelector(c);
+function build(){const el=document.createElement('div');el.id='story';el.innerHTML='<div class="stBg"></div><div class="stFigs"></div><div class="stTitle" hidden></div><div class="stCh" hidden></div>'
+  +'<div class="stBox"><b class="stName"></b><p class="stTxt"></p><i class="stNext">▼</i></div>'
+  +'<div class="stBar"><button data-a="auto" aria-pressed="false">自動</button><button data-a="log">紀錄</button><button data-a="skip">跳過 ▶▶</button></div><div class="stLog" hidden></div>';
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){e.stopPropagation();act(b.dataset.a);return;}
+    const o=e.target.closest('.stOpt');if(o){e.stopPropagation();pick(+o.dataset.k);return;}
+    if(e.target.closest('.stLog')){q('.stLog').hidden=true;return;}tap();});
+  document.body.appendChild(el);return el;}
+function onKey(e){if(!STY.on)return;if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!STY.wait)tap();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish();}else e.stopPropagation();}
+function act(a){if(a==='skip')finish();else if(a==='auto'){STY.auto=!STY.auto;q('[data-a=auto]').setAttribute('aria-pressed',STY.auto);if(STY.auto&&!STY.typing&&!STY.wait)next();}
+  else if(a==='log'){const L=q('.stLog');L.innerHTML='<h4>對話紀錄<small>點一下關閉</small></h4>'+STY.log.map(x=>`<p><b>${esc(x[0])}</b>${esc(x[1])}</p>`).join('');L.hidden=!L.hidden;L.scrollTop=L.scrollHeight;}}
+const nameOf=w=>{if(w==='me'){const pf=profCur();return pf?pf.name:'你';}if(w==='n')return'';const a=artById(w);return a?a.name:w;};
+function fig(w,pos){const a=artById(w);if(!a)return;let f=STY.figs[w];
+  if(!f){const used=Object.values(STY.figs).map(x=>x.dataset.pos);pos=pos||['left','right','center'].find(p=>!used.includes(p))||'center';
+    for(const k in STY.figs)if(STY.figs[k].dataset.pos===pos){STY.figs[k].remove();delete STY.figs[k];}
+    f=document.createElement('div');f.className='stFig';f.dataset.pos=pos;f.style.setProperty('--lb',a.color);f.innerHTML=`<img src="${a.url}" alt="">`;q('.stFigs').appendChild(f);STY.figs[w]=f;}
+  else if(pos&&f.dataset.pos!==pos){f.dataset.pos=pos;}}
+function speak(w){for(const k in STY.figs)STY.figs[k].classList.toggle('dim',!!artById(w)&&k!==w||(!artById(w)&&w!=='n'&&w!=='me'));if(STY.figs[w]){STY.figs[w].classList.remove('talk');void STY.figs[w].offsetWidth;STY.figs[w].classList.add('talk');}}
+function type(txt){clearInterval(STY.typing);STY.full=txt;const p=q('.stTxt');let n=0;p.textContent='';q('.stNext').hidden=true;
+  STY.typing=setInterval(()=>{n+=1;p.textContent=txt.slice(0,n);if(n>=txt.length)endType();},28);}
+function endType(){clearInterval(STY.typing);STY.typing=0;q('.stTxt').textContent=STY.full;q('.stNext').hidden=false;clearTimeout(STY.autoT);if(STY.auto)STY.autoT=setTimeout(()=>{if(STY.on&&STY.auto&&!STY.wait)next();},900+STY.full.length*55);}
+function tap(){if(!STY.on||STY.wait)return;if(STY.typing)endType();else next();}
+function pick(k){const c=STY.wait;if(!c)return;const o=c.opts[k];if(o&&o.set){STP.flags[o.set]=1;saveSP();}STY.log.push(['▶',o?o.text:'']);STY.wait=null;q('.stCh').hidden=true;next();}
+// 往下走到下一句台詞或選項
+function next(){clearTimeout(STY.autoT);while(STY.i<STY.steps.length){const s=STY.steps[STY.i++];if(!storyCond(s.if,STY.extra))continue;
+    if(s.t==='say'){const a=artById(s.who);if(a)fig(s.who);speak(s.who);const nm=nameOf(s.who),nb=q('.stName');nb.textContent=nm;nb.hidden=!nm;nb.style.setProperty('--lb',a?a.color:s.who==='me'?'#ff7a1a':s.who==='n'?'#fff':'#c9d1e0');
+      q('.stBox').classList.toggle('narr',s.who==='n');STY.log.push([nm,s.text]);type(s.text);return;}
+    if(s.t==='choice'){STY.wait=s;const c=q('.stCh');c.innerHTML=s.opts.map((o,k)=>`<button class="stOpt" data-k="${k}">${esc(o.text)}</button>`).join('');c.hidden=false;const b=c.querySelector('button');if(b)b.focus();return;}
+    if(s.t==='bg'){STY.el.dataset.bg=STORY_BG[s.a[0]]?s.a[0]:'gym';}
+    else if(s.t==='show')fig(s.a[0],s.a[1]);
+    else if(s.t==='hide'){const f=STY.figs[s.a[0]];if(f){f.remove();delete STY.figs[s.a[0]];}}
+    else if(s.t==='set'){if(s.a[0]){STP.flags[s.a[0]]=1;saveSP();}}
+    else if(s.t==='fx'){const k=s.a[0]==='flash'?'fxFlash':'fxShake';STY.el.classList.remove(k);void STY.el.offsetWidth;STY.el.classList.add(k);}
+    else if(s.t==='title'){const t=q('.stTitle');t.textContent=s.a.join(' ');t.hidden=false;t.classList.remove('go');void t.offsetWidth;t.classList.add('go');}}
+  finish();}
+function finish(){if(!STY.on)return;STY.on=false;clearInterval(STY.typing);clearTimeout(STY.autoT);STY.typing=0;STY.wait=null;removeEventListener('keydown',onKey,true);
+  if(STY.id){STP.seen[STY.id]=1;saveSP();}const el=STY.el,done=STY.done;STY.el=null;STY.done=null;STY.figs={};
+  if(el){el.classList.add('bye');setTimeout(()=>el.remove(),320);}if(done)done();}
+// 播一段。沒有這段、或設定關掉劇情，就直接呼叫 done。opt.once＝看過就不再自動播；opt.extra＝這次額外的旗標（賽後的 win、shutout、close）
+export function playStory(id,done,opt){opt=opt||{};if(STY.on)finish();
+  if(STP.off||!storyHas(id)||(opt.once&&STP.seen[id])||!document.body){if(done)done();return false;}
+  STY.steps=opt.steps||storySteps(id);STY.i=0;STY.done=done||null;STY.id=opt.nosave?'':id;STY.extra=opt.extra||null;STY.figs={};STY.log=[];STY.wait=null;STY.auto=false;STY.on=true;
+  STY.el=build();STY.el.dataset.bg='gym';addEventListener('keydown',onKey,true);next();return true;}
+export const storyStop=()=>finish();
