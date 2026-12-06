@@ -12,6 +12,7 @@ import { rtcCount } from '../net/transport.js';
 import { REQ_N } from '../sim/actions/request.js';
 import { SERVEN, srvOrder } from '../sim/actions/serve.js';
 import { drawFeats } from './featHud.js';
+import { JCUE, drawJumpCue } from './jumpCue.js';
 import { CUE_COL, CUE_TIP, SET_TN, SET_TYPES, hitCue, setCue, setPhase, setTarget, setTypeFor } from '../sim/actions/set.js';
 import { predict, stepB } from '../sim/ball/physics.js';
 import { jumpProf } from '../sim/player/motion.js';
@@ -122,7 +123,8 @@ export function drawHUD$fn(){
   {const hc=hitCue(WORLD.human);if(hc){const col=CUE_COL[hc.k],q=proj(hc.x,hc.y,hc.z,cw,ch),q0=proj(hc.x,.03,hc.z,cw,ch);
     if(q.ok){const q2=proj(hc.x,hc.y+.35,hc.z,cw,ch),r=clamp(Math.abs(q2.y-q.y),8,40),pl=1+.12*Math.sin(WORLD.time*12);g.save();g.strokeStyle=col;g.lineWidth=3*sc;g.globalAlpha=.95;
       g.beginPath();g.arc(q.x,q.y,r*pl,0,Math.PI*2);g.stroke();if(q0.ok){g.setLineDash([4*sc,5*sc]);g.lineWidth=1.5*sc;g.globalAlpha=.6;g.beginPath();g.moveTo(q.x,q.y+r);g.lineTo(q0.x,q0.y);g.stroke();g.setLineDash([]);}
-      g.globalAlpha=1;T2(g,`${SET_TN[hc.type]||''} ${hc.t.toFixed(1)}s`,q.x,q.y-r-10*sc,13*sc,col);g.restore();}}}
+      g.globalAlpha=1;T2(g,`${SET_TN[hc.type]||''} ${hc.t.toFixed(1)}s`,q.x,q.y-r-(JCUE.on?26:10)*sc,13*sc,col);g.restore();}}} /* 起跳時機圈套在外面的時候，球路的字往上讓一點 */
+  drawJumpCue(g,cw,ch,sc); // 起跳時機提示：往內縮的圈＋「跳！」、起跳後的早晚回饋（view/jumpCue.js；設定「落點光圈」關掉就不畫）
   {const cu=setCue(WORLD.human);if(cu){const big=!cu.other,col=big?CUE_COL[cu.k]:'#e6eef2';
     const tx=big?`暗號・給你：${cu.k==='back'?'後排攻擊':SET_TN[cu.type]}`:`暗號：${SET_TN[cu.type]} → ${ROLE[cu.other.role].name}`;
     g.font=`800 ${(big?18:13)*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+34*sc,y0=ch*.17;rr(g,cw/2-tw/2,y0,tw,(big?34:26)*sc,14,big?'rgba(8,22,30,.82)':'rgba(8,22,30,.55)');

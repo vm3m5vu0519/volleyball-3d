@@ -1444,6 +1444,7 @@ body.touch .loKey{display:none}
   <div class="row"><span>對方扣球預判</span><div class="seg" data-k="tell"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>電腦學我的打法</span><div class="seg" data-k="learnAI"><button class="opt" data-v="0">關</button><button class="opt" data-v="1">對手</button><button class="opt" data-v="2">隊友</button><button class="opt" data-v="3">全部</button></div></div>
   <div class="row"><span>球的軌跡線</span><div class="seg" data-k="traj"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
+  <div class="row"><span>起跳提示</span><div class="seg" data-k="jcue"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>落點光圈</span><div class="seg" data-k="hint"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
   <div class="row"><span>舉球思考時間</span><div class="seg" data-k="setSlow"><button class="opt" data-v="0">正常</button><button class="opt" data-v="1">慢</button><button class="opt" data-v="2">很慢</button></div></div>
   <div class="row"><span>扣球慢動作</span><div class="seg" data-k="slow"><button class="opt" data-v="1">開</button><button class="opt" data-v="0">關</button></div></div>
@@ -1742,7 +1743,7 @@ function saveS() {
   store("fb-set", S);
 }
 function init_model_settings() {
-  S = Object.assign({ learnAI: 0, pace: 0.85, diff: "normal", win: 25, sound: 1, shake: 1, hint: 1, traj: 1, cam: 0, gfx: 1, sens: 1, slow: 0, setSlow: 1, cutin: 1, roster: 1, fpTrack: 1 }, load("fb-set", {}));
+  S = Object.assign({ learnAI: 0, pace: 0.85, diff: "normal", win: 25, sound: 1, shake: 1, hint: 1, jcue: 1, traj: 1, cam: 0, gfx: 1, sens: 1, slow: 0, setSlow: 1, cutin: 1, roster: 1, fpTrack: 1 }, load("fb-set", {}));
   if (!S.fbUI) {
     S.traj = 0;
     S.hint = 0;
@@ -13678,7 +13679,7 @@ function renderHelp() {
     { t: "其他", rows: [[K("pause"), "暫停（Esc 也會放開滑鼠；多人連線時不會暫停）"]] }
   ];
   const notes = [
-    ["畫面提示", ["球後面的白線是飛行軌跡，前面的點是接下來會飛的路線：黃色會落在我方，藍色落在對方", "球跑出畫面時，畫面邊緣會有黃色箭頭指向球", "地上的光圈是落點；黃色起跳圈出現時，跑過去在「跳！」時起跳"]],
+    ["畫面提示", ["球後面的白線是飛行軌跡，前面的點是接下來會飛的路線：黃色會落在我方，藍色落在對方", "球跑出畫面時，畫面邊緣會有黃色箭頭指向球", "地上的光圈是落點（設定「落點光圈」要開）", "球舉給你的時候，空中的擊球點外面有一個往內縮的白圈：先跑到圈的下面，白圈縮到橘色圈上、出現大字「跳！」的那一刻按跳，在空中再按扣球", "還太早會顯示「等一下…」；起跳後會告訴你這次是「太早」「剛好！」還是「太晚」（設定「落點光圈」關掉就不顯示）"]],
     ["成長（熟練度）", ["主選單「我的角色」：最多 3 個角色；能力＝基本 30＋自己配的 18 點（一點 +10）＋熟練度，最高 100；可以選左右撇子、編成隊友", "做什麼動作就漲什麼：扣球漲力量、接球漲接球、攔網漲攔網…不用自己加點；一場每條最多漲 3 級", "自由比賽、訓練、多人連線都會累積，同一個角色每個模式都能用", "每場兩隊有一樣多位「王牌」（頭上有 ★），屬性 +20：普通 1 位、困難 2 位、地獄 3 位；全國大賽對手有幾位特殊敵人，我方就有幾位"]],
     ["全國大賽", ["主選單「全國大賽」：地區預賽 3 所、縣市決賽 3 所、全國大賽 4 所，照順序打，打贏才開下一所；決賽三局兩勝", "每所學校有特殊敵人（左撇子、怪力、彈力、接球鐵壁、魔術舉球、百變攻手、發球怪物、巨塔），出賽前看對手情報，挑對策技能帶上場", "輸了可以換技能重打，進度不會掉；進度記在你的角色上"]],
     ["多人連線", ["主選單「多人連線」：房主建立房間，朋友輸入代碼加入，各自選位置，沒人坐的位置由 AI 打", "需要先執行 server.js（離線包裡有「多人連線伺服器.bat」），再用 cloudflared 分享網址"]],
@@ -18144,6 +18145,140 @@ function drawFeats(g, cw, ch, sc) {
   g.restore();
 }
 
+// src/view/jumpCue.js
+var JC_LOAD = 0.12;
+var JC_LEAD = 0.03;
+var JC_NOW = 0.07;
+var JC_EARLY = 0.25, JC_LATE = 0.25;
+var JC_ORANGE = "#ff7a1a";
+var JCUE = { on: false, toPress: null, label: "", fb: "", fbErr: 0, fbAt: -9, fbSerial: -1, ax: 0, ay: 0 };
+var _jc = {};
+function jcProf(v) {
+  const k = v.toFixed(3);
+  if (_jc[k]) return _jc[k];
+  let vy = v, y = 0, t = 0, top = 0, tt = 0;
+  const dt = 1 / 120;
+  while (t < 3) {
+    vy -= PG * pGravK(vy, 0, "") * dt;
+    y += vy * dt;
+    t += dt;
+    if (y > top) {
+      top = y;
+      tt = t;
+    }
+    if (y <= 0) break;
+  }
+  return _jc[k] = { tApex: tt, hApex: top };
+}
+function jcMine(h) {
+  const b = WORLD.ball, I = b && b.setInfo;
+  return !!(h && WORLD.state === "play" && I && I.hitter === h && b.touches === 2 && b.lastTeam === h.team && b.lastP !== h);
+}
+function jumpCueInfo(h) {
+  if (!jcMine(h) || h.y > 0 || h.dive > 0 || h.rec > 0 || h.stun > 0) return null;
+  const load2 = h.loadT > 0, app = load2 ? h.loadApp || 0 : h.run || 0;
+  let v = jumpProf(h, app).v;
+  const qb = quickBoost(h);
+  if (qb) v = Math.sqrt(v * v + 2 * PG * QB_H * qb);
+  const J = jcProf(v), hy = HANDUP + J.hApex - 0.05, L = predict(hy);
+  if (!L || Math.sign(L.x) !== sd(h.team)) return null;
+  const lead = L.t - J.tApex - JC_LEAD;
+  return { load: load2, lead, toPress: lead - JC_LOAD, x: L.x, y: hy, z: L.z, dist: Math.hypot(h.x - L.x, h.z - L.z) };
+}
+function jcJudge(h) {
+  if (!jcMine(h)) return null;
+  if (h.y <= 0) {
+    if (!(h.loadT > 0)) return null;
+    const c = jumpCueInfo(h);
+    return c ? h.loadT - c.lead : null;
+  }
+  if (h.jk === "blk") return null;
+  const tA = h.vy > 0 ? timeToApex(h) : 0, L = predict(heightAfter(h, tA) + HANDUP - 0.05);
+  return L ? tA - L.t + JC_LEAD : 0.5;
+}
+function jcText(g, s, x, y, size, fill2, edge) {
+  g.font = `900 ${size}px "Noto Sans TC",sans-serif`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.lineJoin = "round";
+  g.lineWidth = Math.max(5, size / 3.2);
+  g.strokeStyle = "rgba(20,12,6,.75)";
+  g.strokeText(s, x, y);
+  g.lineWidth = Math.max(3, size / 5.5);
+  g.strokeStyle = edge;
+  g.strokeText(s, x, y);
+  g.fillStyle = fill2;
+  g.fillText(s, x, y);
+}
+function drawJumpCue(g, cw, ch, sc) {
+  const h = WORLD.human, b = WORLD.ball;
+  JCUE.on = false;
+  JCUE.toPress = null;
+  JCUE.label = "";
+  if (+S.jcue === 0 || !h || !h.human || !b || WORLD.state === "menu" || WORLD.state === "over") return;
+  if (JCUE.fbSerial !== b.serial) {
+    const e = jcJudge(h);
+    if (e !== null) {
+      JCUE.fbSerial = b.serial;
+      JCUE.fbErr = e;
+      JCUE.fb = e < -JC_EARLY ? "太早" : e > JC_LATE ? "太晚" : "剛好！";
+      JCUE.fbAt = WORLD.time;
+    }
+  }
+  const c = jumpCueInfo(h);
+  if (c && !c.load && JCUE.fbSerial !== b.serial) {
+    const hc = hitCue(h), P = hc || c, q2 = proj(P.x, P.y, P.z, cw, ch), q22 = proj(P.x, P.y + 0.35, P.z, cw, ch);
+    const R2 = (q2.ok ? clamp(Math.abs(q22.y - q2.y), 8, 40) : 26 * sc) + 7 * sc, ax = q2.ok ? clamp(q2.x, 90 * sc, cw - 90 * sc) : cw / 2, ay = q2.ok ? clamp(q2.y, 70 * sc, ch * 0.62) : ch * 0.3;
+    JCUE.ax = ax;
+    JCUE.ay = ay;
+    const now = Math.abs(c.toPress) <= JC_NOW, late = c.toPress < -JC_NOW, k = clamp(c.toPress / 0.9, 0, 1), far = c.dist > 3.2 && c.toPress > JC_NOW;
+    JCUE.on = true;
+    JCUE.toPress = c.toPress;
+    JCUE.label = now ? "跳！" : late ? "快跳！" : far ? "往圈圈跑" : "等一下…";
+    g.save();
+    g.globalAlpha = now || late ? 1 : 0.9;
+    g.strokeStyle = JC_ORANGE;
+    g.lineWidth = (now ? 7 : 4) * sc;
+    g.beginPath();
+    g.arc(ax, ay, R2, 0, Math.PI * 2);
+    g.stroke();
+    if (now) {
+      g.strokeStyle = "#fff";
+      g.lineWidth = 2.5 * sc;
+      g.beginPath();
+      g.arc(ax, ay, R2 + 6 * sc, 0, Math.PI * 2);
+      g.stroke();
+    } else if (!late) {
+      const r2 = R2 * (1 + 1.7 * k);
+      g.strokeStyle = "rgba(20,12,6,.55)";
+      g.lineWidth = 6 * sc;
+      g.beginPath();
+      g.arc(ax, ay, r2, 0, Math.PI * 2);
+      g.stroke();
+      g.strokeStyle = "#fff";
+      g.lineWidth = 3.5 * sc;
+      g.beginPath();
+      g.arc(ax, ay, r2, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    const ty = ay + (now ? R2 + 40 * sc : late ? R2 + 28 * sc : R2 * (1 + 1.7 * k) + 18 * sc);
+    if (now) jcText(g, "跳！", ax, ty, 48 * sc, JC_ORANGE, "#fff");
+    else if (late) jcText(g, "快跳！", ax, ty, 30 * sc, JC_ORANGE, "#fff");
+    else jcText(g, JCUE.label, ax, ty, 24 * sc, "#fff", JC_ORANGE);
+    g.restore();
+  }
+  const ft = WORLD.time - JCUE.fbAt;
+  if (JCUE.fb && ft >= 0 && ft < 1) {
+    const ok = JCUE.fb === "剛好！", y = JCUE.ay + 70 * sc - ft * 26 * sc, x = JCUE.ax || cw / 2;
+    g.save();
+    g.globalAlpha = ft > 0.7 ? (1 - ft) / 0.3 : 1;
+    jcText(g, JCUE.fb, x, y, (ok ? 36 : 32) * sc, ok ? JC_ORANGE : "#fff", ok ? "#fff" : JC_ORANGE);
+    if (!ok) jcText(g, `${JCUE.fbErr < 0 ? "早" : "晚"}了 ${Math.abs(JCUE.fbErr).toFixed(1)} 秒`, x, y + 30 * sc, 15 * sc, "#fff", JC_ORANGE);
+    g.restore();
+  }
+}
+
 // src/view/scratch.js
 var dummy, tmpC, ray;
 function init_view_scratch() {
@@ -18540,11 +18675,12 @@ function drawHUD$fn() {
           g.setLineDash([]);
         }
         g.globalAlpha = 1;
-        T2(g, `${SET_TN[hc.type] || ""} ${hc.t.toFixed(1)}s`, q2.x, q2.y - r - 10 * sc, 13 * sc, col);
+        T2(g, `${SET_TN[hc.type] || ""} ${hc.t.toFixed(1)}s`, q2.x, q2.y - r - (JCUE.on ? 26 : 10) * sc, 13 * sc, col);
         g.restore();
       }
     }
   }
+  drawJumpCue(g, cw, ch, sc);
   {
     const cu = setCue(WORLD.human);
     if (cu) {
