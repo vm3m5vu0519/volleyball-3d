@@ -8,6 +8,9 @@
 //   ; 開頭是註解
 // 場景代號：prologue（第一次進全國大賽）、<學校>.pre（出賽前，只自動播一次）、<學校>.win／<學校>.lose（賽後）、ending（打贏王者之後）
 export const STORY_BG={club:'社辦',gym:'體育館',eve:'傍晚的體育館',street:'放學路上',bus:'遠征巴士',arena:'大賽會場',final:'決賽場'};
+// 哪一段劇情播完有誰加入（播登場動畫，並記在進度裡）；rar＝星數
+export const STORY_JOIN={prologue:['haru','mio','gaku'],'hedi.win':['akane'],'nanmen.win':['momo'],'qingshan.win':['sora'],'gangdu.win':['hikari'],'beichen.win':['yuki'],'bailu.win':['jin'],'tiebi.win':['ran'],'leiting.win':['nagi'],'cangqiong.win':['saku']};
+export const STORY_RAR={haru:3,mio:3,jin:3,ran:3};   // 沒列的是 2 星
 export const STORY={
 prologue:`
 @title 序章　只剩四個人的排球社

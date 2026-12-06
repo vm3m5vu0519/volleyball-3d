@@ -2,7 +2,7 @@
 import { load, store } from '../core/storage.js';
 import { STORY, storyParse } from '../data/story.js';
 export const STP=load('v3d-story',{seen:{},flags:{},off:false})||{seen:{},flags:{},off:false};
-if(!STP.seen)STP.seen={};if(!STP.flags)STP.flags={};
+if(!STP.joined)STP.joined={};if(!STP.seen)STP.seen={};if(!STP.flags)STP.flags={};
 export const saveSP=()=>store('v3d-story',STP);
 export const storyCustom=()=>load('v3d-story-custom',{})||{};
 export function storyText(id){const c=storyCustom();return typeof c[id]==='string'&&c[id].trim()?c[id]:STORY[id]||'';}

@@ -3,6 +3,8 @@ import { $ } from '../core/dom.js';
 import { CHARS, STAT } from '../data/characters.js';
 import { LOBBY_ART, artById, artFaceCss, chibiUrl } from '../data/lobbyArt.js';
 import { st100 } from '../data/proficiency.js';
+import { STORY_RAR } from '../data/story.js';
+import { playReveal } from './reveal.js';
 
 export const RS={cur:''};
 const GROUPS=[['oh','主攻手 OUTSIDE'],['mb','攔中手 MIDDLE'],['op','副攻手 OPPOSITE'],['set','舉球員 SETTER']];
@@ -12,7 +14,8 @@ function rsShow(a){const box=$('rsShow');if(!box||!a)return;RS.cur=a.id;let c=nu
   box.innerHTML=`<b class="rsNo" aria-hidden="true">${String(a.no).padStart(2,'0')}</b><i class="rsFig" style="background-image:url(${a.url})"></i>
     <div class="rsInfo"><span class="rsPos">${esc(a.pos)}${c?'・'+esc(c.type):''}</span><h3>${esc(a.name)}<small>${esc(a.en||'')}</small></h3><p class="rsQ">「${esc(a.quote)}」</p>
     ${c?`<div class="rsSt">${Object.keys(STAT).map((k,i)=>`<span>${STAT[k]}</span><u><i style="--v:${c.st[k]*10}%;--k:${i}"></i></u><em>${st100(c.st[k])}</em>`).join('')}</div><p class="rsNote">${esc(c.note||'')}</p>`:''}
-    <i class="rsChibi" style="background-image:url(${chibiUrl(a)})"></i></div>`;
+    <button class="tb rsRv" id="rsRv">登場動畫 ▶</button><i class="rsChibi" style="background-image:url(${chibiUrl(a)})"></i></div>`;
+  $('rsRv').onclick=()=>playReveal([{art:a,rar:STORY_RAR[a.id]||2,stamp:'REPLAY'}]);
   $('rsList').querySelectorAll('.rsT').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===a.id));}
 export function renderRoster(){const list=$('rsList');if(!list)return;
   list.innerHTML=GROUPS.map(([r,t])=>`<div class="rsG">${t}</div>`+(CHARS[r]||[]).map(c=>{const a=LOBBY_ART.find(x=>x.ch===c.id);

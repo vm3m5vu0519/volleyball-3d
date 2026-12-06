@@ -2,7 +2,8 @@
 // 點一下或按空白鍵／Enter：字還在跑就先顯示整句，不然下一句；Esc＝跳過整段（選項的旗標不會立）。播完呼叫 done。
 import { $ } from '../core/dom.js';
 import { artById, artFaceCss } from '../data/lobbyArt.js';
-import { STORY_BG } from '../data/story.js';
+import { STORY_BG, STORY_JOIN, STORY_RAR } from '../data/story.js';
+import { playReveal } from './reveal.js';
 import { profCur } from '../model/profile.js';
 import { STP, saveSP, storyCond, storyHas, storySteps } from '../model/story.js';
 
@@ -44,8 +45,11 @@ function next(){clearTimeout(STY.autoT);while(STY.i<STY.steps.length){const s=ST
     else if(s.t==='title'){const t=q('.stTitle');t.textContent=s.a.join(' ');t.hidden=false;t.classList.remove('go');void t.offsetWidth;t.classList.add('go');}}
   finish();}
 function finish(){if(!STY.on)return;STY.on=false;clearInterval(STY.typing);clearTimeout(STY.autoT);STY.typing=0;STY.wait=null;removeEventListener('keydown',onKey,true);
-  if(STY.id){STP.seen[STY.id]=1;saveSP();}const el=STY.el,done=STY.done;STY.el=null;STY.done=null;STY.figs={};
-  if(el){el.classList.add('bye');setTimeout(()=>el.remove(),320);}if(done)done();}
+  const id=STY.id;if(id){STP.seen[id]=1;saveSP();}const el=STY.el,done=STY.done;STY.el=null;STY.done=null;STY.figs={};
+  if(el){el.classList.add('bye');setTimeout(()=>el.remove(),320);}
+  // 這一段有人加入：播登場動畫（每人只播一次），播完才往下
+  const J=(id&&STORY_JOIN[id]||[]).filter(w=>!STP.joined[w]&&artById(w));if(J.length){J.forEach(w=>STP.joined[w]=1);saveSP();playReveal(J.map(w=>({art:artById(w),rar:STORY_RAR[w]||2})),done);return;}
+  if(done)done();}
 // 播一段。沒有這段、或設定關掉劇情，就直接呼叫 done。opt.once＝看過就不再自動播；opt.extra＝這次額外的旗標（賽後的 win、shutout、close）
 export function playStory(id,done,opt){opt=opt||{};if(STY.on)finish();
   if(STP.off||!storyHas(id)||(opt.once&&STP.seen[id])||!document.body){if(done)done();return false;}
