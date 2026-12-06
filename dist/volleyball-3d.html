@@ -5907,7 +5907,7 @@ function tacSay() {
 }
 function aceSay() {
   tacSay();
-  const A2 = WORLD.players.filter((p) => p.ace);
+  const A2 = [];
   if (A2.length) say("本場王牌：" + A2.map((p) => `${COL[p.team].name} ${p.ch.name}${(p.traits || []).length && MATCH.mode === "free" ? "（" + p.traits.map((k) => TRAITS[k].name).join("、") + "）" : ""}`).join("、"), "#ffd23f");
 }
 function applyBonus() {

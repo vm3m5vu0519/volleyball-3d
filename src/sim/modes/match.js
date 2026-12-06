@@ -46,7 +46,8 @@ export function pickAces(){for(const t of [0,1]){const n=aceCount(t);let pool=te
 export function godStats(){if(MATCH.mode!=='free')return;const o=1-WORLD.ME;if(MATCH.diff[o]!=='god')return;for(const p of team(o)){const st={};for(const k in p.st)st[k]=12;p.st=st;p.jumpH=.62+10*.045+2*.03;}}
 export function tacSay(){const o=1-WORLD.ME;if(!WORLD.tac)return;say('對手戰術：'+tacText(WORLD.tac[o]),'#9fd0ff');
   const L=team(o).filter(p=>p.ps&&p.ps!=='bal').map(p=>p.ch.name+'＝'+PSTYLE[p.ps].name);if(L.length)say('對手打法：'+L.join('、'),'#9fd0ff');}
-export function aceSay(){tacSay();const A2=WORLD.players.filter(p=>p.ace);if(A2.length)say('本場王牌：'+A2.map(p=>`${COL[p.team].name} ${p.ch.name}${(p.traits||[]).length&&MATCH.mode==='free'?'（'+p.traits.map(k=>TRAITS[k].name).join('、')+'）':''}`).join('、'),'#ffd23f');}
+export function aceSay(){tacSay();const A2=[];   /* 2026-12-07 使用者：舊版風格的提示不要沿用。開賽不再跳「本場王牌：…」這行字（已經有先發字卡和王牌登場） */
+  if(A2.length)say('本場王牌：'+A2.map(p=>`${COL[p.team].name} ${p.ch.name}${(p.traits||[]).length&&MATCH.mode==='free'?'（'+p.traits.map(k=>TRAITS[k].name).join('、')+'）':''}`).join('、'),'#ffd23f');}
 // 對手能力加成（關卡）：每項 +n，最多 10
 export function applyBonus(){for(const p of WORLD.players){const b=MATCH.bonus[p.team]||0;if(!b)continue;const st={};for(const k in p.st)st[k]=clamp(p.st[k]+b,1,10);p.st=st;p.jumpH=.62+st.jmp*.045;}
   // 生涯模式的比賽：這一輪練出來的能力加成只加在玩家自己身上（MATCH.boost 由 ui/career.js 放進來）
