@@ -11,7 +11,7 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }); 
 const ev = s => page.evaluate(s), shot = async n => { await page.waitForTimeout(350); await page.screenshot({ path: path.join(OUT, n + '.png'), fullPage: true }); console.log('截圖 ' + n); };
 let bad = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) bad++; };
 await page.goto(`http://127.0.0.1:${S.port}/test.html`); await page.waitForTimeout(2500);
-await page.click('#mTree'); await page.click('#trTabs [data-pg=me]');
+await page.click('#mTree'); await page.click('#crTeam');   /* 2026-12-07：主選單「生涯」先到生涯頁，再從右上角進我的球隊 */ await page.click('#trTabs [data-pg=me]');
 ok(await ev('profCur().alloc.pow===3&&allocLeft(profCur())===0'), '新角色：每項配 3 點、剩 0 點');
 // 配點：舉球 −3、攔網 −2 → 力量 +3、彈跳 +2
 for (let i = 0; i < 3; i++) await page.click('[data-al=set][data-d="-1"]'); for (let i = 0; i < 2; i++) await page.click('[data-al=blk][data-d="-1"]');
@@ -51,6 +51,6 @@ await shot('cc-3-result'); console.log('  結算：' + await ev('document.getEle
 const C = await ev('JSON.stringify(profCur().cards)'); console.log('  卡片使用點數：' + C);
 ok(await ev('(()=>{const c=profCur().cards,lo=profCur().sets[profCur().set];return c[lo.act]>=3&&c.allout>=3&&lo.pas.every(id=>c[id]>=1);})()'), '賽後：帶上場的卡都有累積，發動過的主動卡多加');
 await page.reload(); await page.waitForTimeout(2000); ok(await page.evaluate(c => { const a = JSON.parse(c), b = profCur().cards; return Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k] === b[k]); }, C), '卡片熟練度重新整理後還在');
-await page.click('#mTree'); await shot('cc-4-after');
+await page.click('#mTree'); await page.click('#crTeam');   /* 2026-12-07：主選單「生涯」先到生涯頁，再從右上角進我的球隊 */ await shot('cc-4-after');
 console.log(errs.length ? '頁面錯誤：\n  ' + [...new Set(errs)].slice(0, 8).join('\n  ') : '沒有頁面錯誤'); console.log(bad ? `有 ${bad} 項沒過` : '全部通過');
 await browser.close(); await S.close(); process.exit(bad || errs.length ? 1 : 0);

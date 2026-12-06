@@ -2,6 +2,7 @@
 //   2026-11-29 重做：原本全部堆在一長頁，隊友設定在最下面看不到；版面參考開源的陣容編排工具（球場上放球員卡，點一位在旁邊編輯）
 //   取代以前的「球員培養」（升級加點、技能樹投點）。見 docs/tournament-design.md §1、§2
 import { SFX } from '../audio/synth.js';
+import { LOBBY_ART, artFaceCss } from '../data/lobbyArt.js';
 import { $ } from '../core/dom.js';
 import { CHARS, STAT } from '../data/characters.js';
 import { CARD_NEED, MATE_MAX, MATE_MAXL, mateNeed, mateSkLv, PF_AMAX, PF_BASE, PF_BASE0, PF_MAXL, PF_PTS, PF_STEP, PF_STMAX, PK, PK_HOW, PK_N, cardK, cardLv, pfNeed, st100 } from '../data/proficiency.js';
@@ -143,7 +144,7 @@ export function renderMates(){const box=$('pfMates'),pf=profCur();if(!box)return
   // 右邊：球員卡（綜合能力、位置、等級）＋分頁，一次只看一種（能力／打法／技能／特質／角色）
   //   2026-11-29 重做：以前五種設定全部攤在同一個面板，使用者說太亂。照實際看過的養成畫面的共通做法：卡片上只放名字、位置、一個數字，其餘分頁；選項做成大磚塊
   const ovr=st=>st100(PK.reduce((n,k)=>n+st[k],0)/PK.length);
-  const card=(r,name,sub,st,lv)=>`<div class="pcH" style="--rc:${RCOL[r]}"><div class="pcO"><b>${ovr(st)}</b><small>綜合能力</small></div><div class="pcN"><em>${ROLE[r].name}</em><b>${esc(name)}</b><small>${esc(sub)}</small></div>${lv||''}</div>`;
+  const card=(r,name,sub,st,lv)=>{const fa=LOBBY_ART.find(a=>a.name===name);return `<div class="pcH${fa?' hasF':''}" style="--rc:${fa?fa.color:RCOL[r]}">${fa?`<i class="pcF" style="${artFaceCss(fa,1,.8)}"></i>`:''}<div class="pcO"><b>${ovr(st)}</b><small>綜合能力</small></div><div class="pcN"><em>${ROLE[r].name}</em><b>${esc(name)}</b><small>${esc(sub)}</small></div>${lv||''}</div>`;};
   let panel;
   if(sel===prep.role){const st=profStats(pf),lo=profLo(pf);
     panel=`<div class="mtP">${card(sel,pf.name,((t=>t?t.name+'・':'')(spTitle(pf.sp)))+'你自己操控・'+(pf.hand==='L'?'左撇子':'右手'),st)}

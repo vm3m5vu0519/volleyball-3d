@@ -2,6 +2,7 @@
 //   每張：放射光芒＋拱形畫框＋背後的象徵（火焰、眼睛、盾…）＋金色人物（照技能做排球動作）
 //   cardArt(技能, 前綴) → SVG 字串；前綴讓同一張卡在畫面上出現兩次時，漸層 id 不會撞
 import { TB, TSK } from '../data/skilltree.js';
+import { artById, artFaceCss } from '../data/lobbyArt.js';
 import { TRAITS } from '../data/traits.js';
 
 // 人物動作：關節座標（100×130，y 往下；畫的時候整個人縮成 80% 留白）
@@ -80,7 +81,13 @@ function figure(F,front){
   const pass=(a,b,g)=>leg(F.l[1],b,g)+arm(F.a[1],b,g)+torso(a,g)+head(a,g)+leg(F.l[0],a,g)+arm(F.a[0],a,g);
   return`<g stroke-linecap="round" fill="none">${pass(INK,INK,3.6)}${pass(front,BACK,0)}</g>`;}
 
-export function cardArt(s,pre){const [pose,emb,flip]=ART[s.id]||['spike','star'],F=POSE[pose],col=cardCol(s),id=(pre||'c')+'-'+s.id;
+// 技能卡圖案 v2（2026-12-07，暫時版）：使用者要技能卡配合新風格。原本是金框塔羅牌＋金色小人（下面的 cardArtSvg，留著沒用），
+// 改成：分類色的斜切色塊＋半色調網點＋代表角色的立繪半身＋分類的大字。每張卡固定對一位角色（照分類和在分類裡的順序），圖載不到時只剩色塊和大字。
+const CARD_WHO={atk:['haru','jin','sora','akane','hikari','nagi'],def:['momo','nagi','akane','yuki'],blk:['gaku','ran','hikari'],set:['mio','saku','yuki'],cnt:['yuki','ran','mio','jin','saku','gaku','sora','momo']},CARD_CH={atk:'扣',def:'守',blk:'攔',set:'舉',cnt:'策'};
+export function cardWho(s){const L=CARD_WHO[s.br]||CARD_WHO.atk,i=Math.max(0,TSK.filter(x=>x.br===s.br).findIndex(x=>x.id===s.id));return artById(L[i%L.length]);}
+export function cardArt(s,pre){const a=cardWho(s),col=cardCol(s);
+  return `<span class="tcN" style="--bc:${col}"><i class="tcNb"></i><b class="tcNk">${CARD_CH[s.br]||'技'}</b>${a?`<i class="tcNf" style="${artFaceCss(a,1.18,.62)}"></i>`:''}<i class="tcNs"></i></span>`;}
+export function cardArtSvg(s,pre){const [pose,emb,flip]=ART[s.id]||['spike','star'],F=POSE[pose],col=cardCol(s),id=(pre||'c')+'-'+s.id;
   const B=F.b,ball=B?`<circle cx="${B[0]}" cy="${B[1]}" r="7.4" fill="${INK}"/><circle cx="${B[0]}" cy="${B[1]}" r="6.2" fill="#fffdf2"/><path d="M${B[0]-6} ${B[1]+1}q6 -4 12 0M${B[0]-1} ${B[1]-6}q-4 6 1 12M${B[0]+3} ${B[1]-5}q3 5 0 10" stroke="${col}" stroke-width="1.1" fill="none"/>`:'';
   const hit=F.hit&&B?`<g transform="translate(${B[0]} ${B[1]})" fill="#fff6c8" opacity=".95">${[...Array(8)].map((_,i)=>`<path d="M0 -9L1.6 -17L-1.6 -17z" transform="rotate(${i*45+22})"/>`).join('')}</g>`:'';
   const speed=F.air&&!F.net?`<g stroke="#fff3c4" stroke-opacity=".5" stroke-width="1.4" stroke-linecap="round"><path d="M22 98l-9 13M31 104l-7 11M15 86l-7 10"/></g>`:'';

@@ -1128,6 +1128,39 @@ body.touch .loKey{display:none}
 .crGrad.rS .crRank{background:linear-gradient(135deg,#ff5fb0,#ffc02e,#3fe0a8,#3aa0ff);-webkit-background-clip:text;background-clip:text;color:transparent}.crGrad.rA .crRank{color:#ffc02e}.crGrad.rB .crRank{color:#3aa0ff}
 .crGrad h3{margin:0;font-size:30px}.crGrad .crSt{text-align:left;margin-top:14px}
 @media (max-width:860px){.crTop,.crMain{grid-template-columns:1fr}.crW{height:28px;font-size:11px}.crEvF{width:84px}.crEv p{font-size:15px}}
+/* ===== 培養介面翻新（2026-12-07，暫時版）：我的球隊四個分頁和技能卡配合新風格。只換樣式和卡片圖案，id 和邏輯不動 ===== */
+/* 技能卡 v2：分類色斜切色塊＋網點＋角色半身＋分類大字（ui/skillArt.js 的 cardArt） */
+.tcN{position:absolute;inset:0;display:block;overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--bc) 78%,#fff) 0,var(--bc) 42%,color-mix(in srgb,var(--bc) 45%,#0e1420) 100%)}
+.tcN .tcNb{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.34) 1.6px,transparent 2.1px) 0 0/11px 11px,linear-gradient(115deg,transparent 0 56%,rgba(14,20,32,.5) 56.3% 100%);-webkit-mask-image:linear-gradient(200deg,#000 20%,rgba(0,0,0,.5) 100%);mask-image:linear-gradient(200deg,#000 20%,rgba(0,0,0,.5) 100%)}
+.tcNk{position:absolute;right:-6%;top:-10%;font:900 96px/1 var(--pix);color:rgba(255,255,255,.26);transform:rotate(8deg)}
+.tcN .tcNf{position:absolute;inset:0;background-color:transparent;filter:drop-shadow(3px 0 0 rgba(14,20,32,.55)) drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.tcN .tcNs{position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.5) 50%,transparent 60%);transform:translateX(-120%)}
+.loCard.tc:hover .tcNs,.loCard.tc:focus-visible .tcNs{transform:translateX(120%);transition:transform .55s ease-out}
+.tcArt{position:relative;aspect-ratio:100/112;border-radius:11px 11px 0 0}
+.loCard.tc{padding:0 0 9px;gap:5px;background:#141b2a;border:1px solid var(--line);border-top:1px solid var(--line);border-radius:12px;box-shadow:0 3px 0 rgba(0,0,0,.35);transition:transform .14s,box-shadow .14s,border-color .14s}
+.loCard.tc:hover{transform:translateY(-5px);border-color:var(--bc);box-shadow:0 10px 22px color-mix(in srgb,var(--bc) 38%,transparent)}
+.loCard.tc.on{background:color-mix(in srgb,var(--bc) 16%,#141b2a);border-color:var(--bc);box-shadow:0 0 0 2px var(--bc),0 8px 20px color-mix(in srgb,var(--bc) 42%,transparent)}
+.loCard.tc .tcTop{position:absolute;left:0;right:0;top:0;z-index:2;padding:5px 8px;color:#fff;font-weight:800;font-size:10px;text-shadow:0 1px 3px rgba(0,0,0,.8);background:linear-gradient(180deg,rgba(14,20,32,.6),transparent)}
+.loCard.tc.on .tcTop{color:#fff}.loCard.tc .tcTop .tcNo{font-family:var(--num);font-size:13px;opacity:.9}
+.loCard.tc .tcNm{margin:-16px 6px 0 -1px;position:relative;z-index:2;padding:5px 12px 5px 10px;text-align:left;font-size:15px;font-weight:900;letter-spacing:.04em;color:#0e1420;background:var(--bc);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);box-shadow:none}
+.loCard.tc small{text-align:left;padding:0 9px;min-height:2.7em}.loCard.tc .loCn{justify-content:flex-start;padding:0 8px}
+.loCard.tc .tcLv{left:6px;top:auto;bottom:auto;margin-top:26px;background:#0e1420;color:#fff;border:0;border-left:3px solid var(--bc);font-family:var(--num)}
+.loCard.tc.on .tcSvg,.loCard.tc:hover .tcSvg,.loCard.tc:not(.on) .tcSvg{filter:none}
+.mtBd>i{position:relative}.mtBd .tcN>i{width:auto;height:auto;border-radius:0;outline:0;display:block}.mtBd .tcNk{font-size:40px}
+.loSlot.has .loArt{border:0;border-radius:8px}.loArt .tcN .tcNk{font-size:44px}.tiArt{position:relative;display:block;overflow:hidden;border-radius:10px}.tiArt .tcNk{font-size:70px}
+/* 分頁列：斜切的大分頁，選中的整塊上模式色 */
+#vTree .pgTabs{gap:6px}
+#vTree .pgTab{border:1px solid var(--line);border-bottom:3px solid transparent;background:var(--panel);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);padding-right:26px;border-radius:10px 0 0 10px;transition:background .14s,transform .14s}
+#vTree .pgTab:hover{transform:translateY(-2px)}
+#vTree .pgTab[aria-pressed="true"]{background:linear-gradient(100deg,var(--mc),color-mix(in srgb,var(--mc) 60%,#0e1420));border-color:var(--mc);color:#0e1420}#vTree .pgTab[aria-pressed="true"] b{color:#0e1420}
+#vTree .pgTab[aria-pressed="true"] small{color:rgba(14,20,32,.75)}
+/* 球員卡的頭：立繪頭像＋角色色的斜切底 */
+.pcH{position:relative;overflow:hidden;border-radius:12px;padding:12px 14px;background:linear-gradient(105deg,color-mix(in srgb,var(--rc) 26%,#141b2a) 0,color-mix(in srgb,var(--rc) 26%,#141b2a) 58%,color-mix(in srgb,var(--rc) 70%,#141b2a) 58.3%,color-mix(in srgb,var(--rc) 40%,#141b2a) 100%)}
+.pcH.hasF{padding-right:118px;min-height:84px}
+.pcF{position:absolute;right:8px;top:-6px;bottom:-6px;width:104px;border-radius:10px;filter:drop-shadow(-4px 0 0 rgba(14,20,32,.45))}
+/* 區塊和按鈕的小地方 */
+#vTree .sec>h3,#vTree .mtSec>h4{position:relative;padding-left:12px}#vTree .mtSec>h4::before{content:"";position:absolute;left:0;top:.15em;bottom:.15em;width:4px;border-radius:2px;background:var(--mc);transform:skewX(-12deg)}
+#vTree .tac[aria-pressed="true"],#vTree .tac.on{border-color:var(--mc);box-shadow:0 0 0 1px var(--mc)}
 /* 進場轉場 */
 .mdWipe{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
 .mdWipe>i{position:absolute;top:-10%;bottom:-10%;left:-25%;width:150%;background:var(--mc);animation:mdWp .78s cubic-bezier(.75,0,.2,1) both}

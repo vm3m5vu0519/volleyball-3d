@@ -95,7 +95,7 @@ for (const [name, opt, mode] of SIZES) {
   await shot(page, name + '-off');
   await page.reload(); await page.waitForFunction(() => typeof lobbyArtSync === 'function'); await page.waitForTimeout(1500);
   s = await look(page); ok(!s.art, `${name}：重新整理後還是關的`);
-  const pr2 = await setArt(page, 1); await page.waitForTimeout(600); s = await look(page);
+  const pr2 = await setArt(page, 1); await page.waitForFunction(() => { const im = document.querySelector('#lbArt .lbFig img'); return !!im && im.complete && im.naturalWidth > 0; }, null, { timeout: 6000 }).catch(() => 0); await page.waitForTimeout(300); s = await look(page);   /* 立繪設計上最多等 1.8 秒才出現，電腦忙的時候固定等 0.6 秒會誤判 */
   ok(s.art && s.loaded && s.n === 1 && pr2 === 'true,false', `${name}：再打開 → 立繪回來（這時才下載圖）`);
   // 進別頁再回主選單：還在、只有一份
   await page.evaluate(() => { show('vPrep'); toMenu('vMenu'); }); s = await look(page); ok(s.art && s.n === 1, `${name}：進出賽頁再回來，立繪還在而且只有一份`);

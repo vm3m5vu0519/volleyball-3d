@@ -17,13 +17,13 @@ const shot = async (n, full = true) => { await page.waitForTimeout(350); const v
   await page.screenshot({ path: path.join(OUT, n + '.png') }); await page.setViewportSize(vp); console.log('截圖 ' + n); };
 let bad = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) bad++; };
 // 版面檢查：有沒有東西超出畫面右邊（橫向捲動）、球場上的球員卡有沒有互相蓋到
-const layout = async tag => { const r = await ev(`(()=>{const p=[...document.querySelectorAll(".page")].find(x=>!x.hidden),W=innerWidth,over=[...p.querySelectorAll("*")].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.right>W+1;}).length;
+const layout = async tag => { const r = await ev(`(()=>{const p=[...document.querySelectorAll(".page")].find(x=>!x.hidden),W=innerWidth,over=[...p.querySelectorAll("*")].filter(e=>{if(e.closest(".mdBack"))return false;/* 模式主題的底紋和浮水印字是裝飾，本來就會超出再被裁掉 */const b=e.getBoundingClientRect();return b.width>0&&b.right>W+1;}).length;
     const T=[...p.querySelectorAll(".ctTk")].map(e=>e.getBoundingClientRect());let hit=0;for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++)if(T[i].left<T[j].right&&T[j].left<T[i].right&&T[i].top<T[j].bottom&&T[j].top<T[i].bottom)hit++;
     return{over,hit,sw:p.scrollWidth>p.clientWidth+1};})()`); ok(!r.over && !r.sw, tag + '：沒有東西超出畫面右邊' + (r.over ? `（${r.over} 個元素超出）` : '')); ok(!r.hit, tag + '：球場上的球員卡沒有互相蓋到'); };
 
 await page.goto(`http://127.0.0.1:${S.port}/test.html`); await page.waitForTimeout(2500);
 await shot('team-0-menu', false);
-await page.click('#mTree');
+await page.click('#mTree'); await page.click('#crTeam');   /* 2026-12-07：主選單「生涯」先到生涯頁，再從右上角進我的球隊 */
 ok(await page.isVisible('#pgTeam .ct') && !(await page.isVisible('#pgMe')), '進來先看到「隊伍」分頁和球場');
 ok(await page.locator('.ctTk').count() === 4, '球場上有四個位置');
 ok(await page.locator('.ctTk .ctMe').count() === 1, '其中一個標「你」');
@@ -71,7 +71,7 @@ ok(await ev('["mb","op","set"].every(r=>profCur().mates[r].xp>0||profCur().mates
 // 直接給經驗到升級，看畫面有沒有提示多出來的點數
 await ev('profMates(profCur(),[{r:"set",ms:{ast:30}},{r:"set",ms:{}}],true);profMates(profCur(),[{r:"set",ms:{ast:30}}],true)');
 ok(await ev('profCur().mates.set.lv>=2&&mateLeft(profCur(),"set")===profCur().mates.set.lv'), '隊友升級：等級 ' + await ev('profCur().mates.set.lv') + '，多出同樣數量的點可以配');
-await page.reload(); await page.waitForTimeout(2500); await page.click('#mTree');
+await page.reload(); await page.waitForTimeout(2500); await page.click('#mTree'); await page.click('#crTeam');   /* 2026-12-07：主選單「生涯」先到生涯頁，再從右上角進我的球隊 */
 ok((await page.textContent('#trTabs')).includes('有點數沒配') && (await page.textContent('.ctTk[data-mtsel=set]')).includes('＋'), '回到球隊畫面：分頁和球員卡都提示有點數沒配');
 await page.click('.ctTk[data-mtsel=set]'); await page.click('[data-mtab=st]'); await page.click('[data-mt=set][data-k=spd][data-d="1"]'); ok(await ev('profCur().mates.set.al.spd===1'), '多出來的點可以加');
 await shot('team-8-leveled');

@@ -11,7 +11,7 @@ for (const [tag, vp] of [['pc', { width: 1280, height: 800 }], ['ph', { width: 3
     const over = await page.evaluate('(()=>{const p=[...document.querySelectorAll(".page")].find(x=>!x.hidden);return p?[...p.querySelectorAll("*")].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.right>innerWidth+1&&getComputedStyle(e).position!=="fixed";}).length:0;})()'); console.log(`${tag} ${n}` + (over ? `  ⚠ ${over} 個元素超出右邊` : '')); };
   await shot('1-menu');
   await page.click('#mStart'); await page.waitForTimeout(4000); await shot('2-prep'); await page.locator('.page:not([hidden]) .head .tb').first().click(); await page.waitForTimeout(300);
-  await page.click('#mTree'); await shot('3-team'); await page.click('#trTabs [data-pg=cards]'); await shot('4-cards'); await page.locator('.page:not([hidden]) .head .tb').first().click(); await page.waitForTimeout(300);
+  await page.click('#mTree'); await page.click('#crTeam');   /* 2026-12-07：主選單「生涯」先到生涯頁，再從右上角進我的球隊 */ await shot('3-team'); await page.click('#trTabs [data-pg=cards]'); await shot('4-cards'); await page.locator('.page:not([hidden]) .head .tb').first().click(); await page.waitForTimeout(300);
   await page.click('#mNet'); await page.waitForTimeout(1200); await shot('5-net'); await page.locator('.page:not([hidden]) .head .tb').first().click(); await page.waitForTimeout(300);
   await page.click('#mTour'); await shot('6-tour'); await page.locator('.page:not([hidden]) .head .tb').first().click(); await page.waitForTimeout(300);
   await page.click('#mTrain'); await shot('7-train'); await page.locator('.page:not([hidden]) .head .tb').first().click(); await page.waitForTimeout(300);

@@ -11,7 +11,7 @@ for (const [tag, vp] of [['pc', { width: 1280, height: 800 }], ['ph', { width: 3
     if (h > vp.height) { await page.setViewportSize({ width: vp.width, height: Math.min(h, 3600) }); await page.waitForTimeout(250); } await page.screenshot({ path: path.join(OUT, `sp-${tag}-${n}.png`) }); await page.setViewportSize(vp);
     const over = await ev('(()=>{const p=[...document.querySelectorAll(".page")].find(x=>!x.hidden);return p?[...p.querySelectorAll("*")].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.right>innerWidth+1&&getComputedStyle(e).position!=="fixed";}).length:0;})()'); ok(!over, `${tag} ${n}：沒有元素超出右邊` + (over ? `（${over} 個）` : '')); };
   ok(await ev('profCur().spp===8&&profCur().mates.mb.spp===8'), `${tag} 新角色：自己和隊友各有 8 點專精點`);
-  await page.click('#mTree'); await page.click('#trTabs [data-pg=me]'); await shot('1-me-new');
+  await page.click('#mTree'); await page.click('#crTeam');   /* 2026-12-07：主選單「生涯」先到生涯頁，再從右上角進我的球隊 */ await page.click('#trTabs [data-pg=me]'); await shot('1-me-new');
   // 8 點：扣殺 0→5 要 5 點，5→6 要 2 點，剩 1 點；再按就不夠
   for (let i = 0; i < 6; i++) await page.click('[data-sp=me][data-k=spk][data-d="1"]');
   ok(await ev('profCur().sp.spk===6&&profCur().spp===1'), `${tag} 練扣殺到 6 級，剩 1 點`); ok(await page.isDisabled('[data-sp=me][data-k=spk][data-d="1"]'), `${tag} 點數不夠時不能按`);

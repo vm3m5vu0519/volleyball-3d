@@ -8,7 +8,7 @@ const IDS = ['slash', 'flame', 'frost', 'bolt', 'wind', 'star', 'void'];
 for (const [tag, vp] of [['pc', { width: 1280, height: 800 }], ['ph', { width: 390, height: 844 }]]) {
   const page = await browser.newPage({ viewport: vp }); page.on('pageerror', e => errs.push(e.message)); const ev = s => page.evaluate(s);
   await page.goto(`http://127.0.0.1:${S.port}/test.html`); await page.waitForTimeout(3000);
-  await page.click('#mTree'); await page.click('#trTabs [data-pg=me]'); await page.waitForSelector('#pfFx canvas[data-fxlive]');
+  await page.click('#mTree'); await page.click('#crTeam');   /* 2026-12-07：主選單「生涯」先到生涯頁，再從右上角進我的球隊 */ await page.click('#trTabs [data-pg=me]'); await page.waitForSelector('#pfFx canvas[data-fxlive]');
   ok(await ev('!fxOn(profCur().fx)'), `${tag} 新角色：沒選特效（用原本的）`);
   await page.click('#pfFx [data-fxall][data-v=star]'); ok(await ev('(f=>f.spk==="star"&&f.trail==="star"&&f.land==="star"&&f.c1==="#ffd23f")(profCur().fx)'), `${tag} 整套風格「星辰」：三段和顏色一起換`);
   await page.click('#pfFx [data-fx][data-part=land][data-v=frost]'); ok(await ev('profCur().fx.land==="frost"&&profCur().fx.spk==="star"'), `${tag} 只換落地成「冰晶」`);
