@@ -6,7 +6,7 @@
 //   - 2026-12-06 開場動畫：第一次顯示時，五位角色的斜切直條一條一條滑進來（各自的顏色、背號、名字），停一下再往兩邊滑開，露出主選單和主角。
 //     按任何鍵或點一下就跳過；系統設成「減少動態」時不播。換主角時舊的先滑出去、一道光掃過、新的再進來。
 //   - 2026-12-06：背後鋪一層底把比賽畫面蓋掉；主角後面多兩位配角；每 9 秒換下一位當主角（暫時版）。
-import { chibiUrl } from '../data/lobbyArt.js';
+import { chibiUrl, ART_LINES } from '../data/lobbyArt.js';
 import { $ } from '../core/dom.js';
 import { LOBBY_ART } from '../data/lobbyArt.js';
 import { S } from '../model/settings.js';
@@ -15,19 +15,34 @@ export const LBA={ch:{},el:null,cur:null,ok:{},busy:false,t:0,TURN:7000,intro:0,
 export function lobbyArtOn(){return S.lobbyArt===undefined?true:+S.lobbyArt!==0;}
 function lbaOrder(){const pick=LOBBY_ART.find(a=>a.id===S.lobbyChar);return pick?[pick,...LOBBY_ART.filter(a=>a!==pick)]:LOBBY_ART.slice();}
 function lbaEsc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-function lbaFig(a,cls){return '<div class="lbFig'+(cls?' '+cls:'')+'"><img src="'+lbaEsc(a.url)+'" width="'+a.w+'" height="'+a.h+'" alt="'+(cls?'':lbaEsc(a.name)+'的立繪')+'" draggable="false"></div>';}
+function lbaFig(a,cls){return '<div class="lbFig'+(cls?' '+cls:'')+'" data-id="'+a.id+'"><img src="'+lbaEsc(a.url)+'" width="'+a.w+'" height="'+a.h+'" alt="'+(cls?'':lbaEsc(a.name)+'的立繪')+'" draggable="false"></div>';}
 // 一幕：主角（最前面、有名牌）＋後面兩位配角（暗一點、染上主角的顏色）。換人時整幕重畫，進場動畫會重新跑一次
 function lbaScene(a){const L=lbaOrder().filter(x=>LBA.ok[x.id]),i=L.indexOf(a),s1=L.length>1?L[(i+1)%L.length]:null,s2=L.length>2?L[(i+2)%L.length]:null;
   return '<i class="lbSweep"></i><i class="lbSlab"></i><i class="lbFx fx-'+String(a.ch||'').replace(/[0-9]/g,'')+'"></i><b class="lbNo" aria-hidden="true">'+String(a.no).padStart(2,'0')+'</b>'+lbaFig(a)+(s1?lbaFig(s1,'s1'):'')+(s2?lbaFig(s2,'s2'):'')
-    +'<div class="lbTag"><i class="lbCh" style="background-image:url('+lbaEsc(chibiUrl(a))+')"></i><div class="lbTop"><span class="lbNum">'+a.no+'</span><b class="lbName">'+lbaEsc(a.name)+'</b><small class="lbEn">'+lbaEsc(a.en||'')+'</small><span class="lbPos">'+lbaEsc(a.pos)+'</span></div><p class="lbQ">「'+lbaEsc(a.quote)+'」</p></div>';}
-function lbaShow(a){if(!LBA.el){LBA.el=document.createElement('div');LBA.el.id='lbArt';LBA.el.className='lbArt';LBA.el.innerHTML='<i class="lbBack"></i><div class="lbStage"></div>';const menu=$('vMenu');menu.insertBefore(LBA.el,menu.firstChild);menu.classList.add('lbOn');}
+    +'<div class="lbTag"><i class="lbCh" style="background-image:url('+lbaEsc(chibiUrl(a))+')"></i><div class="lbTop"><span class="lbNum">'+a.no+'</span><b class="lbName">'+lbaEsc(a.name)+'</b><small class="lbEn">'+lbaEsc(a.en||'')+'</small><span class="lbPos">'+lbaEsc(a.pos)+'</span></div><p class="lbQ">「'+lbaEsc(a.quote)+'」</p><button class="lbNav p" data-d="-1" aria-label="上一位">‹</button><button class="lbNav n" data-d="1" aria-label="下一位">›</button></div>';}
+function lbaShow(a){if(!LBA.el){LBA.el=document.createElement('div');LBA.el.id='lbArt';LBA.el.className='lbArt';LBA.el.innerHTML='<i class="lbBack"></i><div class="lbStage"></div>';const menu=$('vMenu');menu.insertBefore(LBA.el,menu.firstChild);menu.classList.add('lbOn');lbaWire(menu);}
   LBA.el.style.setProperty('--lb',a.color);LBA.el.querySelector('.lbStage').innerHTML=lbaScene(a);LBA.cur=a.id;}
 // 第一幕出現時其他人的圖可能還沒載到：載到之後把缺的配角補上（不重畫主角）
 function lbaFill(){const st=LBA.el&&LBA.el.querySelector('.lbStage');if(!st)return;const L=lbaOrder().filter(x=>LBA.ok[x.id]),i=L.findIndex(x=>x.id===LBA.cur);
   for(const [k,c] of [[1,'s1'],[2,'s2']])if(L.length>k&&!st.querySelector('.lbFig.'+c))st.querySelector('.lbTag').insertAdjacentHTML('beforebegin',lbaFig(L[(i+k)%L.length],c));}
 function lbaClear(){clearInterval(LBA.t);LBA.t=0;if(LBA.el){LBA.el.remove();LBA.el=null;LBA.cur=null;const m=$('vMenu');if(m)m.classList.remove('lbOn');}}   // lbOn：主選單現在有立繪（背後鋪底蓋掉比賽畫面；手機直放時選單改靠下排，見 shell.html）
 // 輪播：主選單看得到的時候，每隔一段時間換下一位當主角。系統設成「減少動態」時不輪播
-function lbaTurn(){const menu=$('vMenu');if(!LBA.el||!menu||!lbaSeen(menu)||document.hidden)return;const L=lbaOrder().filter(x=>LBA.ok[x.id]);if(L.length<2)return;
+// ── 封面互動（2026-12-07，暫時版）：點主角＝回彈＋換一句話＋小人跳＋星星；點配角或左右箭頭＝換人；滑鼠移動有視差；「只看角色」藏起按鈕 ──
+function lbaGo(a){if(!LBA.el||!a||a.id===LBA.cur||LBA.intro===1)return;const st=LBA.el.querySelector('.lbStage');st.classList.add('out');
+  setTimeout(()=>{st.classList.remove('out');if(LBA.el)lbaShow(a);},300);if(LBA.t){clearInterval(LBA.t);LBA.t=setInterval(lbaTurn,LBA.TURN);}}
+function lbaStep(d){const L=lbaOrder().filter(x=>LBA.ok[x.id]);if(L.length<2)return;const i=L.findIndex(x=>x.id===LBA.cur);lbaGo(L[(i+d+L.length)%L.length]);}
+function lbaPoke(f,e){const a=LOBBY_ART.find(x=>x.id===LBA.cur);if(!a)return;LBA.pk=(LBA.pk||0)+1;const lines=[a.quote].concat(ART_LINES[a.id]||[]),q=LBA.el.querySelector('.lbQ'),ch=LBA.el.querySelector('.lbCh');
+  f.classList.remove('poke');void f.offsetWidth;f.classList.add('poke');if(q){q.textContent='「'+lines[LBA.pk%lines.length]+'」';q.classList.remove('pop');void q.offsetWidth;q.classList.add('pop');}
+  if(ch){ch.classList.remove('jump');void ch.offsetWidth;ch.classList.add('jump');}
+  if(lbaMotion())for(let k=0;k<9;k++){const sp=document.createElement('i'),ang=Math.PI*2*k/9+Math.random()*.5,r=50+Math.random()*60;sp.className='lbSp';sp.style.left=e.clientX+'px';sp.style.top=e.clientY+'px';sp.style.setProperty('--dx',(Math.cos(ang)*r).toFixed(0)+'px');sp.style.setProperty('--dy',(Math.sin(ang)*r).toFixed(0)+'px');LBA.el.appendChild(sp);setTimeout(()=>sp.remove(),700);}
+  if(LBA.t){clearInterval(LBA.t);LBA.t=setInterval(lbaTurn,LBA.TURN);}}
+function lbaWire(menu){LBA.el.addEventListener('click',e=>{const n=e.target.closest('.lbNav');if(n){lbaStep(+n.dataset.d);return;}const f=e.target.closest('.lbFig');if(!f)return;
+    if(f.dataset.id===LBA.cur)lbaPoke(f,e);else lbaGo(LOBBY_ART.find(x=>x.id===f.dataset.id));});
+  let raf=0,px=0,py=0;menu.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!lbaMotion())return;px=(e.clientX/innerWidth-.5)*2;py=(e.clientY/innerHeight-.5)*2;
+    if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(LBA.el){LBA.el.style.setProperty('--px',px.toFixed(3));LBA.el.style.setProperty('--py',py.toFixed(3));}});});
+  const hb=$('mHideUi');if(hb)hb.onclick=e=>{e.stopPropagation();menu.classList.add('uiHide');};
+  menu.addEventListener('click',e=>{if(menu.classList.contains('uiHide')&&!e.target.closest('#mHideUi')&&!e.target.closest('.lbFig')&&!e.target.closest('.lbNav'))menu.classList.remove('uiHide');});}
+function lbaTurn(){const menu=$('vMenu');if(!LBA.el||!menu||!lbaSeen(menu)||document.hidden||menu.classList.contains('uiHide'))return;const L=lbaOrder().filter(x=>LBA.ok[x.id]);if(L.length<2)return;
   const i=L.findIndex(x=>x.id===LBA.cur),st=LBA.el.querySelector('.lbStage');st.classList.add('out');setTimeout(()=>{st.classList.remove('out');if(LBA.el)lbaShow(L[(i+1)%L.length]);},380);}
 // 照設定和「哪幾張圖載得到」決定要不要顯示、顯示誰。改設定之後呼叫
 export function lobbyArtSync(){const menu=$('vMenu');if(!menu)return;

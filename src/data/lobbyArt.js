@@ -40,3 +40,12 @@ export const artFaceCss=(a,r=1,k=1)=>{const b=a.face[2]*a.h/k,l=a.face[0]*a.w-b/
   return `background-image:url(${a.url});background-size:${(a.w/b*100).toFixed(1)}% auto;background-position:${(l/(a.w-b)*100).toFixed(1)}% ${(t/(a.h-r*b)*100).toFixed(1)}%;background-repeat:no-repeat`;};
 // Q 版小人的圖（暫時版）：跟立繪同一個資料夾底下的 chibi/<代號>.webp，透明底
 export const chibiUrl=a=>a.url.replace('/art/','/art/chibi/');
+// 主選單點角色時輪流說的話（暫時版，照各人的設定寫）
+export const ART_LINES={
+  haru:['欸，戳我幹嘛！要打球嗎？','今天手感超好，托給我！'],mio:['……有事嗎。戰術板在那邊。','你的習慣，我都記下來了。'],
+  ran:['別鬧。……要對練的話可以。','風向不錯，適合跳發。'],momo:['嘿嘿，抓不到我！','地板是我的朋友！'],
+  jin:['哼，想偷學我的扣球？','速度，才是正義。'],sora:['看我跳多高！','天空沒有天花板啦！'],
+  nagi:['嗯？需要幫忙嗎。','慢慢來，球不會跑掉。……會跑掉。'],hikari:['快攻快攻快攻！','眨眼就結束囉！'],
+  akane:['想跟我比腿力？','追得上再說吧。'],yuki:['呵，你在看哪裡？','下一球，猜不到的。'],
+  gaku:['……嗯。','……牆在這裡。'],saku:['猜猜我要托給誰？','別急，好戲在後頭。'],
+};

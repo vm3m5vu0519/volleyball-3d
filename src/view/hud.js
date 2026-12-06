@@ -85,7 +85,7 @@ export function drawHUD$fn(){
   if(PRES.flash>0){g.fillStyle=`rgba(255,255,255,${PRES.flash*1.5})`;g.fillRect(0,0,cw,ch);}
   if(WORLD.state==='menu'||WORLD.state==='over'||!WORLD.ball)return;
   const sc=clamp(cw/1280,.7,1.3);
-  drawBlockWall(g,cw,ch,sc);drawSrvMark(g,cw,ch,sc);drawSkillMark(g,cw,ch,sc);drawAces(g,cw,ch,sc);drawTrain(g,cw,ch,sc);
+  drawBlockWall(g,cw,ch,sc);drawSrvMark(g,cw,ch,sc);drawSkillMark(g,cw,ch,sc);   /* 2026-12-07 使用者：比賽中不要再用頭上的星星標王牌（drawAces 留著沒呼叫） */drawTrain(g,cw,ch,sc);
   // ---- 以下是畫面指標 ----
   // 1) 擊球圈：輪到你打的球（來球、托給你的球、發球拋起的球）外面套一圈發光的黃框；進到擊球範圍時框變粗、變亮
   const bs=ballScreen(cw,ch);

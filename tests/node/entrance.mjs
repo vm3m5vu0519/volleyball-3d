@@ -36,7 +36,7 @@ async function open(ctxOpt, skins) {
     rollStars = function (id, seed) { roll0(id, seed); if (window.__keep && SCHOOLS[id]) SCHOOLS[id].stars = SCHOOLS[id].stars0.map(x => Object.assign({}, x)); };   // eslint-disable-line no-global-assign
     window.__T = {
       st() { const el = document.querySelector('#entr:not(.out)'), sk = el && el.querySelector('.enSkip,.enHint');
-        return { on: entranceOn(), cls: el ? el.className : null, intro: PRES.intro ? PRES.intro.p.name : null, introT: PRES.intro ? PRES.intro.t : null, paused: PRES.paused, text: el ? el.innerText : '', skip: sk ? sk.textContent : '',
+        return { on: entranceOn(), cls: el ? el.className : null, intro: entranceNow() ? entranceNow().name : null, introT: entranceNow() ? entranceNow().t : null, paused: PRES.paused, text: el ? el.innerText : '', skip: sk ? sk.textContent : '',
           pause: !document.getElementById('vPause').hidden, opp: document.getElementById('oppIntro').classList.contains('on'), time: WORLD.time, n: document.querySelectorAll('#entr').length }; },
       prep(sch, ent, keep) { if (entranceOn()) endEntrance(true); PRES.paused = false; if (ent !== undefined) S.ent = ent; window.__keep = !!keep; MATCH.mode = 'tour'; MATCH.school = sch; show('vPrep'); },
       go(sch, ent, keep) { __T.prep(sch, ent, keep); document.getElementById('pGo').click(); return __T.st(); },
@@ -91,7 +91,7 @@ const nextSeg = async page => { await page.evaluate(() => { window.__fakeAt += 9
 
   // 只有字卡：兩位依序、時間
   s = await page.evaluate(() => { __T.forget(); __T.prep('qingshan', 2); return 0; }); await page.evaluate(() => document.getElementById('pGo').click()); const tc = Date.now(); s = await st(page);
-  ok(s.on && s.cls === 'card' && s.intro === null && s.paused && !s.opp, '設定「只有字卡」：有字卡、不切鏡頭（PRES.intro 是空的）、模擬停住、對手陣容還沒出來');
+  ok(s.on && s.cls === 'card' && s.intro === null && s.paused && !s.opp, '設定「只有字卡」：有字卡、不是完整演出、模擬停住、對手陣容還沒出來');
   ok(/1／2/.test(s.text) && s.text.includes('青山高中') && !BADTXT.test(s.text) && /跳過/.test(s.skip), `第一張字卡：${s.text.replace(/\s+/g, ' ').slice(0, 90)}`);
   await page.waitForTimeout(600);
   const pos = await page.evaluate(() => { const r = document.querySelector('#entr:not(.out) .enMini').getBoundingClientRect(), k = document.querySelector('#entr:not(.out) .enHint').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, cx: (r.left + r.right) / 2, skR: r.right - k.right, skB: r.bottom - k.bottom }; });
@@ -104,7 +104,7 @@ const nextSeg = async page => { await page.evaluate(() => { window.__fakeAt += 9
 
   // 完整：第一次。影子 → 倒影（資料檔寫的那一組），真的照時間播
   await page.evaluate(() => { __T.forget(); __T.prep('bailu', 1, true); }); await page.evaluate(() => document.getElementById('pGo').click()); const tf = Date.now(); s = await st(page);
-  ok(s.on && s.cls === '' && s.intro === '白鳥 雅' && s.paused, '設定「完整」第一次打白鷺：完整演出，鏡頭對著第一位王牌白鳥雅，模擬停住');
+  ok(s.on && /^v2/.test(s.cls) && s.intro === '白鳥 雅' && s.paused, '設定「完整」第一次打白鷺：完整演出，鏡頭對著第一位王牌白鳥雅，模擬停住');
   ok(s.text.includes('他看過你打球') && s.text.includes('白鷺高中') && s.text.includes('你的影子') && s.text.includes('左攻') && /1／2/.test(s.text) && !BADTXT.test(s.text), '影子的字卡：校名、稱號、位置、「他看過你打球」和學到的習慣');
   ok(await page.evaluate(() => profCur().tour.seen.bailu === 1 && JSON.parse(localStorage.getItem('vb-profiles')).slots[PROF.cur].tour.seen.bailu === 1), '看過完整演出記在角色檔案的大賽進度（pf.tour.seen.bailu），有存檔');
   r = await until(page, x => x.intro === '鷺宮 千里', 9000); const f1 = Date.now() - tf;
@@ -120,7 +120,7 @@ const nextSeg = async page => { await page.evaluate(() => { window.__fakeAt += 9
   s = await page.evaluate(() => { __T.forget(); profCur().tour.tries.hedi = 1; return __T.go('hedi', 1); });
   ok(s.on && s.cls === 'card', '以前打完過一場的學校（存檔的 tries）：也只播字卡');
   s = await page.evaluate(() => { __T.forget(); return __T.go('hedi', 1); });
-  ok(s.on && s.cls === '', '沒打過、沒看過的學校：完整');
+  ok(s.on && /^v2/.test(s.cls), '沒打過、沒看過的學校：完整');
 
   // 跳過：鍵盤
   s = await page.evaluate(() => { __T.forget(); __T.prep('gangdu', 1); document.getElementById('pGo').click(); (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true })); /* 真的按鍵事件是發在目前焦點的元素上 */ return __T.st(); });
@@ -140,7 +140,7 @@ const nextSeg = async page => { await page.evaluate(() => { window.__fakeAt += 9
   await page.waitForTimeout(900); const a = await st(page); await page.waitForTimeout(1200); const b = await st(page);
   const cam = await page.evaluate(() => { try { return camShot; } catch (e) { return '?'; } });
   await page.keyboard.press('Space'); await page.waitForTimeout(2500); const c = await st(page); await page.evaluate(() => { window.__manual = true; });
-  ok(a.on && b.on && a.time === b.time && b.introT > a.introT && cam === 'intro', `完整演出中：比賽時間不動（${a.time.toFixed(3)} → ${b.time.toFixed(3)}），演出時間有走（${a.introT.toFixed(2)} → ${b.introT.toFixed(2)}），鏡頭是登場鏡頭`);
+  ok(a.on && b.on && a.time === b.time && b.introT > a.introT && cam !== 'intro', `完整演出中：比賽時間不動（${a.time.toFixed(3)} → ${b.time.toFixed(3)}），演出時間有走（${a.introT.toFixed(2)} → ${b.introT.toFixed(2)}），鏡頭不切到 3D 特寫（2026-12-07 改成 2D 畫面）`);
   ok(!c.on && c.time > b.time, `跳過之後比賽才開始走（${b.time.toFixed(3)} → ${c.time.toFixed(3)}）`);
   await page.evaluate(() => { __T.forget(); __T.go('hedi', 2); window.__manual = false; });
   await page.waitForTimeout(700); const a2 = await st(page); await page.waitForTimeout(700); const b2 = await st(page); await page.waitForTimeout(2600); const c2 = await st(page); await page.evaluate(() => { window.__manual = true; });
@@ -160,7 +160,7 @@ const nextSeg = async page => { await page.evaluate(() => { window.__fakeAt += 9
       if (miss.length) bad.push(`${sc.name} ${x.name}（${ent === 1 ? '完整' : '字卡'}）少了：${miss.join('、')}`);
       if (BADTXT.test(t)) bad.push(`${sc.name} ${x.name} 有 undefined／NaN：${t.replace(/\s+/g, ' ').slice(0, 80)}`);
       if (/「\s*」/.test(t)) bad.push(`${sc.name} ${x.name} 有空的台詞框`);
-      if ((ent === 1) !== (g.cls === '') || (ent === 1 && g.intro !== x.name)) bad.push(`${sc.name} ${x.name} 模式或鏡頭對象不對（${g.cls}／${g.intro}）`); });
+      if ((ent === 1) !== /^v2/.test(g.cls) || (ent === 1 && g.intro !== x.name)) bad.push(`${sc.name} ${x.name} 模式或鏡頭對象不對（${g.cls}／${g.intro}）`); });
   }
   ok(!bad.length && cards === 2 * 2 * SCH.reduce((n, x) => n + x.n, 0), `十所學校每一位王牌都能播：${cards} 張字卡（資料檔那一組＋每場重抽那一組 × 完整／字卡），校名、名字、位置、特質、稱號、台詞都在，沒有 undefined／NaN／空台詞框` + (bad.length ? '\n    ' + bad.slice(0, 8).join('\n    ') : ''));
   // 重抽的那一組：台詞是空的 → 不顯示台詞那一行
@@ -189,7 +189,7 @@ for (const [pre, vp] of [['m-', { width: 390, height: 844 }], ['ml-', { width: 8
     for (const e of [box, ...box.querySelectorAll('*'), ...document.querySelectorAll('#entr:not(.out) .enSkip')]) { const r = e.getBoundingClientRect(); if (r.width && (r.left < -1 || r.right > innerWidth + 1)) bad.push((e.className || e.tagName) + ' 超出左右'); if (r.height && r.bottom > lim + 1) bad.push((e.className || e.tagName) + ' 超出下緣 ' + Math.round(r.bottom - lim)); }
     return [...new Set(bad)]; });
   // 觸控跳過
-  await page.evaluate(() => { __T.forget(); __T.go('gangdu', 1); }); await page.waitForTimeout(600); let s = await st(page); const on0 = s.on && s.cls === '';
+  await page.evaluate(() => { __T.forget(); __T.go('gangdu', 1); }); await page.waitForTimeout(600); let s = await st(page); const on0 = s.on && /^v2/.test(s.cls);
   await page.touchscreen.tap(vp.width / 2, vp.height / 2); s = await st(page);
   ok(on0 && !s.on && (vp.width < vp.height || (!s.paused && !s.pause)), '完整演出中手指點一下：結束' + (vp.width < vp.height ? '（手機拿直的，結束後遊戲原本就會自動暫停、請玩家轉橫）' : '，沒有跳出暫停選單'));
   await page.evaluate(() => { __T.forget(); __T.go('gangdu', 2); }); await page.waitForTimeout(600); await page.touchscreen.tap(vp.width / 2, vp.height / 2); s = await st(page);

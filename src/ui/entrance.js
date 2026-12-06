@@ -27,6 +27,8 @@ const EVS=['keydown','pointerdown','mousedown','touchstart'],EVO={capture:true,p
 const shown=new WeakSet(),skipTxt=()=>TCH&&TCH.on?'點一下跳過':'按任意鍵或點一下跳過';   // 觸控模式沒有鍵盤
 let cur=null;
 export const entranceOn=()=>!!cur;
+// 完整演出現在介紹到誰、播了幾秒（測試用；只有字卡時是 null）
+export const entranceNow=()=>cur&&cur.p&&cur.mode==='full'?{name:cur.p.name,t:(performance.now()-cur.t0)/1000}:null;
 // 這位球員開賽前介紹過了（ui/cutinWatch.js：介紹過的，比賽中第一次發球就不再跳登場字卡）
 export const entranceShown=p=>shown.has(p);
 // 這一場要怎麼播：'full' 完整、'card' 只有字卡、'off' 不播。只有全國大賽（單機）會播；設定是「完整」但這所學校看過了 → 只播字卡
@@ -44,7 +46,7 @@ const chips=D=>D.tr.length?`<div class="enTr">${D.tr.map(t=>`<b style="--tc:${es
 const head=(D,i,n)=>`<div class="enSch">${esc(D.school)}<span>${D.school?'・':''}王牌登場${n>1?`　${i+1}／${n}`:''}</span></div>`;
 // 完整演出的字卡：特質的一句話只列「沒有小框」的特質（影子、倒影的說明在小框裡，不重複）
 function fullHTML(D,i,n){const ln=D.tr.filter(t=>t.line&&!(D.note&&D.note.k===t.k));
-  return `<div class="enRays"></div><div class="enFlash"></div><div class="enCard">${head(D,i,n)}
+  return `<div class="enRays"></div><div class="enFig" aria-hidden="true"><i></i><b>${esc(String(D.school).slice(0,1))}</b></div><div class="enFlash"></div><div class="enCard">${head(D,i,n)}
     <div class="enTitle">${esc(D.title)}</div>
     <div class="enName">${esc(D.name)}${D.pos?`<small>${esc(D.pos)}</small>`:''}</div>${chips(D)}
     ${ln.length?`<div class="enLn">${ln.map(t=>`<div><b style="color:${esc(t.col)}">${esc(t.name)}</b>${esc(t.line)}</div>`).join('')}</div>`:''}
@@ -63,14 +65,14 @@ function nextStar(){const c=cur;if(!c)return;c.i++;if(c.i>=c.L.length){endEntran
   const p=c.L[c.i],D=entranceCard(p),first=c.i===0,full=c.mode==='full';
   if(c.p&&c.p.introT)c.p.introT=0;c.p=p;c.t0=performance.now();c.slam=false;shown.add(p);
   c.dur=full?(first?ENT_TIME.full:ENT_TIME.next+(D.note?ENT_TIME.note:0)):first?ENT_TIME.card:ENT_TIME.cardNext;
-  c.el.style.setProperty('--ec',D.col);if(c.seg)c.seg.remove();
+  c.el.style.setProperty('--ec',D.col);c.el.classList.remove('slam');if(c.seg)c.seg.remove();
   c.seg=document.createElement('div');c.seg.className='enSeg';c.seg.innerHTML=full?fullHTML(D,c.i,c.L.length):miniHTML(D,c.i,c.L.length);c.el.appendChild(c.seg);
   if(!full){const m=c.seg.querySelector('.enMini'),sh=c.seg.querySelector('.enShade');if(m&&sh)sh.style.height=(m.offsetHeight+54)+'px';}   // 小字卡後面壓暗一條，蓋住後面的計分板和提示字（不然從卡片兩邊露出半截）
-  if(full){PRES.intro={p,t:0};p.introT=.001;PRES.shake=0;}
+  if(full){PRES.shake=0;}   // 2026-12-07 使用者說 3D 特寫很醜：完整演出改成整片 2D 畫面（剪影＋校徽字＋字卡），不再把鏡頭推到 3D 模型臉上
   sfx('call');}
 function tick(){const c=cur;if(!c)return;const now=performance.now(),t=(now-c.t0)/1000;
-  if(c.mode==='full'){PRES.intro.t=t;c.p.introT=Math.max(.001,t);
-    if(!c.slam&&t>=1.6){c.slam=true;if(+S.shake!==0)PRES.shake=Math.max(PRES.shake||0,.9);sfx('spike');}}
+  if(c.mode==='full'){
+    if(!c.slam&&t>=1.6){c.slam=true;c.el.classList.add('slam');sfx('spike');}}
   const pad=padDown();if(pad&&!c.pad&&now-c.t00>=ENT_TIME.guard*1000){endEntrance(false);return;}c.pad=pad;   // 手把：任何一顆按鈕「剛按下」
   if(t>=c.dur){nextStar();if(cur!==c)return;}
   c.raf=requestAnimationFrame(tick);}
@@ -80,7 +82,7 @@ export function playEntrance(done){
   const mode=entranceMode(),L=mode==='off'?[]:entranceStars();
   if(!L.length){if(done)done();return'off';}
   if(mode==='full')tourEntMark(profCur(),MATCH.school);   // 記在角色檔案的大賽進度裡：下次這所學校只播字卡
-  const el=document.createElement('div');el.id='entr';if(mode==='card')el.className='card';
+  const el=document.createElement('div');el.id='entr';el.className=mode==='card'?'card':'v2';
   el.innerHTML=mode==='full'?`<div class="enBarT"></div><div class="enBarB"></div><div class="enSkip">${skipTxt()}</div>`:'';   // 跳過的提示：完整演出在右下角，小字卡寫在卡片右下（不蓋到畫面角落的操作提示）
   {const oi=document.getElementById('oppIntro');if(oi)oi.classList.remove('on');}   // 上一場的對手陣容列表還在的話先收掉
   document.body.appendChild(el);
