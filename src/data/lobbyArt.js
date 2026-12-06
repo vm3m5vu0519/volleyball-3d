@@ -29,9 +29,9 @@ export const LOBBY_ART=[
   {id:'yuki',ch:'s2',name:'雪',en:'YUKI',no:3,pos:'舉球員',color:'#9b6bff',quote:'你們以為我會舉給誰？',
     url:'skins/_temp/art/yuki.webp',w:515,h:1216,face:[0.48,0.09,0.25],credit:'原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）'},
   {id:'gaku',ch:'mb1',name:'岳',en:'GAKU',no:12,pos:'攔中手',color:'#8a5cff',quote:'……過不去的。',
-    url:'skins/_temp/art/gaku.webp',w:473,h:1216,face:[0.52,0.07,0.2],credit:'原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）'},
+    url:'skins/_temp/art/gaku.webp',w:514,h:1600,face:[0.50,0.09,0.2],credit:'原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）'},
   {id:'saku',ch:'s3',name:'朔',en:'SAKU',no:7,pos:'舉球員',color:'#ffcf33',quote:'下一球給誰，猜猜看。',
-    url:'skins/_temp/art/saku.webp',w:754,h:1216,face:[0.56,0.078,0.23],credit:'原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）'},
+    url:'skins/_temp/art/saku.webp',w:779,h:1600,face:[0.50,0.094,0.23],credit:'原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）'},
 ];
 export const artById=id=>LOBBY_ART.find(a=>a.id===id)||null;
 export const artOfChar=ch=>LOBBY_ART.find(a=>a.ch===ch)||null;
