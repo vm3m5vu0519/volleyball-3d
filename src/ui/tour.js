@@ -29,7 +29,7 @@ export function renderTour(){tourRollAll(profCur());const pf=profCur(),box=$('tu
   $('tuWho').innerHTML=pf?`<b></b>・打贏 ${n} / ${SCHOOL_ORDER.length} 所${tourDone(pf)?'・<em>全國冠軍！</em>':''}`:'先到「我的球隊」建立角色';
   if(pf)$('tuWho').querySelector('b').textContent=pf.name;
   const sc=TU.view==='scout'&&SCHOOLS[TU.sel];box.hidden=!!sc;$('tuBack').textContent=sc?'← 路線圖':'← 主選單';
-  if(!sc)box.innerHTML=TIERS.map(t=>{const cur=t.schools.includes(nx),all=t.schools.every(id=>tourCleared(pf,id));
+  if(!sc)box.innerHTML=`<div class="trProg"><b>全國制霸</b><div class="trPg">${SCHOOL_ORDER.map(id=>`<i class="${tourCleared(pf,id)?'ok':id===nx?'nx':''}" style="--sc:${SCHOOLS[id].col}"></i>`).join('')}<u>優勝</u></div><em>${n} / ${SCHOOL_ORDER.length}</em></div>`+TIERS.map(t=>{const cur=t.schools.includes(nx),all=t.schools.every(id=>tourCleared(pf,id));
     return`<div class="trBand${cur?' cur':''}${t.id==='nation'?' fin':''}"><div class="trBH"><b>${t.name}</b><span>${VENUE[t.id]}・${fmt(SCHOOLS[t.schools[0]])}${all?'・<em>通過</em>':''}</span></div><div class="trNodes">${t.schools.map(id=>{const s=SCHOOLS[id],open=tourOpen(pf,id),done=tourCleared(pf,id);
       return`<button class="trNd${TU.sel===id?' on':''}${open?'':' lock'}${done?' done':''}${id===nx?' next':''}${id==='wangzhe'?' boss':''}" data-tu="${id}" ${open?'':'disabled'} style="--sc:${s.col}" aria-pressed="${TU.sel===id}">${done?'<i class="trOk">✓</i>':''}${crest(s,id==='wangzhe'?60:48)}<b>${esc(s.name)}</b><small>${id===nx?'下一場':esc(s.theme)}</small></button>`;}).join('<i class="trArr" aria-hidden="true"></i>')}</div></div>`;}).join('');
   renderIntel();}

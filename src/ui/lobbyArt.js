@@ -60,9 +60,16 @@ function lbaIntro(){if(LBA.intro||!LBA.el||!lbaMotion())return;LBA.intro=2;   /*
   // 剛載入時畫面常會卡（在載 3D 角色），用時鐘算會整段被吃掉：等最後一條真的滑到位，再停 1.3 秒才收；保險起見最久 6 秒
   const last=el.querySelector('.lbiP:nth-last-of-type(1) span')||el.lastChild;// 第二幕（Q 版）：全員小人一個一個蹦出來排成一排，標題砸下來，再收掉
   const act2=()=>{if(done||el.querySelector('.lbPv'))return;const pv=document.createElement('div');pv.className='lbPv';const C=lbaOrder().filter(x=>LBA.ok[x.id]&&LBA.ch[x.id]).slice(0,innerWidth<700?6:12);if(C.length<4){end();return;}   /* 小人的圖不夠就不播第二幕 */
-    pv.innerHTML='<i class="lbPvB"></i><i class="lbPvF"></i><b class="lbPvT"><small>VOLLEY ARENA</small><em>熱</em>血排球</b><div class="lbPvRow">'+C.map((a,k)=>'<u style="--k:'+k+';--lb:'+a.color+';background-image:url('+lbaEsc(chibiUrl(a))+')"></u>').join('')+'</div>';
-    el.appendChild(pv);setTimeout(end,3400);};
-  last.addEventListener('animationend',()=>setTimeout(act2,1000),{once:true});setTimeout(end,10000);
+    const ch=a=>'background-image:url('+lbaEsc(chibiUrl(a))+')';
+    // 四個鏡頭快切：①白底速度線，主角衝進來 ②三條色帶各一位 ③球飛過去、SMASH ④全員排一排＋標題
+    pv.innerHTML='<div class="pvC c1"><i class="pvSpd"></i><u style="'+ch(C[0])+'"></u><b>READY?</b></div>'
+      +'<div class="pvC c2">'+C.slice(1,4).map((a,k)=>'<div class="'+(k%2?'dn':'')+'" style="--k:'+k+';--lb:'+a.color+'"><u style="'+ch(a)+'"></u><b>'+lbaEsc(a.name)+'</b></div>').join('')+'</div>'
+      +'<div class="pvC c3"><i class="pvBall"></i><b>SMASH!</b><i class="pvFl"></i></div>';
+    el.appendChild(pv);
+    setTimeout(()=>{if(done)return;const c4=document.createElement('div');c4.className='pvC c4';
+      c4.innerHTML='<i class="lbPvB"></i><i class="lbPvF"></i><b class="lbPvT"><small>VOLLEY ARENA</small><em>熱</em>血排球</b><div class="lbPvRow">'+C.map((a,k)=>'<u style="--k:'+k+';--lb:'+a.color+';'+ch(a)+'"></u>').join('')+'</div>';pv.appendChild(c4);},2750);
+    setTimeout(end,2750+3300);};
+  last.addEventListener('animationend',()=>setTimeout(act2,1000),{once:true});setTimeout(end,13000);
   clearInterval(LBA.t);LBA.t=0;}
 
 export function init_ui_lobbyArt(){

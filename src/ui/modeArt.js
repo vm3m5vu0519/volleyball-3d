@@ -44,6 +44,7 @@ function resultArt(){const pg=$('vOver');if(!pg||typeof MutationObserver==='unde
 
 export function init_ui_modeArt(){
   resultArt();
+  const bt=$('boot');if(bt){bt.classList.add('bye');setTimeout(()=>bt.remove(),450);}   // 收掉載入畫面
   for(const id in MODES){dress(id,MODES[id]);watch(id,MODES[id]);button(MODES[id]);}
   const menu=$('vMenu');if(menu&&typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(!menu.hidden)MD.last='';}).observe(menu,{attributes:true,attributeFilter:['hidden']});
 }
