@@ -5,6 +5,11 @@ import { artById, artFaceCss } from '../data/lobbyArt.js';
 import { STORY_BG, STORY_JOIN, STORY_RAR } from '../data/story.js';
 import { playReveal } from './reveal.js';
 import { profCur } from '../model/profile.js';
+import { ENT_LINE } from '../data/entrances.js';
+import { ROLE } from '../data/roles.js';
+import { SCHOOLS } from '../data/tournament.js';
+import { TRAITS } from '../data/traits.js';
+import { MATCH } from '../sim/modes/config.js';
 import { STP, saveSP, storyCond, storyHas, storySteps } from '../model/story.js';
 
 export const STY={on:false,el:null,steps:[],i:0,done:null,id:'',extra:null,figs:{},typing:0,full:'',auto:false,autoT:0,log:[],wait:null};
@@ -20,7 +25,10 @@ function build(){const el=document.createElement('div');el.id='story';el.innerHT
 function onKey(e){if(!STY.on)return;if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!STY.wait)tap();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish();}else e.stopPropagation();}
 function act(a){if(a==='skip')finish();else if(a==='auto'){STY.auto=!STY.auto;q('[data-a=auto]').setAttribute('aria-pressed',STY.auto);if(STY.auto&&!STY.typing&&!STY.wait)next();}
   else if(a==='log'){const L=q('.stLog');L.innerHTML='<h4>對話紀錄<small>點一下關閉</small></h4>'+STY.log.map(x=>`<p><b>${esc(x[0])}</b>${esc(x[1])}</p>`).join('');L.hidden=!L.hidden;L.scrollTop=L.scrollHeight;}}
-const nameOf=w=>{if(w==='me'){const pf=profCur();return pf?pf.name:'你';}if(w==='n')return'';const a=artById(w);return a?a.name:w;};
+// 把 {王牌} 這類代稱換成這一場對手抽到的王牌（沒有就留空）
+function fill(t){if(!t||t.indexOf('{')<0)return t;const sc=SCHOOLS[MATCH.school]||SCHOOLS.hedi,st=(sc&&sc.stars&&sc.stars[0])||{},tr=TRAITS[(st.traits||[])[0]]||{};
+  return t.replace(/{王牌}/g,st.name||'對手的王牌').replace(/{位置}/g,(ROLE[st.role]||{}).name||'').replace(/{特質說明}/g,ENT_LINE[(st.traits||[])[0]]||'很強').replace(/{特質}/g,tr.name||'王牌');}
+const nameOf=w=>{w=fill(w);if(w==='me'){const pf=profCur();return pf?pf.name:'你';}if(w==='n')return'';const a=artById(w);return a?a.name:w;};
 function fig(w,pos){const a=artById(w);if(!a)return;let f=STY.figs[w];
   if(!f){const used=Object.values(STY.figs).map(x=>x.dataset.pos);pos=pos||['left','right','center'].find(p=>!used.includes(p))||'center';
     for(const k in STY.figs)if(STY.figs[k].dataset.pos===pos){STY.figs[k].remove();delete STY.figs[k];}
@@ -34,9 +42,9 @@ function tap(){if(!STY.on||STY.wait)return;if(STY.typing)endType();else next();}
 function pick(k){const c=STY.wait;if(!c)return;const o=c.opts[k];if(o&&o.set){STP.flags[o.set]=1;saveSP();}STY.log.push(['▶',o?o.text:'']);STY.wait=null;q('.stCh').hidden=true;next();}
 // 往下走到下一句台詞或選項
 function next(){clearTimeout(STY.autoT);while(STY.i<STY.steps.length){const s=STY.steps[STY.i++];if(!storyCond(s.if,STY.extra))continue;
-    if(s.t==='say'){const a=artById(s.who);if(a)fig(s.who);speak(s.who);const nm=nameOf(s.who),nb=q('.stName');nb.textContent=nm;nb.hidden=!nm;nb.style.setProperty('--lb',a?a.color:s.who==='me'?'#ff7a1a':s.who==='n'?'#fff':'#c9d1e0');
-      q('.stBox').classList.toggle('narr',s.who==='n');STY.log.push([nm,s.text]);type(s.text);return;}
-    if(s.t==='choice'){STY.wait=s;const c=q('.stCh');c.innerHTML=s.opts.map((o,k)=>`<button class="stOpt" data-k="${k}">${esc(o.text)}</button>`).join('');c.hidden=false;const b=c.querySelector('button');if(b)b.focus();return;}
+    if(s.t==='say'){const a=artById(s.who);if(a)fig(s.who);speak(s.who);const nm=nameOf(s.who),nb=q('.stName'),txt=fill(s.text);nb.textContent=nm;nb.hidden=!nm;nb.style.setProperty('--lb',a?a.color:s.who==='me'?'#ff7a1a':s.who==='n'?'#fff':'#c9d1e0');
+      q('.stBox').classList.toggle('narr',s.who==='n');STY.log.push([nm,txt]);type(txt);return;}
+    if(s.t==='choice'){STY.wait=s;const c=q('.stCh');c.innerHTML=s.opts.map((o,k)=>`<button class="stOpt" data-k="${k}">${esc(fill(o.text))}</button>`).join('');c.hidden=false;const b=c.querySelector('button');if(b)b.focus();return;}
     if(s.t==='bg'){STY.el.dataset.bg=STORY_BG[s.a[0]]?s.a[0]:'gym';}
     else if(s.t==='show')fig(s.a[0],s.a[1]);
     else if(s.t==='hide'){const f=STY.figs[s.a[0]];if(f){f.remove();delete STY.figs[s.a[0]];}}

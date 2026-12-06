@@ -1169,6 +1169,10 @@ body.touch .loKey{display:none}
 /* 區塊和按鈕的小地方 */
 #vTree .sec>h3,#vTree .mtSec>h4{position:relative;padding-left:12px}#vTree .mtSec>h4::before{content:"";position:absolute;left:0;top:.15em;bottom:.15em;width:4px;border-radius:2px;background:var(--mc);transform:skewX(-12deg)}
 #vTree .tac[aria-pressed="true"],#vTree .tac.on{border-color:var(--mc);box-shadow:0 0 0 1px var(--mc)}
+/* 結算頁（2026-12-07）：獨立試玩指出 1280×720 第一屏看不到按鈕。按鈕列黏在視窗底部，內容再長也看得到 */
+#vOver .box.res>#bNext,#vOver .box.res>#bAgain,#vOver .box.res>#bMenu{position:sticky;bottom:10px;z-index:3;box-shadow:0 -10px 18px 6px var(--panel,#141b2a)}
+#vOver .box.res>#bAgain{bottom:64px}#vOver .box.res>#bNext{bottom:118px}
+#vOver .box.res>#bAgain[hidden]+#bMenu,#vOver .box.res>#bMenu{bottom:10px}
 /* 進場轉場 */
 .mdWipe{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
 .mdWipe>i{position:absolute;top:-10%;bottom:-10%;left:-25%;width:150%;background:var(--mc);animation:mdWp .78s cubic-bezier(.75,0,.2,1) both}
@@ -6529,23 +6533,23 @@ mio: ……晴，妳這樣會把人嚇跑。
 gaku: ……歡迎。
 mio: 這位是岳，攔中。一天大概講三句話，剛剛那是今天的第一句。
 haru: 人到齊了！目標只有一個——全國冠軍！
-mio: 先打贏地區第一場再說。對手是河堤高中，他們的主攻手石原，扣球很重。
-haru: 重的球才好接嘛。走，練球！
+mio: 先打贏地區第一場再說。對手是河堤高中，他們每年都會出一個很難纏的王牌。
+haru: 難纏才好玩嘛。走，練球！
 `,
   "hedi.pre": `
 @title 第一章　河堤的大砲
 @bg gym
 @show mio left
-mio: 河堤高中。全隊的球幾乎都給主攻手石原，他只會一招：用力扣。
+mio: 河堤高中。這次他們的王牌是{位置}的{王牌}，外號「{特質}」。
 @show haru right
-haru: 只會一招的人最可怕喔。因為那一招他練了一萬次。
-mio: 所以不要跟他比力氣。按住接球鍵站穩，球會自己進手臂。
+haru: {特質說明}……聽起來很難纏耶。
+mio: 所以先別想著贏他那一招。按住接球鍵站穩，球會自己進手臂；接起來，我們才有得打。
 me: （接起來，交給澪，再打回去。就這麼簡單。）
-? 我來接石原的球 => brave
+? 我來對付{王牌} => brave
 ? 我負責得分，接球交給大家 => rookie
 [brave] haru: 有種！那第一球就往你那邊引。
 [rookie] haru: 行，你專心打。後面有我們。
-石原: 喂——對面的！聽說你們差點廢社？打完這場剛好可以解散啦！
+{王牌}: 喂——對面的！聽說你們差點廢社？打完這場剛好可以解散啦！
 @fx shake
 haru: ……好，這場我火大了。
 `,
@@ -6554,19 +6558,19 @@ haru: ……好，這場我火大了。
 @show haru left
 haru: 贏啦——！！
 @fx flash
-[shutout] mio: 對手不到八分。石原的球，你們一球都沒讓它落地。
+[shutout] mio: 對手不到八分。{王牌}那邊，你們幾乎沒讓他得分。
 [close] mio: 只差一點點。心臟差點停了，下次不要這樣。
 @show gaku right
 gaku: ……接得好。
-石原: 可惡……下次，下次我一定扣穿你們！
+{王牌}: 可惡……下次，下次我一定贏回來！
 haru: 隨時歡迎。下一場，南門商工！
 `,
   "hedi.lose": `
 @bg gym
 @show mio left
-mio: 輸了。但石原的球路我記下來了——他九成打直線。
+mio: 輸了。但{王牌}的習慣我記下來了。
 @show haru right
-haru: 再一次！這次站直線等他。
+haru: 再一次！出賽前先看一眼球探報告，他們下一場可能換人當王牌。
 `,
   "nanmen.pre": `
 @bg street
@@ -7003,6 +7007,29 @@ function playReveal(list, done) {
   return true;
 }
 
+// src/data/entrances.js
+var ENT_LINE = {
+  lefty: "用左手扣球，攔網看肩膀會猜錯邊",
+  power: "球又重又快，接到也常被打飛",
+  spring: "跳得很高，常從攔網上面打下來",
+  libero: "怎麼打都救得起來，吊球沒什麼用",
+  magic: "看不出要舉給誰，還會二次吊球",
+  multi: "吊球、輕打、改線路都會，專打空檔",
+  server: "發球很兇，專挑一傳最差的人",
+  quick: "什麼球都打快的，攔網還沒站好球就過來了",
+  sniper: "專打邊線和底線的角落",
+  floater: "只發飄球，球會晃，很難接到位",
+  reader: "攔網幾乎不會猜錯邊，假動作騙不到",
+  shadow: "看過你打球，專挑你防不到的地方",
+  mirror: "她學的是你的打法：你愛打哪裡，她就打哪裡",
+  tower: "攔網手又寬又高，扣球很難過去"
+};
+var ENT_NOTE = {
+  shadow: { head: "他看過你打球，你的習慣他都記得" },
+  mirror: { head: "她學的是你的打法", lines: ["你愛打哪裡，她就打哪裡", "想想自己最常打的落點，先守那裡"] }
+};
+var ENT_TIME = { full: 7.2, next: 4.6, note: 0.8, card: 2, cardNext: 1.5, guard: 0.35 };
+
 // src/model/story.js
 var STP = load("v3d-story", { seen: {}, flags: {}, off: false }) || { seen: {}, flags: {}, off: false };
 if (!STP.joined) STP.joined = {};
@@ -7079,7 +7106,13 @@ function act(a) {
     L.scrollTop = L.scrollHeight;
   }
 }
+function fill(t) {
+  if (!t || t.indexOf("{") < 0) return t;
+  const sc = SCHOOLS[MATCH.school] || SCHOOLS.hedi, st2 = sc && sc.stars && sc.stars[0] || {}, tr = TRAITS[(st2.traits || [])[0]] || {};
+  return t.replace(/{王牌}/g, st2.name || "對手的王牌").replace(/{位置}/g, (ROLE[st2.role] || {}).name || "").replace(/{特質說明}/g, ENT_LINE[(st2.traits || [])[0]] || "很強").replace(/{特質}/g, tr.name || "王牌");
+}
 var nameOf = (w) => {
+  w = fill(w);
   if (w === "me") {
     const pf = profCur();
     return pf ? pf.name : "你";
@@ -7168,19 +7201,19 @@ function next() {
       const a = artById(s.who);
       if (a) fig(s.who);
       speak(s.who);
-      const nm2 = nameOf(s.who), nb = q(".stName");
+      const nm2 = nameOf(s.who), nb = q(".stName"), txt = fill(s.text);
       nb.textContent = nm2;
       nb.hidden = !nm2;
       nb.style.setProperty("--lb", a ? a.color : s.who === "me" ? "#ff7a1a" : s.who === "n" ? "#fff" : "#c9d1e0");
       q(".stBox").classList.toggle("narr", s.who === "n");
-      STY.log.push([nm2, s.text]);
-      type(s.text);
+      STY.log.push([nm2, txt]);
+      type(txt);
       return;
     }
     if (s.t === "choice") {
       STY.wait = s;
       const c = q(".stCh");
-      c.innerHTML = s.opts.map((o, k) => `<button class="stOpt" data-k="${k}">${esc2(o.text)}</button>`).join("");
+      c.innerHTML = s.opts.map((o, k) => `<button class="stOpt" data-k="${k}">${esc2(fill(o.text))}</button>`).join("");
       c.hidden = false;
       const b = c.querySelector("button");
       if (b) b.focus();
@@ -9822,29 +9855,6 @@ function init_ui_modeArt() {
     if (!menu.hidden) MD.last = "";
   }).observe(menu, { attributes: true, attributeFilter: ["hidden"] });
 }
-
-// src/data/entrances.js
-var ENT_LINE = {
-  lefty: "用左手扣球，攔網看肩膀會猜錯邊",
-  power: "球又重又快，接到也常被打飛",
-  spring: "跳得很高，常從攔網上面打下來",
-  libero: "怎麼打都救得起來，吊球沒什麼用",
-  magic: "看不出要舉給誰，還會二次吊球",
-  multi: "吊球、輕打、改線路都會，專打空檔",
-  server: "發球很兇，專挑一傳最差的人",
-  quick: "什麼球都打快的，攔網還沒站好球就過來了",
-  sniper: "專打邊線和底線的角落",
-  floater: "只發飄球，球會晃，很難接到位",
-  reader: "攔網幾乎不會猜錯邊，假動作騙不到",
-  shadow: "看過你打球，專挑你防不到的地方",
-  mirror: "她學的是你的打法：你愛打哪裡，她就打哪裡",
-  tower: "攔網手又寬又高，扣球很難過去"
-};
-var ENT_NOTE = {
-  shadow: { head: "他看過你打球，你的習慣他都記得" },
-  mirror: { head: "她學的是你的打法", lines: ["你愛打哪裡，她就打哪裡", "想想自己最常打的落點，先守那裡"] }
-};
-var ENT_TIME = { full: 7.2, next: 4.6, note: 0.8, card: 2, cardNext: 1.5, guard: 0.35 };
 
 // src/ui/entrance.js
 var ENT_DUR = ENT_TIME.full;
@@ -13599,7 +13609,7 @@ function renderMode() {
   {
     const tg2 = $("pCareerTag");
     tg2.hidden = !tu;
-    if (sc) tg2.textContent = `全國大賽・對手：${sc.name}（${sc.theme}・${sc.sets > 1 ? "三局兩勝" : sc.win + " 分"}）`;
+    if (sc) tg2.textContent = `${MATCH.career ? "生涯・正式比賽" : "全國大賽"}・對手：${sc.name}（${sc.theme}・${sc.sets > 1 ? "三局兩勝" : sc.win + " 分"}）`;
   }
   box2.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === MATCH.mode));
   $("pFree").hidden = MATCH.mode !== "free";
@@ -21967,7 +21977,10 @@ function render(dt) {
     if (n >= NP) break;
     dummy.position.set(q2.x, q2.y, q2.z);
     dummy.rotation.set(q2.t * 9, q2.t * 7, 0);
-    dummy.scale.setScalar(q2.big ? 1.6 + (0.75 - q2.t) * 7 : Math.min(1, q2.t * 2) + 0.3);
+    dummy.scale.setScalar(q2.big ? 0.9 + (0.75 - q2.t) * 1.8 : (
+      /* 2026-12-07：接球、飛撲的煙塵原本放大到 7 倍（每顆約 34 公分的不透明白方塊，16 顆疊在鏡頭前變成一大塊白色擋住球），縮成最多約 11 公分 */
+      Math.min(1, q2.t * 2) + 0.3
+    ));
     dummy.updateMatrix();
     ptsM.setMatrixAt(n, dummy.matrix);
     tmpC.set(q2.c);

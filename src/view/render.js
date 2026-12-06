@@ -81,7 +81,7 @@ export function render(dt){
   // 瞄準落點：發球時、扣球（在空中、自己隊的第二／三球）時都顯示準星對到的落點；球已經掉過擊球點（晚打）變橘色＝會打得比較深、比較弱
   const H=WORLD.human,spAim=!!H&&WORLD.state==='play'&&H.y>0&&!H.hitDone&&WORLD.ball.lastTeam===H.team&&WORLD.ball.touches>=1&&WORLD.ball.lastP!==H;
   aimM.visible=!!H&&(WORLD.state==='serve'&&WORLD.server===H||spAim);if(aimM.visible){const a=humanAim(H.team),lateB=spAim&&WORLD.ball.vy<0&&WORLD.ball.y<H.y+HANDUP-.1;aimM.material.color.set(lateB?'#ffa040':'#c8ff3a');aimM.position.set(sd(1-H.team)*a.d,.03,a.z);aimM.scale.setScalar(1+.06*Math.sin(WORLD.time*10));aimM.rotation.z=WORLD.time*1.8;}
-  let n=0;for(const q of PRES.parts){if(n>=NP)break;dummy.position.set(q.x,q.y,q.z);dummy.rotation.set(q.t*9,q.t*7,0);dummy.scale.setScalar(q.big?(1.6+(.75-q.t)*7):Math.min(1,q.t*2)+.3);dummy.updateMatrix();ptsM.setMatrixAt(n,dummy.matrix);tmpC.set(q.c);ptsM.setColorAt(n,tmpC);n++;}
+  let n=0;for(const q of PRES.parts){if(n>=NP)break;dummy.position.set(q.x,q.y,q.z);dummy.rotation.set(q.t*9,q.t*7,0);dummy.scale.setScalar(q.big?(.9+(.75-q.t)*1.8):   /* 2026-12-07：接球、飛撲的煙塵原本放大到 7 倍（每顆約 34 公分的不透明白方塊，16 顆疊在鏡頭前變成一大塊白色擋住球），縮成最多約 11 公分 */Math.min(1,q.t*2)+.3);dummy.updateMatrix();ptsM.setMatrixAt(n,dummy.matrix);tmpC.set(q.c);ptsM.setColorAt(n,tmpC);n++;}
   ptsM.count=n;ptsM.instanceMatrix.needsUpdate=true;if(ptsM.instanceColor)ptsM.instanceColor.needsUpdate=true;
   fxRender(dt);}
 export const DRS={k:1,t:0,ft0:0,lock:0};

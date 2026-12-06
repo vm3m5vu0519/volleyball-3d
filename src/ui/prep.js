@@ -29,7 +29,7 @@ import { press, statBars, syncSeg } from './settings.js';
 
 // 賽前準備頁：模式（自由比賽／從全國大賽畫面進來）、對手強度
 export function renderMode(){const box=$('pMode');if(!box)return;if(MATCH.mode!=='tour')MATCH.mode='free';const tu=MATCH.mode==='tour',sc=tu&&SCHOOLS[MATCH.school];$('pModeSec').hidden=tu;
-  {const tg=$('pCareerTag');tg.hidden=!tu;if(sc)tg.textContent=`全國大賽・對手：${sc.name}（${sc.theme}・${sc.sets>1?'三局兩勝':sc.win+' 分'}）`;}
+  {const tg=$('pCareerTag');tg.hidden=!tu;if(sc)tg.textContent=`${MATCH.career?'生涯・正式比賽':'全國大賽'}・對手：${sc.name}（${sc.theme}・${sc.sets>1?'三局兩勝':sc.win+' 分'}）`;}
   box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===MATCH.mode));
   $('pFree').hidden=MATCH.mode!=='free';
   $('pDiff').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.diff));
