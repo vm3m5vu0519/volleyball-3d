@@ -35,3 +35,8 @@ export const LOBBY_ART=[
 ];
 export const artById=id=>LOBBY_ART.find(a=>a.id===id)||null;
 export const artOfChar=ch=>LOBBY_ART.find(a=>a.ch===ch)||null;
+// 頭像用：把立繪的臉部框當背景圖的樣式字串。r＝元素的高÷寬，k＝放大倍率（越大臉越大）
+export const artFaceCss=(a,r=1,k=1)=>{const b=a.face[2]*a.h/k,l=a.face[0]*a.w-b/2,t=a.face[1]*a.h-b*r*.42;
+  return `background-image:url(${a.url});background-size:${(a.w/b*100).toFixed(1)}% auto;background-position:${(l/(a.w-b)*100).toFixed(1)}% ${(t/(a.h-r*b)*100).toFixed(1)}%;background-repeat:no-repeat`;};
+// Q 版小人的圖（暫時版）：跟立繪同一個資料夾底下的 chibi/<代號>.webp，透明底
+export const chibiUrl=a=>a.url.replace('/art/','/art/chibi/');

@@ -10,7 +10,7 @@ import { openTour } from './tour.js';
 
 export function init_ui_menu(){
 $('mTrain').onclick=()=>{renderTrain();show('vTrain');};
-$('mTree').onclick=()=>openProfile();$('mStage').onclick=()=>show('vStage');
+$('mTree').onclick=()=>openProfile();$('mStage').onclick=()=>show('vStage');$('mRoster').onclick=()=>show('vRoster');
 }
 
 export function init_ui_menu_2(){

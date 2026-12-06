@@ -19,6 +19,7 @@ import { TRAITS } from '../data/traits.js';
 import { PSTYLE } from '../data/playstyles.js';
 import { WORLD } from '../sim/world.js';
 import { show } from './screens.js';
+import { artOfChar, artFaceCss } from '../data/lobbyArt.js';
 import { playEntrance } from './entrance.js';
 import { CHAR_SKIN } from '../data/skins.js';
 import { rebuildRigs } from '../view/character/rig.js';
@@ -34,8 +35,8 @@ export function renderMode(){const box=$('pMode');if(!box)return;if(MATCH.mode!=
   $('pGo').textContent=sc?`出賽：對 ${sc.name} ▶`:'開始比賽 ▶';}
 // 四個位置的頭像格（出賽頁、展示台共用）：sel＝哪一格亮著；you＝要不要標出你操控的位置
 export function slotsHTML(sel,you){const pf=profCur(),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  return ROLES.map(r=>{const me=r===prep.role&&pf,c=CHARS[r].find(c=>c.id===prep.chars[r])||CHARS[r][0],sid=pvFace(r),th=PV.thumbs[sid];
-    return `<button class="slot" data-v="${r}" aria-pressed="${r===sel}" ${PLAYABLE.includes(r)||!you?'':'disabled'}><img class="th" data-th="${sid}" alt="" ${th?`src="${th}"`:'hidden'}><span class="sw" style="background:${c.hair}" ${th?'hidden':''}></span>${r===prep.role?'<span class="you">YOU</span>':''}<span class="sr">${ROLE[r].name}</span><span class="sn">${esc(me?pf.name:c.name)}</span></button>`;}).join('');}
+  return ROLES.map(r=>{const me=r===prep.role&&pf,c=CHARS[r].find(c=>c.id===prep.chars[r])||CHARS[r][0],sid=pvFace(r),art=me?null:artOfChar(c.id),th=art?'':PV.thumbs[sid];
+    return `<button class="slot" data-v="${r}" aria-pressed="${r===sel}" ${PLAYABLE.includes(r)||!you?'':'disabled'}><img class="th" data-th="${art?'':sid}" alt="" ${th?`src="${th}"`:'hidden'}><span class="sw${art?' af':''}" style="background-color:${art?art.color:c.hair};${art?artFaceCss(art,1,.8):''}" ${th?'hidden':''}></span>${r===prep.role?'<span class="you">YOU</span>':''}<span class="sr">${ROLE[r].name}</span><span class="sn">${esc(me?pf.name:c.name)}</span></button>`;}).join('');}
 // 開賽時畫面上方列出對手陣容（每場隨機）：位置、類型、最強的一項、王牌和特質；幾秒後自己消失
 export function oppIntro(){const box=$('oppIntro');if(!box||!WORLD.players||MATCH.mode==='train')return;const L=WORLD.players.filter(p=>p.team!==WORLD.ME);if(!L.length)return;
   box.innerHTML='<div class="oiT">對手陣容</div>'+L.map(p=>{const top=Object.keys(STAT).sort((a,b)=>p.st[b]-p.st[a])[0],tr=(p.traits||[]).map(t=>TRAITS[t]&&TRAITS[t].name).filter(Boolean)[0];

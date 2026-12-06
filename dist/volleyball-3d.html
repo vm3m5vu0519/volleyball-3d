@@ -777,7 +777,7 @@ body.touch .loKey{display:none}
 @keyframes lbiFlash2{0%{opacity:.7}100%{opacity:0}}
 /* 開場播的時候選單先藏著，收掉時標題和按鈕由下往上浮出來 */
 #vMenu.lbIntroOn>.wrap{opacity:0}
-#vMenu.lbIntroEnd>.wrap{animation:lbWrapIn .6s cubic-bezier(.2,.8,.2,1) both}
+#vMenu.lbIntroEnd>.wrap{animation:lbWrapIn .6s cubic-bezier(.2,.8,.2,1) .34s both}
 @keyframes lbWrapIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
 /* 換主角：舊的往左滑出去，新的進來時一道光斜斜掃過 */
 .lbStage.out .lbFig,.lbStage.out .lbTag,.lbStage.out .lbNo{transition:transform .36s cubic-bezier(.6,0,.9,.4),opacity .36s;transform:translateX(-70px);opacity:0!important}
@@ -830,6 +830,123 @@ body.touch .loKey{display:none}
   .lbNo{display:none}.lbQ,.lbEn{display:none}.lbFig.s1,.lbFig.s2{display:none}
   .lbTag{right:auto;left:32px;top:calc(env(safe-area-inset-top,0px) + 52px);bottom:auto;max-width:none;padding:5px 10px;z-index:3}.lbName{font-size:17px}.lbNum{font-size:19px}.lbPos{font-size:11px;padding:1px 8px}
 }
+/* ===== 模式主題（2026-12-07，暫時版）：每個模式頁面自己的顏色（--mc）、底紋、浮水印字、代表角色、Q 版小人、進場轉場。元素由 ui/modeArt.js 加進去，整層不接滑鼠 ===== */
+.page[data-md]{isolation:isolate;background:#0b0f18;--red:var(--mc)}
+.page[data-md]>.wrap{position:relative;z-index:1}
+.mdBack{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(95% 85% at 88% 0,color-mix(in srgb,var(--mc) 30%,#0e1420) 0,#0e1420 50%,#070a11 100%)}
+.mdBack::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,10,17,.55) 0,transparent 60%)}
+.mdPat{position:absolute;inset:-25%}
+.mdWm{position:absolute;right:-1vw;top:2vh;font:900 14vw/.8 var(--num);letter-spacing:-.02em;color:transparent;-webkit-text-stroke:2px color-mix(in srgb,var(--mc) 30%,transparent);white-space:nowrap;animation:mdWm 16s ease-in-out infinite alternate}
+.mdHero{position:absolute;right:-1vw;bottom:-22vh;width:56vh;height:122vh;background:no-repeat right bottom/contain;opacity:.5;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 45%);mask-image:linear-gradient(90deg,transparent 0,#000 45%);animation:mdFloat 6s ease-in-out infinite alternate}
+.page[data-md=match] .mdHero,.page[data-md=stage] .mdHero,.page[data-md=career] .mdHero,.page[data-md=roster] .mdHero{opacity:.14}
+@media (max-width:900px){.mdHero{opacity:.16}.mdWm{font-size:22vw;top:auto;bottom:2vh}}
+/* 各模式的底紋 */
+.page[data-md=match] .mdPat,.page[data-md=help] .mdPat{background:repeating-linear-gradient(115deg,transparent 0 70px,color-mix(in srgb,var(--mc) 15%,transparent) 70px 76px,transparent 76px 160px,rgba(255,255,255,.035) 160px 162px);animation:mdSlide 9s linear infinite}
+.page[data-md=tour] .mdBack{background:radial-gradient(80% 70% at 86% 6%,color-mix(in srgb,var(--mc) 34%,#0e1420) 0,transparent 60%),radial-gradient(80% 65% at 0 105%,rgba(216,30,58,.34),transparent 62%),#0c0f18}
+.page[data-md=tour] .mdPat{inset:auto;left:calc(86vw - 130vh);top:-124vh;width:260vh;height:260vh;background:repeating-conic-gradient(color-mix(in srgb,var(--mc) 13%,transparent) 0 5deg,transparent 5deg 15deg);-webkit-mask-image:radial-gradient(closest-side,#000 0,transparent 72%);mask-image:radial-gradient(closest-side,#000 0,transparent 72%);animation:mdSpin 90s linear infinite}
+.page[data-md=career] .mdPat{inset:0;background:linear-gradient(color-mix(in srgb,var(--mc) 13%,transparent) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,color-mix(in srgb,var(--mc) 13%,transparent) 1px,transparent 1px) 0 0/56px 56px;animation:mdGrid 7s linear infinite;-webkit-mask-image:linear-gradient(200deg,#000 0,transparent 75%);mask-image:linear-gradient(200deg,#000 0,transparent 75%)}
+.page[data-md=net] .mdPat{inset:0;background:radial-gradient(circle,color-mix(in srgb,var(--mc) 30%,transparent) 1.6px,transparent 2.2px) 0 0/30px 30px;animation:mdDots 5s linear infinite}
+.page[data-md=net] .mdBack::before{content:"";position:absolute;right:8vw;top:10vh;width:60vh;height:60vh;margin:-30vh -30vh 0 0;border-radius:50%;border:2px solid color-mix(in srgb,var(--mc) 50%,transparent);animation:mdPing 3.2s ease-out infinite}
+.page[data-md=train] .mdPat{background:repeating-linear-gradient(180deg,transparent 0 46px,color-mix(in srgb,var(--mc) 12%,transparent) 46px 49px),repeating-linear-gradient(115deg,transparent 0 220px,rgba(255,255,255,.03) 220px 224px);animation:mdRise 1.6s linear infinite}
+.page[data-md=stage] .mdPat{inset:0;background:conic-gradient(from 150deg at 28% -6%,transparent 0 8deg,color-mix(in srgb,var(--mc) 20%,transparent) 14deg 24deg,transparent 32deg),conic-gradient(from 168deg at 74% -6%,transparent 0 8deg,rgba(255,255,255,.07) 14deg 22deg,transparent 30deg);transform-origin:50% 0;animation:mdSway 7s ease-in-out infinite alternate}
+.page[data-md=roster] .mdPat{inset:0;background:radial-gradient(circle,color-mix(in srgb,var(--mc) 22%,transparent) 3px,transparent 3.6px) 0 0/24px 24px;-webkit-mask-image:linear-gradient(240deg,#000 0,transparent 62%);mask-image:linear-gradient(240deg,#000 0,transparent 62%);animation:mdDots 9s linear infinite}
+/* 標題列：模式色的直條和底線、跳動的小人 */
+.page[data-md] .head::after{background:var(--mc);width:170px}
+.page[data-md] .head h2{padding-left:14px;border-left:6px solid var(--mc)}.page[data-md] .head h2 small{color:var(--mc)}
+.mdChibi{flex:none;width:66px;height:66px;margin:-20px 0 -12px auto;background:no-repeat center bottom/contain;transform-origin:50% 100%;animation:mdHop .5s cubic-bezier(.3,0,.5,1) infinite alternate}
+.page.mdIn>.wrap{animation:mdWrapIn .5s cubic-bezier(.2,.8,.2,1) .28s both}
+/* 開場第二幕（Q 版，2026-12-07 暫時版）：放射線底、全員小人蹦出來、標題砸下來 */
+.lbPv{position:absolute;inset:0;z-index:6;overflow:hidden;background:radial-gradient(70% 70% at 50% 42%,#ff8a2a 0,#e2560a 45%,#7a2a05 100%);animation:lbPvIn .28s ease-out both}
+.lbPvB{position:absolute;left:50%;top:42%;width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;background:repeating-conic-gradient(rgba(255,255,255,.16) 0 4deg,transparent 4deg 12deg);animation:mdSpin 40s linear infinite}
+.lbPvF{position:absolute;inset:0;background:#fff;animation:lbPvFl .5s ease-out both}
+.lbPvT{position:absolute;left:0;right:0;top:15vh;text-align:center;font:900 min(15vw,26vh)/1 var(--pix);color:#fff;letter-spacing:.04em;text-shadow:0 .06em 0 #0e1420,0 .1em .3em rgba(0,0,0,.4);animation:lbPvT .55s cubic-bezier(.2,1.5,.4,1) .15s both}
+.lbPvT small{display:block;font:800 min(2.2vw,4vh)/2 var(--num);letter-spacing:.5em;color:#0e1420;text-shadow:none}.lbPvT em{color:#0e1420;text-shadow:0 .06em 0 #fff}
+.lbPvRow{position:absolute;left:2vw;right:2vw;bottom:5vh;display:flex;justify-content:center;align-items:flex-end;gap:.4vw}
+.lbPvRow u{position:relative;flex:0 1 auto;width:min(7.6vw,17vh);aspect-ratio:1/1.25;background:no-repeat center bottom/contain;transform-origin:50% 100%;filter:drop-shadow(0 6px 0 rgba(0,0,0,.28));animation:lbPvPop .45s cubic-bezier(.2,1.7,.4,1) both,mdHop .3s cubic-bezier(.3,0,.5,1) infinite alternate;animation-delay:calc(var(--k)*65ms + .3s),calc(var(--k)*65ms + .78s)}
+.lbPvRow u:nth-child(2n){margin-bottom:3vh}
+.lbPvRow u::before{content:"";position:absolute;left:8%;right:8%;bottom:-4%;height:12%;border-radius:50%;background:var(--lb);z-index:-1;opacity:.9}
+.lbIntro.bye .lbPv{opacity:0;transform:scale(1.08);transition:opacity .3s,transform .3s}
+@keyframes lbPvIn{from{opacity:0}to{opacity:1}}@keyframes lbPvFl{from{opacity:.95}to{opacity:0}}
+@keyframes lbPvT{from{opacity:0;transform:scale(2.6) rotate(-4deg)}to{opacity:1;transform:none}}
+@keyframes lbPvPop{from{opacity:0;transform:translateY(60%) scale(.3)}to{opacity:1;transform:none}}
+@media (max-width:700px){.lbPvRow u{width:min(15vw,17vh)}}
+/* 結算畫面的小人 */
+.resCh{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:6px;height:96px;margin:-4px 0 6px}
+.resCh u{width:76px;height:94px;background:no-repeat center bottom/contain;transform-origin:50% 100%}
+.resCh.win u{animation:mdHop .34s cubic-bezier(.3,0,.5,1) infinite alternate;animation-delay:calc(var(--k)*-.11s)}
+.resCh.lose u{filter:grayscale(.7) brightness(.72);animation:resSad 2.4s ease-in-out infinite alternate}
+.resCh.win::before{content:"";position:absolute;inset:-34px -10px 0;pointer-events:none;background:radial-gradient(circle,#ffd23f 2.5px,transparent 3px) 0 0/38px 44px,radial-gradient(circle,#ff5fb0 2.5px,transparent 3px) 14px 20px/46px 52px,radial-gradient(circle,#3aa0ff 2.5px,transparent 3px) 26px 8px/52px 40px;animation:resConf 1.4s linear infinite}
+@keyframes resConf{to{background-position:0 44px,14px 72px,26px 48px}}
+@keyframes resSad{from{transform:rotate(-9deg) translateY(4px)}to{transform:rotate(-4deg) translateY(7px)}}
+/* 主選單：名牌上的小人、每個位置自己的背景特效（主攻＝往上飄的火星、攔中＝一道道牆、副攻＝橫向速度線、舉球＝繞圈的軌道） */
+.lbCh{position:absolute;right:-18px;top:-64px;width:84px;height:84px;background:no-repeat center bottom/contain;transform-origin:50% 100%;animation:mdHop .5s cubic-bezier(.3,0,.5,1) infinite alternate;filter:drop-shadow(0 4px 0 rgba(0,0,0,.3))}
+.lbFx{position:absolute;right:calc(var(--lbR) - 6vh);top:0;bottom:0;width:calc(var(--lbH)*.62);z-index:1;pointer-events:none;opacity:.9}
+.lbFx.fx-oh{background:radial-gradient(circle,color-mix(in srgb,var(--lb) 80%,#fff) 2px,transparent 3px) 0 0/90px 130px,radial-gradient(circle,#fff 1.5px,transparent 2.5px) 40px 60px/120px 170px,radial-gradient(circle,color-mix(in srgb,var(--lb) 70%,#fff) 3px,transparent 4px) 70px 20px/160px 210px;animation:fxUp 5s linear infinite;-webkit-mask-image:linear-gradient(0deg,#000 0,transparent 80%);mask-image:linear-gradient(0deg,#000 0,transparent 80%)}
+.lbFx.fx-mb{background:repeating-linear-gradient(90deg,transparent 0 46px,color-mix(in srgb,var(--lb) 26%,transparent) 46px 60px,transparent 60px 92px,rgba(255,255,255,.07) 92px 96px);animation:fxWall 2.6s ease-in-out infinite alternate;-webkit-mask-image:linear-gradient(0deg,transparent 0,#000 30%,#000 70%,transparent 100%);mask-image:linear-gradient(0deg,transparent 0,#000 30%,#000 70%,transparent 100%)}
+.lbFx.fx-op{background:repeating-linear-gradient(0deg,transparent 0 38px,color-mix(in srgb,var(--lb) 55%,#fff) 38px 40px,transparent 40px 96px,rgba(255,255,255,.35) 96px 97px);background-size:300% 100%;animation:fxDash .9s linear infinite;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%,transparent 62%,#000 82%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 30%,transparent 62%,#000 82%,transparent 100%);opacity:.5}
+.lbFx.fx-s::before,.lbFx.fx-s::after{content:"";position:absolute;left:50%;top:44%;width:86%;aspect-ratio:1/.34;margin-left:-43%;border-radius:50%;border:2px solid color-mix(in srgb,var(--lb) 75%,#fff);border-left-color:transparent;border-bottom-color:transparent;animation:fxOrb 3.6s linear infinite}
+.lbFx.fx-s::after{width:112%;margin-left:-56%;top:52%;opacity:.5;animation-duration:5.4s;animation-direction:reverse}
+@keyframes fxUp{to{background-position:0 -130px,40px -110px,70px -190px}}
+@keyframes fxWall{from{transform:translateY(5vh) scaleY(.82)}to{transform:translateY(-2vh) scaleY(1)}}
+@keyframes fxDash{to{transform:translateX(-12%)}}
+@keyframes fxOrb{to{transform:rotate(360deg)}}
+@media (max-width:900px){.lbFx{display:none}.lbCh{width:56px;height:56px;top:-44px;right:-8px}}
+@media (prefers-reduced-motion:reduce){.lbFx,.lbFx::before,.lbFx::after,.lbCh,.resCh u,.resCh::before{animation:none!important}}
+/* 進場轉場 */
+.mdWipe{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
+.mdWipe>i{position:absolute;top:-10%;bottom:-10%;left:-25%;width:150%;background:var(--mc);animation:mdWp .78s cubic-bezier(.75,0,.2,1) both}
+.mdWipe>i+i{background:repeating-linear-gradient(90deg,transparent 0 90px,color-mix(in srgb,var(--mc) 16%,transparent) 90px 96px),radial-gradient(60% 90% at 70% 50%,color-mix(in srgb,var(--mc) 34%,#0b0f18) 0,#0b0f18 70%);animation-delay:.07s;animation-duration:.71s}
+.mdWipe>b{position:absolute;left:8vw;top:50%;font:900 clamp(34px,7vw,88px)/1 var(--pix);color:#fff;letter-spacing:.04em;animation:mdWt .8s ease-out both}
+.mdWipe>b small{display:block;font:800 clamp(12px,1.6vw,20px)/1.8 var(--num);letter-spacing:.4em;color:var(--mc)}
+.mdWipe>u{position:absolute;left:0;bottom:12vh;width:40vh;height:40vh;filter:drop-shadow(0 10px 0 rgba(0,0,0,.35));background:no-repeat center bottom/contain;animation:mdRun .9s linear both}
+/* 主選單的模式按鈕 */
+#vMenu .menuNav .mb{position:relative;overflow:hidden}
+#vMenu .menuNav .mb[data-md]{border-left-color:var(--mc)}
+#vMenu .menuNav .mb[data-md]:not(.big)::after{content:"";position:absolute;right:0;top:0;bottom:0;width:110px;background:linear-gradient(105deg,transparent 34%,color-mix(in srgb,var(--mc) 24%,transparent) 34.5%);pointer-events:none}
+#vMenu .menuNav .mb[data-md]:not(.big):hover{border-color:var(--mc)}
+.mbC{position:absolute;right:8px;bottom:-5px;width:56px;height:56px;background:no-repeat center bottom/contain;transform-origin:50% 100%;z-index:1;pointer-events:none;animation:mdBob 2.2s ease-in-out infinite alternate}
+.mb.big .mbC{width:82px;height:82px;right:14px;bottom:-8px}
+.mb:nth-child(2n) .mbC{animation-delay:-.7s}.mb:nth-child(3n) .mbC{animation-delay:-1.3s}
+.mb:hover .mbC,.mb:focus-visible .mbC{animation:mdHop .26s cubic-bezier(.3,0,.5,1) infinite alternate}
+@keyframes mdSlide{to{transform:translateX(-178.75px)}}
+@keyframes mdSpin{to{transform:rotate(360deg)}}
+@keyframes mdGrid{to{background-position:56px 56px,56px 56px}}
+@keyframes mdDots{to{background-position:30px 60px}}
+@keyframes mdRise{to{transform:translateY(-49px)}}
+@keyframes mdSway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes mdPing{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+@keyframes mdWm{from{transform:translateX(0)}to{transform:translateX(-5vw)}}
+@keyframes mdFloat{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+@keyframes mdHop{from{transform:translateY(0) scale(1.07,.93)}to{transform:translateY(-10px) scale(.96,1.05)}}
+@keyframes mdBob{from{transform:translateY(3px) rotate(-3deg)}to{transform:translateY(0) rotate(3deg)}}
+@keyframes mdWrapIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes mdWp{0%{transform:translateX(-112%) skewX(-16deg)}42%,58%{transform:translateX(0) skewX(-16deg)}100%{transform:translateX(112%) skewX(-16deg)}}
+@keyframes mdWt{0%,22%{opacity:0;transform:translate(-50px,-50%)}42%,60%{opacity:1;transform:translate(0,-50%)}82%,100%{opacity:0;transform:translate(70px,-50%)}}
+@keyframes mdRun{0%{transform:translate(-30vh,0) rotate(-8deg)}17%{transform:translate(14vw,-6vh) rotate(4deg)}34%{transform:translate(34vw,0) rotate(-4deg)}51%{transform:translate(54vw,-6vh) rotate(4deg)}68%{transform:translate(74vw,0) rotate(-4deg)}85%{transform:translate(94vw,-6vh) rotate(4deg)}100%{transform:translate(112vw,0) rotate(0)}}
+/* 角色圖鑑 */
+.rsBody{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:16px;align-items:start}
+.rsList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rsG{grid-column:1/-1;font:800 12px var(--num);letter-spacing:.22em;color:var(--dim);margin-top:4px}.rsG:first-child{margin-top:0}
+.rsT{position:relative;aspect-ratio:1/1;border:2px solid transparent;border-bottom:3px solid var(--rc);border-radius:var(--r);overflow:hidden;background-color:color-mix(in srgb,var(--rc) 30%,#141b2a);padding:0;cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .12s}
+.rsT i{position:absolute;inset:0}.rsT b{position:absolute;left:0;right:0;bottom:0;padding:12px 7px 3px;font-size:13px;font-weight:900;color:#fff;background:linear-gradient(0deg,rgba(7,10,17,.92),transparent);text-align:left}
+.rsT:hover{transform:translateY(-2px)}.rsT[aria-pressed="true"]{border-color:var(--rc);transform:translateY(-3px);box-shadow:0 8px 20px color-mix(in srgb,var(--rc) 45%,transparent)}
+.rsShow{position:relative;min-height:min(76vh,660px);border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:linear-gradient(112deg,#111827 0,#111827 47%,color-mix(in srgb,var(--rc) 60%,#0e1420) 47.2%,color-mix(in srgb,var(--rc) 28%,#0e1420) 100%)}
+.rsShow::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(112deg,transparent 0 46px,rgba(255,255,255,.05) 46px 48px);-webkit-mask-image:linear-gradient(90deg,transparent 45%,#000 60%);mask-image:linear-gradient(90deg,transparent 45%,#000 60%)}
+.rsNo{position:absolute;right:2%;top:-3%;font:900 min(36vh,300px)/1 var(--num);color:rgba(255,255,255,.16);animation:rsFade .6s ease-out both}
+.rsFig{position:absolute;right:1%;top:3%;bottom:-46%;width:52%;background:no-repeat center bottom/contain;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5));animation:rsFigIn .55s cubic-bezier(.2,.8,.2,1) both,mdFloat 5s ease-in-out .6s infinite alternate}
+.rsInfo{position:relative;z-index:2;box-sizing:border-box;padding:22px 24px;width:48%;min-height:inherit;display:flex;flex-direction:column;gap:11px;animation:rsInfoIn .45s ease-out both}
+.rsPos{align-self:flex-start;background:var(--rc);color:#0e1420;font-weight:900;font-size:13px;padding:2px 12px;border-radius:20px}
+.rsInfo h3{margin:0;font-size:58px;font-weight:900;line-height:1;color:#fff}.rsInfo h3 small{font:800 16px var(--num);letter-spacing:.3em;color:var(--rc);margin-left:12px}
+.rsQ{margin:0;font-size:15px;line-height:1.5;border-left:3px solid var(--rc);padding-left:10px}
+.rsSt{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:13px;margin-top:4px}
+.rsSt u{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}.rsSt u i{display:block;height:100%;width:var(--v);background:var(--rc);border-radius:4px;transform-origin:0 50%;animation:rsBar .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k)*60ms + .15s)}
+.rsSt em{font:800 14px var(--num)}.rsNote{font-size:13px;color:var(--dim);margin:0}
+.rsChibi{margin-top:auto;width:120px;height:120px;background:no-repeat center bottom/contain;transform-origin:50% 100%;animation:mdHop .46s cubic-bezier(.3,0,.5,1) infinite alternate}
+@keyframes rsFigIn{from{opacity:0;transform:translateX(90px)}to{opacity:1;transform:none}}
+@keyframes rsInfoIn{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+@keyframes rsBar{from{transform:scaleX(0)}to{transform:none}}@keyframes rsFade{from{opacity:0}to{opacity:1}}
+@media (max-width:820px){.rsBody{grid-template-columns:1fr}.rsList{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.rsG{display:none}.rsT b{font-size:11px;padding:8px 4px 2px}.rsInfo{width:60%;padding:14px}.rsInfo h3{font-size:36px}.rsFig{width:62%;right:-12%}.rsShow{min-height:440px}.rsChibi{width:84px;height:84px}}
+@media (prefers-reduced-motion:reduce){.mdPat,.mdWm,.mdHero,.mdChibi,.mbC,.rsFig,.rsInfo,.rsNo,.rsChibi,.rsSt u i,.page.mdIn>.wrap,.page[data-md=net] .mdBack::before{animation:none!important}}
 </style>
 </head>
 <body>
@@ -841,13 +958,15 @@ body.touch .loKey{display:none}
   <div class="wrap center"><div>
     <div class="logo"><span class="kick">VOLLEY ARENA</span><h1>熱血排球</h1><span class="tag">3D・4 對 4 排球</span></div>
     <nav class="menuNav">
-      <button class="mb big" id="mStart">開始比賽<small>選位置，馬上打</small></button>
+      <button class="mb big" id="mStart">快速比賽<small>選位置，馬上打</small></button>
       <button class="mb" id="mTour">全國大賽<small>一所一所打上去</small></button>
-      <button class="mb" id="mStage">展示台<small>換外觀・培養角色和隊友</small></button>
+      <button class="mb" id="mTree">生涯<small>我的球隊・角色成長</small></button>
       <button class="mb" id="mNet">多人連線<small>加入房間</small></button>
       <button class="mb" id="mTrain">訓練<small>單項練習</small></button>
+      <button class="mb" id="mStage">展示台<small>換外觀</small></button>
+      <button class="mb" id="mRoster">角色圖鑑<small>12 位角色</small></button>
     </nav>
-    <div class="menuMini"><button class="tb" id="mTree">球隊培養</button><button class="tb" id="mSettings">設定</button><button class="tb" id="mHelp">操作說明</button><button class="tb" id="mSkin">上傳模型</button><button class="tb" id="mMocap">動作擷取</button></div>
+    <div class="menuMini"><button class="tb" id="mSettings">設定</button><button class="tb" id="mHelp">操作說明</button><button class="tb" id="mSkin">上傳模型</button><button class="tb" id="mMocap">動作擷取</button></div>
     <p class="sub menuCred">角色模型：three-vrm-girl、VRM1_Constraint_Twist_Sample © pixiv Inc.；Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）；人偶 Quaternius（CC0）；原創角色立繪以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）。</p>
   </div></div>
 </div>
@@ -931,13 +1050,17 @@ body.touch .loKey{display:none}
   <div class="tuGrid"><div class="tuMap" id="tuMap"></div><div class="sec tuIntel" id="tuIntel"></div></div>
 </div></div>
 
+<div class="page" id="vRoster" hidden><div class="wrap">
+  <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>角色圖鑑<small>CHARACTERS</small></h2></div>
+  <div class="rsBody"><div class="rsList" id="rsList"></div><div class="rsShow" id="rsShow"></div></div>
+</div></div>
 <div class="page" id="vHelp" hidden><div class="wrap">
   <div class="head"><button class="tb" data-go="vMenu">← 主選單</button><h2>操作說明<small>HOW TO PLAY</small></h2></div>
   <div class="help" id="helpList"></div>
 </div></div>
 
 <div class="page" id="vTree" hidden><div class="wrap">
-  <div class="head"><button class="tb" id="trBack">← 賽前準備</button><h2>我的球隊<small>MY TEAM</small></h2><div class="big2" id="trWho" style="margin-left:auto"></div></div>
+  <div class="head"><button class="tb" id="trBack">← 賽前準備</button><h2>生涯・我的球隊<small>CAREER</small></h2><div class="big2" id="trWho" style="margin-left:auto"></div></div>
   <div class="pgTabs" id="trTabs" role="tablist"></div>
   <div id="trBody">
     <div class="pgP" id="pgTeam"><div id="pfMates"></div></div>
@@ -1838,24 +1961,24 @@ var STAT = { pow: "力量", jmp: "彈跳", spd: "速度", rcv: "接球", set: "�
 var CHARS = {
   // 外攻手 Outside Hitter
   oh: [
-    { id: "oh1", name: "外攻一", hair: "#3a2418", style: "spiky", type: "重砲型", st: { pow: 9, jmp: 7, spd: 6, rcv: 4, set: 3, blk: 5 }, note: "扣球最重" },
-    { id: "oh2", name: "外攻二", hair: "#26324e", style: "spiky", type: "高點型", st: { pow: 7, jmp: 9, spd: 6, rcv: 4, set: 3, blk: 6 }, note: "跳得最高，能從攔網上面打" },
-    { id: "oh3", name: "外攻三", hair: "#4a3214", style: "short", type: "全能型", st: { pow: 7, jmp: 7, spd: 7, rcv: 6, set: 4, blk: 5 }, note: "接球也穩" }
+    { id: "oh1", name: "晴", hair: "#3a2418", style: "spiky", type: "重砲型", st: { pow: 9, jmp: 7, spd: 6, rcv: 4, set: 3, blk: 5 }, note: "扣球最重" },
+    { id: "oh2", name: "空", hair: "#26324e", style: "spiky", type: "高點型", st: { pow: 7, jmp: 9, spd: 6, rcv: 4, set: 3, blk: 6 }, note: "跳得最高，能從攔網上面打" },
+    { id: "oh3", name: "凪", hair: "#4a3214", style: "short", type: "全能型", st: { pow: 7, jmp: 7, spd: 7, rcv: 6, set: 4, blk: 5 }, note: "接球也穩" }
   ],
   mb: [
-    { id: "mb1", name: "中柱一", hair: "#3a3a28", style: "short", type: "高牆型", st: { pow: 6, jmp: 7, spd: 5, rcv: 3, set: 3, blk: 9 }, note: "攔網最強" },
-    { id: "mb2", name: "中柱二", hair: "#e8c040", style: "spiky", type: "速攻型", st: { pow: 6, jmp: 8, spd: 9, rcv: 3, set: 2, blk: 5 }, note: "起跳最快，快攻幾乎接不到" },
-    { id: "mb3", name: "中柱三", hair: "#7a3a7a", style: "pony", type: "平衡型", st: { pow: 6, jmp: 7, spd: 7, rcv: 5, set: 4, blk: 7 }, note: "快攻和攔網都穩" }
+    { id: "mb1", name: "岳", hair: "#3a3a28", style: "short", type: "高牆型", st: { pow: 6, jmp: 7, spd: 5, rcv: 3, set: 3, blk: 9 }, note: "攔網最強" },
+    { id: "mb2", name: "光", hair: "#e8c040", style: "spiky", type: "速攻型", st: { pow: 6, jmp: 8, spd: 9, rcv: 3, set: 2, blk: 5 }, note: "起跳最快，快攻幾乎接不到" },
+    { id: "mb3", name: "嵐", hair: "#7a3a7a", style: "pony", type: "平衡型", st: { pow: 6, jmp: 7, spd: 7, rcv: 5, set: 4, blk: 7 }, note: "快攻和攔網都穩" }
   ],
   op: [
-    { id: "op1", name: "對角一", hair: "#e09a3a", style: "pony", type: "速度型", st: { pow: 6, jmp: 6, spd: 9, rcv: 7, set: 4, blk: 4 }, note: "跑得最快，防守範圍大" },
-    { id: "op2", name: "對角二", hair: "#2a2a33", style: "short", type: "力量型", st: { pow: 8, jmp: 6, spd: 5, rcv: 6, set: 3, blk: 7 }, note: "右邊重砲，也很會攔" },
-    { id: "op3", name: "對角三", hair: "#7a4a22", style: "bowl", type: "防守型", st: { pow: 5, jmp: 5, spd: 7, rcv: 9, set: 5, blk: 4 }, note: "一傳最穩" }
+    { id: "op1", name: "茜", hair: "#e09a3a", style: "pony", type: "速度型", st: { pow: 6, jmp: 6, spd: 9, rcv: 7, set: 4, blk: 4 }, note: "跑得最快，防守範圍大" },
+    { id: "op2", name: "迅", hair: "#2a2a33", style: "short", type: "力量型", st: { pow: 8, jmp: 6, spd: 5, rcv: 6, set: 3, blk: 7 }, note: "右邊重砲，也很會攔" },
+    { id: "op3", name: "小桃", hair: "#7a4a22", style: "bowl", type: "防守型", st: { pow: 5, jmp: 5, spd: 7, rcv: 9, set: 5, blk: 4 }, note: "一傳最穩" }
   ],
   set: [
-    { id: "s1", name: "舉球一", hair: "#f07aa0", style: "buns", type: "精準型", st: { pow: 3, jmp: 5, spd: 7, rcv: 5, set: 9, blk: 4 }, note: "托球最準" },
-    { id: "s2", name: "舉球二", hair: "#c9c2ff", style: "pony", type: "攻擊型", st: { pow: 5, jmp: 6, spd: 6, rcv: 5, set: 7, blk: 6 }, note: "偶爾自己二次吊球" },
-    { id: "s3", name: "舉球三", hair: "#5a3a20", style: "bowl", type: "快攻型", st: { pow: 3, jmp: 5, spd: 8, rcv: 5, set: 8, blk: 4 }, note: "節奏快，愛打快攻" }
+    { id: "s1", name: "澪", hair: "#f07aa0", style: "buns", type: "精準型", st: { pow: 3, jmp: 5, spd: 7, rcv: 5, set: 9, blk: 4 }, note: "托球最準" },
+    { id: "s2", name: "雪", hair: "#c9c2ff", style: "pony", type: "攻擊型", st: { pow: 5, jmp: 6, spd: 6, rcv: 5, set: 7, blk: 6 }, note: "偶爾自己二次吊球" },
+    { id: "s3", name: "朔", hair: "#5a3a20", style: "bowl", type: "快攻型", st: { pow: 3, jmp: 5, spd: 8, rcv: 5, set: 8, blk: 4 }, note: "節奏快，愛打快攻" }
   ]
 };
 
@@ -8167,7 +8290,7 @@ function openTour() {
   show("vTour");
 }
 var fmt = (s) => s.sets > 1 ? `${s.win} 分・三局兩勝` : `${s.win} 分一局`;
-var crest = (s, w, bg, ink) => `<svg class="crest" width="${w}" height="${Math.round(w * 60 / 52)}" viewBox="0 0 52 60" aria-hidden="true"><path d="M2 2h48v34c0 12-10 18-24 22C12 54 2 48 2 36z" fill="${bg || s.col}"/><text x="26" y="36" text-anchor="middle" fill="${ink || "#0e1420"}">${esc2(s.name[0])}</text></svg>`;
+var crest = (s, w, bg2, ink) => `<svg class="crest" width="${w}" height="${Math.round(w * 60 / 52)}" viewBox="0 0 52 60" aria-hidden="true"><path d="M2 2h48v34c0 12-10 18-24 22C12 54 2 48 2 36z" fill="${bg2 || s.col}"/><text x="26" y="36" text-anchor="middle" fill="${ink || "#0e1420"}">${esc2(s.name[0])}</text></svg>`;
 var first = (t) => String(t).split(/[；。]/)[0];
 function tipsOf(s, K) {
   const L = [(K.tips || [])[0]].filter(Boolean);
@@ -8273,6 +8396,199 @@ function init_ui_tour() {
     }
   });
 }
+
+// src/data/lobbyArt.js
+var LOBBY_ART = [
+  {
+    id: "haru",
+    ch: "oh1",
+    name: "晴",
+    en: "HARU",
+    no: 5,
+    pos: "主攻手",
+    color: "#ff7a1a",
+    quote: "最後一分？交給我，越關鍵我越想打。",
+    url: "skins/_temp/art/haru.webp",
+    w: 651,
+    h: 1600,
+    face: [0.53, 0.115, 0.25],
+    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+  },
+  // 以下四位的主圖還沒定稿（暫時用目前最好的一張），大廳預設還是晴；先給大招演出用
+  {
+    id: "mio",
+    ch: "s1",
+    name: "澪",
+    en: "MIO",
+    no: 2,
+    pos: "舉球員",
+    color: "#3aa0ff",
+    quote: "先看完對面怎麼站，再決定球給誰。",
+    url: "skins/_temp/art/mio.webp",
+    w: 577,
+    h: 1600,
+    face: [0.56, 0.11, 0.25],
+    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+  },
+  {
+    id: "ran",
+    ch: "mb3",
+    name: "嵐",
+    en: "RAN",
+    no: 11,
+    pos: "攔中手",
+    color: "#3fe0a8",
+    quote: "網前這一步，我不會讓。",
+    url: "skins/_temp/art/ran.webp",
+    w: 583,
+    h: 1600,
+    face: [0.47, 0.13, 0.25],
+    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+  },
+  {
+    id: "momo",
+    ch: "op3",
+    name: "小桃",
+    en: "MOMO",
+    no: 8,
+    pos: "自由球員",
+    color: "#ff5fb0",
+    quote: "還沒落地！都還沒落地！",
+    url: "skins/_temp/art/momo.webp",
+    w: 784,
+    h: 1600,
+    face: [0.52, 0.13, 0.28],
+    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+  },
+  {
+    id: "jin",
+    ch: "op2",
+    name: "迅",
+    en: "JIN",
+    no: 1,
+    pos: "右攻手",
+    color: "#ff3b3b",
+    quote: "後排也是我的起跳點。",
+    url: "skins/_temp/art/jin.webp",
+    w: 615,
+    h: 1600,
+    face: [0.5, 0.105, 0.25],
+    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+  },
+  // 2026-12-06：照現有角色補的七位（小圖、還沒放大，先給大招演出和主選單用）
+  {
+    id: "sora",
+    ch: "oh2",
+    name: "空",
+    en: "SORA",
+    no: 9,
+    pos: "左攻手",
+    color: "#2f7dff",
+    quote: "攔網再高，我也從上面打下去。",
+    url: "skins/_temp/art/sora.webp",
+    w: 755,
+    h: 1216,
+    face: [0.64, 0.11, 0.25],
+    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+  },
+  {
+    id: "nagi",
+    ch: "oh3",
+    name: "凪",
+    en: "NAGI",
+    no: 6,
+    pos: "左攻手",
+    color: "#a6e22e",
+    quote: "爛球給我，我來處理。",
+    url: "skins/_temp/art/nagi.webp",
+    w: 495,
+    h: 1216,
+    face: [0.52, 0.1, 0.25],
+    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+  },
+  {
+    id: "hikari",
+    ch: "mb2",
+    name: "光",
+    en: "HIKARI",
+    no: 10,
+    pos: "快攻手",
+    color: "#ffd23f",
+    quote: "球還沒到，我已經在上面了！",
+    url: "skins/_temp/art/hikari.webp",
+    w: 515,
+    h: 1216,
+    face: [0.5, 0.105, 0.25],
+    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+  },
+  {
+    id: "akane",
+    ch: "op1",
+    name: "茜",
+    en: "AKANE",
+    no: 4,
+    pos: "右攻手",
+    color: "#22c7b8",
+    quote: "追得到的球，就不算好球。",
+    url: "skins/_temp/art/akane.webp",
+    w: 632,
+    h: 1216,
+    face: [0.57, 0.13, 0.25],
+    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+  },
+  {
+    id: "yuki",
+    ch: "s2",
+    name: "雪",
+    en: "YUKI",
+    no: 3,
+    pos: "舉球員",
+    color: "#9b6bff",
+    quote: "你們以為我會舉給誰？",
+    url: "skins/_temp/art/yuki.webp",
+    w: 515,
+    h: 1216,
+    face: [0.48, 0.09, 0.25],
+    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+  },
+  {
+    id: "gaku",
+    ch: "mb1",
+    name: "岳",
+    en: "GAKU",
+    no: 12,
+    pos: "攔中手",
+    color: "#8a5cff",
+    quote: "……過不去的。",
+    url: "skins/_temp/art/gaku.webp",
+    w: 514,
+    h: 1600,
+    face: [0.5, 0.09, 0.2],
+    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+  },
+  {
+    id: "saku",
+    ch: "s3",
+    name: "朔",
+    en: "SAKU",
+    no: 7,
+    pos: "舉球員",
+    color: "#ffcf33",
+    quote: "下一球給誰，猜猜看。",
+    url: "skins/_temp/art/saku.webp",
+    w: 779,
+    h: 1600,
+    face: [0.5, 0.094, 0.23],
+    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+  }
+];
+var artById = (id) => LOBBY_ART.find((a) => a.id === id) || null;
+var artOfChar = (ch) => LOBBY_ART.find((a) => a.ch === ch) || null;
+var artFaceCss = (a, r = 1, k = 1) => {
+  const b = a.face[2] * a.h / k, l = a.face[0] * a.w - b / 2, t = a.face[1] * a.h - b * r * 0.42;
+  return `background-image:url(${a.url});background-size:${(a.w / b * 100).toFixed(1)}% auto;background-position:${(l / (a.w - b) * 100).toFixed(1)}% ${(t / (a.h - r * b) * 100).toFixed(1)}%;background-repeat:no-repeat`;
+};
+var chibiUrl = (a) => a.url.replace("/art/", "/art/chibi/");
 
 // src/data/entrances.js
 var ENT_LINE = {
@@ -10922,12 +11238,12 @@ function accRadius(pts, bones, a, b, t0, t1, q, mw) {
 function accMat(c, o = {}) {
   return new TH.MeshToonMaterial(Object.assign({ color: new TH.Color(c), gradientMap: gmS }, o));
 }
-function accBibTex(num, bg, fg) {
+function accBibTex(num, bg2, fg) {
   const cv = document.createElement("canvas");
   cv.width = 128;
   cv.height = 144;
   const g = cv.getContext("2d");
-  g.fillStyle = bg;
+  g.fillStyle = bg2;
   g.beginPath();
   const r = 18;
   g.moveTo(r, 0);
@@ -12060,10 +12376,10 @@ function renderMode() {
   $("pGo").textContent = sc ? `出賽：對 ${sc.name} ▶` : "開始比賽 ▶";
 }
 function slotsHTML(sel, you) {
-  const pf = profCur(), esc5 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const pf = profCur(), esc6 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   return ROLES.map((r) => {
-    const me = r === prep.role && pf, c = CHARS[r].find((c2) => c2.id === prep.chars[r]) || CHARS[r][0], sid = pvFace(r), th = PV2.thumbs[sid];
-    return `<button class="slot" data-v="${r}" aria-pressed="${r === sel}" ${PLAYABLE.includes(r) || !you ? "" : "disabled"}><img class="th" data-th="${sid}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw" style="background:${c.hair}" ${th ? "hidden" : ""}></span>${r === prep.role ? '<span class="you">YOU</span>' : ""}<span class="sr">${ROLE[r].name}</span><span class="sn">${esc5(me ? pf.name : c.name)}</span></button>`;
+    const me = r === prep.role && pf, c = CHARS[r].find((c2) => c2.id === prep.chars[r]) || CHARS[r][0], sid = pvFace(r), art = me ? null : artOfChar(c.id), th = art ? "" : PV2.thumbs[sid];
+    return `<button class="slot" data-v="${r}" aria-pressed="${r === sel}" ${PLAYABLE.includes(r) || !you ? "" : "disabled"}><img class="th" data-th="${art ? "" : sid}" alt="" ${th ? `src="${th}"` : "hidden"}><span class="sw${art ? " af" : ""}" style="background-color:${art ? art.color : c.hair};${art ? artFaceCss(art, 1, 0.8) : ""}" ${th ? "hidden" : ""}></span>${r === prep.role ? '<span class="you">YOU</span>' : ""}<span class="sr">${ROLE[r].name}</span><span class="sn">${esc6(me ? pf.name : c.name)}</span></button>`;
   }).join("");
 }
 function oppIntro() {
@@ -12254,8 +12570,36 @@ function init_ui_stage() {
   });
 }
 
+// src/ui/roster.js
+var RS = { cur: "" };
+var GROUPS = [["oh", "主攻手 OUTSIDE"], ["mb", "攔中手 MIDDLE"], ["op", "副攻手 OPPOSITE"], ["set", "舉球員 SETTER"]];
+var esc4 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function rsShow(a) {
+  const box2 = $("rsShow");
+  if (!box2 || !a) return;
+  RS.cur = a.id;
+  let c = null;
+  for (const r in CHARS) c = c || CHARS[r].find((x) => x.id === a.ch);
+  box2.style.setProperty("--rc", a.color);
+  box2.innerHTML = `<b class="rsNo" aria-hidden="true">${String(a.no).padStart(2, "0")}</b><i class="rsFig" style="background-image:url(${a.url})"></i>
+    <div class="rsInfo"><span class="rsPos">${esc4(a.pos)}${c ? "・" + esc4(c.type) : ""}</span><h3>${esc4(a.name)}<small>${esc4(a.en || "")}</small></h3><p class="rsQ">「${esc4(a.quote)}」</p>
+    ${c ? `<div class="rsSt">${Object.keys(STAT).map((k, i) => `<span>${STAT[k]}</span><u><i style="--v:${c.st[k] * 10}%;--k:${i}"></i></u><em>${st100(c.st[k])}</em>`).join("")}</div><p class="rsNote">${esc4(c.note || "")}</p>` : ""}
+    <i class="rsChibi" style="background-image:url(${chibiUrl(a)})"></i></div>`;
+  $("rsList").querySelectorAll(".rsT").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === a.id));
+}
+function renderRoster() {
+  const list = $("rsList");
+  if (!list) return;
+  list.innerHTML = GROUPS.map(([r, t]) => `<div class="rsG">${t}</div>` + (CHARS[r] || []).map((c) => {
+    const a = LOBBY_ART.find((x) => x.ch === c.id);
+    return a ? `<button class="rsT" data-v="${a.id}" style="--rc:${a.color}" aria-pressed="false"><i style="${artFaceCss(a, 1, 0.85)}"></i><b>${esc4(a.name)}</b></button>` : "";
+  }).join("")).join("");
+  list.querySelectorAll(".rsT").forEach((b) => b.onclick = () => rsShow(artById(b.dataset.v)));
+  rsShow(artById(RS.cur) || LOBBY_ART[0]);
+}
+
 // src/ui/screens.js
-var PAGES = ["vMenu", "vPrep", "vHelp", "vPause", "vOver", "vSet", "vMocap", "vSkin", "vNet", "vTrain", "vTree", "vTour", "vStage"];
+var PAGES = ["vMenu", "vPrep", "vHelp", "vPause", "vOver", "vSet", "vMocap", "vSkin", "vNet", "vTrain", "vTree", "vTour", "vStage", "vRoster"];
 function show(id) {
   PAGES.filter((x) => x !== "vSet").forEach((x) => $(x).hidden = x !== id);
   if (id) {
@@ -12266,6 +12610,7 @@ function show(id) {
   if (id === "vStage") renderStage();
   if (id === "vHelp") renderHelp();
   if (id === "vTour") renderTour();
+  if (id === "vRoster") renderRoster();
 }
 function toMenu(v) {
   if (v === "vMenu") {
@@ -12279,196 +12624,8 @@ function init_ui_screens() {
   });
 }
 
-// src/data/lobbyArt.js
-var LOBBY_ART = [
-  {
-    id: "haru",
-    ch: "oh1",
-    name: "晴",
-    en: "HARU",
-    no: 5,
-    pos: "主攻手",
-    color: "#ff7a1a",
-    quote: "最後一分？交給我，越關鍵我越想打。",
-    url: "skins/_temp/art/haru.webp",
-    w: 651,
-    h: 1600,
-    face: [0.53, 0.115, 0.25],
-    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-  },
-  // 以下四位的主圖還沒定稿（暫時用目前最好的一張），大廳預設還是晴；先給大招演出用
-  {
-    id: "mio",
-    ch: "s1",
-    name: "澪",
-    en: "MIO",
-    no: 2,
-    pos: "舉球員",
-    color: "#3aa0ff",
-    quote: "先看完對面怎麼站，再決定球給誰。",
-    url: "skins/_temp/art/mio.webp",
-    w: 577,
-    h: 1600,
-    face: [0.56, 0.11, 0.25],
-    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-  },
-  {
-    id: "ran",
-    ch: "mb3",
-    name: "嵐",
-    en: "RAN",
-    no: 11,
-    pos: "攔中手",
-    color: "#3fe0a8",
-    quote: "網前這一步，我不會讓。",
-    url: "skins/_temp/art/ran.webp",
-    w: 583,
-    h: 1600,
-    face: [0.47, 0.13, 0.25],
-    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-  },
-  {
-    id: "momo",
-    ch: "op3",
-    name: "小桃",
-    en: "MOMO",
-    no: 8,
-    pos: "自由球員",
-    color: "#ff5fb0",
-    quote: "還沒落地！都還沒落地！",
-    url: "skins/_temp/art/momo.webp",
-    w: 784,
-    h: 1600,
-    face: [0.52, 0.13, 0.28],
-    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-  },
-  {
-    id: "jin",
-    ch: "op2",
-    name: "迅",
-    en: "JIN",
-    no: 1,
-    pos: "右攻手",
-    color: "#ff3b3b",
-    quote: "後排也是我的起跳點。",
-    url: "skins/_temp/art/jin.webp",
-    w: 615,
-    h: 1600,
-    face: [0.5, 0.105, 0.25],
-    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-  },
-  // 2026-12-06：照現有角色補的七位（小圖、還沒放大，先給大招演出和主選單用）
-  {
-    id: "sora",
-    ch: "oh2",
-    name: "空",
-    en: "SORA",
-    no: 9,
-    pos: "左攻手",
-    color: "#2f7dff",
-    quote: "攔網再高，我也從上面打下去。",
-    url: "skins/_temp/art/sora.webp",
-    w: 755,
-    h: 1216,
-    face: [0.64, 0.11, 0.25],
-    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-  },
-  {
-    id: "nagi",
-    ch: "oh3",
-    name: "凪",
-    en: "NAGI",
-    no: 6,
-    pos: "左攻手",
-    color: "#a6e22e",
-    quote: "爛球給我，我來處理。",
-    url: "skins/_temp/art/nagi.webp",
-    w: 495,
-    h: 1216,
-    face: [0.52, 0.1, 0.25],
-    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-  },
-  {
-    id: "hikari",
-    ch: "mb2",
-    name: "光",
-    en: "HIKARI",
-    no: 10,
-    pos: "快攻手",
-    color: "#ffd23f",
-    quote: "球還沒到，我已經在上面了！",
-    url: "skins/_temp/art/hikari.webp",
-    w: 515,
-    h: 1216,
-    face: [0.5, 0.105, 0.25],
-    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-  },
-  {
-    id: "akane",
-    ch: "op1",
-    name: "茜",
-    en: "AKANE",
-    no: 4,
-    pos: "右攻手",
-    color: "#22c7b8",
-    quote: "追得到的球，就不算好球。",
-    url: "skins/_temp/art/akane.webp",
-    w: 632,
-    h: 1216,
-    face: [0.57, 0.13, 0.25],
-    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-  },
-  {
-    id: "yuki",
-    ch: "s2",
-    name: "雪",
-    en: "YUKI",
-    no: 3,
-    pos: "舉球員",
-    color: "#9b6bff",
-    quote: "你們以為我會舉給誰？",
-    url: "skins/_temp/art/yuki.webp",
-    w: 515,
-    h: 1216,
-    face: [0.48, 0.09, 0.25],
-    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-  },
-  {
-    id: "gaku",
-    ch: "mb1",
-    name: "岳",
-    en: "GAKU",
-    no: 12,
-    pos: "攔中手",
-    color: "#8a5cff",
-    quote: "……過不去的。",
-    url: "skins/_temp/art/gaku.webp",
-    w: 514,
-    h: 1600,
-    face: [0.5, 0.09, 0.2],
-    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-  },
-  {
-    id: "saku",
-    ch: "s3",
-    name: "朔",
-    en: "SAKU",
-    no: 7,
-    pos: "舉球員",
-    color: "#ffcf33",
-    quote: "下一球給誰，猜猜看。",
-    url: "skins/_temp/art/saku.webp",
-    w: 779,
-    h: 1600,
-    face: [0.5, 0.094, 0.23],
-    credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-  }
-];
-var artById = (id) => LOBBY_ART.find((a) => a.id === id) || null;
-var artOfChar = (ch) => LOBBY_ART.find((a) => a.ch === ch) || null;
-
 // src/ui/lobbyArt.js
-var LBA = { el: null, cur: null, ok: {}, busy: false, t: 0, TURN: 7e3, intro: 0, t0: 0 };
+var LBA = { ch: {}, el: null, cur: null, ok: {}, busy: false, t: 0, TURN: 7e3, intro: 0, t0: 0 };
 function lobbyArtOn() {
   return S.lobbyArt === void 0 ? true : +S.lobbyArt !== 0;
 }
@@ -12484,7 +12641,7 @@ function lbaFig(a, cls) {
 }
 function lbaScene(a) {
   const L = lbaOrder().filter((x) => LBA.ok[x.id]), i = L.indexOf(a), s1 = L.length > 1 ? L[(i + 1) % L.length] : null, s2 = L.length > 2 ? L[(i + 2) % L.length] : null;
-  return '<i class="lbSweep"></i><i class="lbSlab"></i><b class="lbNo" aria-hidden="true">' + String(a.no).padStart(2, "0") + "</b>" + lbaFig(a) + (s1 ? lbaFig(s1, "s1") : "") + (s2 ? lbaFig(s2, "s2") : "") + '<div class="lbTag"><div class="lbTop"><span class="lbNum">' + a.no + '</span><b class="lbName">' + lbaEsc(a.name) + '</b><small class="lbEn">' + lbaEsc(a.en || "") + '</small><span class="lbPos">' + lbaEsc(a.pos) + '</span></div><p class="lbQ">「' + lbaEsc(a.quote) + "」</p></div>";
+  return '<i class="lbSweep"></i><i class="lbSlab"></i><i class="lbFx fx-' + String(a.ch || "").replace(/[0-9]/g, "") + '"></i><b class="lbNo" aria-hidden="true">' + String(a.no).padStart(2, "0") + "</b>" + lbaFig(a) + (s1 ? lbaFig(s1, "s1") : "") + (s2 ? lbaFig(s2, "s2") : "") + '<div class="lbTag"><i class="lbCh" style="background-image:url(' + lbaEsc(chibiUrl(a)) + ')"></i><div class="lbTop"><span class="lbNum">' + a.no + '</span><b class="lbName">' + lbaEsc(a.name) + '</b><small class="lbEn">' + lbaEsc(a.en || "") + '</small><span class="lbPos">' + lbaEsc(a.pos) + '</span></div><p class="lbQ">「' + lbaEsc(a.quote) + "」</p></div>";
 }
 function lbaShow(a) {
   if (!LBA.el) {
@@ -12572,6 +12729,11 @@ function lbaLoad() {
       if (lobbyArtOn()) lobbyArtSync();
     };
     im.src = a.url;
+    const ci = new Image();
+    ci.onload = () => {
+      LBA.ch[a.id] = ci.naturalWidth > 0;
+    };
+    ci.src = chibiUrl(a);
   }
   LBA.busy = false;
 }
@@ -12616,8 +12778,21 @@ function lbaIntro() {
   addEventListener("pointerdown", end, true);
   addEventListener("keydown", end, true);
   const last3 = el2.querySelector(".lbiP:nth-last-of-type(1) span") || el2.lastChild;
-  last3.addEventListener("animationend", () => setTimeout(end, 1300), { once: true });
-  setTimeout(end, 6e3);
+  const act2 = () => {
+    if (done || el2.querySelector(".lbPv")) return;
+    const pv = document.createElement("div");
+    pv.className = "lbPv";
+    const C = lbaOrder().filter((x) => LBA.ok[x.id] && LBA.ch[x.id]).slice(0, innerWidth < 700 ? 6 : 12);
+    if (C.length < 4) {
+      end();
+      return;
+    }
+    pv.innerHTML = '<i class="lbPvB"></i><i class="lbPvF"></i><b class="lbPvT"><small>VOLLEY ARENA</small><em>熱</em>血排球</b><div class="lbPvRow">' + C.map((a, k) => '<u style="--k:' + k + ";--lb:" + a.color + ";background-image:url(" + lbaEsc(chibiUrl(a)) + ')"></u>').join("") + "</div>";
+    el2.appendChild(pv);
+    setTimeout(end, 3400);
+  };
+  last3.addEventListener("animationend", () => setTimeout(act2, 1e3), { once: true });
+  setTimeout(end, 1e4);
   clearInterval(LBA.t);
   LBA.t = 0;
 }
@@ -13229,14 +13404,14 @@ function renderNet() {
     if ($("nTeam")) press($("nTeam"), String(netN()));
   }
 }
-var esc4 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+var esc5 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 var RT2 = 0, RBUSY = false;
 function roomsHTML(L) {
   if (!L) return '<p class="sub nrEmpty">連不上伺服器，看不到房間列表。確認是從伺服器的網址打開遊戲。</p>';
   if (!L.length) return '<p class="sub nrEmpty">現在沒有人開房間。按上面的「建立房間」開一間，其他人打開遊戲就會在這裡看到。</p>';
   return L.slice().sort((a, b) => a.playing - b.playing || b.at - a.at).map((r) => {
     const full = r.n >= r.max, st2 = r.playing ? "比賽中" : full ? "滿了" : "等人加入";
-    return `<div class="nrRow${r.playing || full ? " off" : ""}"><div class="nrN"><b>${esc4(r.name || "房主")} 的房間</b><small>${r.team} 人制・${r.n} ／ ${r.max} 人・代碼 ${esc4(r.code)}</small></div><span class="nrS">${st2}</span><button class="mb" data-nrjoin="${esc4(r.code)}" ${r.playing || full ? "disabled" : ""}>加入</button></div>`;
+    return `<div class="nrRow${r.playing || full ? " off" : ""}"><div class="nrN"><b>${esc5(r.name || "房主")} 的房間</b><small>${r.team} 人制・${r.n} ／ ${r.max} 人・代碼 ${esc5(r.code)}</small></div><span class="nrS">${st2}</span><button class="mb" data-nrjoin="${esc5(r.code)}" ${r.playing || full ? "disabled" : ""}>加入</button></div>`;
   }).join("");
 }
 async function roomsTick(now) {
@@ -14967,7 +15142,7 @@ function ctex(w, h, fn, rep) {
 var MC = {};
 var tm = (c) => MC[c] || (MC[c] = new TH.MeshToonMaterial({ color: c, gradientMap: gm }));
 var lam = (c, map) => new TH.MeshLambertMaterial({ color: c, map: map || null });
-var RS = 1;
+var RS2 = 1;
 function applyGfx() {
   if (!renderer) return;
   const sh = S.gfx >= 1;
@@ -14979,8 +15154,8 @@ function applyGfx() {
     if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true;
   });
   const dpr = devicePixelRatio || 1;
-  RS = S.gfx == 2 ? Math.min(dpr, 1.5) : S.gfx == 1 ? Math.min(dpr, 1) : 0.85;
-  renderer.setPixelRatio(RS);
+  RS2 = S.gfx == 2 ? Math.min(dpr, 1.5) : S.gfx == 1 ? Math.min(dpr, 1) : 0.85;
+  renderer.setPixelRatio(RS2);
   renderer._w = 0;
 }
 function init_view_renderer() {
@@ -19755,7 +19930,7 @@ function render(dt) {
         DRS.t = now;
       }
     }
-    const pr2 = RS * DRS.k;
+    const pr2 = RS2 * DRS.k;
     if (Math.abs(renderer.getPixelRatio() - pr2) > 0.01) {
       renderer.setPixelRatio(pr2);
       renderer._w = 0;
@@ -20513,6 +20688,123 @@ function init_ui_account() {
   setTimeout(acRender, 2500);
 }
 
+// src/ui/modeArt.js
+var MODES = {
+  vPrep: { k: "match", en: "QUICK MATCH", zh: "快速比賽", col: "#ff7a1a", hero: "haru", btn: "mStart" },
+  vTour: { k: "tour", en: "NATIONALS", zh: "全國大賽", col: "#ffc02e", hero: "jin", btn: "mTour" },
+  vTree: { k: "career", en: "CAREER", zh: "生涯・我的球隊", col: "#3fe0a8", hero: "ran", btn: "mTree" },
+  vNet: { k: "net", en: "ONLINE", zh: "多人連線", col: "#3aa0ff", hero: "mio", btn: "mNet" },
+  vTrain: { k: "train", en: "TRAINING", zh: "訓練", col: "#22c7b8", hero: "akane", btn: "mTrain" },
+  vStage: { k: "stage", en: "SHOWCASE", zh: "展示台", col: "#9b6bff", hero: "yuki", btn: "mStage" },
+  vRoster: { k: "roster", en: "CHARACTERS", zh: "角色圖鑑", col: "#ff5fb0", hero: "momo", btn: "mRoster" },
+  vHelp: { k: "help", en: "HOW TO PLAY", zh: "操作說明", col: "#a6e22e", hero: "nagi", btn: "mHelp" }
+};
+var MD = { on: true, last: "" };
+var motion = () => typeof matchMedia === "function" && !matchMedia("(prefers-reduced-motion:reduce)").matches;
+var bg = (u) => "background-image:url(" + u + ")";
+function dress(id, m) {
+  const pg = $(id);
+  if (!pg || pg.dataset.md) return;
+  pg.dataset.md = m.k;
+  pg.style.setProperty("--mc", m.col);
+  const a = artById(m.hero), bk = document.createElement("div");
+  bk.className = "mdBack";
+  bk.setAttribute("aria-hidden", "true");
+  bk.innerHTML = '<i class="mdPat"></i><b class="mdWm">' + m.en + "</b>" + (a ? '<i class="mdHero" style="' + bg(a.url) + '"></i>' : "");
+  pg.insertBefore(bk, pg.firstChild);
+  const hd = pg.querySelector(".head");
+  if (hd && a) {
+    const c = document.createElement("i");
+    c.className = "mdChibi";
+    c.setAttribute("aria-hidden", "true");
+    c.style.backgroundImage = "url(" + chibiUrl(a) + ")";
+    hd.appendChild(c);
+  }
+}
+function modeWipe(m) {
+  if (!MD.on || !motion() || !document.body) return;
+  const old = document.querySelector(".mdWipe");
+  if (old) old.remove();
+  const a = artById(m.hero), el2 = document.createElement("div");
+  el2.className = "mdWipe";
+  el2.setAttribute("aria-hidden", "true");
+  el2.style.setProperty("--mc", m.col);
+  el2.innerHTML = "<i></i><i></i><b><small>" + m.en + "</small>" + m.zh + "</b>" + (a ? '<u style="' + bg(chibiUrl(a)) + '"></u>' : "");
+  document.body.appendChild(el2);
+  const bye = () => el2.remove();
+  el2.lastChild.addEventListener("animationend", bye, { once: true });
+  setTimeout(bye, 1400);
+}
+function watch(id, m) {
+  const pg = $(id);
+  if (!pg || typeof MutationObserver === "undefined") return;
+  let was = pg.hidden;
+  new MutationObserver(() => {
+    const h = pg.hidden;
+    if (h === was) return;
+    was = h;
+    if (h) return;
+    if (MD.last !== id) {
+      modeWipe(m);
+      pg.classList.remove("mdIn");
+      void pg.offsetWidth;
+      pg.classList.add("mdIn");
+    }
+    MD.last = id;
+  }).observe(pg, { attributes: true, attributeFilter: ["hidden"] });
+}
+function button(m) {
+  const b = $(m.btn);
+  if (!b || b.dataset.md) return;
+  b.dataset.md = m.k;
+  b.style.setProperty("--mc", m.col);
+  const a = artById(m.hero);
+  if (a && b.classList.contains("mb")) {
+    const c = document.createElement("i");
+    c.className = "mbC";
+    c.setAttribute("aria-hidden", "true");
+    c.style.backgroundImage = "url(" + chibiUrl(a) + ")";
+    b.appendChild(c);
+  }
+}
+function resultArt() {
+  const pg = $("vOver");
+  if (!pg || typeof MutationObserver === "undefined") return;
+  const box2 = pg.querySelector(".box");
+  let was = pg.hidden;
+  new MutationObserver(() => {
+    if (pg.hidden === was) return;
+    was = pg.hidden;
+    if (was || !box2) return;
+    const win = /勝/.test($("resT").textContent || "");
+    let el2 = box2.querySelector(".resCh");
+    if (!el2) {
+      el2 = document.createElement("div");
+      el2.setAttribute("aria-hidden", "true");
+      box2.insertBefore(el2, box2.firstChild);
+    }
+    const L = (WORLD.players || []).filter((p) => p.team === WORLD.ME).map((p) => {
+      const a = p.ch && artOfChar(p.ch.id);
+      return a && a.name === p.ch.name ? a : null;
+    }).filter(Boolean);
+    el2.className = "resCh " + (win ? "win" : "lose");
+    el2.hidden = !L.length;
+    el2.innerHTML = L.map((a, k) => '<u style="--k:' + k + ";background-image:url(" + chibiUrl(a) + ')"></u>').join("");
+  }).observe(pg, { attributes: true, attributeFilter: ["hidden"] });
+}
+function init_ui_modeArt() {
+  resultArt();
+  for (const id in MODES) {
+    dress(id, MODES[id]);
+    watch(id, MODES[id]);
+    button(MODES[id]);
+  }
+  const menu = $("vMenu");
+  if (menu && typeof MutationObserver !== "undefined") new MutationObserver(() => {
+    if (!menu.hidden) MD.last = "";
+  }).observe(menu, { attributes: true, attributeFilter: ["hidden"] });
+}
+
 // src/ui/training.js
 function renderTrain() {
   const L = $("tList");
@@ -20535,6 +20827,7 @@ function init_ui_menu() {
   };
   $("mTree").onclick = () => openProfile();
   $("mStage").onclick = () => show("vStage");
+  $("mRoster").onclick = () => show("vRoster");
 }
 function init_ui_menu_2() {
   $("mStart").onclick = () => {
@@ -20823,6 +21116,7 @@ init_ui_tunePanel();
 init_ui_tour();
 init_ui_prep_2();
 init_app_boot();
+init_ui_modeArt();
 init_ui_lobbyArt();
 
 </script>

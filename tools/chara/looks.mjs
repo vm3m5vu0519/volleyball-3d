@@ -128,3 +128,29 @@ Object.assign(LOOKS, {
     hair: '(light purple hair:1.2), lavender hair, long hair, low ponytail, hair over shoulder, blunt bangs', eyes: '(purple eyes:1.1), half-closed eyes', face: 'smug, light smile, closed mouth',
     acc: 'purple', jacket: 'black jacket', hold: 'ball in one hand, hand on own hip', not: 'short hair, twintails, red, orange, blue, green, pink, yellow' }),
 });
+
+// Q 版小人（2026-12-07，暫時版）：主選單、開場、各模式頁面的動畫用。只留髮、眼、衣服顏色，身材和細節詞都拿掉。
+// 用法：gen2d-local.py <id> --pose chibi（提示詞＝CHIBI[id]＋CHIBI_POSE[姿勢]＋CHIBI_STYLE，負面＝CHIBI_NEG）
+export const CHIBI_STYLE = '(chibi:1.4), super deformed, (2 heads tall:1.2), big head, small body, short limbs, cute, full body, looking at viewer, white background, simple background, clean lineart, flat color, cel shading, vivid colors, official art, sticker style';
+export const CHIBI_NEG = 'lowres, bad anatomy, bad hands, extra fingers, extra limbs, text, letters, numbers, logo, signature, watermark, username, jpeg artifacts, blurry, worst quality, low quality, realistic, tall, long legs, mature, muscular, dark background, gradient background, shadow, multiple views, 2girls, 2boys, multiple girls, multiple boys, border, speech bubble, weapon';
+export const CHIBI_POSE = {
+  chibi: '(jumping:1.1), arm up, one fist raised, happy, (holding volleyball:1.1), dynamic pose',
+  chibirun: 'running, arms swinging, leaning forward, determined, motion',
+  chibispike: '(jumping:1.2), (volleyball spike:1.1), arm raised overhead, swinging arm, open mouth, fierce, volleyball \(object\), midair',
+};
+const kitG = c => `sleeveless shirt, black and white shirt, ${c} trim, black shorts, black knee pads, white sneakers`;
+export const CHIBI = {
+  haru: '1girl, solo, white hair, short hair, bob cut, orange inner hair, ahoge, orange eyes, grin, white sleeveless shirt, orange trim, black shorts, black jacket, orange jacket lining, off shoulder jacket, black knee pads, white sneakers',
+  mio: '1girl, solo, dark blue hair, very long hair, straight hair, blunt bangs, light blue inner hair, silver hairclip, ice blue eyes, light smile, white sleeveless shirt, white see-through jacket, black shorts, blue knee pads, white sneakers',
+  ran: '1girl, solo, black hair, long hair, high ponytail, mint green hair tips, mint green headband, mint green eyes, serious, black sleeveless shirt, white arm sleeve, black shorts, black jacket around waist, black knee pads, white sneakers',
+  momo: '1girl, solo, light pink hair, short twintails, white scrunchie, pink eyes, open mouth, grin, bandaid on cheek, white hooded jacket, short sleeves, pink trim, black shirt, black shorts, white knee pads, white sneakers',
+  jin: '1boy, solo, black hair, short hair, messy hair, red streaked hair, red eyes, smirk, white sleeveless jacket, red high collar, black shirt, black arm sleeves, black pants, white sneakers, red trim',
+  gaku: '1boy, solo, grey hair, short hair, undercut, slicked back hair, purple eyes, expressionless, white shirt, black short sleeves, purple trim, black shorts, purple jacket around waist, black knee pads, white sneakers, purple shoe soles',
+  saku: '1boy, solo, light blonde hair, short hair, wavy hair, swept bangs, yellow eyes, smug, smile, white shirt, yellow trim, white jacket on shoulders, black shorts, black knee pads, white sneakers, yellow shoelaces',
+  sora: '1girl, solo, dark blue hair, short hair, flipped hair, messy hair, blue eyes, grin, v-shaped eyebrows, ' + kitG('blue'),
+  nagi: '1girl, solo, brown hair, medium hair, wolf cut, swept bangs, green eyes, gentle smile, ' + kitG('lime green'),
+  hikari: '1girl, solo, blonde hair, short hair, spiked hair, ahoge, yellow eyes, open mouth, grin, energetic, ' + kitG('yellow'),
+  akane: '1girl, solo, orange hair, long hair, high ponytail, swept bangs, aqua eyes, smirk, ' + kitG('teal'),
+  yuki: '1girl, solo, light purple hair, long hair, low ponytail, hair over shoulder, blunt bangs, purple eyes, half-closed eyes, smug, ' + kitG('purple'),
+};
+for (const k in CHIBI_POSE) POSES[k] = { w: 832, h: 1216, prompt: '', neg: '' };

@@ -23,7 +23,7 @@ ap.add_argument('--device', default='GPU'); ap.add_argument('--out', default='')
 A = ap.parse_args()
 
 looks = json.loads(subprocess.run(['node', '--input-type=module', '-e',
-    "import * as m from " + json.dumps((HERE / 'looks.mjs').as_uri()) + "; console.log(JSON.stringify({LOOKS:m.LOOKS,STYLE:m.STYLE,NEG:m.NEG,POSES:m.POSES}))"],
+    "import * as m from " + json.dumps((HERE / 'looks.mjs').as_uri()) + "; console.log(JSON.stringify({LOOKS:m.LOOKS,STYLE:m.STYLE,NEG:m.NEG,POSES:m.POSES,CHIBI:m.CHIBI,CHIBI_POSE:m.CHIBI_POSE,CHIBI_STYLE:m.CHIBI_STYLE,CHIBI_NEG:m.CHIBI_NEG}))"],
     capture_output=True, text=True, encoding='utf-8', check=True).stdout)
 LOOKS, STYLE, NEG, POSES = looks['LOOKS'], looks['STYLE'], looks['NEG'], looks['POSES']
 if A.id not in LOOKS: sys.exit('用法：gen2d-local.py <' + '|'.join(LOOKS) + '>')
@@ -33,6 +33,8 @@ SEED0 = A.seed if A.seed is not None else int.from_bytes(os.urandom(4), 'little'
 UP = A.up == '1'
 prompt = ', '.join([L['prompt'], (A.pose == 'full' and L.get('pose')) or P['prompt'], STYLE]) + QUALITY
 neg = ', '.join(x for x in [NEG, L.get('neg'), P.get('neg')] if x)
+if A.pose in looks['CHIBI_POSE']:  # Q 版小人：另一套提示詞
+    prompt = ', '.join([looks['CHIBI'][A.id], looks['CHIBI_POSE'][A.pose], looks['CHIBI_STYLE']]) + QUALITY; neg = looks['CHIBI_NEG']
 outdir = Path(A.out) if A.out else Path('art/originals') / A.id / 'cand'
 outdir.mkdir(parents=True, exist_ok=True)
 print('正面：' + prompt + '\n負面：' + neg + '\n', flush=True)
