@@ -14,7 +14,7 @@ export function crowdFrame(dt){if(!FX.crowd||!FX.cw.length)return;const on=S.gfx
   FX.crowd.instanceMatrix.needsUpdate=FX.heads.instanceMatrix.needsUpdate=true;}
 export function boardFrame(){if(!FX.board.length||typeof WORLD.score==='undefined')return;const key=WORLD.score.join(':')+WORLD.state;
   FX.board.forEach(b=>{if(b.last===key)return;b.last=key;const g=b.cv.getContext('2d'),w=512,h=256;g.fillStyle='#0d1118';g.fillRect(0,0,w,h);
-    g.fillStyle='#ff7a2a';g.font='bold 30px "Noto Sans TC",sans-serif';g.textAlign='center';g.fillText('熱血排球',w/2,40);
+    g.fillStyle='#ff7a2a';g.font='bold 30px "Noto Sans TC",sans-serif';g.textAlign='center';g.fillText('躍空王牌',w/2,40);
     const cols=[COL[0].shirt,COL[1].shirt];
     [0,1].forEach(t=>{g.fillStyle=cols[t];g.fillRect(t?w/2+8:16,64,w/2-24,150);g.fillStyle='#ffffff';g.font='bold 118px "Noto Sans TC",sans-serif';g.fillText(String(WORLD.score[t]),t?w*3/4:w/4,182);});
     if(WORLD.state==='point'){g.fillStyle='#ffe14a';g.font='bold 24px "Noto Sans TC",sans-serif';g.fillText('POINT!',w/2,244);}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>熱血排球 3D</title>
+<title>躍空王牌 ACE RISE</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Barlow+Condensed:wght@600;700;800&display=swap">
 <style>
@@ -1154,10 +1154,10 @@ body.touch .loKey{display:none}
 <canvas id="hud" aria-hidden="true"></canvas>
 
 <div id="oppIntro"></div>
-<div id="boot" aria-hidden="true"><i></i><b><em>熱</em>血排球</b><s></s><u>LOADING</u></div>
+<div id="boot" aria-hidden="true"><i></i><b><em>躍</em>空王牌</b><s></s><u>LOADING</u></div>
 <div class="page clear" id="vMenu">
   <div class="wrap center"><div>
-    <div class="logo"><span class="kick">VOLLEY ARENA</span><h1>熱血排球</h1><span class="tag">3D・4 對 4 排球</span></div>
+    <div class="logo"><span class="kick">ACE RISE</span><h1>躍空王牌</h1><span class="tag">3D・4 對 4 排球</span></div>
     <nav class="menuNav">
       <button class="mb big" id="mStart">快速比賽<small>選位置，馬上打</small></button>
       <button class="mb" id="mTour">全國大賽<small>一所一所打上去</small></button>
@@ -6784,7 +6784,7 @@ haru: 欸，明年的新生，換你去門口拉人喔。
 mio: ……在那之前，還有很多隊伍想跟冠軍打一場。
 haru: 那就——全部接下來！
 @fx flash
-全國冠軍　熱血排球社
+全國冠軍　排球社
 `
 };
 function storyParse(txt) {
@@ -7334,7 +7334,7 @@ function boardFrame() {
     g.fillStyle = "#ff7a2a";
     g.font = 'bold 30px "Noto Sans TC",sans-serif';
     g.textAlign = "center";
-    g.fillText("熱血排球", w / 2, 40);
+    g.fillText("躍空王牌", w / 2, 40);
     const cols = [COL[0].shirt, COL[1].shirt];
     [0, 1].forEach((t) => {
       g.fillStyle = cols[t];
@@ -14013,7 +14013,7 @@ function lbaIntro() {
       if (done) return;
       const c4 = document.createElement("div");
       c4.className = "pvC c4";
-      c4.innerHTML = '<i class="lbPvB"></i><i class="lbPvF"></i><b class="lbPvT"><small>VOLLEY ARENA</small><em>熱</em>血排球</b><div class="lbPvRow">' + C.map((a, k) => '<u style="--k:' + k + ";--lb:" + a.color + ";" + ch(a) + '"></u>').join("") + "</div>";
+      c4.innerHTML = '<i class="lbPvB"></i><i class="lbPvF"></i><b class="lbPvT"><small>ACE RISE</small><em>躍</em>空王牌</b><div class="lbPvRow">' + C.map((a, k) => '<u style="--k:' + k + ";--lb:" + a.color + ";" + ch(a) + '"></u>').join("") + "</div>";
       pv.appendChild(c4);
     }, 2750);
     setTimeout(end, 2750 + 3300);

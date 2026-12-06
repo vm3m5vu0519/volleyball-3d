@@ -1,4 +1,4 @@
-// 熱血排球 多人連線伺服器（不需要安裝任何套件，Node.js 18 以上直接執行）
+// 躍空王牌 多人連線伺服器（不需要安裝任何套件，Node.js 18 以上直接執行）
 //   node server.js            → http://localhost:8787
 //   cloudflared tunnel --url http://localhost:8787   → 給朋友 https://xxxx.trycloudflare.com
 // 這個伺服器做三件事：
@@ -110,6 +110,6 @@ server.on('upgrade',(req,sock)=>{
 });
 function log(...a){console.log(new Date().toLocaleTimeString(),...a);}
 server.listen(PORT,()=>{
-  console.log(`\n熱血排球 多人連線伺服器已啟動： http://localhost:${PORT}`);
+  console.log(`\n躍空王牌 多人連線伺服器已啟動： http://localhost:${PORT}`);
   console.log('給朋友連：另開一個視窗執行  cloudflared tunnel --url http://localhost:'+PORT);
   console.log('         然後把出現的 https://xxxx.trycloudflare.com 網址傳給朋友\n');});

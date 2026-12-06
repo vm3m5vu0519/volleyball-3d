@@ -82,7 +82,7 @@ function lbaIntro(){if(LBA.intro||!LBA.el||!lbaMotion())return;LBA.intro=2;   /*
       +'<div class="pvC c3"><i class="pvBall"></i><b>SMASH!</b><i class="pvFl"></i></div>';
     el.appendChild(pv);
     setTimeout(()=>{if(done)return;const c4=document.createElement('div');c4.className='pvC c4';
-      c4.innerHTML='<i class="lbPvB"></i><i class="lbPvF"></i><b class="lbPvT"><small>VOLLEY ARENA</small><em>熱</em>血排球</b><div class="lbPvRow">'+C.map((a,k)=>'<u style="--k:'+k+';--lb:'+a.color+';'+ch(a)+'"></u>').join('')+'</div>';pv.appendChild(c4);},2750);
+      c4.innerHTML='<i class="lbPvB"></i><i class="lbPvF"></i><b class="lbPvT"><small>ACE RISE</small><em>躍</em>空王牌</b><div class="lbPvRow">'+C.map((a,k)=>'<u style="--k:'+k+';--lb:'+a.color+';'+ch(a)+'"></u>').join('')+'</div>';pv.appendChild(c4);},2750);
     setTimeout(end,2750+3300);};
   last.addEventListener('animationend',()=>setTimeout(act2,1000),{once:true});setTimeout(end,13000);
   clearInterval(LBA.t);LBA.t=0;}
