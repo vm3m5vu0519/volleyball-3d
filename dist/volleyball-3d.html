@@ -839,6 +839,8 @@ body.touch .loKey{display:none}
 .mdWm{position:absolute;right:-1vw;top:2vh;font:900 14vw/.8 var(--num);letter-spacing:-.02em;color:transparent;-webkit-text-stroke:2px color-mix(in srgb,var(--mc) 30%,transparent);white-space:nowrap;animation:mdWm 16s ease-in-out infinite alternate}
 .mdHero{position:absolute;right:-1vw;bottom:-22vh;width:56vh;height:122vh;background:no-repeat right bottom/contain;opacity:.5;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 45%);mask-image:linear-gradient(90deg,transparent 0,#000 45%);animation:mdFloat 6s ease-in-out infinite alternate}
 .page[data-md=match] .mdHero,.page[data-md=stage] .mdHero,.page[data-md=career] .mdHero,.page[data-md=roster] .mdHero{opacity:.14}
+/* 內容少的頁面（訓練、連線）：代表角色縮小放在下半部，臉不會被上面的面板蓋住 */
+.page[data-md=train] .mdHero,.page[data-md=net] .mdHero{height:84vh;bottom:-32vh;width:46vh;right:3vw;opacity:.9}
 @media (max-width:900px){.mdHero{opacity:.16}.mdWm{font-size:22vw;top:auto;bottom:2vh}}
 /* 各模式的底紋 */
 .page[data-md=match] .mdPat,.page[data-md=help] .mdPat{background:repeating-linear-gradient(115deg,transparent 0 70px,color-mix(in srgb,var(--mc) 15%,transparent) 70px 76px,transparent 76px 160px,rgba(255,255,255,.035) 160px 162px);animation:mdSlide 9s linear infinite}
@@ -932,6 +934,27 @@ body.touch .loKey{display:none}
 @keyframes pvPunch{from{opacity:0;transform:skewX(8deg) scale(.2) rotate(-20deg)}to{opacity:1;transform:skewX(8deg)}}
 @keyframes pvBall{from{transform:translate(-30vh,95vh) scale(.6)}to{transform:translate(72vw,6vh) scale(1.5)}}
 @keyframes pvFlash{from{opacity:0}to{opacity:1}}
+/* 開賽時的「我方先發」字卡（2026-12-07，暫時版） */
+#teamIntro{position:fixed;left:0;right:0;bottom:17vh;z-index:7;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;gap:10px;animation:tiOut .35s ease-in 2.45s forwards}
+#teamIntro::before{content:"";position:absolute;left:0;right:0;top:20px;bottom:-10px;background:linear-gradient(90deg,transparent,rgba(14,20,32,.9) 18%,rgba(14,20,32,.9) 82%,transparent);transform:skewY(-1.2deg);animation:tiBar .3s ease-out both}
+.tiL{position:relative;align-self:center;font:900 16px/1.3 var(--num);letter-spacing:.3em;color:#ff7a1a;margin-right:8px;animation:tiIn .35s ease-out both}
+.tiC{position:relative;width:118px;border-radius:8px;overflow:hidden;background:#141b2a;border-bottom:4px solid var(--lb);transform:skewX(-6deg);box-shadow:0 8px 20px rgba(0,0,0,.5);animation:tiIn .35s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k)*80ms + .1s)}
+.tiC i{display:flex;align-items:center;justify-content:center;font:900 56px var(--pix);color:rgba(255,255,255,.9);width:100%;aspect-ratio:1/1;background-color:color-mix(in srgb,var(--lb) 40%,#141b2a)}
+.tiC b{display:block;padding:3px 8px 0;font-weight:900;font-size:16px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tiC small{display:block;padding:0 8px 5px;font-size:11px;color:var(--dim)}
+.tiC em{position:absolute;left:6px;top:6px;background:var(--lb);color:#0e1420;font:900 11px var(--num);padding:1px 7px;border-radius:4px}
+@keyframes tiIn{from{opacity:0;transform:translateX(-80px) skewX(-6deg)}to{opacity:1;transform:skewX(-6deg)}}
+@keyframes tiOut{to{opacity:0;transform:translateX(60px)}}@keyframes tiBar{from{transform:scaleX(0) skewY(-1.2deg)}to{transform:skewY(-1.2deg)}}
+@media (max-width:700px){.tiC{width:74px}.tiC b{font-size:13px}#teamIntro{bottom:24vh;gap:6px}.tiL{display:none}}
+@media (prefers-reduced-motion:reduce){#teamIntro,#teamIntro::before,.tiC,.tiL{animation:none!important}}
+/* 訓練頁：練習卡片放大，右上角編號、右下角陪練的小人 */
+#vTrain .stgList{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+#vTrain .stg{position:relative;overflow:hidden;min-height:200px;padding:18px 18px 16px;gap:6px;border:1px solid var(--line);border-top:4px solid var(--mc);background:linear-gradient(160deg,color-mix(in srgb,var(--mc) 16%,var(--panel)),var(--panel) 62%);transition:transform .14s,border-color .14s,box-shadow .14s}
+#vTrain .stg:hover,#vTrain .stg:focus-visible{transform:translateY(-4px);border-color:var(--mc);box-shadow:0 10px 24px color-mix(in srgb,var(--mc) 30%,transparent)}
+#vTrain .stg::before{content:attr(data-n);position:absolute;right:12px;top:4px;font:900 64px/1 var(--num);color:rgba(255,255,255,.08)}
+#vTrain .stg .sn{font-size:24px}#vTrain .stg .sd{max-width:calc(100% - 92px);font-size:13px}#vTrain .stg .so{color:var(--mc)}
+.tdC{position:absolute;right:8px;bottom:6px;width:96px;height:96px;background:var(--tc) no-repeat center bottom/contain;transform-origin:50% 100%;animation:mdBob 2.2s ease-in-out infinite alternate;pointer-events:none}
+.stg:hover .tdC,.stg:focus-visible .tdC{animation:mdHop .26s cubic-bezier(.3,0,.5,1) infinite alternate}
+@media (prefers-reduced-motion:reduce){.tdC{animation:none!important}}
 /* 進場轉場 */
 .mdWipe{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
 .mdWipe>i{position:absolute;top:-10%;bottom:-10%;left:-25%;width:150%;background:var(--mc);animation:mdWp .78s cubic-bezier(.75,0,.2,1) both}
@@ -8631,6 +8654,145 @@ var artFaceCss = (a, r = 1, k = 1) => {
 };
 var chibiUrl = (a) => a.url.replace("/art/", "/art/chibi/");
 
+// src/ui/modeArt.js
+var MODES = {
+  vPrep: { k: "match", en: "QUICK MATCH", zh: "快速比賽", col: "#ff7a1a", hero: "haru", btn: "mStart" },
+  vTour: { k: "tour", en: "NATIONALS", zh: "全國大賽", col: "#ffc02e", hero: "jin", btn: "mTour" },
+  vTree: { k: "career", en: "CAREER", zh: "生涯・我的球隊", col: "#3fe0a8", hero: "ran", btn: "mTree" },
+  vNet: { k: "net", en: "ONLINE", zh: "多人連線", col: "#3aa0ff", hero: "mio", btn: "mNet" },
+  vTrain: { k: "train", en: "TRAINING", zh: "訓練", col: "#22c7b8", hero: "akane", btn: "mTrain" },
+  vStage: { k: "stage", en: "SHOWCASE", zh: "展示台", col: "#9b6bff", hero: "yuki", btn: "mStage" },
+  vRoster: { k: "roster", en: "CHARACTERS", zh: "角色圖鑑", col: "#ff5fb0", hero: "momo", btn: "mRoster" },
+  vHelp: { k: "help", en: "HOW TO PLAY", zh: "操作說明", col: "#a6e22e", hero: "nagi", btn: "mHelp" }
+};
+var MD = { on: true, last: "" };
+var motion = () => typeof matchMedia === "function" && !matchMedia("(prefers-reduced-motion:reduce)").matches;
+var bg = (u) => "background-image:url(" + u + ")";
+function dress(id, m) {
+  const pg = $(id);
+  if (!pg || pg.dataset.md) return;
+  pg.dataset.md = m.k;
+  pg.style.setProperty("--mc", m.col);
+  const a = artById(m.hero), bk = document.createElement("div");
+  bk.className = "mdBack";
+  bk.setAttribute("aria-hidden", "true");
+  bk.innerHTML = '<i class="mdPat"></i><b class="mdWm">' + m.en + "</b>" + (a ? '<i class="mdHero" style="' + bg(a.url) + '"></i>' : "");
+  pg.insertBefore(bk, pg.firstChild);
+  const hd = pg.querySelector(".head");
+  if (hd && a) {
+    const c = document.createElement("i");
+    c.className = "mdChibi";
+    c.setAttribute("aria-hidden", "true");
+    c.style.backgroundImage = "url(" + chibiUrl(a) + ")";
+    hd.appendChild(c);
+  }
+}
+function modeWipe(m) {
+  if (!MD.on || !motion() || !document.body) return;
+  const old = document.querySelector(".mdWipe");
+  if (old) old.remove();
+  const a = artById(m.hero), el2 = document.createElement("div");
+  el2.className = "mdWipe";
+  el2.setAttribute("aria-hidden", "true");
+  el2.style.setProperty("--mc", m.col);
+  el2.innerHTML = "<i></i><i></i><b><small>" + m.en + "</small>" + m.zh + "</b>" + (a ? '<u style="' + bg(chibiUrl(a)) + '"></u>' : "");
+  document.body.appendChild(el2);
+  const bye = () => el2.remove();
+  el2.lastChild.addEventListener("animationend", bye, { once: true });
+  setTimeout(bye, 1400);
+}
+function watch(id, m) {
+  const pg = $(id);
+  if (!pg || typeof MutationObserver === "undefined") return;
+  let was = pg.hidden;
+  new MutationObserver(() => {
+    const h = pg.hidden;
+    if (h === was) return;
+    was = h;
+    if (h) return;
+    if (MD.last !== id) {
+      modeWipe(m);
+      pg.classList.remove("mdIn");
+      void pg.offsetWidth;
+      pg.classList.add("mdIn");
+    }
+    MD.last = id;
+  }).observe(pg, { attributes: true, attributeFilter: ["hidden"] });
+}
+function button(m) {
+  const b = $(m.btn);
+  if (!b || b.dataset.md) return;
+  b.dataset.md = m.k;
+  b.style.setProperty("--mc", m.col);
+  const a = artById(m.hero);
+  if (a && b.classList.contains("mb")) {
+    const c = document.createElement("i");
+    c.className = "mbC";
+    c.setAttribute("aria-hidden", "true");
+    c.style.backgroundImage = "url(" + chibiUrl(a) + ")";
+    b.appendChild(c);
+  }
+}
+function resultArt() {
+  const pg = $("vOver");
+  if (!pg || typeof MutationObserver === "undefined") return;
+  const box2 = pg.querySelector(".box");
+  let was = pg.hidden;
+  new MutationObserver(() => {
+    if (pg.hidden === was) return;
+    was = pg.hidden;
+    if (was || !box2) return;
+    const win = /勝/.test($("resT").textContent || "");
+    let el2 = box2.querySelector(".resCh");
+    if (!el2) {
+      el2 = document.createElement("div");
+      el2.setAttribute("aria-hidden", "true");
+      box2.insertBefore(el2, box2.firstChild);
+    }
+    const L = (WORLD.players || []).filter((p) => p.team === WORLD.ME).map((p) => {
+      const a = p.ch && artOfChar(p.ch.id);
+      return a && a.name === p.ch.name ? a : null;
+    }).filter(Boolean);
+    el2.className = "resCh " + (win ? "win" : "lose");
+    el2.hidden = !L.length;
+    el2.innerHTML = L.map((a, k) => '<u style="--k:' + k + ";background-image:url(" + chibiUrl(a) + ')"></u>').join("");
+  }).observe(pg, { attributes: true, attributeFilter: ["hidden"] });
+}
+function teamIntro() {
+  if (!MD.on || !document.body || !WORLD.players) return;
+  const old = document.getElementById("teamIntro");
+  if (old) old.remove();
+  const L = WORLD.players.filter((p) => p.team === WORLD.ME);
+  if (!L.length) return;
+  const pf = profCur(), esc6 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const el2 = document.createElement("div");
+  el2.id = "teamIntro";
+  el2.setAttribute("aria-hidden", "true");
+  el2.innerHTML = '<b class="tiL">STARTING<br>LINEUP</b>' + L.map((p, k) => {
+    const mine2 = p.human && pf, a = !mine2 && p.ch ? artOfChar(p.ch.id) : null, ok = a && a.name === p.ch.name, nm = mine2 ? pf.name : p.ch && p.ch.name || "";
+    return '<div class="tiC" style="--k:' + k + ";--lb:" + (ok ? a.color : "#ff7a1a") + '"><i style="' + (ok ? artFaceCss(a, 1, 0.85) : "") + '">' + (ok ? "" : esc6(String(nm).slice(0, 1))) + "</i>" + (p.human ? "<em>YOU</em>" : "") + "<b>" + esc6(nm) + "</b><small>" + esc6((ROLE[p.role] || {}).name || "") + "</small></div>";
+  }).join("");
+  document.body.appendChild(el2);
+  setTimeout(() => el2.remove(), motion() ? 2900 : 2200);
+}
+function init_ui_modeArt() {
+  resultArt();
+  const bt = $("boot");
+  if (bt) {
+    bt.classList.add("bye");
+    setTimeout(() => bt.remove(), 450);
+  }
+  for (const id in MODES) {
+    dress(id, MODES[id]);
+    watch(id, MODES[id]);
+    button(MODES[id]);
+  }
+  const menu = $("vMenu");
+  if (menu && typeof MutationObserver !== "undefined") new MutationObserver(() => {
+    if (!menu.hidden) MD.last = "";
+  }).observe(menu, { attributes: true, attributeFilter: ["hidden"] });
+}
+
 // src/data/entrances.js
 var ENT_LINE = {
   lefty: "用左手扣球，攔網看肩膀會猜錯邊",
@@ -12509,7 +12671,10 @@ function init_ui_prep_2() {
   $("pGo").onclick = () => {
     show(null);
     newGame();
-    playEntrance(oppIntro);
+    playEntrance(() => {
+      oppIntro();
+      teamIntro();
+    });
     g3.focus();
     try {
       const r = g3.requestPointerLock();
@@ -20737,137 +20902,23 @@ function init_ui_account() {
   setTimeout(acRender, 2500);
 }
 
-// src/ui/modeArt.js
-var MODES = {
-  vPrep: { k: "match", en: "QUICK MATCH", zh: "快速比賽", col: "#ff7a1a", hero: "haru", btn: "mStart" },
-  vTour: { k: "tour", en: "NATIONALS", zh: "全國大賽", col: "#ffc02e", hero: "jin", btn: "mTour" },
-  vTree: { k: "career", en: "CAREER", zh: "生涯・我的球隊", col: "#3fe0a8", hero: "ran", btn: "mTree" },
-  vNet: { k: "net", en: "ONLINE", zh: "多人連線", col: "#3aa0ff", hero: "mio", btn: "mNet" },
-  vTrain: { k: "train", en: "TRAINING", zh: "訓練", col: "#22c7b8", hero: "akane", btn: "mTrain" },
-  vStage: { k: "stage", en: "SHOWCASE", zh: "展示台", col: "#9b6bff", hero: "yuki", btn: "mStage" },
-  vRoster: { k: "roster", en: "CHARACTERS", zh: "角色圖鑑", col: "#ff5fb0", hero: "momo", btn: "mRoster" },
-  vHelp: { k: "help", en: "HOW TO PLAY", zh: "操作說明", col: "#a6e22e", hero: "nagi", btn: "mHelp" }
-};
-var MD = { on: true, last: "" };
-var motion = () => typeof matchMedia === "function" && !matchMedia("(prefers-reduced-motion:reduce)").matches;
-var bg = (u) => "background-image:url(" + u + ")";
-function dress(id, m) {
-  const pg = $(id);
-  if (!pg || pg.dataset.md) return;
-  pg.dataset.md = m.k;
-  pg.style.setProperty("--mc", m.col);
-  const a = artById(m.hero), bk = document.createElement("div");
-  bk.className = "mdBack";
-  bk.setAttribute("aria-hidden", "true");
-  bk.innerHTML = '<i class="mdPat"></i><b class="mdWm">' + m.en + "</b>" + (a ? '<i class="mdHero" style="' + bg(a.url) + '"></i>' : "");
-  pg.insertBefore(bk, pg.firstChild);
-  const hd = pg.querySelector(".head");
-  if (hd && a) {
-    const c = document.createElement("i");
-    c.className = "mdChibi";
-    c.setAttribute("aria-hidden", "true");
-    c.style.backgroundImage = "url(" + chibiUrl(a) + ")";
-    hd.appendChild(c);
-  }
-}
-function modeWipe(m) {
-  if (!MD.on || !motion() || !document.body) return;
-  const old = document.querySelector(".mdWipe");
-  if (old) old.remove();
-  const a = artById(m.hero), el2 = document.createElement("div");
-  el2.className = "mdWipe";
-  el2.setAttribute("aria-hidden", "true");
-  el2.style.setProperty("--mc", m.col);
-  el2.innerHTML = "<i></i><i></i><b><small>" + m.en + "</small>" + m.zh + "</b>" + (a ? '<u style="' + bg(chibiUrl(a)) + '"></u>' : "");
-  document.body.appendChild(el2);
-  const bye = () => el2.remove();
-  el2.lastChild.addEventListener("animationend", bye, { once: true });
-  setTimeout(bye, 1400);
-}
-function watch(id, m) {
-  const pg = $(id);
-  if (!pg || typeof MutationObserver === "undefined") return;
-  let was = pg.hidden;
-  new MutationObserver(() => {
-    const h = pg.hidden;
-    if (h === was) return;
-    was = h;
-    if (h) return;
-    if (MD.last !== id) {
-      modeWipe(m);
-      pg.classList.remove("mdIn");
-      void pg.offsetWidth;
-      pg.classList.add("mdIn");
-    }
-    MD.last = id;
-  }).observe(pg, { attributes: true, attributeFilter: ["hidden"] });
-}
-function button(m) {
-  const b = $(m.btn);
-  if (!b || b.dataset.md) return;
-  b.dataset.md = m.k;
-  b.style.setProperty("--mc", m.col);
-  const a = artById(m.hero);
-  if (a && b.classList.contains("mb")) {
-    const c = document.createElement("i");
-    c.className = "mbC";
-    c.setAttribute("aria-hidden", "true");
-    c.style.backgroundImage = "url(" + chibiUrl(a) + ")";
-    b.appendChild(c);
-  }
-}
-function resultArt() {
-  const pg = $("vOver");
-  if (!pg || typeof MutationObserver === "undefined") return;
-  const box2 = pg.querySelector(".box");
-  let was = pg.hidden;
-  new MutationObserver(() => {
-    if (pg.hidden === was) return;
-    was = pg.hidden;
-    if (was || !box2) return;
-    const win = /勝/.test($("resT").textContent || "");
-    let el2 = box2.querySelector(".resCh");
-    if (!el2) {
-      el2 = document.createElement("div");
-      el2.setAttribute("aria-hidden", "true");
-      box2.insertBefore(el2, box2.firstChild);
-    }
-    const L = (WORLD.players || []).filter((p) => p.team === WORLD.ME).map((p) => {
-      const a = p.ch && artOfChar(p.ch.id);
-      return a && a.name === p.ch.name ? a : null;
-    }).filter(Boolean);
-    el2.className = "resCh " + (win ? "win" : "lose");
-    el2.hidden = !L.length;
-    el2.innerHTML = L.map((a, k) => '<u style="--k:' + k + ";background-image:url(" + chibiUrl(a) + ')"></u>').join("");
-  }).observe(pg, { attributes: true, attributeFilter: ["hidden"] });
-}
-function init_ui_modeArt() {
-  resultArt();
-  const bt = $("boot");
-  if (bt) {
-    bt.classList.add("bye");
-    setTimeout(() => bt.remove(), 450);
-  }
-  for (const id in MODES) {
-    dress(id, MODES[id]);
-    watch(id, MODES[id]);
-    button(MODES[id]);
-  }
-  const menu = $("vMenu");
-  if (menu && typeof MutationObserver !== "undefined") new MutationObserver(() => {
-    if (!menu.hidden) MD.last = "";
-  }).observe(menu, { attributes: true, attributeFilter: ["hidden"] });
-}
-
 // src/ui/training.js
+var COACH = { pow: "haru", jmp: "sora", rcv: "momo", blk: "gaku", set: "mio", spd: "akane" };
 function renderTrain() {
   const L = $("tList");
   if (!L) return;
   L.innerHTML = "";
+  let n = 0;
   for (const k in DRILLS) {
     const D22 = DRILLS[k], r = D22.role(prep.role), pf = profCur(), b = document.createElement("button");
     b.className = "stg";
-    b.innerHTML = `<span class="sn">${D22.name}</span><span class="so">練 ${PK_N[D22.stat]}${D22.stat2 ? "・" + PK_N[D22.stat2] : ""}・${ROLE[r].name}・${pf ? pf.name : ""}</span><span class="sd">${D22.desc}</span><span class="so">目前${PK_N[D22.stat]}熟練度 Lv ${pfLv(pf, D22.stat)}・每次 60 秒</span>`;
+    {
+      const a = artById(COACH[D22.stat] || "nagi");
+      n++;
+      b.dataset.n = String(n).padStart(2, "0");
+      if (a) b.style.setProperty("--tc", `url(${chibiUrl(a)})`);
+    }
+    b.innerHTML = `<i class="tdC" aria-hidden="true"></i><span class="sn">${D22.name}</span><span class="so">練 ${PK_N[D22.stat]}${D22.stat2 ? "・" + PK_N[D22.stat2] : ""}・${ROLE[r].name}・${pf ? pf.name : ""}</span><span class="sd">${D22.desc}</span><span class="so">目前${PK_N[D22.stat]}熟練度 Lv ${pfLv(pf, D22.stat)}・每次 60 秒</span>`;
     b.onclick = () => trainStart(k);
     L.appendChild(b);
   }

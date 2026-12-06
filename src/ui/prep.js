@@ -20,6 +20,7 @@ import { PSTYLE } from '../data/playstyles.js';
 import { WORLD } from '../sim/world.js';
 import { show } from './screens.js';
 import { artOfChar, artFaceCss } from '../data/lobbyArt.js';
+import { teamIntro } from './modeArt.js';
 import { playEntrance } from './entrance.js';
 import { CHAR_SKIN } from '../data/skins.js';
 import { rebuildRigs } from '../view/character/rig.js';
@@ -76,5 +77,5 @@ if($('pMode')){$('pMode').onclick=e=>{const b=e.target.closest('button');if(!b)r
 
 export function init_ui_prep_2(){
 $('pStage').onclick=()=>show('vStage');
-$('pGo').onclick=()=>{show(null);newGame();playEntrance(oppIntro);   /* 全國大賽：開賽前王牌登場演出，播完（或不用播）才列對手陣容（ui/entrance.js） */g3.focus();try{const r=g3.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
+$('pGo').onclick=()=>{show(null);newGame();playEntrance(()=>{oppIntro();teamIntro();});   /* 全國大賽：開賽前王牌登場演出，播完（或不用播）才列對手陣容（ui/entrance.js） */g3.focus();try{const r=g3.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
 }

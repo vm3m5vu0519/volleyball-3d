@@ -1,7 +1,9 @@
 // 模式主題（2026-12-07，暫時版）：每個模式頁面有自己的顏色、底紋、代表角色立繪、Q 版小人，進頁面時有一段轉場。
 // 只加裝飾，不改各頁原本的元素和邏輯；圖載不到（單獨開 dist 網頁檔）就只剩顏色和底紋。
 import { $ } from '../core/dom.js';
-import { artById, artOfChar, chibiUrl } from '../data/lobbyArt.js';
+import { artById, artOfChar, artFaceCss, chibiUrl } from '../data/lobbyArt.js';
+import { ROLE } from '../data/roles.js';
+import { profCur } from '../model/profile.js';
 import { WORLD } from '../sim/world.js';
 
 // k＝樣式用的代號　en／zh＝轉場和浮水印的字　col＝主色　hero＝代表角色　btn＝主選單上對應的按鈕
@@ -41,6 +43,14 @@ function resultArt(){const pg=$('vOver');if(!pg||typeof MutationObserver==='unde
     let el=box.querySelector('.resCh');if(!el){el=document.createElement('div');el.setAttribute('aria-hidden','true');box.insertBefore(el,box.firstChild);}
     const L=(WORLD.players||[]).filter(p=>p.team===WORLD.ME).map(p=>{const a=p.ch&&artOfChar(p.ch.id);return a&&a.name===p.ch.name?a:null;}).filter(Boolean);
     el.className='resCh '+(win?'win':'lose');el.hidden=!L.length;el.innerHTML=L.map((a,k)=>'<u style="--k:'+k+';background-image:url('+chibiUrl(a)+')"></u>').join('');}).observe(pg,{attributes:true,attributeFilter:['hidden']});}
+
+// 開賽時的「我方先發」字卡：畫面下方滑入四張頭像（立繪的臉）、名字、位置，約 2.8 秒自己收掉。不接滑鼠、不停比賽
+export function teamIntro(){if(!MD.on||!document.body||!WORLD.players)return;const old=document.getElementById('teamIntro');if(old)old.remove();
+  const L=WORLD.players.filter(p=>p.team===WORLD.ME);if(!L.length)return;const pf=profCur(),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const el=document.createElement('div');el.id='teamIntro';el.setAttribute('aria-hidden','true');
+  el.innerHTML='<b class="tiL">STARTING<br>LINEUP</b>'+L.map((p,k)=>{const mine=p.human&&pf,a=!mine&&p.ch?artOfChar(p.ch.id):null,ok=a&&a.name===p.ch.name,nm=mine?pf.name:(p.ch&&p.ch.name)||'';
+    return '<div class="tiC" style="--k:'+k+';--lb:'+(ok?a.color:'#ff7a1a')+'"><i style="'+(ok?artFaceCss(a,1,.85):'')+'">'+(ok?'':esc(String(nm).slice(0,1)))+'</i>'+(p.human?'<em>YOU</em>':'')+'<b>'+esc(nm)+'</b><small>'+esc((ROLE[p.role]||{}).name||'')+'</small></div>';}).join('');
+  document.body.appendChild(el);setTimeout(()=>el.remove(),motion()?2900:2200);}
 
 export function init_ui_modeArt(){
   resultArt();
