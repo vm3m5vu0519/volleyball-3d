@@ -30,6 +30,16 @@ button,label.btn{background:#24314c;color:var(--fg);border:1px solid var(--line)
 button:hover,label.btn:hover{border-color:var(--acc)}
 .ws{display:grid;gap:6px;margin:6px 0}.ws label{display:grid;grid-template-columns:5em 1fr auto;gap:6px;align-items:center;font-size:13px}.ws input,.ws select{font:inherit;background:#10141c;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-width:0}.ws input[type=color]{padding:0;height:28px}.wsB{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 @media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:auto 60vh auto}aside{border:0}}
+#seWrap{position:fixed;inset:0;z-index:50;background:rgba(5,8,14,.8);display:flex;align-items:center;justify-content:center}#seWrap[hidden]{display:none}
+.seBox{width:min(1240px,96vw);height:min(820px,94vh);background:#161b26;border:1px solid #2c3446;border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
+.seHead{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #2c3446}.seHead b{font-size:17px}.seHead button{margin-left:auto}
+.seBody{flex:1;min-height:0;display:grid;grid-template-columns:210px minmax(0,1fr) 300px;gap:12px;padding:12px}
+.seList{overflow:auto;display:flex;flex-direction:column;gap:4px}.seList button{text-align:left;display:flex;flex-direction:column;gap:1px;padding:6px 9px;position:relative}.seList button small{opacity:.55;font-size:11px}.seList button i{position:absolute;right:8px;top:6px;color:#ffb066;font-style:normal}.seList button[aria-pressed="true"]{background:#ff7a1a;color:#10141c;border-color:#ff7a1a}
+.seMid{display:flex;flex-direction:column;gap:8px;min-width:0}.seBar{display:flex;gap:10px;align-items:baseline}.seBar b{font-size:16px}
+#seText{flex:1;min-height:200px;resize:none;font:14px/1.7 ui-monospace,Consolas,monospace;background:#0d1118;color:#e8edf7;border:1px solid #2c3446;border-radius:8px;padding:10px 12px;tab-size:2}
+#seNewId{flex:1;font:inherit;background:#10141c;color:inherit;border:1px solid #2c3446;border-radius:6px;padding:5px 8px}
+.seHelp{overflow:auto;font-size:13px;line-height:1.6;border-left:1px solid #2c3446;padding-left:12px}.seHelp p{margin:4px 0 10px;opacity:.85}.seHelp code{background:#0d1118;padding:1px 5px;border-radius:4px;color:#ffb066}
+@media (max-width:900px){.seBody{grid-template-columns:1fr;overflow:auto}.seList{flex-direction:row;flex-wrap:wrap;max-height:130px}.seHelp{border-left:0;padding-left:0}#seText{min-height:300px}}
 </style>
 </head>
 <body>
@@ -64,8 +74,28 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     </div>
     <div class="wsB"><button id="ciPlay">▶ 預覽</button><button id="ciSave">存到遊戲</button><button id="ciReset">還原</button><button id="ciExport">匯出</button><label class="btn">匯入<input id="ciImport" type="file" accept=".json" hidden></label></div>
     <div id="ciMsg" class="sub"></div>
+    <h2>劇情編輯器</h2>
+    <div class="sub">編全國大賽的劇情（序章、每所學校賽前和賽後、尾聲），也可以自己加場景、匯出分享。</div>
+    <button id="seOpen">打開劇情編輯器</button>
   </aside>
 </div>
+<div id="seWrap" hidden><div class="seBox">
+  <div class="seHead"><b>劇情編輯器</b><span class="sub">改完按「存到遊戲」，同一個網址的遊戲就會用你改的版本。</span><button id="seClose">關閉</button></div>
+  <div class="seBody">
+    <div class="seList" id="seList"></div>
+    <div class="seMid"><div class="seBar"><b id="seName"></b><span id="seState" class="sub"></span></div><textarea id="seText" spellcheck="false"></textarea>
+      <div class="wsB"><button id="seCheck">檢查</button><button id="seSave">存到遊戲</button><button id="sePlay">▶ 在遊戲裡試播</button><button id="seReset">還原這段</button><button id="seExport">匯出</button><label class="btn">匯入<input id="seImport" type="file" accept=".json,application/json" hidden></label></div>
+      <div class="wsB"><input id="seNewId" placeholder="新場景代號，例如 side.haru1" maxlength="30"><button id="seNew">新增場景</button></div>
+      <div id="seMsg" class="sub"></div></div>
+    <div class="seHelp"><b>寫法</b>
+      <p><code>角色: 台詞</code>　角色寫代號；<code>me</code> 是玩家；寫別的字（例如對手的名字）就只顯示名字。沒有冒號的整行是旁白。</p>
+      <p><code>@bg 場景</code>　<code>@show 角色 left|right|center</code>　<code>@hide 角色</code>　<code>@fx shake|flash</code>　<code>@title 標題</code>　<code>@set 旗標</code></p>
+      <p><code>? 選項文字 =&gt; 旗標</code>　連續幾行是同一題，選了就立起旗標。</p>
+      <p><code>[旗標] 一行</code>　有這個旗標才播；<code>[!旗標]</code> 是沒有才播。賽後自動有 <code>win</code>、<code>shutout</code>（對手不到 8 分）、<code>close</code>（差 2 分以內）。</p>
+      <p><code>;</code> 開頭是註解。</p>
+      <b>角色代號</b><p id="seHelpIds"></p><b>場景</b><p id="seHelpBg"></p>
+      <b>哪一段什麼時候播</b><p>序章：第一次進全國大賽。學校的「賽前」：按出賽時。「贏了／輸了之後」：結算畫面出來時。自己加的場景目前只能用「試播」看。</p></div>
+  </div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
@@ -205,9 +235,9 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       cloudSt.again = true;
       return;
     }
-    const cur = cloudLocalKv(), set = {}, del = [];
-    for (const k in cur) if (cloudSt.known[k] !== cur[k]) set[k] = cur[k];
-    for (const k in cloudSt.known) if (!(k in cur)) del.push(k);
+    const cur2 = cloudLocalKv(), set = {}, del = [];
+    for (const k in cur2) if (cloudSt.known[k] !== cur2[k]) set[k] = cur2[k];
+    for (const k in cloudSt.known) if (!(k in cur2)) del.push(k);
     if (!Object.keys(set).length && !del.length) return;
     cloudSt.busy = true;
     try {
@@ -345,8 +375,8 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     power: { tag: "FULL POWER", style: "burst" },
     precise: { tag: "PIN POINT" }
   };
-  function cutinOf(id, custom2) {
-    return Object.assign({}, CUTIN_DEF, CUTINS[id] || {}, custom2 && custom2[id] || {});
+  function cutinOf(id, custom3) {
+    return Object.assign({}, CUTIN_DEF, CUTINS[id] || {}, custom3 && custom3[id] || {});
   }
 
   // src/data/lobbyArt.js
@@ -681,7 +711,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
   var ACT = TSK.filter((s) => s.act);
   var custom = load("v3d-cutin", {}) || {};
   function initWorkshop(snap, name) {
-    const sk = $("ciSk"), cur = () => ACT.find((s) => s.id === sk.value) || ACT[0];
+    const sk = $("ciSk"), cur2 = () => ACT.find((s) => s.id === sk.value) || ACT[0];
     sk.innerHTML = ACT.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
     $("ciStyle").innerHTML = CUTIN_STYLES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
     $("ciArt").innerHTML = '<option value="auto">照角色（誰發動就用誰的）</option><option value="">不用立繪（3D 特寫）</option>' + LOBBY_ART.map((a) => `<option value="${a.id}">${a.name}（${a.pos}）</option>`).join("");
@@ -690,7 +720,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       $("ciWho").style.display = $("ciArt").value === "auto" ? "" : "none";
     });
     const conf = () => {
-      const s = cur(), c = cutinOf(s.id, custom);
+      const s = cur2(), c = cutinOf(s.id, custom);
       return { ...c, col: c.col || s.col, text: c.text || "" };
     };
     const fill = () => {
@@ -699,7 +729,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       $("ciArt").value = c.art || "";
       $("ciWho").style.display = c.art === "auto" ? "" : "none";
       $("ciText").value = c.text;
-      $("ciText").placeholder = cur().name;
+      $("ciText").placeholder = cur2().name;
       $("ciStyle").value = c.style;
       $("ciCol").value = c.col;
       $("ciCol2").value = c.col2;
@@ -710,14 +740,14 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       const o = { art: $("ciArt").value, tag: $("ciTag").value.slice(0, 24), style: $("ciStyle").value, col: $("ciCol").value, col2: $("ciCol2").value, dur: +$("ciDur").value };
       const t = $("ciText").value.trim().slice(0, 16);
       if (t) o.text = t;
-      custom[cur().id] = o;
+      custom[cur2().id] = o;
       $("ciDurV").textContent = o.dur.toFixed(2) + " 秒";
     };
     const play = () => {
       const c = conf();
-      playCutin({ name: name() || "角色名稱", skill: c.text || cur().name, col: c.col, col2: c.col2, tag: c.tag, style: c.style, dur: c.dur, art: artById(c.art === "auto" ? $("ciWho").value : c.art), img: snap() });
+      playCutin({ name: name() || "角色名稱", skill: c.text || cur2().name, col: c.col, col2: c.col2, tag: c.tag, style: c.style, dur: c.dur, art: artById(c.art === "auto" ? $("ciWho").value : c.art), img: snap() });
     };
-    const say = (t) => {
+    const say2 = (t) => {
       $("ciMsg").textContent = t;
     };
     sk.onchange = fill;
@@ -726,13 +756,13 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     $("ciSave").onclick = () => {
       read();
       store("v3d-cutin", custom);
-      say("已存到這個瀏覽器，遊戲重新整理後生效");
+      say2("已存到這個瀏覽器，遊戲重新整理後生效");
     };
     $("ciReset").onclick = () => {
-      delete custom[cur().id];
+      delete custom[cur2().id];
       store("v3d-cutin", custom);
       fill();
-      say("這個技能已還原成預設");
+      say2("這個技能已還原成預設");
     };
     $("ciExport").onclick = () => {
       read();
@@ -751,10 +781,10 @@ button:hover,label.btn:hover{border-color:var(--acc)}
             custom = d;
             store("v3d-cutin", custom);
             fill();
-            say("已匯入");
+            say2("已匯入");
           }
         } catch (err) {
-          say("檔案讀不懂");
+          say2("檔案讀不懂");
         }
       });
     };
@@ -762,11 +792,702 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     return { play };
   }
 
+  // src/data/story.js
+  var STORY_BG = { club: "社辦", gym: "體育館", eve: "傍晚的體育館", street: "放學路上", bus: "遠征巴士", arena: "大賽會場", final: "決賽場" };
+  var STORY = {
+    prologue: `
+@title 序章　只剩四個人的排球社
+@bg club
+@show haru left
+haru: 所以說——再湊不到人，這個月底社辦就要還給學校了。
+@show mio right
+mio: 正確來說是「報不了名就廢社」。地區預賽的報名表，還差一個名字。
+me: （門口貼著「排球社招生中」。紙已經黃了。）
+haru: 喂，你！站在門口那個！會打排球嗎？
+? 會一點 => brave
+? 完全不會 => rookie
+[brave] haru: 會一點就夠了！剩下的我教你。
+[rookie] haru: 不會最好！沒有壞習慣，從頭教最快。
+mio: ……晴，妳這樣會把人嚇跑。
+@show gaku center
+gaku: ……歡迎。
+mio: 這位是岳，攔中。一天大概講三句話，剛剛那是今天的第一句。
+haru: 人到齊了！目標只有一個——全國冠軍！
+mio: 先打贏地區第一場再說。對手是河堤高中，他們的主攻手石原，扣球很重。
+haru: 重的球才好接嘛。走，練球！
+`,
+    "hedi.pre": `
+@title 第一章　河堤的大砲
+@bg gym
+@show mio left
+mio: 河堤高中。全隊的球幾乎都給主攻手石原，他只會一招：用力扣。
+@show haru right
+haru: 只會一招的人最可怕喔。因為那一招他練了一萬次。
+mio: 所以不要跟他比力氣。按住接球鍵站穩，球會自己進手臂。
+me: （接起來，交給澪，再打回去。就這麼簡單。）
+? 我來接石原的球 => brave
+? 我負責得分，接球交給大家 => rookie
+[brave] haru: 有種！那第一球就往你那邊引。
+[rookie] haru: 行，你專心打。後面有我們。
+石原: 喂——對面的！聽說你們差點廢社？打完這場剛好可以解散啦！
+@fx shake
+haru: ……好，這場我火大了。
+`,
+    "hedi.win": `
+@bg gym
+@show haru left
+haru: 贏啦——！！
+@fx flash
+[shutout] mio: 對手不到八分。石原的球，你們一球都沒讓它落地。
+[close] mio: 只差一點點。心臟差點停了，下次不要這樣。
+@show gaku right
+gaku: ……接得好。
+石原: 可惡……下次，下次我一定扣穿你們！
+haru: 隨時歡迎。下一場，南門商工！
+`,
+    "hedi.lose": `
+@bg gym
+@show mio left
+mio: 輸了。但石原的球路我記下來了——他九成打直線。
+@show haru right
+haru: 再一次！這次站直線等他。
+`,
+    "nanmen.pre": `
+@bg street
+@show akane left
+akane: 南門商工的左近，是左撇子喔。
+me: 左撇子有差嗎？
+@show mio right
+mio: 差很多。右手打者習慣的斜線，他打出來是反方向。你的身體會站錯邊。
+akane: 簡單啦，他起跳的時候看他哪隻手舉起來，往那邊多站一步。
+mio: 還有，攔網的手要蓋他的左手邊。
+? 我去攔他 => brave
+? 我守他的斜線 => rookie
+左近: 嘿，右撇子們。今天讓你們看看什麼叫「反過來的世界」。
+`,
+    "nanmen.win": `
+@bg street
+@show akane left
+akane: 看吧，我就說很簡單。
+[brave] mio: 你攔下來的那幾球，把他的節奏打亂了。
+[rookie] mio: 斜線守得很穩。他後來只敢打直線。
+左近: 嘖……你們是第一隊沒被我騙到的。
+@show haru right
+haru: 地區預賽只剩一場！青山高中，聽說他們很會守。
+`,
+    "nanmen.lose": `
+@bg street
+@show mio left
+mio: 被他的反方向球騙了太多次。記住：看手，不要看身體。
+@show akane right
+akane: 再來！這次我先去攔他。
+`,
+    "qingshan.pre": `
+@bg eve
+@show momo left
+momo: 青山高中！他們的守谷學姊超厲害，什麼球都接得起來！
+@show mio right
+mio: 還有早瀨的發球。飄球，接不好就直接送分。
+momo: 所以這場換我們比誰比較會守！
+mio: 不對。對會守的隊伍，硬扣沒有用。要打他們「人跟人中間」。
+me: （準星瞄兩個人中間的地板……）
+momo: 還有輕吊！他們站得很後面，網前是空的！
+? 我用吊球騙他們 => brave
+? 我瞄空檔扣 => rookie
+守谷: 請多指教。我們不太會得分，但是——球不會落地的。
+`,
+    "qingshan.win": `
+@bg eve
+@show momo left
+momo: 贏了贏了贏了——！地區優勝！！
+@fx flash
+@show haru right
+haru: 好耶！！縣市決賽，我們來了！
+[shutout] mio: 連早瀨的發球都沒丟幾分。你們今天接得比青山還好。
+守谷: ……球落地了呢。好久沒有這種感覺。謝謝你們。
+mio: 別高興太早。縣市的隊伍，身高跟速度都是另一個等級。
+`,
+    "qingshan.lose": `
+@bg eve
+@show mio left
+mio: 扣了那麼多球，都被接起來了。力氣不是答案。
+@show momo right
+momo: 吊球啦吊球！還有，打兩個人中間！
+`,
+    "gangdu.pre": `
+@title 第二章　海邊的巨塔
+@bg bus
+@show gaku left
+gaku: ……港都海事。很高。
+me: （岳主動開口了。這是今天第幾句？）
+@show mio right
+mio: 攔中的鳶沢跳得高，副攻的巌本身就高。他們的攔網像一面牆。
+gaku: ……牆有縫。
+mio: 岳的意思是：起跳之後看網上的紅色框，那是他們的手。打縫隙，或是打手指尖出界。
+gaku: ……還有。高的人，腳邊慢。
+mio: 對，吊在他們腳邊，他們蹲不下去。
+? 我打手出界 => brave
+? 我吊他們腳邊 => rookie
+巌: 小不點們，從下面看我們，脖子不痠嗎？
+gaku: ……不痠。
+`,
+    "gangdu.win": `
+@bg bus
+@show gaku left
+gaku: ……贏了。
+@show haru right
+haru: 岳！你今天攔了好幾球耶！
+gaku: ……牆，我也會。
+[close] mio: 最後那幾分，我以為要被追過去了。
+鳶沢: 喂，你們那個不講話的攔中。下次我要跳得比他高。
+`,
+    "gangdu.lose": `
+@bg bus
+@show mio left
+mio: 正面撞牆撞太多次了。看紅框，打縫隙。
+@show gaku right
+gaku: ……腳邊。
+`,
+    "beichen.pre": `
+@bg gym
+@show sora left
+sora: 北辰學園！快攻超快的那一隊！我早就想跟他們打了！
+@show mio right
+mio: 他們的舉球員北斗，托球之前完全看不出要給誰。
+sora: 那就不要猜啊。球離開她的手再動，跳得夠快就來得及。
+mio: ……空說的是對的。太早起跳會被騙，等球出手再跳。
+me: （疾風的快攻，從舉球到落地不到一秒。）
+? 我盯疾風 => brave
+? 我盯北斗的手 => rookie
+北斗: 妳就是那個舉球員？聽說妳很會算。那妳算算看，我下一球給誰？
+mio: ……我不算。我看。
+`,
+    "beichen.win": `
+@bg gym
+@show mio left
+mio: 北斗最後一球想騙我。她的肩膀先動了。
+@show sora right
+sora: 帥喔！
+北斗: 被看穿了啊……妳叫澪？我記住了。全國見——如果你們上得去的話。
+[shutout] sora: 而且他們的快攻幾乎沒得分耶！我們是不是變強了？
+`,
+    "beichen.lose": `
+@bg gym
+@show mio left
+mio: 我們跳太早了。全部被她騙。
+@show sora right
+sora: 等球出手再跳！我陪你練！
+`,
+    "bailu.pre": `
+@bg eve
+@show yuki left
+yuki: 白鷺高中的白鳥，有個外號叫「影子」。
+me: 影子？
+yuki: 她會看對手的習慣。你愛打哪裡，她第二局就站在哪裡。
+@show mio right
+mio: 還有鷺宮，會照著我們的打法打回來。
+yuki: 所以對付她們很簡單喔。——不要有習慣。
+mio: 每一球換一個方向。直線、斜線、吊球，輪著來。
+? 我每球都換方向 => brave
+? 我故意先養一個習慣再騙她 => rookie
+白鳥: 你們之前的比賽，我都看過了。尤其是你——新來的那個。
+@fx shake
+me: （她在看我。從第一場就在看。）
+`,
+    "bailu.win": `
+@bg eve
+@show yuki left
+yuki: 呵，影子也有追不上的時候呢。
+[rookie] yuki: 先讓她以為你只打斜線，再全部打直線。你很壞耶，我喜歡。
+[brave] mio: 你每一球都不一樣。她到最後都沒抓到你。
+白鳥: ……有趣。你讓我看不懂。下次，我會看得更久一點。
+@show haru right
+haru: 縣市優勝——！！全國大賽，我們真的要去了！
+@fx flash
+`,
+    "bailu.lose": `
+@bg eve
+@show mio left
+mio: 你一直打同一個地方。她早就站在那裡等了。
+@show yuki right
+yuki: 換著打嘛。讓影子找不到本體。
+`,
+    "tiebi.pre": `
+@title 第三章　全國的牆
+@bg arena
+@show haru left
+haru: 這就是……全國大賽的場館。
+me: （天花板好高。觀眾席滿的。）
+@show jin right
+jin: 腿軟了？
+haru: 才沒有！是興奮！
+jin: 第一場，鐵壁工專。三個人一起跳的攔網，全國最硬。
+@show gaku center
+gaku: ……我去撞。
+jin: 撞不開的。要讓他們「跳錯」。快攻、後排、兩邊輪著來，讓他們來不及併攏。
+? 我當誘餌，把攔網引開 => brave
+? 我打他們還沒併攏的那一下 => rookie
+鋼田: 歡迎來到全國。這裡的每一球，都要先問過我們的手。
+`,
+    "tiebi.win": `
+@bg arena
+@show jin left
+jin: 還行。
+@show haru right
+haru: 迅你就不能說一句「打得好」嗎！
+jin: ……打得好。
+[brave] jin: 你那幾次假跳，把他們三個人都騙起來了。
+鋼田: 我們的牆……被繞過去了。厲害。
+`,
+    "tiebi.lose": `
+@bg arena
+@show jin left
+jin: 正面打，一百次也打不穿。
+@show gaku right
+gaku: ……讓他們跳錯。
+`,
+    "leiting.pre": `
+@bg arena
+@show ran left
+ran: 雷霆學院。三個重砲，連舉球員的發球都會咬人。
+@show momo right
+momo: 欸欸欸，那不就是每一球都很痛！
+ran: 所以這場靠妳，小桃。一傳到位，我們才有得打。
+momo: 交給我！痛的球我最會接了！
+ran: 還有一件事。他們只會攻，不會守。把球打回去，他們自己會亂。
+? 我跟他們對轟 => brave
+? 我把球接起來，等他們失誤 => rookie
+轟: 哈哈哈！來啊！看誰先被打穿！
+`,
+    "leiting.win": `
+@bg arena
+@show momo left
+momo: 手好麻——可是贏了！
+@show ran right
+ran: 妳接起來的每一球，都是一分。
+[brave] ran: 你居然真的跟他們對轟贏了。瘋子。
+[rookie] ran: 他們最後自己打出界三球。耐心也是武器。
+雷電: 可惡，手感正好的說！你們給我記住！
+`,
+    "leiting.lose": `
+@bg arena
+@show ran left
+ran: 被他們的節奏帶著跑了。
+@show momo right
+momo: 先接起來！接起來再說！
+`,
+    "cangqiong.pre": `
+@bg arena
+@show nagi left
+nagi: 蒼穹大附。沒有弱點的隊伍。
+me: 沒有弱點要怎麼打？
+nagi: 沒有弱點，也就是沒有特別強的地方。
+@show mio right
+mio: 凪說得對。他們每一項都是九十分，但沒有一百分。
+nagi: 所以拿我們的一百分去打。晴的扣球、岳的攔網、妳的托球。
+mio: ……還有你。你現在最有把握的是什麼？
+? 扣球 => brave
+? 接球 => rookie
+天野: 我們研究過你們每一個人。很遺憾，你們沒有一項贏我們。
+haru: 那就打到有為止！
+`,
+    "cangqiong.win": `
+@bg arena
+@show nagi left
+nagi: 贏了。……呼，其實我剛剛手一直在抖。
+@show haru right
+haru: 決賽！是決賽耶！！
+天野: 數據上你們不該贏的。……但是數據沒算到你們會在比賽中變強。
+mio: 最後一個對手。王者學園。
+`,
+    "cangqiong.lose": `
+@bg arena
+@show nagi left
+nagi: 跟他們比全部，會輸。
+@show mio right
+mio: 只比一項。把最強的那一招用到底。
+`,
+    "wangzhe.pre": `
+@title 終章　王者
+@bg final
+@show haru left
+haru: 王者學園。連續五年的冠軍。
+@show mio right
+mio: 皇獅王。全國第一的主攻手。高、重、準，三樣都有。
+me: （從第一天走進社辦，到現在站在這裡。）
+haru: 欸，還記得嗎？那天我問你會不會打排球。
+[brave] haru: 你說「會一點」。現在呢？
+[rookie] haru: 你說「完全不會」。現在呢？
+? 現在——我想贏 => brave
+@show gaku center
+gaku: ……一起。
+mio: 決賽是三局兩勝。丟了一局也不要慌，我們有時間。
+皇: 你們就是今年的挑戰者？……不錯的眼神。來吧，讓我看看你們爬上來的理由。
+@fx shake
+haru: 最後一分，交給我們——全員！
+`,
+    "wangzhe.win": `
+@bg final
+@fx flash
+@show haru left
+haru: ………贏了？
+@show mio right
+mio: 贏了。記分板沒有錯。
+haru: 贏了————！！！全國冠軍！！！
+@fx shake
+@show gaku center
+gaku: ……太好了。
+皇: ……漂亮。王座交給你們了。明年，換我們當挑戰者。
+`,
+    "wangzhe.lose": `
+@bg final
+@show mio left
+mio: 這就是全國第一。……但是，不是打不到。
+@show haru right
+haru: 再來！我們已經摸到他的球了！
+`,
+    ending: `
+@title 尾聲
+@bg club
+@show haru left
+haru: 社辦，保住了。
+@show mio right
+mio: 何止保住。校長剛剛說要幫我們換新的球網。
+me: （門口那張發黃的招生海報，旁邊多了一面錦旗。）
+haru: 欸，明年的新生，換你去門口拉人喔。
+mio: ……在那之前，還有很多隊伍想跟冠軍打一場。
+haru: 那就——全部接下來！
+@fx flash
+全國冠軍　熱血排球社
+`
+  };
+  function storyParse(txt) {
+    const out = [];
+    let ch = null;
+    for (const raw of String(txt || "").split(/\r?\n/)) {
+      let l = raw.trim();
+      if (!l || l[0] === ";") continue;
+      let cond = "";
+      const m = /^\[(!?\w+)\]\s*(.*)$/.exec(l);
+      if (m) {
+        cond = m[1];
+        l = m[2];
+        if (!l) continue;
+      }
+      let st;
+      if (l[0] === "@") {
+        const a = l.slice(1).trim().split(/\s+/);
+        st = { t: a[0], a: a.slice(1) };
+        ch = null;
+      } else if (l[0] === "?" || l[0] === "？") {
+        const m2 = /^[?？]\s*(.*?)(?:\s*=>\s*(\w+))?$/.exec(l), o = { text: m2[1], set: m2[2] || "" };
+        if (ch && !cond) {
+          ch.opts.push(o);
+          continue;
+        }
+        st = ch = { t: "choice", opts: [o] };
+      } else {
+        const i = l.search(/[:：]/);
+        st = i > 0 && i <= 12 ? { t: "say", who: l.slice(0, i).trim(), text: l.slice(i + 1).trim() } : { t: "say", who: "n", text: l };
+        ch = null;
+      }
+      if (cond) st.if = cond;
+      out.push(st);
+    }
+    return out;
+  }
+  function storyCheck(txt, arts) {
+    const errs = [], S = storyParse(txt), CMD = ["bg", "show", "hide", "fx", "title", "set"];
+    S.forEach((s, i) => {
+      if (s.t === "say") {
+        if (!s.text) errs.push(`第 ${i + 1} 步：沒有台詞`);
+      } else if (s.t === "choice") {
+        if (s.opts.some((o) => !o.text)) errs.push(`第 ${i + 1} 步：有選項沒有文字`);
+      } else if (!CMD.includes(s.t)) errs.push(`第 ${i + 1} 步：不認得的指令 @${s.t}`);
+      else if (s.t === "bg" && !STORY_BG[s.a[0]]) errs.push(`第 ${i + 1} 步：沒有這個場景 ${s.a[0] || ""}`);
+      else if ((s.t === "show" || s.t === "hide") && arts && !arts.includes(s.a[0])) errs.push(`第 ${i + 1} 步：沒有這個角色的立繪 ${s.a[0] || ""}`);
+      else if (s.t === "show" && s.a[1] && !["left", "right", "center"].includes(s.a[1])) errs.push(`第 ${i + 1} 步：位置只能是 left／right／center`);
+      else if (s.t === "fx" && !["shake", "flash"].includes(s.a[0])) errs.push(`第 ${i + 1} 步：效果只能是 shake／flash`);
+    });
+    if (!S.some((s) => s.t === "say")) errs.push("整段沒有任何台詞");
+    return errs;
+  }
+
+  // src/data/tournament.js
+  var TIERS = [
+    { id: "local", name: "地區預賽", schools: ["hedi", "nanmen", "qingshan"] },
+    { id: "city", name: "縣市決賽", schools: ["gangdu", "beichen", "bailu"] },
+    { id: "nation", name: "全國大賽", schools: ["tiebi", "leiting", "cangqiong", "wangzhe"], rounds: ["16 強", "8 強", "4 強", "決賽"] }
+  ];
+  var SCHOOLS = {
+    hedi: {
+      name: "河堤高中",
+      theme: "新手教學",
+      col: "#6ac46a",
+      bonus: -1,
+      lv: 1,
+      win: 15,
+      sets: 1,
+      note: "第一場。只有一位力氣很大的左攻，先熟悉怎麼接重球。",
+      stars: [{ role: "oh", name: "石原 大吾", look: "oh1", traits: ["power"], title: "河堤的大砲", quote: "接得住就接接看啊！" }]
+    },
+    nanmen: {
+      name: "南門商工",
+      theme: "左撇子",
+      col: "#ff7ad9",
+      bonus: -1.1,
+      lv: 2,
+      win: 15,
+      sets: 1,
+      note: "右攻是左撇子，攔網看他的肩膀會猜錯邊。",
+      stars: [{ role: "op", name: "左近 透", look: "op2", traits: ["lefty"], title: "左手的死神", quote: "你攔的方向，一直都是錯的。" }]
+    },
+    qingshan: {
+      name: "青山高中",
+      theme: "防守",
+      col: "#3ee0a0",
+      bonus: -1.4,
+      lv: 3,
+      win: 15,
+      sets: 1,
+      note: "怎麼打都被救起來，發球又專挑一傳差的人。",
+      stars: [
+        { role: "op", name: "守谷 結", look: "op3", traits: ["libero"], title: "不落地的守護神", quote: "這球，不會讓它落地。" },
+        { role: "oh", name: "早瀨 凜", look: "oh3", traits: ["server"], title: "發球機器", quote: "一傳最差的是誰呢？" }
+      ]
+    },
+    gangdu: {
+      name: "港都海事",
+      theme: "高度",
+      col: "#5ad1ff",
+      bonus: -0.7,
+      lv: 4,
+      win: 21,
+      sets: 1,
+      note: "中間跳得超高，攔網又是一座牆。",
+      stars: [
+        { role: "mb", name: "鳶沢 翔", look: "mb2", traits: ["spring"], title: "海港之鷹", quote: "網子？那是我腳下的東西。" },
+        { role: "op", name: "巌 剛志", look: "op2", traits: ["tower"], title: "防波堤", quote: "一球都過不去。" }
+      ]
+    },
+    beichen: {
+      name: "北辰學園",
+      theme: "速攻",
+      col: "#ffd23f",
+      bonus: 0.7,
+      lv: 5,
+      win: 21,
+      sets: 1,
+      note: "舉球員什麼球路都會，配上會飛的中間手。",
+      stars: [
+        { role: "set", name: "北斗 七海", look: "s3", traits: ["magic"], title: "星之指揮家", quote: "下一球給誰，你猜得到嗎？" },
+        { role: "mb", name: "疾風 隼", look: "mb2", traits: ["spring"], title: "閃電快攻", quote: "你還沒跳，我已經打完了。" }
+      ]
+    },
+    bailu: {
+      name: "白鷺高中",
+      theme: "技巧",
+      col: "#c89bff",
+      bonus: 0.9,
+      lv: 6,
+      win: 21,
+      sets: 1,
+      note: "兩位攻手都會吊、會打手、會改線路，專打你的空檔。",
+      stars: [
+        { role: "oh", name: "白鳥 雅", look: "oh2", traits: ["shadow"], title: "你的影子", quote: "你的球，我都看過了。" },
+        { role: "op", name: "鷺宮 千里", look: "op1", traits: ["mirror", "lefty"], title: "鏡之舞者", quote: "看清楚了嗎？這是你自己的球路。" }
+        /* 2026-12-05 暫時：原本是 multi＋lefty，改成「學你」的倒影（落點照你的習慣） */
+      ]
+    },
+    tiebi: {
+      name: "鐵壁工專",
+      theme: "攔網",
+      col: "#9ab0ff",
+      bonus: -0.2,
+      lv: 7,
+      win: 25,
+      sets: 1,
+      note: "網前兩座塔，後面還有接球鐵壁。要打手出界、要打快。",
+      stars: [
+        { role: "mb", name: "鋼田 城", look: "mb1", traits: ["tower"], title: "鋼鐵城牆", quote: "這裡是死路。" },
+        { role: "op", name: "鐵谷 剛", look: "op2", traits: ["tower", "power"], title: "重機", quote: "攔下來，再打回去。" },
+        { role: "oh", name: "護國 守", look: "oh3", traits: ["libero"], title: "後衛之盾", quote: "攔不到的，我來。" }
+      ]
+    },
+    leiting: {
+      name: "雷霆學院",
+      theme: "火力",
+      col: "#ff6b3d",
+      bonus: -0.3,
+      lv: 8,
+      win: 25,
+      sets: 1,
+      note: "全隊火力，左手的怪力右攻最危險，發球也很兇。",
+      stars: [
+        { role: "op", name: "雷電 豪", look: "op2", traits: ["power", "lefty"], title: "左手的雷神", quote: "這一球，會很痛。" },
+        { role: "oh", name: "轟 烈", look: "oh1", traits: ["power"], title: "轟炸機", quote: "全部打碎！" },
+        { role: "set", name: "霹靂 光", look: "s2", traits: ["server"], title: "雷擊發球", quote: "第一球就讓你接不起來。" }
+      ]
+    },
+    cangqiong: {
+      name: "蒼穹大附",
+      theme: "全能",
+      col: "#7ad7ff",
+      bonus: 2.6,
+      lv: 9,
+      win: 25,
+      sets: 1,
+      note: "魔術舉球配上百變攻手和會飛的中間，什麼都會。",
+      stars: [
+        { role: "set", name: "天野 蒼", look: "s1", traits: ["magic"], title: "蒼穹的大腦", quote: "這場比賽，我已經看完了。" },
+        { role: "oh", name: "空閑 遥", look: "oh2", traits: ["multi"], title: "雲上的魔術師", quote: "接下來要打哪裡呢？" },
+        { role: "mb", name: "翼 飛鳥", look: "mb3", traits: ["spring"], title: "蒼穹之翼", quote: "再高一點也沒問題。" }
+      ]
+    },
+    wangzhe: {
+      name: "王者學園",
+      theme: "魔王",
+      col: "#ffb000",
+      bonus: 1.3,
+      lv: 10,
+      win: 25,
+      sets: 3,
+      note: "衛冕冠軍。每個位置都是王牌，三局兩勝。",
+      stars: [
+        { role: "oh", name: "皇 獅王", look: "oh1", traits: ["power", "spring"], title: "百獸之王", quote: "冠軍只有一個。" },
+        { role: "op", name: "左京 院", look: "op1", traits: ["lefty", "multi"], title: "左手的魔王", quote: "你們的努力，到此為止。" },
+        { role: "mb", name: "城之內 塔", look: "mb1", traits: ["tower", "spring"], title: "王座的城牆", quote: "從這裡過去？不可能。" },
+        { role: "set", name: "帝 司", look: "s3", traits: ["magic", "server"], title: "王的指揮", quote: "我的球，就是勝利。" }
+      ]
+    }
+  };
+  var SCHOOL_ORDER = TIERS.flatMap((t) => t.schools);
+
+  // src/studio/storyEditor.js
+  var $2 = (id) => document.getElementById(id);
+  var KEY = "v3d-story-custom";
+  var PART = { pre: "賽前", win: "贏了之後", lose: "輸了之後" };
+  var esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  var custom2 = load(KEY, {}) || {};
+  var cur = "prologue";
+  var label = (id) => {
+    if (id === "prologue") return "序章";
+    if (id === "ending") return "尾聲";
+    const [s, k] = id.split(".");
+    return SCHOOLS[s] && PART[k] ? `${SCHOOLS[s].name}・${PART[k]}` : id;
+  };
+  var ids = () => {
+    const base = ["prologue", ...SCHOOL_ORDER.flatMap((s) => ["pre", "win", "lose"].map((k) => s + "." + k)), "ending"].filter((id) => STORY[id]);
+    return base.concat(Object.keys(custom2).filter((id) => !base.includes(id)));
+  };
+  var textOf = (id) => typeof custom2[id] === "string" ? custom2[id] : (STORY[id] || "").replace(/^\n/, "");
+  var say = (t, bad) => {
+    $2("seMsg").textContent = t;
+    $2("seMsg").style.color = bad ? "#ff8a8a" : "";
+  };
+  function list() {
+    $2("seList").innerHTML = ids().map((id) => `<button data-id="${esc(id)}" aria-pressed="${id === cur}">${typeof custom2[id] === "string" ? "<i>●</i>" : ""}${esc(label(id))}<small>${esc(id)}</small></button>`).join("");
+  }
+  function open(id) {
+    cur = id;
+    $2("seText").value = textOf(id);
+    $2("seName").textContent = label(id);
+    $2("seState").textContent = typeof custom2[id] === "string" ? "（已改過）" : STORY[id] ? "（內建）" : "（自己加的）";
+    list();
+    say("");
+  }
+  function check() {
+    const e = storyCheck($2("seText").value, LOBBY_ART.map((a) => a.id)), n = storyParse($2("seText").value).filter((s) => s.t === "say").length;
+    say(e.length ? "有問題：" + e.join("；") : `沒有問題（${n} 句台詞）`, e.length > 0);
+    return !e.length;
+  }
+  function save() {
+    const t = $2("seText").value;
+    if (STORY[cur] && t.trim() === STORY[cur].trim()) delete custom2[cur];
+    else custom2[cur] = t;
+    store(KEY, custom2);
+    open(cur);
+  }
+  function initStoryEditor() {
+    if (!$2("seOpen")) return;
+    $2("seHelpIds").textContent = LOBBY_ART.map((a) => `${a.id}（${a.name}）`).join("、");
+    $2("seHelpBg").textContent = Object.keys(STORY_BG).map((k) => `${k}（${STORY_BG[k]}）`).join("、");
+    $2("seOpen").onclick = () => {
+      custom2 = load(KEY, {}) || {};
+      $2("seWrap").hidden = false;
+      open(cur);
+    };
+    $2("seClose").onclick = () => {
+      $2("seWrap").hidden = true;
+    };
+    $2("seList").onclick = (e) => {
+      const b = e.target.closest("[data-id]");
+      if (b) open(b.dataset.id);
+    };
+    $2("seCheck").onclick = check;
+    $2("seSave").onclick = () => {
+      const ok = check();
+      save();
+      say(ok ? "已存到這個瀏覽器，遊戲重新整理後生效" : "已存，但還有問題要修（遊戲會把看不懂的行當旁白）", !ok);
+    };
+    $2("sePlay").onclick = () => {
+      save();
+      window.open(new URL("./", location.href).href.replace(/studio(\.html)?\/?$/, "") + "#story=" + encodeURIComponent(cur), "v3dStoryPreview");
+      say("已存檔並在另一個分頁試播");
+    };
+    $2("seReset").onclick = () => {
+      delete custom2[cur];
+      store(KEY, custom2);
+      if (!STORY[cur]) cur = "prologue";
+      open(cur);
+      say("這一段已還原");
+    };
+    $2("seNew").onclick = () => {
+      const id = $2("seNewId").value.trim();
+      if (!/^[\w.]{2,30}$/.test(id)) {
+        say("代號只能用英文、數字、底線和點（2～30 個字）", true);
+        return;
+      }
+      if (!custom2[id] && !STORY[id]) {
+        custom2[id] = "@bg gym\n@show haru left\nharu: （在這裡寫台詞）\n";
+        store(KEY, custom2);
+      }
+      $2("seNewId").value = "";
+      open(id);
+    };
+    $2("seExport").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(custom2, null, 1)], { type: "application/json" }));
+      a.download = "volleyball-story.json";
+      a.click();
+      say("已匯出（只包含改過和自己加的場景）");
+    };
+    $2("seImport").onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      f.text().then((t) => {
+        try {
+          const d = JSON.parse(t);
+          if (d && typeof d === "object" && !Array.isArray(d)) {
+            custom2 = {};
+            for (const k in d) if (typeof d[k] === "string") custom2[k] = d[k];
+            store(KEY, custom2);
+            open(cur in custom2 || STORY[cur] ? cur : "prologue");
+            say("已匯入 " + Object.keys(custom2).length + " 段");
+          } else say("檔案格式不對", true);
+        } catch (err) {
+          say("讀不懂這個檔案", true);
+        }
+        e.target.value = "";
+      });
+    };
+  }
+
   // src/studio/main.js
   var T = window.THREE;
-  var $2 = (id) => document.getElementById(id);
-  var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  var view = $2("view");
+  var $3 = (id) => document.getElementById(id);
+  var esc2 = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  var view = $3("view");
   var renderer = new T.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.outputEncoding = T.sRGBEncoding;
@@ -819,7 +1540,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
   })();
   resize();
   var msg = (t) => {
-    $2("msg").textContent = t || "";
+    $3("msg").textContent = t || "";
   };
   function measure(root) {
     let tris = 0, maxTex = 0;
@@ -843,13 +1564,13 @@ button:hover,label.btn:hover{border-color:var(--acc)}
   function show(name, json, stats) {
     const v = readVrm(json);
     const meta = v.meta || {};
-    $2("info").innerHTML = [
+    $3("info").innerHTML = [
       ["名稱", meta.title || meta.name || name],
       ["作者", meta.author || meta.authors && meta.authors.join("、") || "—"],
       ["人形骨頭", Object.keys(v.bones).length + " 根"]
-    ].map(([k, x]) => `<div><span class="sub">${k}</span>　${esc(x)}</div>`).join("");
+    ].map(([k, x]) => `<div><span class="sub">${k}</span>　${esc2(x)}</div>`).join("");
     const icon = { ok: "✓", warn: "⚠", bad: "✗" };
-    $2("check").innerHTML = checkModel(json, stats).map((c) => `<div class="ck ${c.lv}"><b>${icon[c.lv]}</b><span>${esc(c.t)}</span></div>`).join("");
+    $3("check").innerHTML = checkModel(json, stats).map((c) => `<div class="ck ${c.lv}"><b>${icon[c.lv]}</b><span>${esc2(c.t)}</span></div>`).join("");
   }
   function loadBuffer(buf, name) {
     msg("解析中…");
@@ -879,23 +1600,23 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       msg("下載失敗（要用網址開啟，不能直接雙擊檔案）：" + e.message);
     }
   }
-  var list = $2("list");
+  var list2 = $3("list");
   BUILTIN.forEach((b) => {
     const row = document.createElement("div");
     row.className = "row";
-    row.innerHTML = `<div class="t">${esc(b.name)}</div><div class="sub">${esc(b.credit || "")}</div>`;
+    row.innerHTML = `<div class="t">${esc2(b.name)}</div><div class="sub">${esc2(b.credit || "")}</div>`;
     row.onclick = () => {
-      list.querySelectorAll(".row").forEach((x) => x.classList.toggle("on", x === row));
+      list2.querySelectorAll(".row").forEach((x) => x.classList.toggle("on", x === row));
       loadUrl(b.url, b.name);
     };
-    list.appendChild(row);
+    list2.appendChild(row);
   });
   var readFile = (f) => f.arrayBuffer().then((b) => loadBuffer(b, f.name));
-  $2("file").onchange = (e) => {
+  $3("file").onchange = (e) => {
     const f = e.target.files[0];
     if (f) readFile(f);
   };
-  var drop = $2("drop");
+  var drop = $3("drop");
   view.addEventListener("dragover", (e) => {
     e.preventDefault();
     drop.classList.add("on");
@@ -907,7 +1628,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     const f = e.dataTransfer.files[0];
     if (f) readFile(f);
   });
-  $2("tpose").onclick = () => {
+  $3("tpose").onclick = () => {
     if (model) model.traverse((o) => {
       if (o.isSkinnedMesh) o.skeleton.pose();
     });
@@ -923,6 +1644,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     }
   }, () => curName);
   window.__studio = { loadUrl, checkModel, BUILTIN, workshop };
+  initStoryEditor();
 })();
 
 </script>

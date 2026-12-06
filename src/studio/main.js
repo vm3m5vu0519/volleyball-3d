@@ -4,6 +4,7 @@
 import { BUILTIN } from '../data/skins.js';
 import { checkModel, readVrm } from './check.js';
 import { initWorkshop } from './workshop.js';
+import { initStoryEditor } from './storyEditor.js';
 
 const T = window.THREE;
 const $ = id => document.getElementById(id);
@@ -129,3 +130,5 @@ const workshop = initWorkshop(() => { try { placeCam(); renderer.render(scene, c
 
 // 給測試用
 window.__studio = { loadUrl, checkModel, BUILTIN, workshop };
+
+initStoryEditor();   // 劇情編輯器（暫時版）

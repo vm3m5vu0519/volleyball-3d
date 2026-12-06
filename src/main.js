@@ -22,6 +22,7 @@ import { init_ui_accessoryPanel } from './ui/accessoryPanel.js';
 import { init_ui_lobby } from './ui/lobby.js';
 import { init_ui_lobbyArt } from './ui/lobbyArt.js';
 import { init_ui_modeArt } from './ui/modeArt.js';
+import { init_ui_story } from './ui/story.js';
 import { init_ui_menu, init_ui_menu_2 } from './ui/menu.js';
 import { init_ui_mocapTool } from './ui/mocapTool.js';
 import { init_ui_pause } from './ui/pause.js';
@@ -121,5 +122,6 @@ init_ui_tunePanel();
 init_ui_tour();
 init_ui_prep_2();
 init_app_boot();
+init_ui_story();       // 劇情試播（網址帶 #story=…）
 init_ui_modeArt();     // 模式主題（暫時版）
 init_ui_lobbyArt();   // 大廳立繪（暫時版）：放最後，不影響前面各段的執行順序

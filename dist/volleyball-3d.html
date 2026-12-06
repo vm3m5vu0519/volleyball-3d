@@ -7159,7 +7159,7 @@ function finish() {
 function playStory(id, done, opt) {
   opt = opt || {};
   if (STY.on) finish();
-  if (STP.off || !storyHas(id) || opt.once && STP.seen[id] || !document.body) {
+  if (STP.off && !opt.force || !storyHas(id) || opt.once && STP.seen[id] || !document.body) {
     if (done) done();
     return false;
   }
@@ -7180,6 +7180,10 @@ function playStory(id, done, opt) {
   return true;
 }
 var storyStop = () => finish();
+function init_ui_story() {
+  const m = /^#story=(.+)$/.exec(typeof location !== "undefined" && location.hash || "");
+  if (m) setTimeout(() => playStory(decodeURIComponent(m[1]), null, { nosave: true, force: true }), 900);
+}
 
 // src/view/ball.js
 var bTex, ballM, ballMesh, glow, _sq, _sa;
@@ -22235,6 +22239,7 @@ init_ui_tunePanel();
 init_ui_tour();
 init_ui_prep_2();
 init_app_boot();
+init_ui_story();
 init_ui_modeArt();
 init_ui_lobbyArt();
 

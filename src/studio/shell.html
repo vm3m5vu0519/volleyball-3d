@@ -30,6 +30,16 @@ button,label.btn{background:#24314c;color:var(--fg);border:1px solid var(--line)
 button:hover,label.btn:hover{border-color:var(--acc)}
 .ws{display:grid;gap:6px;margin:6px 0}.ws label{display:grid;grid-template-columns:5em 1fr auto;gap:6px;align-items:center;font-size:13px}.ws input,.ws select{font:inherit;background:#10141c;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-width:0}.ws input[type=color]{padding:0;height:28px}.wsB{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 @media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:auto 60vh auto}aside{border:0}}
+#seWrap{position:fixed;inset:0;z-index:50;background:rgba(5,8,14,.8);display:flex;align-items:center;justify-content:center}#seWrap[hidden]{display:none}
+.seBox{width:min(1240px,96vw);height:min(820px,94vh);background:#161b26;border:1px solid #2c3446;border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
+.seHead{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #2c3446}.seHead b{font-size:17px}.seHead button{margin-left:auto}
+.seBody{flex:1;min-height:0;display:grid;grid-template-columns:210px minmax(0,1fr) 300px;gap:12px;padding:12px}
+.seList{overflow:auto;display:flex;flex-direction:column;gap:4px}.seList button{text-align:left;display:flex;flex-direction:column;gap:1px;padding:6px 9px;position:relative}.seList button small{opacity:.55;font-size:11px}.seList button i{position:absolute;right:8px;top:6px;color:#ffb066;font-style:normal}.seList button[aria-pressed="true"]{background:#ff7a1a;color:#10141c;border-color:#ff7a1a}
+.seMid{display:flex;flex-direction:column;gap:8px;min-width:0}.seBar{display:flex;gap:10px;align-items:baseline}.seBar b{font-size:16px}
+#seText{flex:1;min-height:200px;resize:none;font:14px/1.7 ui-monospace,Consolas,monospace;background:#0d1118;color:#e8edf7;border:1px solid #2c3446;border-radius:8px;padding:10px 12px;tab-size:2}
+#seNewId{flex:1;font:inherit;background:#10141c;color:inherit;border:1px solid #2c3446;border-radius:6px;padding:5px 8px}
+.seHelp{overflow:auto;font-size:13px;line-height:1.6;border-left:1px solid #2c3446;padding-left:12px}.seHelp p{margin:4px 0 10px;opacity:.85}.seHelp code{background:#0d1118;padding:1px 5px;border-radius:4px;color:#ffb066}
+@media (max-width:900px){.seBody{grid-template-columns:1fr;overflow:auto}.seList{flex-direction:row;flex-wrap:wrap;max-height:130px}.seHelp{border-left:0;padding-left:0}#seText{min-height:300px}}
 </style>
 </head>
 <body>
@@ -64,8 +74,28 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     </div>
     <div class="wsB"><button id="ciPlay">▶ 預覽</button><button id="ciSave">存到遊戲</button><button id="ciReset">還原</button><button id="ciExport">匯出</button><label class="btn">匯入<input id="ciImport" type="file" accept=".json" hidden></label></div>
     <div id="ciMsg" class="sub"></div>
+    <h2>劇情編輯器</h2>
+    <div class="sub">編全國大賽的劇情（序章、每所學校賽前和賽後、尾聲），也可以自己加場景、匯出分享。</div>
+    <button id="seOpen">打開劇情編輯器</button>
   </aside>
 </div>
+<div id="seWrap" hidden><div class="seBox">
+  <div class="seHead"><b>劇情編輯器</b><span class="sub">改完按「存到遊戲」，同一個網址的遊戲就會用你改的版本。</span><button id="seClose">關閉</button></div>
+  <div class="seBody">
+    <div class="seList" id="seList"></div>
+    <div class="seMid"><div class="seBar"><b id="seName"></b><span id="seState" class="sub"></span></div><textarea id="seText" spellcheck="false"></textarea>
+      <div class="wsB"><button id="seCheck">檢查</button><button id="seSave">存到遊戲</button><button id="sePlay">▶ 在遊戲裡試播</button><button id="seReset">還原這段</button><button id="seExport">匯出</button><label class="btn">匯入<input id="seImport" type="file" accept=".json,application/json" hidden></label></div>
+      <div class="wsB"><input id="seNewId" placeholder="新場景代號，例如 side.haru1" maxlength="30"><button id="seNew">新增場景</button></div>
+      <div id="seMsg" class="sub"></div></div>
+    <div class="seHelp"><b>寫法</b>
+      <p><code>角色: 台詞</code>　角色寫代號；<code>me</code> 是玩家；寫別的字（例如對手的名字）就只顯示名字。沒有冒號的整行是旁白。</p>
+      <p><code>@bg 場景</code>　<code>@show 角色 left|right|center</code>　<code>@hide 角色</code>　<code>@fx shake|flash</code>　<code>@title 標題</code>　<code>@set 旗標</code></p>
+      <p><code>? 選項文字 =&gt; 旗標</code>　連續幾行是同一題，選了就立起旗標。</p>
+      <p><code>[旗標] 一行</code>　有這個旗標才播；<code>[!旗標]</code> 是沒有才播。賽後自動有 <code>win</code>、<code>shutout</code>（對手不到 8 分）、<code>close</code>（差 2 分以內）。</p>
+      <p><code>;</code> 開頭是註解。</p>
+      <b>角色代號</b><p id="seHelpIds"></p><b>場景</b><p id="seHelpBg"></p>
+      <b>哪一段什麼時候播</b><p>序章：第一次進全國大賽。學校的「賽前」：按出賽時。「贏了／輸了之後」：結算畫面出來時。自己加的場景目前只能用「試播」看。</p></div>
+  </div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>/*STUDIO*/</script>

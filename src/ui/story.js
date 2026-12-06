@@ -52,7 +52,9 @@ function finish(){if(!STY.on)return;STY.on=false;clearInterval(STY.typing);clear
   if(done)done();}
 // 播一段。沒有這段、或設定關掉劇情，就直接呼叫 done。opt.once＝看過就不再自動播；opt.extra＝這次額外的旗標（賽後的 win、shutout、close）
 export function playStory(id,done,opt){opt=opt||{};if(STY.on)finish();
-  if(STP.off||!storyHas(id)||(opt.once&&STP.seen[id])||!document.body){if(done)done();return false;}
+  if((STP.off&&!opt.force)||!storyHas(id)||(opt.once&&STP.seen[id])||!document.body){if(done)done();return false;}
   STY.steps=opt.steps||storySteps(id);STY.i=0;STY.done=done||null;STY.id=opt.nosave?'':id;STY.extra=opt.extra||null;STY.figs={};STY.log=[];STY.wait=null;STY.auto=false;STY.on=true;
   STY.el=build();STY.el.dataset.bg='gym';addEventListener('keydown',onKey,true);next();return true;}
 export const storyStop=()=>finish();
+// 網址帶 #story=場景代號：開起來直接播那一段（劇情編輯器的「在遊戲裡試播」用），不記進度
+export function init_ui_story(){const m=/^#story=(.+)$/.exec(typeof location!=='undefined'&&location.hash||'');if(m)setTimeout(()=>playStory(decodeURIComponent(m[1]),null,{nosave:true,force:true}),900);}
