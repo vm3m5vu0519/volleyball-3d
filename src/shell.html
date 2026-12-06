@@ -1028,17 +1028,25 @@ body.touch .loKey{display:none}
 .rvB{position:absolute;inset:0;opacity:0;background:linear-gradient(112deg,#111827 0,#111827 44%,color-mix(in srgb,var(--lb) 70%,#0e1420) 44.2%,color-mix(in srgb,var(--lb) 30%,#0e1420) 100%);animation:rvBin .01s linear 2.9s forwards}
 .rvRays{position:absolute;left:68%;top:46%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;background:repeating-conic-gradient(rgba(255,255,255,.1) 0 4deg,transparent 4deg 12deg);animation:mdSpin 40s linear infinite}
 .rvNo{position:absolute;right:3%;top:-2%;font:900 min(40vh,36vw)/1 var(--num);color:rgba(255,255,255,.14)}
-.rvArt{position:absolute;right:6%;top:4%;height:150%;width:auto;filter:drop-shadow(0 20px 30px rgba(0,0,0,.5));animation:rvArt .6s cubic-bezier(.2,.9,.3,1) 2.95s both}
-.rvCard{position:absolute;left:6%;top:50%;transform:translateY(-50%);max-width:40%;animation:rvCard .5s ease-out 3.2s both}
-.rvStars{display:inline-block;font-size:clamp(24px,4vw,46px);letter-spacing:.12em;background:var(--rg);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.4));animation:rvStar .5s cubic-bezier(.2,1.8,.4,1) 3.45s both}
+.rvArt{position:absolute;right:6%;top:4%;height:150%;width:auto;filter:drop-shadow(0 20px 30px rgba(0,0,0,.5));animation:rvArt .6s cubic-bezier(.2,.9,.3,1) 2.95s both,rvSil .4s ease-out 3.5s both}
+.rvCard{position:absolute;left:6%;top:50%;transform:translateY(-50%);max-width:40%;animation:rvCard .5s ease-out 3.6s both}
+.rvStars{display:inline-block;font-size:clamp(24px,4vw,46px);letter-spacing:.12em;background:var(--rg);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.4));animation:rvStar .5s cubic-bezier(.2,1.8,.4,1) 3.85s both}
 .rvCard h3{margin:4px 0 8px;font-size:clamp(48px,10vw,120px);line-height:1;font-weight:900;color:#fff;text-shadow:0 .05em 0 #0e1420}
 .rvCard h3 small{font:800 clamp(14px,2vw,24px) var(--num);letter-spacing:.3em;color:var(--lb);margin-left:14px;text-shadow:none}
 .rvPos{display:inline-block;background:var(--lb);color:#0e1420;font-weight:900;font-size:clamp(13px,1.6vw,18px);padding:3px 16px;border-radius:20px}
 .rvCard p{margin:14px 0 0;font-size:clamp(14px,1.9vw,22px);line-height:1.6;color:#fff;border-left:4px solid var(--lb);padding-left:12px}
 .rvChibi{position:absolute;left:6%;bottom:5%;width:18vh;height:18vh;background:no-repeat center bottom/contain;transform-origin:50% 100%;animation:mdHop .4s cubic-bezier(.3,0,.5,1) infinite alternate}
-.rvNew{position:absolute;left:5%;top:8%;font:900 clamp(22px,3.4vw,40px) var(--num);font-style:normal;color:#0e1420;background:#fff23d;padding:2px 18px;border-radius:8px;transform:rotate(-8deg);box-shadow:0 5px 0 rgba(0,0,0,.35);animation:rvStar .4s cubic-bezier(.2,1.8,.4,1) 3.6s both}
-.rvOk{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);font:900 18px var(--pix);color:#0e1420;background:#fff;border:0;border-radius:24px;padding:10px 46px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.35);animation:rvCard .4s ease-out 3.9s both}
+.rvNew{position:absolute;left:5%;top:8%;font:900 clamp(22px,3.4vw,40px) var(--num);font-style:normal;color:#0e1420;background:#fff23d;padding:2px 18px;border-radius:8px;transform:rotate(-8deg);box-shadow:0 5px 0 rgba(0,0,0,.35);animation:rvStar .4s cubic-bezier(.2,1.8,.4,1) 4s both}
+.rvOk{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);font:900 18px var(--pix);color:#0e1420;background:#fff;border:0;border-radius:24px;padding:10px 46px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.35);animation:rvCard .4s ease-out 4.25s both}
 #rvl.fast .rvA,#rvl.fast .rvFlash{display:none}#rvl.fast .rvB{opacity:1;animation:none}#rvl.fast .rvB *{animation-delay:0s!important}
+/* 第二輪打磨（2026-12-07）：立繪先出剪影再上色；三星的門光先是金色，中途「升格」變彩虹並多抖一下；名字砸進來 */
+@keyframes rvSil{from{filter:brightness(0) drop-shadow(0 0 18px var(--lb))}to{filter:drop-shadow(0 20px 30px rgba(0,0,0,.5))}}
+#rvl.r3 .rvGlow{background:linear-gradient(#ffe27a,#ffb300,#fff3c4)}
+#rvl.r3 .rvGlow::after{content:"";position:absolute;inset:0;background:var(--rg);opacity:0;animation:rvUp .25s ease-out 1.95s forwards}
+#rvl.r3 .rvDoor::before{content:"";position:absolute;inset:0;z-index:4;background:#fff;opacity:0;animation:rvUpF .35s ease-out 1.95s both}
+#rvl.r3 .rvA{animation:rvAout .2s linear 2.75s forwards,stShake .3s linear 1.95s}
+.rvCard h3{animation:rvStar .32s cubic-bezier(.2,1.5,.4,1) 3.62s both;transform-origin:0 60%}
+@keyframes rvUp{to{opacity:1}}@keyframes rvUpF{0%{opacity:0}30%{opacity:.9}100%{opacity:0}}
 @keyframes rvRun{0%{left:-34vh}100%{left:calc(50% - 15vh)}}
 @keyframes rvTag{from{opacity:0;letter-spacing:.8em}to{opacity:1;letter-spacing:.3em}}
 @keyframes rvGlow{to{opacity:1}}@keyframes rvSeam{to{opacity:1}}
