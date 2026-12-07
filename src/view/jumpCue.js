@@ -13,6 +13,7 @@ import { predict } from '../sim/ball/physics.js';
 import { QB_H, quickBoost } from '../sim/player/jump.js';
 import { heightAfter, jumpProf, pGravK, timeToApex } from '../sim/player/motion.js';
 import { WORLD, sd } from '../sim/world.js';
+import { tutOn } from '../sim/modes/training.js';
 import { proj } from './hud.js';
 
 export const JC_LOAD=.12;   // 按跳到離地（control.js：p.loadT=.12）
@@ -47,7 +48,7 @@ export function jcText(g,s,x,y,size,fill,edge){g.font=`900 ${size}px "Noto Sans 
   g.lineWidth=Math.max(5,size/3.2);g.strokeStyle='rgba(20,12,6,.75)';g.strokeText(s,x,y);g.lineWidth=Math.max(3,size/5.5);g.strokeStyle=edge;g.strokeText(s,x,y);g.fillStyle=fill;g.fillText(s,x,y);}
 
 export function drawJumpCue(g,cw,ch,sc){const h=WORLD.human,b=WORLD.ball;JCUE.on=false;JCUE.toPress=null;JCUE.label='';
-  if(+S.jcue===0||!h||!h.human||!b||WORLD.state==='menu'||WORLD.state==='over')return;
+  if(+S.jcue===0&&!tutOn()||!h||!h.human||!b||WORLD.state==='menu'||WORLD.state==='over')return;   // 首次遊玩教學裡一定畫（不改玩家存的設定，離開教學就照設定）
   // 1) 回饋：這一球第一次看到玩家已經按跳，就判一次早晚
   if(JCUE.fbSerial!==b.serial){const e=jcJudge(h);if(e!==null){JCUE.fbSerial=b.serial;JCUE.fbErr=e;JCUE.fb=e<-JC_EARLY?'太早':e>JC_LATE?'太晚':'剛好！';JCUE.fbAt=WORLD.time;}}
   // 2) 時機圈：球舉給你、還在地上、還沒按跳

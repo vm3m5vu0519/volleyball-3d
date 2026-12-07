@@ -23,6 +23,7 @@ import { init_ui_lobby } from './ui/lobby.js';
 import { init_ui_lobbyArt } from './ui/lobbyArt.js';
 import { init_ui_modeArt } from './ui/modeArt.js';
 import { init_ui_story } from './ui/story.js';
+import { init_ui_tutorial } from './ui/tutorial.js';
 import { init_ui_career } from './ui/career.js';
 import { init_ui_menu, init_ui_menu_2 } from './ui/menu.js';
 import { init_ui_mocapTool } from './ui/mocapTool.js';
@@ -127,3 +128,4 @@ init_ui_career();      // 生涯模式（暫時版）
 init_ui_story();       // 劇情試播（網址帶 #story=…）
 init_ui_modeArt();     // 模式主題（暫時版）
 init_ui_lobbyArt();   // 大廳立繪（暫時版）：放最後，不影響前面各段的執行順序
+init_ui_tutorial();   // 首次遊玩教學（暫時版）：主選單的入口按鈕

@@ -76,7 +76,7 @@ export function drawReq(g,cw,ch,sc,x1,y0){if(!WORLD.human||WORLD.human.role==='s
   const tx=TCH.on?(called?`叫球中：${REQ_N[rt]}`:`要球：${REQ_N[rt]}`):called?`叫球中：${REQ_N[rt]}　${k1('call')} 關掉・${k1('stype')}／滾輪 換球種`:`要球：${REQ_N[rt]}　${k1('call')} 叫球（開／關）・${k1('stype')}／滾輪 換球種`;   // 觸控：按鍵提示不寫（畫面上有按鈕）
   g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,x1-tw+6*sc,y0-56*sc,tw,22*sc,11,called?'rgba(20,70,90,.85)':'rgba(8,22,30,.45)');
   T2(g,tx,x1-3*sc,y0-45*sc,12*sc,called?'#c9f0ff':'#cfe2ea','right');}
-export function drawTrain(g,cw,ch,sc){if(MATCH.mode!=='train')return;const D2=DRILLS[MATCH.drill],s=Math.ceil(MATCH.trainT),tx=`${D2.name}　剩 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}　${D2.unit} ${MATCH.trainN}`;
+export function drawTrain(g,cw,ch,sc){if(MATCH.mode!=='train'||MATCH.tut)return;   /* 首次遊玩教學有自己的畫面（ui/tutorial.js） */const D2=DRILLS[MATCH.drill],s=Math.ceil(MATCH.trainT),tx=`${D2.name}　剩 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}　${D2.unit} ${MATCH.trainN}`;
   g.font=`800 ${15*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+28;rr(g,cw/2-tw/2,58*sc,tw,30*sc,15,'rgba(8,22,30,.75)');T2(g,tx,cw/2,73*sc,15*sc,'#ffd23f');}
 export function proj(x,y,z,cw,ch){_v.set(x,y,z).project(cam);return{x:(_v.x+1)/2*cw,y:(1-_v.y)/2*ch,ok:_v.z<1&&_v.z>-1};}
 export const PIX='700 "Noto Sans TC","PingFang TC",sans-serif';
@@ -89,6 +89,7 @@ export function drawHUD$fn(){
   if(PRES.flash>0){g.fillStyle=`rgba(255,255,255,${PRES.flash*1.5})`;g.fillRect(0,0,cw,ch);}
   if(WORLD.state==='menu'||WORLD.state==='over'||!WORLD.ball)return;
   const sc=clamp(cw/1280,.7,1.3);
+  const tutH=MATCH.mode==='train'&&!!MATCH.tut&&MATCH.tut.k!=='mini';   // 首次遊玩教學（迷你賽以外）：一關只教一個動作，其他按鍵提示（右下角動作圖示、技能量表、要球、暗號、發球種類）都不畫
   drawBlockWall(g,cw,ch,sc);drawSrvMark(g,cw,ch,sc);drawSkillMark(g,cw,ch,sc);   /* 2026-12-07 使用者：比賽中不要再用頭上的星星標王牌（drawAces 留著沒呼叫） */drawTrain(g,cw,ch,sc);
   // ---- 以下是畫面指標 ----
   // 1) 擊球圈：輪到你打的球（來球、托給你的球、發球拋起的球）外面套一圈發光的黃框；進到擊球範圍時框變粗、變亮
@@ -129,14 +130,14 @@ export function drawHUD$fn(){
       g.globalAlpha=1;T2(g,`${SET_TN[hc.type]||''} ${hc.t.toFixed(1)}s`,q.x,q.y-r-(JCUE.on?26:10)*sc,13*sc,col);g.restore();}}} /* 起跳時機圈套在外面的時候，球路的字往上讓一點 */
   drawBlockCue(g,cw,ch,sc); // 攔網時機提示：畫面下方的縮圈＋「攔！」、起跳後的早晚回饋（view/blockCue.js）
   drawJumpCue(g,cw,ch,sc); // 起跳時機提示：往內縮的圈＋「跳！」、起跳後的早晚回饋（view/jumpCue.js；設定「起跳提示」關掉就不畫）
-  {const cu=setCue(WORLD.human);if(cu){const big=!cu.other,col=big?CUE_COL[cu.k]:'#e6eef2';
+  {const cu=tutH?null:setCue(WORLD.human);if(cu){const big=!cu.other,col=big?CUE_COL[cu.k]:'#e6eef2';
     const tx=big?`暗號・給你：${cu.k==='back'?'後排攻擊':SET_TN[cu.type]}`:`暗號：${SET_TN[cu.type]} → ${ROLE[cu.other.role].name}`;
     g.font=`800 ${(big?18:13)*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+34*sc,y0=ch*.17;rr(g,cw/2-tw/2,y0,tw,(big?34:26)*sc,14,big?'rgba(8,22,30,.82)':'rgba(8,22,30,.55)');
     if(big){g.save();g.strokeStyle=col;g.lineWidth=2*sc;g.beginPath();g.roundRect(cw/2-tw/2,y0,tw,34*sc,14);g.stroke();g.restore();}
     T2(g,tx,cw/2,y0+(big?17:13)*sc,(big?18:13)*sc,col);
     if(big){const tp=CUE_TIP[cu.k];g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const w2=g.measureText(tp).width+24*sc;rr(g,cw/2-w2/2,y0+38*sc,w2,22*sc,11,'rgba(8,22,30,.65)');T2(g,tp,cw/2,y0+49*sc,12*sc,'#eef6f7');}}}
   // 3d) 輪到你發球：發球類型四格（R／滾輪切換）
-  if(WORLD.human&&WORLD.state==='serve'&&WORLD.server===WORLD.human&&WORLD.ball&&!WORLD.ball.toss){const L=srvOrder(WORLD.human),cur=WORLD.human.srvType||'stand',bw=64*sc,bh=26*sc,x0=cw/2-(L.length*bw)/2,y0=ch*.7;rr(g,x0-8*sc,y0-4*sc,L.length*bw+16*sc,bh+8*sc,8,'rgba(8,22,30,.7)');
+  if(!tutH&&WORLD.human&&WORLD.state==='serve'&&WORLD.server===WORLD.human&&WORLD.ball&&!WORLD.ball.toss){const L=srvOrder(WORLD.human),cur=WORLD.human.srvType||'stand',bw=64*sc,bh=26*sc,x0=cw/2-(L.length*bw)/2,y0=ch*.7;rr(g,x0-8*sc,y0-4*sc,L.length*bw+16*sc,bh+8*sc,8,'rgba(8,22,30,.7)');
     L.forEach((t,i)=>{const on=cur===t,x=x0+i*bw;if(on)rr(g,x+2*sc,y0,bw-4*sc,bh,6,'rgba(255,214,90,.9)');T2(g,SERVEN[t],x+bw/2,y0+bh/2+1,13*sc,on?'#1a1206':'#e6eef2');});
     T2(g,TCH.on?'「球種」切換　「發球」發這一種':`${k1('stype')}／滾輪 切換　${k1('atk')} 發這一種　${k1('mod')}＋${k1('atk')} 跳發　${k1('rcv')} 跳飄`,cw/2,y0+bh+16*sc,12*sc,'#cfe2ea');}
   // 4) 比分：上方中間兩塊斜切的隊伍色牌子，只有數字
@@ -164,7 +165,7 @@ export function drawHUD$fn(){
   // 6) 第一次進場的提示：鎖定滑鼠
   if(document.pointerLockElement!==g3&&WORLD.state!=='point'&&!TCH.on){const hint='點一下畫面開始操作（滑鼠轉鏡頭）';g.font=`700 ${13*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(hint).width+28;rr(g,cw/2-tw/2,ch-50*sc,tw,30*sc,15,'rgba(8,22,30,.75)');T2(g,hint,cw/2,ch-35*sc,13*sc,'#eef6f7');}
   // 7) 右下角動作圖示（白色剪影＋按鍵），右邊一個橘色 Q 方塊，最右側是技能量表
-  {const srv=WORLD.state==='serve'&&WORLD.server===WORLD.human,acts=srv?['serve','jserve']:['spike','tip','dig','block'],keyOf={spike:'atk',tip:'tip',dig:'rcv',block:'block',serve:'atk',jserve:'atk'},
+  if(!tutH){const srv=WORLD.state==='serve'&&WORLD.server===WORLD.human,acts=srv?['serve','jserve']:['spike','tip','dig','block'],keyOf={spike:'atk',tip:'tip',dig:'rcv',block:'block',serve:'atk',jserve:'atk'},
       bw2=56*sc,bh2=70*sc,y0=TCH.on?Math.max(104*sc,92):ch-bh2-8*sc,x1=cw-30*sc,x0=x1-acts.length*bw2-24*sc;
     const nowA=srv?'serve':WORLD.human.y>0?(WORLD.ball.lastTeam!==WORLD.ME&&Math.abs(WORLD.human.x)<1.8?'block':'spike'):WORLD.state==='play'&&WORLD.ball.lastTeam!==WORLD.ME?'dig':'';
     if(!TCH.on)rr(g,x0-6*sc,y0-4*sc,x1-x0+8*sc,bh2+8*sc,4,'rgba(40,24,14,.45)');   // 觸控模式：動作按鈕在畫面上（input/touch.js），不畫鍵盤提示

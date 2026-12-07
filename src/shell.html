@@ -1180,6 +1180,84 @@ body.touch .loKey{display:none}
 .tiC{width:78px;transform:none;border-radius:8px}.tiC i{font-size:36px}.tiC b{font-size:13px;padding:2px 6px 0}.tiC small{font-size:10px;padding:0 6px 4px}
 @keyframes tiIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
 @media (max-width:700px){#teamIntro{top:48px;right:6px;gap:4px}.tiC{width:54px}.tiC b{font-size:11px}.tiL{display:none}}
+/* ===== 首次遊玩教學（2026-12-07，暫時版）：ui/tutorial.js 產生主選單的 #mTut、#mTutMini 和比賽中的 #tut ===== */
+#mTut[hidden],#mTutMini[hidden]{display:none}
+#vMenu .menuNav .mb.tutGo{order:-1;grid-column:1/-1;min-height:62px;padding:9px 104px 9px 20px;border:0;border-left:8px solid #fff;background:linear-gradient(100deg,#ff7a1a 0 66%,#ffb14d 66% 67.5%,#e85f00 67.5%);color:#16100a;font-size:25px;font-weight:900;font-style:italic;letter-spacing:.02em;clip-path:polygon(0 0,100% 0,calc(100% - 18px) 100%,0 100%)}
+#vMenu .menuNav .mb.tutGo small{color:rgba(22,16,10,.82);font-weight:800;font-size:13px;font-style:normal}
+#vMenu .menuNav .mb.tutGo::before{content:"";position:absolute;top:0;bottom:0;left:-30%;width:22%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:tuSheen 2.4s ease-in-out infinite;pointer-events:none}
+#vMenu .menuNav .mb.tutGo:hover,#vMenu .menuNav .mb.tutGo:focus-visible{background:#fff;color:#16100a}
+#vMenu .menuNav .mb.tutGo .mbC{width:72px;height:72px;right:18px;bottom:-6px}
+@keyframes tuSheen{0%,55%{left:-30%}100%{left:125%}}
+#tut{position:fixed;inset:0;z-index:60;pointer-events:none;font-family:var(--pix);color:#fff;--lb:#ff7a1a}
+.tuHead{position:absolute;z-index:2;left:12px;top:10px;display:flex;align-items:center;gap:10px}
+.tuNo{background:#ff7a1a;color:#16100a;font:900 15px/1 var(--pix);padding:9px 20px 9px 12px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);white-space:nowrap}
+.tuNo em{font:900 19px/1 var(--num);font-style:normal;margin-left:2px}
+.tuTtl{font:900 24px/1 var(--pix);font-style:italic;white-space:nowrap;text-shadow:0 2px 0 #0b0f18,0 0 10px rgba(0,0,0,.75)}
+.tuPips{display:flex;gap:5px}.tuPips i{width:24px;height:11px;background:rgba(14,20,32,.7);transform:skewX(-20deg);border:2px solid rgba(255,255,255,.7);box-sizing:border-box}.tuPips i.on{background:#ff7a1a;border-color:#fff;box-shadow:0 0 10px #ff7a1a}
+.tuSkip{pointer-events:auto;font:700 13px/1 var(--pix);color:#fff;background:rgba(14,20,32,.82);border:1px solid rgba(255,255,255,.4);padding:8px 16px;cursor:pointer;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);white-space:nowrap}
+.tuSkip:hover,.tuSkip:focus-visible{background:#fff;color:#000}
+.tuOk{position:absolute;left:12px;top:56px;background:#fff;color:#16100a;font:900 20px/1 var(--pix);font-style:italic;padding:9px 26px 9px 14px;border-left:6px solid #ff7a1a;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.tuOk[hidden],.tuHint[hidden],.tuCard[hidden],.tuFin[hidden]{display:none}
+.tuOk.go{animation:tuPop .3s cubic-bezier(.2,1.4,.4,1) both}
+.tuSide{position:absolute;left:12px;bottom:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:min(400px,46vw)}
+.tuKeys{display:flex;flex-direction:column;gap:10px;padding:12px 30px 14px 12px;background:rgba(14,20,32,.88);border-left:6px solid #ff7a1a;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
+.tuKeys.row{flex-direction:row;flex-wrap:wrap;gap:8px 16px}
+.tuKey{display:flex;align-items:center;gap:12px;font:900 21px/1.15 var(--pix);opacity:.92}
+.tuKey>em{flex:none;width:22px;height:22px;display:flex;align-items:center;justify-content:center;background:#ff7a1a;color:#16100a;font:900 15px/1 var(--num);font-style:normal;transform:skewX(-10deg)}
+.tuKey.now{opacity:1}.tuKey.now .tuK{animation:tuBop .5s ease-in-out infinite alternate}.tuKey.now>span:not(.tuK){color:#ffb14d}
+.tuKeysBox:has(.tuKey.now) .tuKey:not(.now){opacity:.45}
+.tuK{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:52px;padding:0 10px;box-sizing:border-box;border-radius:9px;background:#f4f1ea;color:#16100a;font:900 25px/1 var(--num);box-shadow:0 5px 0 #8f8a80,0 8px 10px rgba(0,0,0,.5)}
+.tuK.wd{font:900 16px/1 var(--pix)}.tuK.sp{min-width:128px;font:900 18px/1 var(--pix);letter-spacing:.1em}
+.tuK.ms{min-width:0;padding:0;gap:8px;background:none;box-shadow:none;color:#fff;font:900 19px/1 var(--pix)}
+.tuK.ms i{position:relative;flex:none;width:36px;height:52px;box-sizing:border-box;border:3px solid #f4f1ea;border-radius:18px 18px 15px 15px;background:rgba(14,20,32,.75)}
+.tuK.ms i::before{content:"";position:absolute;top:-3px;width:18px;height:25px;box-sizing:border-box;border:3px solid #f4f1ea;background:#ff7a1a}
+.tuK.ms.l i::before{left:-3px;border-radius:18px 0 0 0}.tuK.ms.r i::before{right:-3px;border-radius:0 18px 0 0}.tuK.ms.c i::before{left:9px;width:12px;top:4px;height:16px;border-radius:6px}
+.tuK.tch{min-width:58px;width:58px;height:58px;border-radius:50%;background:#ff7a1a;color:#16100a;font:900 16px/1 var(--pix);box-shadow:0 0 0 3px #fff,0 6px 10px rgba(0,0,0,.5)}
+.tuOr{flex:none;font:700 14px/1 var(--pix);color:#e6ebf4;margin-left:-4px}
+.tuHint{display:flex;align-items:center;gap:10px;margin:0;padding:9px 26px 9px 8px;background:#fff;color:#16100a;font:900 17px/1.35 var(--pix);border-left:6px solid #ff7a1a;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.tuHint i{flex:none;width:46px;height:46px;background:no-repeat center bottom/contain}
+.tuHint.go{animation:tuPop .3s cubic-bezier(.2,1.4,.4,1) both}
+#tut.pz .tuSide,#tut.pz .tuOk,#tut.cd .tuSide,#tut.cd .tuOk,#tut.fn .tuSide,#tut.fn .tuOk,#tut.fn .tuHead{display:none}
+.tuCard,.tuFin{position:absolute;inset:0;pointer-events:auto;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;background:rgba(8,11,18,.74)}
+.tuCard{cursor:pointer}.tuFin{background:rgba(8,11,18,.9);overflow:auto;align-items:safe center}
+.tuCardIn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 24px;align-items:center;width:min(740px,100%);box-sizing:border-box;padding:22px 44px 22px 22px;background:linear-gradient(115deg,#1b2535 0 72%,#121a27 72%);border-left:10px solid var(--lb);clip-path:polygon(0 0,100% 0,calc(100% - 28px) 100%,0 100%);animation:tuIn .28s cubic-bezier(.2,.8,.2,1) both}
+.tuFace{width:168px;height:210px;background-color:color-mix(in srgb,var(--lb) 34%,#0b0f18);clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)}
+.tuCardTx{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.tuStep{font:800 13px/1 var(--num);letter-spacing:.32em;color:var(--lb)}
+.tuCardTx h3,.tuFinIn h3{margin:0;font:900 38px/1.05 var(--pix);font-style:italic;letter-spacing:.03em}
+.tuPass{align-self:flex-start;background:#3ddc97;color:#0b1a12;font:900 15px/1 var(--pix);font-style:normal;padding:7px 18px 7px 10px;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);margin-bottom:2px}
+.tuSay{margin:0;font:700 18px/1.5 var(--pix);color:#f4f1ea}.tuSay b{display:inline-block;margin-right:10px;padding:1px 12px 1px 8px;background:var(--lb);color:#0b0f18;font-weight:900;transform:skewX(-8deg)}
+.tuCard .tuKeys{background:rgba(8,11,18,.6);margin-top:2px}
+.tuGoB{margin-top:4px;background:#ff7a1a;color:#16100a;font:900 22px/1 var(--pix);font-style:italic;padding:12px 44px 12px 22px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);animation:tuBop .6s ease-in-out infinite alternate}
+.tuTap{font:700 12px/1 var(--pix);color:#9fb0c8}
+.tuFinIn{display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:min(680px,100%);box-sizing:border-box;margin:auto;padding:22px 44px 22px 24px;background:linear-gradient(115deg,#1b2535 0 72%,#121a27 72%);border-left:10px solid #ff7a1a;clip-path:polygon(0 0,100% 0,calc(100% - 28px) 100%,0 100%);animation:tuIn .3s cubic-bezier(.2,.8,.2,1) both}
+.tuSc{font:900 24px/1 var(--num)!important;letter-spacing:.06em}
+.tuLearn{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;width:100%}
+.tuLearn li{display:flex;align-items:center;gap:12px;font:700 14px/1.35 var(--pix);color:#c9d1e0}.tuLearn li b{display:block;font:900 19px/1.2 var(--pix);color:#fff}
+.tuLearn li>span:last-child{min-width:0}
+.tuLearn .tuK{min-width:44px;height:44px;font-size:20px}.tuLearn .tuK.sp{min-width:84px;font-size:15px;letter-spacing:0}.tuLearn .tuK.ms{font-size:0;gap:0}.tuLearn .tuK.ms i{width:30px;height:44px}.tuLearn .tuK.ms i::before{width:15px;height:21px}.tuLearn .tuOr{display:none}
+.tuProf{width:100%;max-width:none;margin:0;box-sizing:border-box;font-size:13px;text-align:left;display:flex;flex-direction:column;gap:4px}
+/* 觸控：這一關用不到的畫面按鈕調暗（照樣按得到） */
+body:has(#tut[data-k=spike]) #tc .tcBtn:not(.tcJ):not(.tcA):not(.tcTop),body:has(#tut[data-k=recv]) #tc .tcBtn:not(.tcR):not(.tcTop),body:has(#tut[data-k=serve]) #tc .tcBtn:not(.tcA):not(.tcTop),body:has(#tut[data-k=block]) #tc .tcBtn:not(.tcB):not(.tcTop){opacity:.18}
+.tuBtns{display:flex;flex-wrap:wrap;gap:16px;align-items:center;width:100%;margin-top:4px}.tuBtns .mb{min-width:200px}.tuBtns .mb.big{font-size:22px}
+@keyframes tuIn{from{opacity:0;transform:translateX(-26px)}}
+@keyframes tuPop{from{opacity:0;transform:scale(.8)}}
+@keyframes tuBop{to{transform:translateY(-4px)}}
+@media (max-height:520px){
+  .tuHead{left:8px;top:6px;gap:6px}.tuNo{font-size:12px;padding:6px 14px 6px 8px}.tuNo em{font-size:15px}.tuTtl{font-size:17px}.tuPips i{width:18px;height:9px}.tuSkip{font-size:12px;padding:6px 12px}
+  .tuOk{left:auto;right:8px;top:46px;font-size:15px;padding:6px 18px 6px 10px}
+  .tuSide{left:8px;top:40px;bottom:auto;max-width:44vw;gap:5px}.tuKeys{gap:6px;padding:7px 22px 8px 8px;border-left-width:4px}.tuKey{font-size:14px;gap:8px}.tuKey>em{width:17px;height:17px;font-size:12px}
+  .tuK{min-width:34px;height:34px;font-size:17px;border-radius:7px;box-shadow:0 3px 0 #8f8a80}.tuK.sp{min-width:76px;font-size:13px;letter-spacing:0}.tuK.wd{font-size:12px}.tuK.ms{font-size:14px;gap:6px}.tuK.ms i{width:24px;height:34px;border-width:2px}.tuK.ms i::before{top:-2px;width:12px;height:16px;border-width:2px}.tuK.ms.l i::before{left:-2px}.tuK.ms.r i::before{right:-2px}
+  .tuK.tch{min-width:40px;width:40px;height:40px;font-size:12px}
+  .tuHint{font-size:13px;padding:6px 20px 6px 6px}.tuHint i{width:32px;height:32px}
+  .tuCardIn{padding:12px 34px 12px 12px;gap:0 14px;width:min(700px,100%)}.tuFace{width:104px;height:130px}.tuCardTx{gap:5px}.tuCardTx h3,.tuFinIn h3{font-size:24px}.tuSay{font-size:14px;line-height:1.4}.tuGoB{font-size:16px;padding:8px 30px 8px 14px}.tuPass{font-size:12px;padding:5px 14px 5px 8px}
+  .tuCard .tuKeys{flex-direction:row;flex-wrap:wrap;gap:6px 14px}
+  .tuFin{align-items:flex-start}.tuFinIn{padding:12px 34px 12px 14px;gap:6px}.tuLearn{gap:6px 14px}.tuLearn li{font-size:12px;gap:8px}.tuLearn li b{font-size:14px}.tuLearn .tuK{min-width:32px;height:32px;font-size:15px}.tuLearn .tuK.sp{min-width:60px;font-size:12px}.tuLearn .tuK.ms i{width:22px;height:32px}.tuLearn .tuK.ms i::before{width:11px;height:15px}
+  .tuBtns .mb{min-width:150px;min-height:0;padding:7px 14px}.tuBtns .mb.big{font-size:17px}.tuBtns .mb small{display:none}
+  #vMenu .menuNav .mb.tutGo{min-height:40px;padding:6px 70px 6px 14px;font-size:18px}#vMenu .menuNav .mb.tutGo small{display:none}#vMenu .menuNav .mb.tutGo .mbC{width:44px;height:44px;bottom:-2px}
+}
+@media (max-width:560px){.tuCardIn{grid-template-columns:1fr}.tuFace{display:none}.tuLearn{grid-template-columns:1fr}#vMenu .menuNav .mb.tutGo{font-size:20px;padding-right:84px}.tuSide{max-width:70vw}}
+@media (prefers-reduced-motion:reduce){#vMenu .menuNav .mb.tutGo::before,.tuKey.now .tuK,.tuGoB,.tuCardIn,.tuFinIn,.tuOk.go,.tuHint.go{animation:none!important}}
 /* 進場轉場 */
 .mdWipe{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
 .mdWipe>i{position:absolute;top:-10%;bottom:-10%;left:-25%;width:150%;background:var(--mc);animation:mdWp .78s cubic-bezier(.75,0,.2,1) both}

@@ -15,6 +15,7 @@ import { BLK } from '../sim/duel/attackBlock.js';
 import { heightAfter, jumpProf, timeToApex } from '../sim/player/motion.js';
 import { backRow } from '../sim/rules/rotation.js';
 import { WORLD, sd } from '../sim/world.js';
+import { tutOn } from '../sim/modes/training.js';
 import { JC_ORANGE, jcText } from './jumpCue.js';
 
 export const BC_FLY=x=>.02+.045*Math.abs(x);   // 擊球點離網 x 公尺：扣出來到過網大約幾秒
@@ -37,7 +38,7 @@ export function blockCueInfo(h){if(!h||h.y>0||h.dive>0||h.rec>0||h.stun>0||Math.
   const c=blockCross(h);if(!c)return null;return{toPress:c.t-jumpProf(h,0,'blk').tApex,z:c.z,dz:Math.abs(h.z-c.z),exact:c.exact,far:Math.abs(h.x)>BLK.netX};}
 
 export function drawBlockCue(g,cw,ch,sc){const h=WORLD.human,b=WORLD.ball;BCUE.on=false;BCUE.toPress=null;BCUE.label='';
-  if(+S.jcue===0||!h||!h.human||!b||WORLD.state==='menu'||WORLD.state==='over')return;
+  if(+S.jcue===0&&!tutOn()||!h||!h.human||!b||WORLD.state==='menu'||WORLD.state==='over')return;   // 首次遊玩教學裡一定畫
   // 1) 回饋：每一次攔網跳第一次被看到的時候判一次（自己跳到最高點的時刻 − 球過網的時刻）
   if(h.y>0&&h.jk==='blk'&&BCUE.fbJump!==h.jumpN){BCUE.fbJump=h.jumpN;const c=blockCross(h);
     if(c){const e=(h.vy>0?timeToApex(h):0)-c.t;BCUE.fbErr=e;BCUE.fb=e<-BC_EARLY?'太早':e>BC_LATE?'太晚':'剛好！';BCUE.fbAt=WORLD.time;}}

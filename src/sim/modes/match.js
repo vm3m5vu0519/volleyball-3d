@@ -27,7 +27,7 @@ export const winPts=()=>MATCH.mode==='tour'?(lastSet()?15:(SCHOOLS[MATCH.school]
 export function matchSetup(){const opp=1-prep.side;MATCH.diff=['normal','normal'];MATCH.teamSize=+S.team===6?6:4;
   const DB={easy:-1,normal:0,hard:1,hell:2,god:4};MATCH.bonus=[0,0];MATCH.sets=1;
   if(MATCH.mode==='tour'){tourRoll(profCur(),MATCH.school);const sc=SCHOOLS[MATCH.school];MATCH.bonus[opp]=sc?sc.bonus:0;MATCH.sets=sc&&sc.sets>1?sc.sets:1;}
-  else{MATCH.diff[opp]=DIFF_PICK.includes(S.diff)?S.diff:'normal';MATCH.bonus[opp]=DB[MATCH.diff[opp]];}}
+  else{MATCH.diff[opp]=DIFF_PICK.includes(S.diff)?S.diff:'normal';if(MATCH.mode==='train'&&MATCH.tut)MATCH.diff[opp]='easy'; /* 首次遊玩教學：對手固定用簡單（不看、也不改玩家存的對手強度） */MATCH.bonus[opp]=DB[MATCH.diff[opp]];}}
 // 每場每隊隨機一位王牌：屬性 +2（可以超過 10，最多 12）
 // 王牌人數：自由比賽照對手強度（困難 2、地獄 3）；大賽的對手用學校的特殊敵人（不另外抽）
 //   2026-11-28 使用者：我方電腦跟對手電腦強度差太多 → 所有模式我方的王牌跟對手一樣多（大賽＝那所學校有幾位特殊敵人）
