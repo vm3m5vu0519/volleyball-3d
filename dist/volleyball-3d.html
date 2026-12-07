@@ -1261,14 +1261,14 @@ body:has(#tut[data-k=spike]) #tc .tcBtn:not(.tcJ):not(.tcA):not(.tcTop),body:has
 @media (prefers-reduced-motion:reduce){#vMenu .menuNav .mb.tutGo::before,.tuKey.now .tuK,.tuGoB,.tuCardIn,.tuFinIn,.tuOk.go,.tuHint.go{animation:none!important}}
 /* 手機橫向的封面（2026-12-08，暫時版）：模式排成三欄、不寫副標，整頁一個畫面放得下，不用往下捲 */
 @media (max-height:520px) and (orientation:landscape){
-  body.touch #vMenu .wrap{padding-top:0;gap:6px}body.touch #vMenu .logo h1{font-size:34px}body.touch #vMenu .logo .tag{margin-top:2px;font-size:11px;padding:2px 8px}
-  body.touch #vMenu .menuNav{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px;width:min(500px,100%)}
+  body.touch #vMenu .wrap{padding-top:0;gap:6px}body.touch #vMenu .wrap>div{max-width:440px}body.touch #vMenu .logo h1{font-size:34px}body.touch #vMenu .logo .tag{margin-top:2px;font-size:11px;padding:2px 8px}
+  body.touch #vMenu .menuNav{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px;width:min(440px,100%)}
   body.touch #vMenu .menuNav>*{flex:none}
-  body.touch #vMenu .menuNav .mb{min-height:50px;padding:6px 46px 6px 10px;font-size:15px;text-align:left;justify-content:center}
+  body.touch #vMenu .menuNav .mb{min-height:50px;padding:6px 40px 6px 9px;font-size:14px;text-align:left;justify-content:center}
   body.touch #vMenu .menuNav .mb small{display:none}body.touch #vMenu .menuNav .mb .mbC{width:42px;height:42px;right:3px;bottom:-3px}
   body.touch #vMenu .menuNav .mb.big{grid-column:span 2;min-height:46px;font-size:19px}body.touch #vMenu .menuNav .mb.big .mbC{width:54px;height:54px;right:8px}
   body.touch #vMenu .menuNav .mb.tutGo{grid-column:span 1;min-height:46px;padding:6px 46px 6px 10px;font-size:14px;line-height:1.2}
-  body.touch #vMenu .menuMini{max-width:500px;gap:5px;margin-top:6px}body.touch #vMenu .menuMini .tb{padding:5px 9px;font-size:12px}
+  body.touch #vMenu .menuMini{max-width:440px;gap:5px;margin-top:6px}body.touch #vMenu .menuMini .tb{padding:5px 9px;font-size:12px}
   body.touch #vMenu .menuCred{font-size:10px;margin-top:4px;opacity:.6}}
 /* 進場轉場 */
 .mdWipe{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
