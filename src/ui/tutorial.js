@@ -6,6 +6,7 @@
 //   - 起跳提示、攔網提示在教學裡一定會畫（view/jumpCue.js、view/blockCue.js 看 tutOn()），不改玩家存的設定。
 //   - 每畫一次 HUD 檢查一次（包住 HOOKS.drawHUD），不在教學裡的時候什麼都不做。
 import { $ } from '../core/dom.js';
+import { S, saveS } from '../model/settings.js';
 import { load, store } from '../core/storage.js';
 import { TUT, TUT_KEY } from '../data/drills.js';
 import { artById, artFaceCss, chibiUrl } from '../data/lobbyArt.js';
@@ -85,7 +86,7 @@ function finish(){const me=WORLD.ME,a=WORLD.score[me],b=WORLD.score[1-me],R=sett
 function close(){clearTimeout(TUU.hintT);clearTimeout(TUU.okT);if(TUU.card)PRES.paused=false;if(TUU.el)TUU.el.remove();TUU.el=null;TUU.on=false;TUU.card=false;TUU.fin=false;if(MATCH.tut)tutStop();}
 // 離開教學回主選單（跳過、完成畫面的按鈕）。to：free＝接著去快速比賽的出賽頁　tour＝全國大賽
 function tutLeave(to){close();PRES.paused=false;if(document.pointerLockElement)document.exitPointerLock();toMenu('vMenu');
-  if(to==='free'){MATCH.mode='free';show('vPrep');}else if(to==='tour')openTour();}
+  if(to==='free'){MATCH.mode='free';if(!S.diffTut){S.diffTut=1;S.diff='easy';saveS();}   /* 教學後的第一場先用簡單（只自動改這一次，之後玩家自己選）：第二次試玩教學完打預設的普通是 7:25 */show('vPrep');}else if(to==='tour')openTour();}
 export function tutSkip(){if(TUU.on)tutLeave('menu');}
 // 開始教學（主選單的按鈕）
 export function tutOpen(){if(TUU.on)return;TUU.on=true;TUU.i=-1;TUU.fin=false;TUU.bcJ=BCUE.fbJump;TUU.el=build();tutStart();TUU.i=0;TUU.okN=0;TUU.whyN=0;TUU.n=0;head();card(0,-1);}

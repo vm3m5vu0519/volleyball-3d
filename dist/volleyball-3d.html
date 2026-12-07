@@ -1169,10 +1169,8 @@ body.touch .loKey{display:none}
 /* 區塊和按鈕的小地方 */
 #vTree .sec>h3,#vTree .mtSec>h4{position:relative;padding-left:12px}#vTree .mtSec>h4::before{content:"";position:absolute;left:0;top:.15em;bottom:.15em;width:4px;border-radius:2px;background:var(--mc);transform:skewX(-12deg)}
 #vTree .tac[aria-pressed="true"],#vTree .tac.on{border-color:var(--mc);box-shadow:0 0 0 1px var(--mc)}
-/* 結算頁（2026-12-07）：獨立試玩指出 1280×720 第一屏看不到按鈕。按鈕列黏在視窗底部，內容再長也看得到 */
-#vOver .box.res>#bNext,#vOver .box.res>#bAgain,#vOver .box.res>#bMenu{position:sticky;bottom:10px;z-index:3;box-shadow:0 -10px 18px 6px var(--panel,#141b2a)}
-#vOver .box.res>#bAgain{bottom:64px}#vOver .box.res>#bNext{bottom:118px}
-#vOver .box.res>#bAgain[hidden]+#bMenu,#vOver .box.res>#bMenu{bottom:10px}
+/* 結算頁（2026-12-07）：第一屏要看得到按鈕。原本把按鈕黏在視窗底部，第二次試玩指出會蓋住數據表；改成把按鈕排到比分和那句話的下面、成長和數據表的上面 */
+#vOver .box.res{display:flex;flex-direction:column}#vOver .box.res>#bNext,#vOver .box.res>#bAgain,#vOver .box.res>#bMenu{order:1}#vOver .box.res>#resG,#vOver .box.res>#resStat{order:2}
 /* 先發字卡縮到右上角（2026-12-07）：不再橫跨畫面下方蓋住場地 */
 #teamIntro{left:auto;right:12px;top:64px;bottom:auto;gap:6px;align-items:flex-start;justify-content:flex-end}
 #teamIntro::before{display:none}
@@ -1831,7 +1829,7 @@ function init_model_settings() {
   S = Object.assign({ learnAI: 0, pace: 0.85, diff: "normal", win: 25, sound: 1, shake: 1, hint: 1, jcue: 1, traj: 1, cam: 0, gfx: 1, sens: 1, slow: 0, setSlow: 1, cutin: 1, roster: 1, fpTrack: 1 }, load("fb-set", {}));
   if (!S.fbUI) {
     S.traj = 0;
-    S.hint = 0;
+    S.hint = 1;
     S.fbUI = 1;
   }
   if (S.tell === void 0) S.tell = 1;
@@ -23391,6 +23389,11 @@ function tutLeave(to) {
   toMenu("vMenu");
   if (to === "free") {
     MATCH.mode = "free";
+    if (!S.diffTut) {
+      S.diffTut = 1;
+      S.diff = "easy";
+      saveS();
+    }
     show("vPrep");
   } else if (to === "tour") openTour();
 }
