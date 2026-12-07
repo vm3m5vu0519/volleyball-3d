@@ -9,7 +9,7 @@ import { openProfile } from './profile.js';
 import { openTour } from './tour.js';
 
 export function init_ui_menu(){
-$('mTrain').onclick=()=>{renderTrain();show('vTrain');};
+$('mTrain').onclick=()=>{renderTrain();show('vTrain');};{const t=$('mTeam');if(t)t.onclick=()=>openProfile();}   // 「我的球隊」直接從主選單進（以前只能從生涯頁、出賽頁繞）
 $('mTree').onclick=()=>show('vCareer');$('crTeam').onclick=()=>openProfile();$('mStage').onclick=()=>show('vStage');$('mRoster').onclick=()=>show('vRoster');
 }
 

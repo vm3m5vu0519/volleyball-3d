@@ -1170,7 +1170,7 @@ body.touch .loKey{display:none}
 #vTree .sec>h3,#vTree .mtSec>h4{position:relative;padding-left:12px}#vTree .mtSec>h4::before{content:"";position:absolute;left:0;top:.15em;bottom:.15em;width:4px;border-radius:2px;background:var(--mc);transform:skewX(-12deg)}
 #vTree .tac[aria-pressed="true"],#vTree .tac.on{border-color:var(--mc);box-shadow:0 0 0 1px var(--mc)}
 /* 結算頁（2026-12-07）：第一屏要看得到按鈕。原本把按鈕黏在視窗底部，第二次試玩指出會蓋住數據表；改成把按鈕排到比分和那句話的下面、成長和數據表的上面 */
-#vOver .box.res{display:flex;flex-direction:column}#vOver .box.res>#bNext,#vOver .box.res>#bAgain,#vOver .box.res>#bMenu{order:1}#vOver .box.res>#resG,#vOver .box.res>#resStat{order:2}
+#vOver .box.res{display:flex;flex-direction:column}#vOver .box.res>#bNext,#vOver .box.res>#bAgain,#vOver .box.res>#bMenu,#vOver .box.res>#bPts{order:1}#bPts[hidden]{display:none}#bPts{border-left-color:var(--gold)}#bPts b{color:var(--gold)}#vOver .box.res>#resG,#vOver .box.res>#resStat{order:2}
 /* 先發字卡縮到右上角（2026-12-07）：不再橫跨畫面下方蓋住場地 */
 #teamIntro{left:auto;right:12px;top:64px;bottom:auto;gap:6px;align-items:flex-start;justify-content:flex-end}
 #teamIntro::before{display:none}
@@ -1211,6 +1211,8 @@ body.touch .loKey{display:none}
 .tuK.ms i::before{content:"";position:absolute;top:-3px;width:18px;height:25px;box-sizing:border-box;border:3px solid #f4f1ea;background:#ff7a1a}
 .tuK.ms.l i::before{left:-3px;border-radius:18px 0 0 0}.tuK.ms.r i::before{right:-3px;border-radius:0 18px 0 0}.tuK.ms.c i::before{left:9px;width:12px;top:4px;height:16px;border-radius:6px}
 .tuK.tch{min-width:58px;width:58px;height:58px;border-radius:50%;background:#ff7a1a;color:#16100a;font:900 16px/1 var(--pix);box-shadow:0 0 0 3px #fff,0 6px 10px rgba(0,0,0,.5)}
+.tuWasd{flex:none;display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:30px 30px;gap:3px}.tuWasd .tuK{min-width:0;width:30px;height:30px;padding:0;font-size:16px;border-radius:6px;box-shadow:0 3px 0 #8f8a80}.tuWasd .tuK:first-child{grid-column:2;grid-row:1}.tuWasd .tuK:nth-child(2){grid-column:1;grid-row:2}.tuWasd .tuK:nth-child(3){grid-column:2;grid-row:2}.tuWasd .tuK:nth-child(4){grid-column:3;grid-row:2}
+.tuK.ms.mv i::before{display:none}.tuK.ms.mv i::after{content:"↔";position:absolute;left:-14px;right:-14px;top:14px;text-align:center;font:900 20px/1 var(--num);color:#ff7a1a;text-shadow:0 0 4px #0b0f18}
 .tuOr{flex:none;font:700 14px/1 var(--pix);color:#e6ebf4;margin-left:-4px}
 .tuHint{display:flex;align-items:center;gap:10px;margin:0;padding:9px 26px 9px 8px;background:#fff;color:#16100a;font:900 17px/1.35 var(--pix);border-left:6px solid #ff7a1a;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
 .tuHint i{flex:none;width:46px;height:46px;background:no-repeat center bottom/contain}
@@ -1254,6 +1256,7 @@ body:has(#tut[data-k=spike]) #tc .tcBtn:not(.tcJ):not(.tcA):not(.tcTop),body:has
   .tuBtns .mb{min-width:150px;min-height:0;padding:7px 14px}.tuBtns .mb.big{font-size:17px}.tuBtns .mb small{display:none}
   #vMenu .menuNav .mb.tutGo{min-height:40px;padding:6px 70px 6px 14px;font-size:18px}#vMenu .menuNav .mb.tutGo small{display:none}#vMenu .menuNav .mb.tutGo .mbC{width:44px;height:44px;bottom:-2px}
 }
+@media (max-height:520px){#vMenu .menuMini{max-width:440px}}   /* 手機橫向：次要按鈕多了一顆，別把選單撐寬去壓到立繪 */
 @media (max-width:560px){.tuCardIn{grid-template-columns:1fr}.tuFace{display:none}.tuLearn{grid-template-columns:1fr}#vMenu .menuNav .mb.tutGo{font-size:20px;padding-right:84px}.tuSide{max-width:70vw}}
 @media (prefers-reduced-motion:reduce){#vMenu .menuNav .mb.tutGo::before,.tuKey.now .tuK,.tuGoB,.tuCardIn,.tuFinIn,.tuOk.go,.tuHint.go{animation:none!important}}
 /* 進場轉場 */
@@ -1331,7 +1334,7 @@ body:has(#tut[data-k=spike]) #tc .tcBtn:not(.tcJ):not(.tcA):not(.tcTop),body:has
       <button class="mb" id="mStage">展示台<small>換外觀</small></button>
       <button class="mb" id="mRoster">角色圖鑑<small>12 位角色</small></button>
     </nav>
-    <div class="menuMini"><button class="tb" id="mSettings">設定</button><button class="tb" id="mHelp">操作說明</button><button class="tb" id="mSkin">上傳模型</button><button class="tb" id="mMocap">動作擷取</button><button class="tb" id="mHideUi">只看角色</button></div>
+    <div class="menuMini"><button class="tb" id="mTeam">我的球隊</button><button class="tb" id="mSettings">設定</button><button class="tb" id="mHelp">操作說明</button><button class="tb" id="mSkin">上傳模型</button><button class="tb" id="mMocap">動作擷取</button><button class="tb" id="mHideUi">只看角色</button></div>
     <p class="sub menuCred">角色模型：three-vrm-girl、VRM1_Constraint_Twist_Sample © pixiv Inc.；Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）；人偶 Quaternius（CC0）；原創角色立繪以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）。</p>
   </div></div>
 </div>
@@ -1513,7 +1516,7 @@ body:has(#tut[data-k=spike]) #tc .tcBtn:not(.tcJ):not(.tcA):not(.tcTop),body:has
   <p class="sub" id="resN" style="text-align:center"></p>
   <div class="resG" id="resG"></div>
   <div class="resStat" id="resStat" hidden></div>
-  <button class="mb big" id="bNext" hidden>下一關 ▶</button><button class="mb big" id="bAgain">再來一場</button><button class="mb" id="bMenu">回主選單</button>
+  <button class="mb big" id="bNext" hidden>下一關 ▶</button><button class="mb big" id="bAgain">再來一場</button><button class="mb" id="bMenu">回主選單</button><button class="mb" id="bPts" hidden></button>
 </div></div></div>
 
 <div class="page" id="vSet" hidden style="z-index:20"><div class="wrap"><div class="box">

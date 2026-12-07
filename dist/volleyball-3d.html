@@ -1170,7 +1170,7 @@ body.touch .loKey{display:none}
 #vTree .sec>h3,#vTree .mtSec>h4{position:relative;padding-left:12px}#vTree .mtSec>h4::before{content:"";position:absolute;left:0;top:.15em;bottom:.15em;width:4px;border-radius:2px;background:var(--mc);transform:skewX(-12deg)}
 #vTree .tac[aria-pressed="true"],#vTree .tac.on{border-color:var(--mc);box-shadow:0 0 0 1px var(--mc)}
 /* 結算頁（2026-12-07）：第一屏要看得到按鈕。原本把按鈕黏在視窗底部，第二次試玩指出會蓋住數據表；改成把按鈕排到比分和那句話的下面、成長和數據表的上面 */
-#vOver .box.res{display:flex;flex-direction:column}#vOver .box.res>#bNext,#vOver .box.res>#bAgain,#vOver .box.res>#bMenu{order:1}#vOver .box.res>#resG,#vOver .box.res>#resStat{order:2}
+#vOver .box.res{display:flex;flex-direction:column}#vOver .box.res>#bNext,#vOver .box.res>#bAgain,#vOver .box.res>#bMenu,#vOver .box.res>#bPts{order:1}#bPts[hidden]{display:none}#bPts{border-left-color:var(--gold)}#bPts b{color:var(--gold)}#vOver .box.res>#resG,#vOver .box.res>#resStat{order:2}
 /* 先發字卡縮到右上角（2026-12-07）：不再橫跨畫面下方蓋住場地 */
 #teamIntro{left:auto;right:12px;top:64px;bottom:auto;gap:6px;align-items:flex-start;justify-content:flex-end}
 #teamIntro::before{display:none}
@@ -1211,6 +1211,8 @@ body.touch .loKey{display:none}
 .tuK.ms i::before{content:"";position:absolute;top:-3px;width:18px;height:25px;box-sizing:border-box;border:3px solid #f4f1ea;background:#ff7a1a}
 .tuK.ms.l i::before{left:-3px;border-radius:18px 0 0 0}.tuK.ms.r i::before{right:-3px;border-radius:0 18px 0 0}.tuK.ms.c i::before{left:9px;width:12px;top:4px;height:16px;border-radius:6px}
 .tuK.tch{min-width:58px;width:58px;height:58px;border-radius:50%;background:#ff7a1a;color:#16100a;font:900 16px/1 var(--pix);box-shadow:0 0 0 3px #fff,0 6px 10px rgba(0,0,0,.5)}
+.tuWasd{flex:none;display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:30px 30px;gap:3px}.tuWasd .tuK{min-width:0;width:30px;height:30px;padding:0;font-size:16px;border-radius:6px;box-shadow:0 3px 0 #8f8a80}.tuWasd .tuK:first-child{grid-column:2;grid-row:1}.tuWasd .tuK:nth-child(2){grid-column:1;grid-row:2}.tuWasd .tuK:nth-child(3){grid-column:2;grid-row:2}.tuWasd .tuK:nth-child(4){grid-column:3;grid-row:2}
+.tuK.ms.mv i::before{display:none}.tuK.ms.mv i::after{content:"↔";position:absolute;left:-14px;right:-14px;top:14px;text-align:center;font:900 20px/1 var(--num);color:#ff7a1a;text-shadow:0 0 4px #0b0f18}
 .tuOr{flex:none;font:700 14px/1 var(--pix);color:#e6ebf4;margin-left:-4px}
 .tuHint{display:flex;align-items:center;gap:10px;margin:0;padding:9px 26px 9px 8px;background:#fff;color:#16100a;font:900 17px/1.35 var(--pix);border-left:6px solid #ff7a1a;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
 .tuHint i{flex:none;width:46px;height:46px;background:no-repeat center bottom/contain}
@@ -1254,6 +1256,7 @@ body:has(#tut[data-k=spike]) #tc .tcBtn:not(.tcJ):not(.tcA):not(.tcTop),body:has
   .tuBtns .mb{min-width:150px;min-height:0;padding:7px 14px}.tuBtns .mb.big{font-size:17px}.tuBtns .mb small{display:none}
   #vMenu .menuNav .mb.tutGo{min-height:40px;padding:6px 70px 6px 14px;font-size:18px}#vMenu .menuNav .mb.tutGo small{display:none}#vMenu .menuNav .mb.tutGo .mbC{width:44px;height:44px;bottom:-2px}
 }
+@media (max-height:520px){#vMenu .menuMini{max-width:440px}}   /* 手機橫向：次要按鈕多了一顆，別把選單撐寬去壓到立繪 */
 @media (max-width:560px){.tuCardIn{grid-template-columns:1fr}.tuFace{display:none}.tuLearn{grid-template-columns:1fr}#vMenu .menuNav .mb.tutGo{font-size:20px;padding-right:84px}.tuSide{max-width:70vw}}
 @media (prefers-reduced-motion:reduce){#vMenu .menuNav .mb.tutGo::before,.tuKey.now .tuK,.tuGoB,.tuCardIn,.tuFinIn,.tuOk.go,.tuHint.go{animation:none!important}}
 /* 進場轉場 */
@@ -1331,7 +1334,7 @@ body:has(#tut[data-k=spike]) #tc .tcBtn:not(.tcJ):not(.tcA):not(.tcTop),body:has
       <button class="mb" id="mStage">展示台<small>換外觀</small></button>
       <button class="mb" id="mRoster">角色圖鑑<small>12 位角色</small></button>
     </nav>
-    <div class="menuMini"><button class="tb" id="mSettings">設定</button><button class="tb" id="mHelp">操作說明</button><button class="tb" id="mSkin">上傳模型</button><button class="tb" id="mMocap">動作擷取</button><button class="tb" id="mHideUi">只看角色</button></div>
+    <div class="menuMini"><button class="tb" id="mTeam">我的球隊</button><button class="tb" id="mSettings">設定</button><button class="tb" id="mHelp">操作說明</button><button class="tb" id="mSkin">上傳模型</button><button class="tb" id="mMocap">動作擷取</button><button class="tb" id="mHideUi">只看角色</button></div>
     <p class="sub menuCred">角色模型：three-vrm-girl、VRM1_Constraint_Twist_Sample © pixiv Inc.；Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）；人偶 Quaternius（CC0）；原創角色立繪以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）。</p>
   </div></div>
 </div>
@@ -1513,7 +1516,7 @@ body:has(#tut[data-k=spike]) #tc .tcBtn:not(.tcJ):not(.tcA):not(.tcTop),body:has
   <p class="sub" id="resN" style="text-align:center"></p>
   <div class="resG" id="resG"></div>
   <div class="resStat" id="resStat" hidden></div>
-  <button class="mb big" id="bNext" hidden>下一關 ▶</button><button class="mb big" id="bAgain">再來一場</button><button class="mb" id="bMenu">回主選單</button>
+  <button class="mb big" id="bNext" hidden>下一關 ▶</button><button class="mb big" id="bAgain">再來一場</button><button class="mb" id="bMenu">回主選單</button><button class="mb" id="bPts" hidden></button>
 </div></div></div>
 
 <div class="page" id="vSet" hidden style="z-index:20"><div class="wrap"><div class="box">
@@ -3257,7 +3260,28 @@ var TUT = [
     say: "隊友會把球托給你。看到大字「跳！」就起跳，在空中按扣球！",
     keys: [["jump", "看到「跳！」起跳"], ["atk", "空中扣球"]],
     learn: "扣球：圈縮到橘圈就跳，空中按扣球",
-    hint: { early: "太早跳了，等白圈縮到橘圈再按 {jump}", late: "太晚跳了，白圈一碰到橘圈就按 {jump}", nojump: "球托給你了！看到「跳！」就按 {jump}", noswing: "跳起來之後，在空中按 {atk} 扣球", miss: "差一點！起跳後馬上按 {atk}", noset: "這球沒托好，再來一次" }
+    hint: {
+      early: "太早跳了，等白圈縮到橘圈再按 {jump}",
+      late: "太晚跳了，白圈一碰到橘圈就按 {jump}",
+      far: "離球太遠了。先跑到圈圈下面再跳",
+      nojump: "球托給你了！看到「跳！」就按 {jump}",
+      noswing: "跳起來之後，在空中按 {atk} 扣球",
+      miss: "差一點！起跳後馬上按 {atk}",
+      noset: "這球沒托好，再來一次",
+      net: "有扣到，但是掛網了。一離地就按 {atk}，在最高點打",
+      out: "有扣到，但是出界了。準星對著對面場地裡面再打",
+      blocked: "有扣到，但是被攔下來了。準星往旁邊移一點，從攔網的手旁邊打過去"
+    }
+  },
+  {
+    k: "move",
+    need: 4,
+    coach: "akane",
+    title: "移動和瞄準",
+    say: "先用方向鍵跑到地上的落點圈裡等球；再轉滑鼠，把準星移到發亮的那半邊場地。準星對哪裡，球就打去哪裡。",
+    keys: [["move", "跑到地上的落點圈裡"], ["look", "準星移到發亮的那半邊"]],
+    learn: "移動和瞄準：跑到落點圈；準星對哪裡球就去哪裡",
+    hint: { nomove: "球落地了。用 {move} 跑到地上的光圈裡面等球" }
   },
   {
     k: "recv",
@@ -3287,15 +3311,15 @@ var TUT = [
     say: "……對面要扣了。看下面的圈，縮到橘圈、出現「攔！」就按。",
     keys: [["block", "看到「攔！」就按"]],
     learn: "攔網：等下面的圈縮到橘圈再按",
-    hint: { early: "太早了，等下面的白圈縮到橘圈再按 {block}", late: "太晚了，白圈一碰到橘圈就按 {block}", nojump: "對面扣球了！看到「攔！」就按 {block}", miss: "時機差一點，盯著下面的圈再試一次" }
+    hint: { early: "太早了，等下面的白圈縮到橘圈再按 {block}", late: "太晚了，白圈一碰到橘圈就按 {block}", nojump: "對面扣球了！看到「攔！」就按 {block}", miss: "時機差一點，盯著下面的圈再試一次", side: "時機對了，但球從旁邊過去——再靠近攻手一點" }
   },
   {
     k: "mini",
     need: 3,
     coach: "haru",
     title: "迷你賽",
-    say: "最後來打一場！先拿到 3 分的贏。剛剛學的四招都用得上。",
-    keys: [["jump", "跳"], ["atk", "扣球・發球"], ["rcv", "接球"], ["block", "攔網"]],
+    say: "最後來打一場！先拿到 3 分的贏。剛剛學的都用得上。右下角的量表滿了，按 {skill} 可以放技能。",
+    keys: [["jump", "跳"], ["atk", "扣球・發球"], ["rcv", "接球"], ["block", "攔網"], ["skill", "量表滿了放技能"]],
     learn: ""
   }
 ];
@@ -5972,12 +5996,18 @@ function trainEnd() {
   }
   IO.profHTML && ($("resG").innerHTML = IO.profHTML(R2));
   $("bNext").hidden = true;
+  if ($("bPts")) $("bPts").hidden = true;
   $("bAgain").textContent = "再練一次";
   IO.show("vOver");
 }
 var tutOn = () => MATCH.mode === "train" && !!MATCH.tut;
 var TUT_NETX = 0.8;
-var TUT_END = { spike: 1.3, recv: 1, serve: 0.9, block: 1.1 };
+var TUT_END = { spike: 0.9, move: 0.8, recv: 1, serve: 0.9, block: 1.1 };
+var TUT_GOOD = 3;
+var tutAim = () => {
+  const T = MATCH.tut;
+  return tutOn() && T.k === "move" && T.n >= 2 && T.n < T.need ? T.aimSide || 1 : 0;
+};
 function tutStart() {
   MATCH.mode = "train";
   MATCH.tut = { i: 0, k: TUT[0].k, n: 0, need: TUT[0].need, rep: 0, okN: 0, whyN: 0, why: "", first: null, over: false, t0: 0 };
@@ -6004,10 +6034,12 @@ function tutGo(i) {
   if (!T || !TUT[i] || !WORLD.human) return;
   T.i = i;
   T.k = MATCH.drill = TUT[i].k;
+  T.goodLast = T.good | 0;
   T.need = TUT[i].need;
   T.n = 0;
   T.rep = 0;
   T.why = "";
+  T.good = 0;
   WORLD.score = [0, 0];
   if (T.k === "mini") {
     WORLD.serveTeam = me;
@@ -6069,23 +6101,33 @@ function tutSetup() {
   T.held = false;
   T.toss = false;
   T.served = false;
+  T.spk = false;
+  T.goodRep = false;
+  T.aimT = 0;
   T.jump0 = h.jumpN || 0;
   T.hit0 = h.hit ? h.hit.t : -1;
   T.sc0 = WORLD.score[me];
   if (T.k === "mini") return false;
-  if (T.k === "serve") {
+  if (T.k === "serve" || T.k === "move" && T.n >= 2) {
+    T.aimSide = T.rep % 2 ? 1 : -1;
     WORLD.serveTeam = me;
     WORLD.serverIdx[me] = Math.max(0, team(me).indexOf(h));
     return false;
   }
   const hs = spot(h, "r"), ha = spot(h, "a");
+  if (T.k === "move") {
+    const dz = (T.rep % 2 ? 1 : -1) * -Math.sign(hs.z || 1) * (2.3 + rnd() * 0.5);
+    tutFeed(me, sd(me) * (hs.d + (T.rep % 2 ? 0.5 : -1.7)), hs.z + (Math.abs(hs.z + dz) < M.wid - 0.6 ? dz : -dz), 7.5);
+    WORLD.ball.letGo = [true, true];
+    return true;
+  }
   if (T.k === "spike") {
     tutFeed(me, sd(me) * (5.2 + rnd() * 0.6), -Math.sign(ha.z || 1) * (1.6 + rnd() * 1.2), 5);
     h.x = h.ox = sd(me) * 2.9;
     h.z = h.oz = ha.z;
     h.reqType = "high";
   } else if (T.k === "recv") {
-    tutFeed(me, sd(me) * hs.d + (rnd() - 0.5) * 0.5, hs.z + (rnd() - 0.5) * 0.7, 4.6);
+    tutFeed(me, sd(me) * hs.d + (rnd() - 0.5) * 0.5, hs.z + (rnd() - 0.5) * 0.7, T.rep === 1 ? 8.5 : 5.6);
   } else {
     tutFeed(1 - me, sd(1 - me) * (4.8 + rnd() * 1.2), (rnd() - 0.5) * 3, 5);
     h.x = h.ox = sd(me) * TUT_NETX;
@@ -6099,12 +6141,23 @@ function tutOk() {
   T.cred = true;
   T.n++;
   T.okN++;
-  if (!T.end) T.end = WORLD.time + (TUT_END[T.k] || 1);
-  if (T.k === "spike" && T.first === null) T.first = WORLD.time - T.t0;
+  T.end = WORLD.time + (TUT_END[T.k] || 1);
 }
 function tutMiss() {
-  const T = MATCH.tut, k = T.k;
-  T.why = k === "spike" ? !T.set ? "noset" : !T.jumped ? "nojump" : !T.swung ? "noswing" : "miss" : k === "recv" ? T.held ? "miss" : "nohold" : k === "serve" ? "out" : !T.jumped ? "nojump" : "miss";
+  const T = MATCH.tut, k = T.k, B = WORLD.ball, L = WORLD.lastLand || { x: 0 };
+  if (k === "block" && T.goodRep) {
+    T.good++;
+    if (T.good >= TUT_GOOD) {
+      T.cred = true;
+      T.n = T.need;
+      T.okN++;
+      return;
+    }
+    T.why = "side";
+    T.whyN++;
+    return;
+  }
+  T.why = k === "spike" ? T.spk ? B && B.blockTouch ? "blocked" : WORLD.state === "point" && Math.sign(L.x) !== sd(WORLD.ME) ? "out" : WORLD.state === "point" ? "net" : "blocked" : !T.set ? "noset" : !T.jumped ? "nojump" : !T.swung ? "noswing" : "miss" : k === "move" ? "nomove" : k === "recv" ? T.held ? "miss" : "nohold" : k === "serve" ? "out" : !T.jumped ? "nojump" : "miss";
   T.whyN++;
 }
 function tutNext() {
@@ -6118,7 +6171,7 @@ function tutEv(k, p) {
 }
 function tutCredit() {
   const T = MATCH.tut;
-  if (tutOn() && T.k === "block" && WORLD.state === "play") tutOk();
+  if (tutOn() && T.k === "block" && WORLD.state === "play") T.goodRep = true;
 }
 function tutTick(dt) {
   const T = MATCH.tut, h = WORLD.human, B = WORLD.ball, me = WORLD.ME, k = T.k;
@@ -6132,6 +6185,7 @@ function tutTick(dt) {
     }
     return;
   }
+  for (const p of WORLD.players) if (p.sk) p.sk = 0;
   if (WORLD.state === "play") T.repT += dt;
   if ((h.jumpN || 0) !== T.jump0) T.jumped = true;
   if (h.swingReq || h.hitDone && h.y > 0) T.swung = true;
@@ -6139,7 +6193,20 @@ function tutTick(dt) {
   const touched = h.hit && h.hit.t > T.hit0 && B.lastP === h;
   if (k === "spike") {
     if (B.touches === 2 && B.setInfo && B.setInfo.hitter === h && B.lastTeam === me) T.set = true;
-    if (touched && h.hit.k === "spike") tutOk();
+    if (touched && h.hit.k === "spike" && !T.spk) {
+      T.spk = true;
+      T.end = WORLD.time + 3.5;
+      if (T.first === null) T.first = WORLD.time - T.t0;
+    }
+    if (T.spk && !T.cred && B.lastTeam === 1 - me && !B.blockTouch) tutOk();
+  } else if (k === "move") {
+    if (T.n < 2) {
+      if (touched) tutOk();
+    } else if (WORLD.state === "serve") {
+      const a = INTENT.cur.aim, s = T.aimSide || 1, ok = a && a.ok && a.z * s > 0.6;
+      T.aimT = ok ? T.aimT + dt : 0;
+      if (T.aimT >= 0.5) tutOk();
+    }
   } else if (k === "recv") {
     if (touched && h.hit.k !== "spike") tutOk();
   } else if (k === "serve") {
@@ -6166,8 +6233,9 @@ function tutTick(dt) {
   if (WORLD.state === "point") {
     if (!T.pt) {
       T.pt = true;
-      if (k === "serve" && WORLD.score[me] > T.sc0) tutOk();
-      if (!T.cred) tutMiss();
+      if ((k === "serve" || k === "spike" && T.spk) && WORLD.score[me] > T.sc0) tutOk();
+      if (k === "move" && T.n < 2 && Math.hypot(h.x - WORLD.lastLand.x, h.z - WORLD.lastLand.z) < 1.1) tutOk();
+      if (!T.cred && !(k === "move" && T.n >= 2)) tutMiss();
     }
     if (WORLD.stT > (T.cred ? 0.8 : 1.3)) tutNext();
     return;
@@ -14070,12 +14138,12 @@ function renderHelp() {
     { t: "舉球", sub: "你選舉球手時，隊友一傳後輪到你", rows: [["黃圈", "地上的黃圈是球落到頭上的位置，跑過去（一傳會傳高一點，球飛過來時畫面變慢，慢的程度在設定「舉球思考時間」調整）"], ["準星", "對準要托給的攻手（頭上出現黃色標記）"], [K("atk"), "舉球（差一點會自動跨一步）"], [`${K("jump")} → ${air}${K("rcv")}`, "跳舉：一傳靠網又高時跳起來，在空中按右鍵托球，節奏更快"], [`${K("jump")} → ${air}${K("atk")}`, "二次攻擊：跳起來按左鍵直接扣過網"], [`${K("jump")} → ${air}${K("tip")}`, "二次球：舉球員直接吊過網"], [`${K("s1")}${K("s2")}${K("s3")}`, "直接指定托給左攻／中間／右攻（不按就看準星）；對方發球或進攻時就能先選好下一球"], [`${K("stype")}／滾輪`, "切換攻擊方式：自動、高球（最穩）、平快（邊線低平快）、半快（左攻網前偏中間、右攻你背後）、A快（你正前方）、B快（你前方約 2 公尺）、背快（你背後約 1 公尺）；快攻家族只有中間手，選給左右攻會改平快／半快；一傳太差時改托修正高球"], [K("tip"), "二次吊球：直接把球推過網"], [`${hold}${K("rcv")}`, "墊球舉：比較保險，但沒那麼準"]] },
     { t: "接球・防守", rows: [[`${hold}${K("rcv")}`, "接球姿勢：球掉進手臂就自動墊給舉球手"], [`<i>跑動中</i>${K("rcv")}`, "球太遠時飛撲"], [`<i>網前</i>${K("block")}`, "攔網：先貼近網子（離網一公尺內手才算數，太遠網上會寫「再靠近網子」），站到對方攻手正前面。不要他一起跳就按，那樣球過網時你已經落地；等他揮臂、球快到他手上才按。原地起跳、手自動舉高、會往球的位置橫移一點"]] },
     { t: "發球", sub: "輪到你發球時", rows: [[K("stype") + "／滾輪", "切換發球類型：飄球、跳發、平飄、跳飄（畫面上會顯示目前選的）"], [K("atk"), "拋球（發目前選的類型），球到手上方再按一次"], [`${hold}${K("mod")}＋${K("atk")}`, "跳發：快又重"], [K("rcv"), "跳飄球：右鍵拋球，自動助跑起跳，在空中再按一次（左右鍵都可以）。球不旋轉、弧線平、會飄，最難接"], ["準星", "發球落點"]] },
-    { t: "技能", sub: "右下角量表滿了才能用", rows: [[K("skill"), "發動技能：在「我的角色」挑技能卡帶上場：主動卡 1 張＋被動卡 3 張（全部都能選，看對手換；練越多開越多格，第 2 張主動卡按另一個鍵）"], ["集氣", "碰到球、得分、每打完一球都會集氣；一場至少能放一兩次"]] },
+    { t: "技能", sub: "右下角量表滿了才能用", rows: [[K("skill"), "發動技能：在主選單下面的「我的球隊」挑技能卡帶上場：主動卡 1 張＋被動卡 3 張（全部都能選，看對手換；練越多開越多格，第 2 張主動卡按另一個鍵）"], ["集氣", "碰到球、得分、每打完一球都會集氣；一場至少能放一兩次"]] },
     { t: "其他", rows: [[K("pause"), "暫停（Esc 也會放開滑鼠；多人連線時不會暫停）"]] }
   ];
   const notes = [
     ["畫面提示", ["球後面的白線是飛行軌跡，前面的點是接下來會飛的路線：黃色會落在我方，藍色落在對方", "球跑出畫面時，畫面邊緣會有黃色箭頭指向球", "地上的光圈是落點（設定「落點光圈」要開）", "球舉給你的時候，空中的擊球點外面有一個往內縮的白圈：先跑到圈的下面，白圈縮到橘色圈上、出現大字「跳！」的那一刻按跳，在空中再按扣球", "還太早會顯示「等一下…」；起跳後會告訴你這次是「太早」「剛好！」還是「太晚」（設定「起跳提示」關掉就不顯示）", "攔網也有時機圈：對方要扣球、你貼在網前時，畫面下方的白圈縮到橘色圈上、出現大字「攔！」的那一刻按攔網；按了之後一樣會告訴你太早、剛好還是太晚"]],
-    ["成長（熟練度）", ["主選單「我的角色」：最多 3 個角色；能力＝基本 30＋自己配的 18 點（一點 +10）＋熟練度，最高 100；可以選左右撇子、編成隊友", "做什麼動作就漲什麼：扣球漲力量、接球漲接球、攔網漲攔網…不用自己加點；一場每條最多漲 3 級", "自由比賽、訓練、多人連線都會累積，同一個角色每個模式都能用", "每場兩隊有一樣多位「王牌」（頭上有 ★），屬性 +20：普通 1 位、困難 2 位、地獄 3 位；全國大賽對手有幾位特殊敵人，我方就有幾位"]],
+    ["成長（熟練度）", ["主選單下面那排的「我的球隊」（生涯頁右上角、打完的結算頁也進得去）：最多 3 個角色；能力＝基本 30＋自己配的 18 點（一點 +10）＋熟練度，最高 100；可以選左右撇子、編成隊友", "做什麼動作就漲什麼：扣球漲力量、接球漲接球、攔網漲攔網…不用自己加點；一場每條最多漲 3 級", "自由比賽、訓練、多人連線都會累積，同一個角色每個模式都能用", "每場兩隊有一樣多位「王牌」（頭上有 ★），屬性 +20：普通 1 位、困難 2 位、地獄 3 位；全國大賽對手有幾位特殊敵人，我方就有幾位"]],
     ["全國大賽", ["主選單「全國大賽」：地區預賽 3 所、縣市決賽 3 所、全國大賽 4 所，照順序打，打贏才開下一所；決賽三局兩勝", "每所學校有特殊敵人（左撇子、怪力、彈力、接球鐵壁、魔術舉球、百變攻手、發球怪物、巨塔），出賽前看對手情報，挑對策技能帶上場", "輸了可以換技能重打，進度不會掉；進度記在你的角色上"]],
     ["多人連線", ["主選單「多人連線」：房主建立房間，朋友輸入代碼加入，各自選位置，沒人坐的位置由 AI 打", "需要先執行 server.js（離線包裡有「多人連線伺服器.bat」），再用 cloudflared 分享網址"]],
     ["規則", ["4 對 4，先取設定分數且領先 2 分獲勝", "得分的一方發球；換發時換下一位發球（四個人輪流，舉球員也要發）", "每隊最多碰三次，同一人不能連碰，攔網不算次數"]]
@@ -15518,8 +15586,31 @@ function profHTML(R2) {
     return `<span>${PK_N[k]} <b>+${g.xp}</b>${up ? ` <em>Lv ${g.to}（能力 +${st100(g.to * PF_STEP)}）</em>` : ""}</span>`;
   }).join("") : "<span>這場沒有累積</span>") + "</div>" + (R2.sp ? `<div class="resGr"><span class="pfH">專精點</span><span>你和上場的隊友各 <b>+${R2.sp}</b> 點<em>到「我的球隊」練專精</em></span></div>` : "") + ((R2.cards || []).length ? '<div class="resGr"><span class="pfH">卡片升級</span>' + R2.cards.map((c) => TS[c.id] ? `<span>${TS[c.id].name} <em>Lv ${c.from} → ${c.to}</em></span>` : "").join("") + "</div>" : "") + ((R2.mates || []).length ? '<div class="resGr"><span class="pfH">隊友成長（到「我的球隊」可以加點）</span>' + R2.mates.map((m) => `<span>${charOf(m.r, prep.chars[m.r]).name}（${ROLE[m.r].name}）經驗 <b>+${m.xp}</b>　${m.to > m.from ? `<em>升到 Lv ${m.to}，多 ${m.to - m.from} 點可以配</em>` : `Lv ${m.to}${m.need ? `（${m.cur} / ${m.need}）` : "（最高）"}`}</span>`).join("") + "</div>" : "");
 }
+function ptsLeft(pf) {
+  if (!pf) return { n: 0, go: null };
+  let n = 0, go = null;
+  const a = Math.max(0, allocLeft(pf)), s = pf.spp | 0;
+  n += a + s;
+  if (a + s > 0) go = { tab: "me" };
+  for (const r in pf.mates || {}) {
+    const m = pf.mates[r], l = Math.max(0, mateLeft(pf, r)), p = m.spp | 0;
+    n += l + p;
+    if (l + p > 0 && !go) go = { tab: "team", mate: r, mtab: l > 0 ? "st" : "sp" };
+  }
+  return { n, go };
+}
+function ptsBtn() {
+  const b = $("bPts");
+  if (!b) return;
+  const P = NET.on ? { n: 0 } : ptsLeft(profCur());
+  b.hidden = !(P.n > 0 && P.go);
+  if (b.hidden) return;
+  b.innerHTML = `去配點（<b>+${P.n}</b>）<small>有 ${P.n} 點還沒用</small>`;
+  b.onclick = () => openProfile(P.go);
+}
 function showResults(win, GR2) {
   $("resG").innerHTML = profHTML(GR2);
+  ptsBtn();
   const cr = careerAfter(win), tu = !cr && MATCH.mode === "tour" ? tourAfter(win) : null;
   $("bAgain").hidden = false;
   $("bAgain").textContent = tu && !win ? "換技能前先再打一次" : "再來一場";
@@ -18549,7 +18640,8 @@ var JC_LEAD = 0.03;
 var JC_NOW = 0.07;
 var JC_EARLY = 0.25, JC_LATE = 0.25;
 var JC_ORANGE = "#ff7a1a";
-var JCUE = { on: false, toPress: null, label: "", fb: "", fbErr: 0, fbAt: -9, fbSerial: -1, ax: 0, ay: 0 };
+var JC_REACH = (tp) => Math.max(1.5, 4 + 4 * Math.min(0, tp));
+var JCUE = { on: false, toPress: null, label: "", fb: "", fbErr: 0, fbAt: -9, fbSerial: -1, ax: 0, ay: 0, far: false, farS: -1 };
 var _jc = {};
 function jcProf(v) {
   const k = v.toFixed(3);
@@ -18581,7 +18673,8 @@ function jumpCueInfo(h) {
   const J = jcProf(v), hy = HANDUP + J.hApex - 0.05, L = predict(hy);
   if (!L || Math.sign(L.x) !== sd(h.team)) return null;
   const lead = L.t - J.tApex - JC_LEAD;
-  return { load: load2, lead, toPress: lead - JC_LOAD, x: L.x, y: hy, z: L.z, dist: Math.hypot(h.x - L.x, h.z - L.z) };
+  const dist = Math.hypot(h.x - L.x, h.z - L.z), toPress = lead - JC_LOAD;
+  return { load: load2, lead, toPress, x: L.x, y: hy, z: L.z, dist, far: dist > JC_REACH(load2 ? lead - h.loadT : toPress) };
 }
 function jcJudge(h) {
   if (!jcMine(h)) return null;
@@ -18619,7 +18712,8 @@ function drawJumpCue(g, cw, ch, sc) {
     if (e !== null) {
       JCUE.fbSerial = b.serial;
       JCUE.fbErr = e;
-      JCUE.fb = e < -JC_EARLY ? "太早" : e > JC_LATE ? "太晚" : "剛好！";
+      const c0 = h.y <= 0 ? jumpCueInfo(h) : null, far = c0 ? c0.far : JCUE.farS === b.serial && JCUE.far;
+      JCUE.fb = far ? "太遠" : e < -JC_EARLY ? "太早" : e > JC_LATE ? "太晚" : "剛好！";
       JCUE.fbAt = WORLD.time;
     }
   }
@@ -18629,7 +18723,9 @@ function drawJumpCue(g, cw, ch, sc) {
     const R2 = (q3.ok ? clamp(Math.abs(q22.y - q3.y), 8, 40) : 26 * sc) + 7 * sc, ax = q3.ok ? clamp(q3.x, 90 * sc, cw - 90 * sc) : cw / 2, ay = q3.ok ? clamp(q3.y, 70 * sc, ch * 0.62) : ch * 0.3;
     JCUE.ax = ax;
     JCUE.ay = ay;
-    const now = Math.abs(c.toPress) <= JC_NOW, late = c.toPress < -JC_NOW, k = clamp(c.toPress / 0.9, 0, 1), far = c.dist > 3.2 && c.toPress > JC_NOW;
+    JCUE.far = c.far;
+    JCUE.farS = b.serial;
+    const now = !c.far && Math.abs(c.toPress) <= JC_NOW, late = !c.far && c.toPress < -JC_NOW, k = clamp(c.toPress / 0.9, 0, 1), far = c.far || c.dist > 3.2 && c.toPress > JC_NOW;
     JCUE.on = true;
     JCUE.toPress = c.toPress;
     JCUE.label = now ? "跳！" : late ? "快跳！" : far ? "往圈圈跑" : "等一下…";
@@ -18672,7 +18768,7 @@ function drawJumpCue(g, cw, ch, sc) {
     g.save();
     g.globalAlpha = ft > 0.7 ? (1 - ft) / 0.3 : 1;
     jcText(g, JCUE.fb, x, y, (ok ? 36 : 32) * sc, ok ? JC_ORANGE : "#fff", ok ? "#fff" : JC_ORANGE);
-    if (!ok) jcText(g, `${JCUE.fbErr < 0 ? "早" : "晚"}了 ${Math.abs(JCUE.fbErr).toFixed(1)} 秒`, x, y + 30 * sc, 15 * sc, "#fff", JC_ORANGE);
+    if (!ok) jcText(g, JCUE.fb === "太遠" ? "先跑到圈圈下面再跳" : `${JCUE.fbErr < 0 ? "早" : "晚"}了 ${Math.abs(JCUE.fbErr).toFixed(1)} 秒`, x, y + 30 * sc, 15 * sc, "#fff", JC_ORANGE);
     g.restore();
   }
 }
@@ -19046,6 +19142,11 @@ function drawTrain(g, cw, ch, sc) {
   rr(g, cw / 2 - tw / 2, 58 * sc, tw, 30 * sc, 15, "rgba(8,22,30,.75)");
   T2(g, tx, cw / 2, 73 * sc, 15 * sc, "#ffd23f");
 }
+function matchTag() {
+  const tu = MATCH.mode === "tour" && SCHOOLS[MATCH.school];
+  if (!tu) return "";
+  return MATCH.career ? `生涯・第 ${CAR.cur ? CAR.cur.week : "?"} 週　對 ${tu.name}` : `${tierOf(MATCH.school).name}・${roundOf(MATCH.school)}　對 ${tu.name}`;
+}
 function proj(x, y, z, cw, ch) {
   _v.set(x, y, z).project(cam);
   return { x: (_v.x + 1) / 2 * cw, y: (1 - _v.y) / 2 * ch, ok: _v.z < 1 && _v.z > -1 };
@@ -19201,6 +19302,26 @@ function drawHUD$fn() {
       }
     }
   }
+  {
+    const s = tutAim();
+    if (s) {
+      const o = sd(1 - WORLD.ME), P = [[o * 0.3, s * 0.3], [o * M.half, s * 0.3], [o * M.half, s * M.wid], [o * 0.3, s * M.wid]].map((a) => proj(a[0], 0.03, a[1], cw, ch));
+      if (P.every((q3) => q3.ok)) {
+        g.save();
+        g.beginPath();
+        P.forEach((q3, i) => i ? g.lineTo(q3.x, q3.y) : g.moveTo(q3.x, q3.y));
+        g.closePath();
+        g.fillStyle = `rgba(255,122,26,${0.3 + 0.12 * Math.sin(WORLD.time * 6)})`;
+        g.fill();
+        g.strokeStyle = "#fff";
+        g.lineWidth = 3 * sc;
+        g.stroke();
+        g.restore();
+        const c = proj(o * M.half * 0.55, 0.03, s * M.wid * 0.55, cw, ch);
+        T2(g, "準星移到這裡", c.x, c.y, 17 * sc, "#fff");
+      }
+    }
+  }
   drawBlockCue(g, cw, ch, sc);
   drawJumpCue(g, cw, ch, sc);
   {
@@ -19262,10 +19383,12 @@ function drawHUD$fn() {
       g.fill();
       T2(g, txt, x0 + dir * w * 0.5, y + h / 2 + 1, 18 * sc, "#fff");
     };
-    panel(cx - 1, -1, COL[0].shirt, String(WORLD.score[0]));
-    panel(cx + 1, 1, COL[1].shirt, String(WORLD.score[1]));
-    g.fillStyle = "rgba(255,255,255,.8)";
-    g.fillRect(cx - 1, y, 2, h);
+    if (!tutH) {
+      panel(cx - 1, -1, COL[0].shirt, String(WORLD.score[0]));
+      panel(cx + 1, 1, COL[1].shirt, String(WORLD.score[1]));
+      g.fillStyle = "rgba(255,255,255,.8)";
+      g.fillRect(cx - 1, y, 2, h);
+    }
     if (WORLD.mom && MATCH.mode !== "train") for (const t of [0, 1]) {
       const dir = t ? 1 : -1, m = clamp(WORLD.mom[t] / 100, 0, 1), on2 = WORLD.surge && WORLD.surge[t] > 0, bw = w - sl, by = y + h + 2 * sc, bh = 5 * sc;
       g.fillStyle = "rgba(8,22,30,.7)";
@@ -19290,7 +19413,7 @@ function drawHUD$fn() {
     drawFeats(g, cw, ch, sc);
     const tu = MATCH.mode === "tour" && SCHOOLS[MATCH.school];
     if (tu) {
-      const tx = `${tierOf(MATCH.school).name}・${roundOf(MATCH.school)}　對 ${tu.name}`;
+      const tx = matchTag();
       g.font = `700 ${12 * sc}px "Noto Sans TC",sans-serif`;
       const tw = g.measureText(tx).width + 18 * sc;
       rr(g, cx - tw / 2, y + h + 10 * sc, tw, 19 * sc, 9, "rgba(8,22,30,.78)");
@@ -19307,7 +19430,7 @@ function drawHUD$fn() {
     if (WORLD.state === "serve" && WORLD.server !== p && overlapOf(p.team)) T2(g, "站位重疊！發球那一刻會被判犯規（後排要比同一列的前排離網遠、左右順序不能交叉）", cw / 2, ch * 0.2, 14 * sc, "#ff8a7a");
   }
   {
-    const me = WORLD.human && WORLD.human.id, vis = PRES.msgs.filter((m2) => m2.to === void 0 || m2.to === me), m = vis[vis.length - 1];
+    const me = WORLD.human && WORLD.human.id, vis = PRES.msgs.filter((m2) => (m2.to === void 0 || m2.to === me) && !(tutH && /得分/.test(m2.text))), m = vis[vis.length - 1];
     if (m) {
       g.globalAlpha = clamp(m.t * 2, 0, 1);
       T2(g, m.text, cw / 2, ch * 0.13, 16 * sc, "#ffffff");
@@ -22583,7 +22706,7 @@ function render(dt) {
   let showL = false;
   const hc = hitCue(WORLD.human);
   const spH = WORLD.human && setPhase(WORLD.human);
-  if (vis && WORLD.state === "play" && (S.hint || spH) && !hc) {
+  if (vis && WORLD.state === "play" && (S.hint || spH || tutOn()) && !hc) {
     const L = spH ? predict(OVERY) : predict(0);
     if (L) {
       const mine2 = Math.sign(L.x) === sd(WORLD.ME), out2 = !spH && (Math.abs(L.x) > M.half + BR || Math.abs(L.z) > M.wid + BR), you = spH || WORLD.ball.call[WORLD.ME] === WORLD.human && mine2;
@@ -23222,7 +23345,7 @@ var TUU = { on: false, el: null, i: -1, okN: 0, whyN: 0, n: 0, card: false, card
 var esc9 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 var q2 = (c) => TUU.el && TUU.el.querySelector(c);
 var tutDone = () => !!(load(TUT_KEY, null) || {}).done;
-var TCH_N = { jump: "跳", atk: "扣球", rcv: "接球", block: "攔網" };
+var TCH_N = { jump: "跳", atk: "扣球", rcv: "接球", block: "攔網", skill: "技能", move: "搖桿", look: "滑動畫面" };
 var touchName = (a, k) => a === "atk" && k === "serve" ? "發球" : TCH_N[a] || a;
 function capOne(c) {
   const n = keyName(c);
@@ -23230,11 +23353,13 @@ function capOne(c) {
   return `<span class="tuK${c === "k:Space" ? " sp" : n.length > 1 ? " wd" : ""}">${esc9(c === "k:Space" ? "空白鍵" : n)}</span>`;
 }
 function cap(a, k) {
+  if (!TCH.on && a === "move") return '<span class="tuWasd">' + ["fwd", "left", "back", "right"].map((d) => `<span class="tuK">${esc9(keyName((KB[d] || []).find(Boolean) || ""))}</span>`).join("") + "</span>";
+  if (!TCH.on && a === "look") return '<span class="tuK ms mv"><i></i>轉滑鼠</span>';
   if (TCH.on) return `<span class="tuK tch">${esc9(touchName(a, k))}</span>`;
   const cs2 = (KB[a] || []).filter(Boolean);
   return cs2.length ? capOne(cs2[0]) + (cs2[1] ? `<small class="tuOr">或 ${esc9(keyName(cs2[1]))}</small>` : "") : '<span class="tuK wd">沒設定</span>';
 }
-var keyText = (a, k) => TCH.on ? "「" + touchName(a, k) + "」" : keyName((KB[a] || []).find(Boolean) || "");
+var keyText = (a, k) => TCH.on ? "「" + touchName(a, k) + "」" : a === "move" ? ["fwd", "left", "back", "right"].map((d) => keyName((KB[d] || []).find(Boolean) || "")).join("") : keyName((KB[a] || []).find(Boolean) || "");
 function keysHTML(S2, big) {
   const many = S2.keys.length > 1 && S2.k !== "mini";
   return `<div class="tuKeys${big ? " big" : ""}${S2.k === "mini" ? " row" : ""}">` + S2.keys.map((x, j) => `<div class="tuKey" data-j="${j}">${many ? `<em>${j + 1}</em>` : ""}${cap(x[0], S2.k)}<span>${esc9(x[1])}</span></div>`).join("") + "</div>";
@@ -23307,7 +23432,8 @@ function whyKey(T) {
   let w = T.why;
   const now = WORLD.time;
   if (T.k === "spike" && (w === "miss" || w === "noswing") && now - JCUE.fbAt < 6) {
-    if (JCUE.fb === "太早") w = "early";
+    if (JCUE.fb === "太遠") w = "far";
+    else if (JCUE.fb === "太早") w = "early";
     else if (JCUE.fb === "太晚") w = "late";
   }
   if (T.k === "block" && w === "miss" && now - BCUE.fbAt < 6) {
@@ -23323,7 +23449,7 @@ function card(i, prev) {
   TUU.cardAt = Date.now();
   if (document.pointerLockElement) document.exitPointerLock();
   for (const k in held) held[k] = false;
-  c.innerHTML = `<div class="tuCardIn" style="--lb:${a ? a.color : "#ff7a1a"}"><i class="tuFace" style="${a ? artFaceCss(a, 1.25, 0.9) : ""}"></i><div class="tuCardTx">` + (P ? `<em class="tuPass">✔ ${esc9(P.title)}學會了！</em>` : "") + `<small class="tuStep">STEP ${i + 1} / ${TUT.length}</small><h3>${esc9(S2.k === "mini" ? "迷你賽" : "學" + S2.title)}</h3><p class="tuSay"><b>${esc9(a ? a.name : "教練")}</b>${esc9(S2.say)}</p>${keysHTML(S2, true)}<span class="tuGoB">開始 ▶</span><small class="tuTap">${TCH.on ? "點一下開始" : "點一下或按任意鍵開始"}</small></div></div>`;
+  c.innerHTML = `<div class="tuCardIn" style="--lb:${a ? a.color : "#ff7a1a"}"><i class="tuFace" style="${a ? artFaceCss(a, 1.25, 0.9) : ""}"></i><div class="tuCardTx">` + (P ? `<em class="tuPass">✔ ${esc9(P.title)}學會了！</em>` : "") + `<small class="tuStep">STEP ${i + 1} / ${TUT.length}</small><h3>${esc9(S2.k === "mini" ? "迷你賽" : "學" + S2.title)}</h3><p class="tuSay"><b>${esc9(a ? a.name : "教練")}</b>${esc9(fillHint(S2.say, S2.k))}</p>${keysHTML(S2, true)}<span class="tuGoB">開始 ▶</span><small class="tuTap">${TCH.on ? "點一下開始" : "點一下或按任意鍵開始"}</small></div></div>`;
   c.hidden = false;
   TUU.el.classList.add("cd");
 }
@@ -23455,7 +23581,7 @@ function tutFrame() {
     TUU.bcJ = BCUE.fbJump;
     if (T.k === "block" && BCUE.fb === "剛好！" && WORLD.time - BCUE.fbAt < 0.5) tutCredit();
   }
-  const h = WORLD.human, B = WORLD.ball, now = T.k === "spike" ? h && h.y > 0 ? 1 : 0 : T.k === "serve" ? B && B.toss ? 1 : 0 : -1;
+  const h = WORLD.human, B = WORLD.ball, now = T.k === "spike" ? h && h.y > 0 ? 1 : 0 : T.k === "serve" ? B && B.toss ? 1 : 0 : T.k === "move" ? T.n >= 2 ? 1 : 0 : -1;
   if (now !== TUU.now) {
     TUU.now = now;
     TUU.el.querySelectorAll(".tuKeysBox .tuKey").forEach((k) => k.classList.toggle("now", +k.dataset.j === now));
@@ -23529,6 +23655,10 @@ function init_ui_menu() {
     renderTrain();
     show("vTrain");
   };
+  {
+    const t = $("mTeam");
+    if (t) t.onclick = () => openProfile();
+  }
   $("mTree").onclick = () => show("vCareer");
   $("crTeam").onclick = () => openProfile();
   $("mStage").onclick = () => show("vStage");

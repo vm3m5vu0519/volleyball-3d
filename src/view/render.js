@@ -9,6 +9,7 @@ import { CUE_COL, hitCue, setCue, setPhase } from '../sim/actions/set.js';
 import { predict } from '../sim/ball/physics.js';
 import { PRES } from '../sim/pres.js';
 import { WORLD, inMatch, sd, team } from '../sim/world.js';
+import { tutOn } from '../sim/modes/training.js';
 import { ballM, ballMesh, ballSpinFx, glow } from './ball.js';
 import { FPT, updateCamera } from './camera.js';
 import { poseRig } from './character/animator.js';
@@ -69,7 +70,7 @@ export function render(dt){
       tellM.material.opacity=(.1+.25*k)*(rd?1.4:1);tellD.position.set(tx,.026,tz);tellD.scale.setScalar(hh.plan.k==='tip'?.9:1.3);tellD.material.opacity=.06+.14*k;}}
   let showL=false;const hc=hitCue(WORLD.human);
   const spH=WORLD.human&&setPhase(WORLD.human);   // 舉球時一定標出球到頭上的位置
-  if(vis&&WORLD.state==='play'&&(S.hint||spH)&&!hc){ /* 球托給你之後只標擊球點，不另外標落地點（兩個圈會搞混） */const L=spH?predict(OVERY):predict(0);if(L){const mine=Math.sign(L.x)===sd(WORLD.ME),out=!spH&&(Math.abs(L.x)>M.half+BR||Math.abs(L.z)>M.wid+BR),you=spH||WORLD.ball.call[WORLD.ME]===WORLD.human&&mine;
+  if(vis&&WORLD.state==='play'&&(S.hint||spH||tutOn())&&!hc){ /* 球托給你之後只標擊球點，不另外標落地點（兩個圈會搞混） */const L=spH?predict(OVERY):predict(0);if(L){const mine=Math.sign(L.x)===sd(WORLD.ME),out=!spH&&(Math.abs(L.x)>M.half+BR||Math.abs(L.z)>M.wid+BR),you=spH||WORLD.ball.call[WORLD.ME]===WORLD.human&&mine;
     if(mine||S.hint==2){showL=true;const col=out?'#a6adc2':you?'#ffe14d':mine?'#ff6b7f':'#ffffff',r=.85+Math.min(L.t,1.5)*.6,pl=.7+.3*Math.sin(WORLD.time*14),op=mine?1:.6;
       for(const m of [ring,disc,ring2])m.position.set(L.x,.03,L.z);ring.scale.setScalar(r);disc.scale.setScalar(r);ring2.scale.setScalar(r*1.08);ring.rotation.z=WORLD.time*2.2;ring2.rotation.z=-WORLD.time*1.4;
       ring.material.color.set(col);disc.material.color.set(col);ring2.material.color.set(col);ring.material.opacity=op*pl;ring2.material.opacity=.85*op;

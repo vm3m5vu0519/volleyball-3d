@@ -20,7 +20,11 @@ DRILLS.serve={name:'發球練習',stat:'pow',role:r=>r,desc:'一直輪到你發�
 export const TUT=[
   {k:'spike',need:2,coach:'haru',title:'扣球',say:'隊友會把球托給你。看到大字「跳！」就起跳，在空中按扣球！',
     keys:[['jump','看到「跳！」起跳'],['atk','空中扣球']],learn:'扣球：圈縮到橘圈就跳，空中按扣球',
-    hint:{early:'太早跳了，等白圈縮到橘圈再按 {jump}',late:'太晚跳了，白圈一碰到橘圈就按 {jump}',nojump:'球托給你了！看到「跳！」就按 {jump}',noswing:'跳起來之後，在空中按 {atk} 扣球',miss:'差一點！起跳後馬上按 {atk}',noset:'這球沒托好，再來一次'}},
+    hint:{early:'太早跳了，等白圈縮到橘圈再按 {jump}',late:'太晚跳了，白圈一碰到橘圈就按 {jump}',far:'離球太遠了。先跑到圈圈下面再跳',nojump:'球托給你了！看到「跳！」就按 {jump}',noswing:'跳起來之後，在空中按 {atk} 扣球',miss:'差一點！起跳後馬上按 {atk}',noset:'這球沒托好，再來一次',
+      net:'有扣到，但是掛網了。一離地就按 {atk}，在最高點打',out:'有扣到，但是出界了。準星對著對面場地裡面再打',blocked:'有扣到，但是被攔下來了。準星往旁邊移一點，從攔網的手旁邊打過去'}},
+  {k:'move',need:4,coach:'akane',title:'移動和瞄準',say:'先用方向鍵跑到地上的落點圈裡等球；再轉滑鼠，把準星移到發亮的那半邊場地。準星對哪裡，球就打去哪裡。',
+    keys:[['move','跑到地上的落點圈裡'],['look','準星移到發亮的那半邊']],learn:'移動和瞄準：跑到落點圈；準星對哪裡球就去哪裡',
+    hint:{nomove:'球落地了。用 {move} 跑到地上的光圈裡面等球'}},
   {k:'recv',need:2,coach:'momo',title:'接球',say:'球會飛到你這邊。先按住接球鍵不要放，站穩等球掉到手上！',
     keys:[['rcv','按住不放，等球來']],learn:'接球：球來之前按住接球鍵站穩',
     hint:{nohold:'球落地了。球飛過來之前就按住 {rcv} 不放',miss:'有按到！按住 {rcv} 之後站著別動，球會自己掉到手上'}},
@@ -29,7 +33,7 @@ export const TUT=[
     hint:{drop:'球掉到地上了。拋起來之後，等球掉回頭頂再按一次 {atk}',out:'沒發進去。準星對著對面場地中間，球掉到頭頂時再按 {atk}'}},
   {k:'block',need:2,coach:'gaku',title:'攔網',say:'……對面要扣了。看下面的圈，縮到橘圈、出現「攔！」就按。',
     keys:[['block','看到「攔！」就按']],learn:'攔網：等下面的圈縮到橘圈再按',
-    hint:{early:'太早了，等下面的白圈縮到橘圈再按 {block}',late:'太晚了，白圈一碰到橘圈就按 {block}',nojump:'對面扣球了！看到「攔！」就按 {block}',miss:'時機差一點，盯著下面的圈再試一次'}},
-  {k:'mini',need:3,coach:'haru',title:'迷你賽',say:'最後來打一場！先拿到 3 分的贏。剛剛學的四招都用得上。',
-    keys:[['jump','跳'],['atk','扣球・發球'],['rcv','接球'],['block','攔網']],learn:''}];
+    hint:{early:'太早了，等下面的白圈縮到橘圈再按 {block}',late:'太晚了，白圈一碰到橘圈就按 {block}',nojump:'對面扣球了！看到「攔！」就按 {block}',miss:'時機差一點，盯著下面的圈再試一次',side:'時機對了，但球從旁邊過去——再靠近攻手一點'}},
+  {k:'mini',need:3,coach:'haru',title:'迷你賽',say:'最後來打一場！先拿到 3 分的贏。剛剛學的都用得上。右下角的量表滿了，按 {skill} 可以放技能。',
+    keys:[['jump','跳'],['atk','扣球・發球'],['rcv','接球'],['block','攔網'],['skill','量表滿了放技能']],learn:''}];
 export const TUT_KEY='vb-tut';   // 存檔鍵：{done:1,at:時間}＝教學做過

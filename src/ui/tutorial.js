@@ -31,14 +31,17 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const q=c=>TUU.el&&TUU.el.querySelector(c);
 export const tutDone=()=>!!(load(TUT_KEY,null)||{}).done;
 // 觸控模式畫面上那顆按鈕叫什麼（input/touch.js）
-const TCH_N={jump:'跳',atk:'扣球',rcv:'接球',block:'攔網'};
+const TCH_N={jump:'跳',atk:'扣球',rcv:'接球',block:'攔網',skill:'技能',move:'搖桿',look:'滑動畫面'};
 const touchName=(a,k)=>a==='atk'&&k==='serve'?'發球':TCH_N[a]||a;
 // 一個動作的按鍵圖示：鍵盤＝鍵帽、滑鼠＝滑鼠圖（按的那一邊塗橘色）、觸控＝圓按鈕。第二組按鍵用小字「或 J」
 function capOne(c){const n=keyName(c);if(c[0]==='m')return `<span class="tuK ms ${c==='m:0'?'l':c==='m:2'?'r':'c'}"><i></i>${esc(n.replace('滑鼠',''))}</span>`;
   return `<span class="tuK${c==='k:Space'?' sp':n.length>1?' wd':''}">${esc(c==='k:Space'?'空白鍵':n)}</span>`;}
-function cap(a,k){if(TCH.on)return `<span class="tuK tch">${esc(touchName(a,k))}</span>`;const cs=(KB[a]||[]).filter(Boolean);
+function cap(a,k){
+  if(!TCH.on&&a==='move')return '<span class="tuWasd">'+['fwd','left','back','right'].map(d=>`<span class="tuK">${esc(keyName((KB[d]||[]).find(Boolean)||''))}</span>`).join('')+'</span>';   // 移動：四顆方向鍵排成 WASD 的樣子
+  if(!TCH.on&&a==='look')return '<span class="tuK ms mv"><i></i>轉滑鼠</span>';
+  if(TCH.on)return `<span class="tuK tch">${esc(touchName(a,k))}</span>`;const cs=(KB[a]||[]).filter(Boolean);
   return cs.length?capOne(cs[0])+(cs[1]?`<small class="tuOr">或 ${esc(keyName(cs[1]))}</small>`:''):'<span class="tuK wd">沒設定</span>';}
-const keyText=(a,k)=>TCH.on?'「'+touchName(a,k)+'」':keyName((KB[a]||[]).find(Boolean)||'');
+const keyText=(a,k)=>TCH.on?'「'+touchName(a,k)+'」':a==='move'?['fwd','left','back','right'].map(d=>keyName((KB[d]||[]).find(Boolean)||'')).join(''):keyName((KB[a]||[]).find(Boolean)||'');
 function keysHTML(S,big){const many=S.keys.length>1&&S.k!=='mini';
   return `<div class="tuKeys${big?' big':''}${S.k==='mini'?' row':''}">`+S.keys.map((x,j)=>`<div class="tuKey" data-j="${j}">${many?`<em>${j+1}</em>`:''}${cap(x[0],S.k)}<span>${esc(x[1])}</span></div>`).join('')+'</div>';}
 const fillHint=(t,k)=>String(t||'').replace(/{(\w+)}/g,(m,a)=>keyText(a,k));
@@ -59,14 +62,14 @@ function hint(t){const p=q('.tuHint');if(!t){p.hidden=true;return;}q('.tuOk').hi
 function okFlash(t){const o=q('.tuOk');o.textContent=t;o.hidden=false;o.classList.remove('go');void o.offsetWidth;o.classList.add('go');clearTimeout(TUU.okT);TUU.okT=setTimeout(()=>{if(TUU.el)q('.tuOk').hidden=true;},1300);}
 // 做錯的原因：模擬知道「沒跳／沒按扣球／球落地」，早晚要看畫面的起跳提示、攔網提示剛剛判的結果
 function whyKey(T){let w=T.why;const now=WORLD.time;
-  if(T.k==='spike'&&(w==='miss'||w==='noswing')&&now-JCUE.fbAt<6){if(JCUE.fb==='太早')w='early';else if(JCUE.fb==='太晚')w='late';}
+  if(T.k==='spike'&&(w==='miss'||w==='noswing')&&now-JCUE.fbAt<6){if(JCUE.fb==='太遠')w='far';else if(JCUE.fb==='太早')w='early';else if(JCUE.fb==='太晚')w='late';}
   if(T.k==='block'&&w==='miss'&&now-BCUE.fbAt<6){if(BCUE.fb==='太早')w='early';else if(BCUE.fb==='太晚')w='late';}
   return w;}
 // 每關開頭：角色講一句話＋這一關的按鍵。開著的時候比賽停住；點一下或按任何鍵（Esc 除外）開始
 function card(i,prev){const S=TUT[i],a=artById(S.coach),c=q('.tuCard'),P=prev>=0&&TUT[prev];PRES.paused=true;TUU.card=true;TUU.cardAt=Date.now();if(document.pointerLockElement)document.exitPointerLock();   /* 卡片開著時放開滑鼠：看得到游標、點得到「跳過教學」 */for(const k in held)held[k]=false;   /* 跟暫停一樣：按住的鍵全部放開 */
   c.innerHTML=`<div class="tuCardIn" style="--lb:${a?a.color:'#ff7a1a'}"><i class="tuFace" style="${a?artFaceCss(a,1.25,.9):''}"></i><div class="tuCardTx">`
     +(P?`<em class="tuPass">✔ ${esc(P.title)}學會了！</em>`:'')+`<small class="tuStep">STEP ${i+1} / ${TUT.length}</small><h3>${esc(S.k==='mini'?'迷你賽':'學'+S.title)}</h3>`
-    +`<p class="tuSay"><b>${esc(a?a.name:'教練')}</b>${esc(S.say)}</p>${keysHTML(S,true)}<span class="tuGoB">開始 ▶</span><small class="tuTap">${TCH.on?'點一下開始':'點一下或按任意鍵開始'}</small></div></div>`;
+    +`<p class="tuSay"><b>${esc(a?a.name:'教練')}</b>${esc(fillHint(S.say,S.k))}</p>${keysHTML(S,true)}<span class="tuGoB">開始 ▶</span><small class="tuTap">${TCH.on?'點一下開始':'點一下或按任意鍵開始'}</small></div></div>`;
   c.hidden=false;TUU.el.classList.add('cd');}
 function cardGo(){if(!TUU.card||Date.now()-TUU.cardAt<500)return;TUU.card=false;q('.tuCard').hidden=true;TUU.el.classList.remove('cd');PRES.paused=false;lockMouse();}
 function lockMouse(){g3.focus();if(TCH.on)return;try{const r=g3.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
@@ -101,7 +104,7 @@ export function tutFrame(){if(!TUU.on)return;const T=MATCH.tut;
   // 攔網關：照提示的時機起跳（提示判「剛好」）就算做對一次
   if(BCUE.fbJump!==TUU.bcJ){TUU.bcJ=BCUE.fbJump;if(T.k==='block'&&BCUE.fb==='剛好！'&&WORLD.time-BCUE.fbAt<.5)tutCredit();}
   // 現在該按哪一顆：扣球關在空中換成扣球鍵、發球關拋起來之後換成第二下
-  const h=WORLD.human,B=WORLD.ball,now=T.k==='spike'?(h&&h.y>0?1:0):T.k==='serve'?(B&&B.toss?1:0):-1;
+  const h=WORLD.human,B=WORLD.ball,now=T.k==='spike'?(h&&h.y>0?1:0):T.k==='serve'?(B&&B.toss?1:0):T.k==='move'?(T.n>=2?1:0):-1;
   if(now!==TUU.now){TUU.now=now;TUU.el.querySelectorAll('.tuKeysBox .tuKey').forEach(k=>k.classList.toggle('now',+k.dataset.j===now));}
   TUU.el.classList.toggle('pz',PRES.paused&&!TUU.card);}   // 暫停選單開著：收起按鍵，只留「跳過教學」
 // 主選單的兩顆按鈕：沒做過＝上面的大按鈕；做過＝次要按鈕那排的「重看教學」

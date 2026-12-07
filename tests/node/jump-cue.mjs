@@ -89,6 +89,20 @@ ok(early.length >= 2 && early.every(r => r.fb === '太早'), `早 0.5 秒跳出�
 console.log('── 各個時間的結果（早晚秒數 → 扣到幾次／回饋字）──');
 for (const o of ['cue', -.7, -.5, -.35, -.2, -.1, 0, .1, .2, .3]) { const a = g(r => r.off === o); if (a.length) console.log(`  ${String(o).padStart(5)}：扣到 ${rate(a)}　攻擊力 ${a.filter(r => r.hit).map(r => r.pow).join('、') || '-'}　擊球時離地 ${a.filter(r => r.hit).map(r => r.yHit).join('、') || '-'}　回饋 ${a.map(r => r.fb).join('、')}`); }
 // 關掉設定就不畫
+// ── 站太遠：按跳那一刻離擊球點太遠（JC_REACH）就不叫玩家跳、跳了回饋「太遠」──
+// 做法：提示出現、玩家拿回操控時，把他搬到擊球點後面 d 公尺站著（不助跑），等到該按的那一格按跳、一離地就按扣球
+console.log('── 站太遠（搬到離擊球點 d 公尺，站著，準時按）──');
+async function farTrial(d) {
+  let st; for (let k = 0; k < 6; k++) { st = await p.evaluate(l => __T.begin(l), .45); if (st.over) return null; if (!st.timeout) break; } if (!st || st.timeout) return null;
+  await p.evaluate(dd => { const h = WORLD.human, c = jumpCueInfo(h), s = Math.sign(h.x) || -1; h.x = h.ox = c.x + s * dd; h.z = h.oz = c.z; h.vx = h.vz = 0; h.run = 0; HOOKS.drawHUD(); }, d);
+  const pr = await p.evaluate(() => __T.press(0)); if (pr.lost || pr.timeout) { await p.evaluate(() => __T.finish()); return null; }
+  const at = await p.evaluate(() => { const c = jumpCueInfo(WORLD.human); return c ? { far: c.far, dist: +c.dist.toFixed(2), reach: +JC_REACH(c.toPress).toFixed(2) } : null; });
+  await p.evaluate(() => __T.jump()); const fb = await p.evaluate(() => __T.toFb()), res = await p.evaluate(() => __T.finish());
+  const r = { d, label: pr.label, ...at, fb: fb.fb || res.fb, hit: res.hit }; console.log(`  ${String(d).padStart(4)} 公尺：按的時候提示「${r.label}」（離擊球點 ${r.dist}m，搆得到的範圍 ${r.reach}m）　回饋「${r.fb}」　${r.hit ? '扣到' : '揮空'}`); return r; }
+const FR = []; for (const d of [2, 3, 3.6, 5, 5, 5.6]) { const r = await farTrial(d); if (r) FR.push(r); }
+{ const near = FR.filter(r => r.d <= 3.6), far = FR.filter(r => r.d >= 5);
+  ok(near.length >= 2 && near.every(r => r.label === '跳！' && r.hit && r.fb !== '太遠'), `離擊球點 2～3.6 公尺：照樣顯示「跳！」而且扣得到（${near.filter(r => r.hit).length}／${near.length}）`);
+  ok(far.length >= 2 && far.every(r => r.label === '往圈圈跑' && r.fb === '太遠' && !r.hit), `離擊球點 5 公尺以上：提示是「往圈圈跑」不是「跳！」，硬跳回饋「太遠」、揮空（${far.filter(r => !r.hit).length}／${far.length}）`); }
 const off = await p.evaluate(() => { S.jcue = 0; const st = __T.begin(.3); if (st.over || st.timeout) return null; HOOKS.drawHUD(); const r = { on: JCUE.on, label: JCUE.label }; S.jcue = 1; return r; });
 ok(off && !off.on, '設定「落點光圈」關掉：球舉給玩家時不顯示提示');
 ok(!errs.length, '沒有頁面錯誤' + (errs.length ? '：' + errs.join(' / ') : ''));

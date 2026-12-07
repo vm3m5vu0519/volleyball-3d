@@ -1,6 +1,7 @@
 // HUD：比分、準星、提示、攔網牆、技能、要球、訓練
 import { clamp, lerp } from '../core/math.js';
-import { BR, BUMPY, COL, HANDUP, NETH, OVERY } from '../data/court.js';
+import { BR, BUMPY, COL, HANDUP, M, NETH, OVERY } from '../data/court.js';
+import { tutAim } from '../sim/modes/training.js';
 import { DRILLS } from '../data/drills.js';
 import { ROLE } from '../data/roles.js';
 import { TCH, g3, mouse } from '../input/devices.js';
@@ -20,6 +21,7 @@ import { jumpProf } from '../sim/player/motion.js';
 import { BLK, blockRects } from '../sim/duel/attackBlock.js';
 import { MATCH } from '../sim/modes/config.js';
 import { SCHOOLS, roundOf, tierOf } from '../data/tournament.js';
+import { CAR } from '../model/career.js';
 import { PRES } from '../sim/pres.js';
 import { POS_N, backRow, is6, overlapOf } from '../sim/rules/rotation.js';
 import { SK_DUR, skName, skOf } from '../sim/skills/runtime.js';
@@ -78,6 +80,8 @@ export function drawReq(g,cw,ch,sc,x1,y0){if(!WORLD.human||WORLD.human.role==='s
   T2(g,tx,x1-3*sc,y0-45*sc,12*sc,called?'#c9f0ff':'#cfe2ea','right');}
 export function drawTrain(g,cw,ch,sc){if(MATCH.mode!=='train'||MATCH.tut)return;   /* 首次遊玩教學有自己的畫面（ui/tutorial.js） */const D2=DRILLS[MATCH.drill],s=Math.ceil(MATCH.trainT),tx=`${D2.name}　剩 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}　${D2.unit} ${MATCH.trainN}`;
   g.font=`800 ${15*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+28;rr(g,cw/2-tw/2,58*sc,tw,30*sc,15,'rgba(8,22,30,.75)');T2(g,tx,cw/2,73*sc,15*sc,'#ffd23f');}
+// 比分牌下面那一行：大賽＝「地區預賽・第 3 場　對 青山高中」；生涯的正式比賽＝「生涯・第 4 週　對 青山高中」
+export function matchTag(){const tu=MATCH.mode==='tour'&&SCHOOLS[MATCH.school];if(!tu)return'';return MATCH.career?`生涯・第 ${CAR.cur?CAR.cur.week:'?'} 週　對 ${tu.name}`:`${tierOf(MATCH.school).name}・${roundOf(MATCH.school)}　對 ${tu.name}`;}
 export function proj(x,y,z,cw,ch){_v.set(x,y,z).project(cam);return{x:(_v.x+1)/2*cw,y:(1-_v.y)/2*ch,ok:_v.z<1&&_v.z>-1};}
 export const PIX='700 "Noto Sans TC","PingFang TC",sans-serif';
 export function T2(g,s,x,y,size,col,align='center'){g.font=`700 ${size}px "Noto Sans TC",sans-serif`;g.textAlign=align;g.textBaseline='middle';g.lineWidth=Math.max(2.5,size/6);g.strokeStyle='rgba(6,18,24,.85)';g.lineJoin='round';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y);}
@@ -128,6 +132,8 @@ export function drawHUD$fn(){
     if(q.ok){const q2=proj(hc.x,hc.y+.35,hc.z,cw,ch),r=clamp(Math.abs(q2.y-q.y),8,40),pl=1+.12*Math.sin(WORLD.time*12);g.save();g.strokeStyle=col;g.lineWidth=3*sc;g.globalAlpha=.95;
       g.beginPath();g.arc(q.x,q.y,r*pl,0,Math.PI*2);g.stroke();if(q0.ok){g.setLineDash([4*sc,5*sc]);g.lineWidth=1.5*sc;g.globalAlpha=.6;g.beginPath();g.moveTo(q.x,q.y+r);g.lineTo(q0.x,q0.y);g.stroke();g.setLineDash([]);}
       g.globalAlpha=1;T2(g,`${SET_TN[hc.type]||''} ${hc.t.toFixed(1)}s`,q.x,q.y-r-(JCUE.on?26:10)*sc,13*sc,col);g.restore();}}} /* 起跳時機圈套在外面的時候，球路的字往上讓一點 */
+  // 教學的瞄準：對方場地要瞄的那半邊塗成橘色
+  {const s=tutAim();if(s){const o=sd(1-WORLD.ME),P=[[o*.3,s*.3],[o*M.half,s*.3],[o*M.half,s*M.wid],[o*.3,s*M.wid]].map(a=>proj(a[0],.03,a[1],cw,ch));if(P.every(q=>q.ok)){g.save();g.beginPath();P.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();g.fillStyle=`rgba(255,122,26,${.3+.12*Math.sin(WORLD.time*6)})`;g.fill();g.strokeStyle='#fff';g.lineWidth=3*sc;g.stroke();g.restore();const c=proj(o*M.half*.55,.03,s*M.wid*.55,cw,ch);T2(g,'準星移到這裡',c.x,c.y,17*sc,'#fff');}}}
   drawBlockCue(g,cw,ch,sc); // 攔網時機提示：畫面下方的縮圈＋「攔！」、起跳後的早晚回饋（view/blockCue.js）
   drawJumpCue(g,cw,ch,sc); // 起跳時機提示：往內縮的圈＋「跳！」、起跳後的早晚回饋（view/jumpCue.js；設定「起跳提示」關掉就不畫）
   {const cu=tutH?null:setCue(WORLD.human);if(cu){const big=!cu.other,col=big?CUE_COL[cu.k]:'#e6eef2';
@@ -143,7 +149,7 @@ export function drawHUD$fn(){
   // 4) 比分：上方中間兩塊斜切的隊伍色牌子，只有數字
   {const w=76*sc,h=28*sc,y=6,cx=cw/2,sl=9*sc,panel=(x0,dir,col,txt)=>{g.beginPath();if(dir<0){g.moveTo(x0-w,y);g.lineTo(x0,y);g.lineTo(x0,y+h);g.lineTo(x0-w+sl,y+h);}else{g.moveTo(x0,y);g.lineTo(x0+w,y);g.lineTo(x0+w-sl,y+h);g.lineTo(x0,y+h);}g.closePath();
       const gr=g.createLinearGradient(x0+dir*w,y,x0,y);gr.addColorStop(0,col+'55');gr.addColorStop(1,col+'ee');g.fillStyle=gr;g.fill();T2(g,txt,x0+dir*w*.5,y+h/2+1,18*sc,'#fff');};
-    panel(cx-1,-1,COL[0].shirt,String(WORLD.score[0]));panel(cx+1,1,COL[1].shirt,String(WORLD.score[1]));g.fillStyle='rgba(255,255,255,.8)';g.fillRect(cx-1,y,2,h);
+    if(!tutH){panel(cx-1,-1,COL[0].shirt,String(WORLD.score[0]));panel(cx+1,1,COL[1].shirt,String(WORLD.score[1]));g.fillStyle='rgba(255,255,255,.8)';g.fillRect(cx-1,y,2,h);}   /* 教學前幾關不計分 */
     // 氣勢條：比分牌下面，從中間往外長；爆發時變金色、閃動
     if(WORLD.mom&&MATCH.mode!=='train')for(const t of [0,1]){const dir=t?1:-1,m=clamp(WORLD.mom[t]/100,0,1),on=WORLD.surge&&WORLD.surge[t]>0,bw=w-sl,by=y+h+2*sc,bh=5*sc;
       g.fillStyle='rgba(8,22,30,.7)';g.fillRect(dir<0?cx-2-bw:cx+2,by,bw,bh);g.fillStyle=on?(Math.sin(WORLD.time*10)>0?'#ffd23f':'#fff3b0'):COL[t].ui;const fw=bw*(on?1:m);g.fillRect(dir<0?cx-2-fw:cx+2,by,fw,bh);
@@ -151,14 +157,14 @@ export function drawHUD$fn(){
       if(on)T2(g,'氣勢爆發',cx+dir*(w+34*sc),y+h/2+1,12*sc,'#ffd23f');}
     drawFeats(g,cw,ch,sc); // 場上解鎖的進度（左上角；view/featHud.js）
     const tu=MATCH.mode==='tour'&&SCHOOLS[MATCH.school];
-    if(tu){const tx=`${tierOf(MATCH.school).name}・${roundOf(MATCH.school)}　對 ${tu.name}`;g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,cx-tw/2,y+h+10*sc,tw,19*sc,9,'rgba(8,22,30,.78)');T2(g,tx,cx,y+h+20*sc,12*sc,tu.col);}
+    if(tu){const tx=matchTag();g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,cx-tw/2,y+h+10*sc,tw,19*sc,9,'rgba(8,22,30,.78)');T2(g,tx,cx,y+h+20*sc,12*sc,tu.col);}
     if((MATCH.sets||1)>1){const s=WORLD.sets||[0,0];T2(g,`第 ${WORLD.setNo||1} 局・局數 ${s[0]}：${s[1]}`,cx,y+h+(tu?40:18)*sc,11*sc,'#ffd23f');}}
   // 4b) 6 人制：你現在的位置號碼、前後排；發球前站位重疊時警告
   if(is6()&&WORLD.human&&WORLD.human.pos&&(WORLD.state==='play'||WORLD.state==='serve')){const p=WORLD.human,b=backRow(p);
     T2(g,`${POS_N[p.pos]}・${b?'後排：三公尺線後起跳才能扣，不能攔網':'前排'}`,cw/2,6+40*sc,11*sc,b?'#ffcf8a':'#cfe2ea');
     if(WORLD.state==='serve'&&WORLD.server!==p&&overlapOf(p.team))T2(g,'站位重疊！發球那一刻會被判犯規（後排要比同一列的前排離網遠、左右順序不能交叉）',cw/2,ch*.2,14*sc,'#ff8a7a');}
   // 判定文字：一行小字
-  {const me=WORLD.human&&WORLD.human.id,vis=PRES.msgs.filter(m=>m.to===undefined||m.to===me),m=vis[vis.length-1];if(m){ /* 只給某位球員的訊息（要球、叫球）別人看不到 */g.globalAlpha=clamp(m.t*2,0,1);T2(g,m.text,cw/2,ch*.13,16*sc,'#ffffff');g.globalAlpha=1;}}
+  {const me=WORLD.human&&WORLD.human.id,vis=PRES.msgs.filter(m=>(m.to===undefined||m.to===me)&&!(tutH&&/得分/.test(m.text))),m=vis[vis.length-1];if(m){ /* 只給某位球員的訊息（要球、叫球）別人看不到 */g.globalAlpha=clamp(m.t*2,0,1);T2(g,m.text,cw/2,ch*.13,16*sc,'#ffffff');g.globalAlpha=1;}}
   // 5) 球不在畫面裡：邊緣出現白色水滴形的球圖示，尖端指向球
   if(WORLD.state==='play'||WORLD.state==='serve'){_v.set(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z).project(cam);const behind=_v.z>1;let nx=_v.x,ny=_v.y;if(behind){nx=-nx;ny=-ny;if(Math.abs(ny)<.5)ny=-1;}
     if(behind||Math.abs(nx)>1||Math.abs(ny)>1){const m=Math.max(Math.abs(nx)/.92,Math.abs(ny)/.86,1e-3),ex=(nx/m+1)/2*cw,ey=(1-ny/m)/2*ch,ang=Math.atan2(ey-ch/2,ex-cw/2);ballPin(g,ex,ey,ang,15*sc);}}

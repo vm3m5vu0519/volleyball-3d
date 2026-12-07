@@ -21,8 +21,12 @@ export const JC_LEAD=.03;   // 電腦隊友在 lead<=.04 的那一格離地，�
 export const JC_NOW=.07;    // 離最佳時機這麼近就顯示「跳！」
 export const JC_EARLY=.25, JC_LATE=.25;   // 回饋字：早／晚超過這麼多才算「太早」「太晚」。tests/node/jump-cue.mjs 量過：早 0.2 秒還在最高點附近打到（人會在空中等球一下），早 0.35 秒已經掉到七八成高度；晚 0.2 秒照樣打得到，晚 0.3 秒是還在往上升就碰球
 export const JC_ORANGE='#ff7a1a';
+// 太遠：按跳那一刻離擊球點的水平距離超過這個數就碰不到球。tp＝離最佳時機還有幾秒（負＝已經晚了）。
+//   2026-12-07 實測（教學的扣球情境，站著不助跑，按跳後一離地就按扣球；高球、平快、半快都一樣）：準時按 4.2 公尺內都扣得到、4.8 揮空；晚 0.15 秒 3.6～4.2；晚 0.3 秒 3.0～3.6；晚 0.45 秒 2.4～3.0。
+//   （起跳會自動往擊球點飄，最快 5.5 m/s，加上吸球 2.4 公尺；越晚跳能飄的時間越短。）取保守一點：4 公尺、每晚 1 秒少 4 公尺。助跑只會更遠，所以不另外算。
+export const JC_REACH=tp=>Math.max(1.5,4+4*Math.min(0,tp));
 // 給測試和除錯看的狀態（畫面每畫一次更新一次；模擬不讀它）
-export const JCUE={on:false,toPress:null,label:'',fb:'',fbErr:0,fbAt:-9,fbSerial:-1,ax:0,ay:0};
+export const JCUE={on:false,toPress:null,label:'',fb:'',fbErr:0,fbAt:-9,fbSerial:-1,ax:0,ay:0,far:false,farS:-1};   // far／farS：最後一次在地上看到的「太遠」和那一球的序號
 
 const _jc={};
 // 起跳速度 v 的跳躍曲線（跟 motion.js jumpProf 同一個積分；另外寫是因為快攻加成改的是起跳速度）
@@ -36,7 +40,7 @@ export function jumpCueInfo(h){if(!jcMine(h)||h.y>0||h.dive>0||h.rec>0||h.stun>0
   const load=h.loadT>0,app=load?h.loadApp||0:h.run||0;let v=jumpProf(h,app).v;const qb=quickBoost(h);if(qb)v=Math.sqrt(v*v+2*PG*QB_H*qb);
   const J=jcProf(v),hy=HANDUP+J.hApex-.05,L=predict(hy);if(!L||Math.sign(L.x)!==sd(h.team))return null;
   const lead=L.t-J.tApex-JC_LEAD; // 還有幾秒該離地
-  return{load,lead,toPress:lead-JC_LOAD,x:L.x,y:hy,z:L.z,dist:Math.hypot(h.x-L.x,h.z-L.z)};}
+  const dist=Math.hypot(h.x-L.x,h.z-L.z),toPress=lead-JC_LOAD;return{load,lead,toPress,x:L.x,y:hy,z:L.z,dist,far:dist>JC_REACH(load?lead-h.loadT:toPress)};}
 
 // 已經按了跳（蹲著或在空中）：實際比最佳時機早（負）或晚（正）幾秒
 function jcJudge(h){if(!jcMine(h))return null;
@@ -50,13 +54,14 @@ export function jcText(g,s,x,y,size,fill,edge){g.font=`900 ${size}px "Noto Sans 
 export function drawJumpCue(g,cw,ch,sc){const h=WORLD.human,b=WORLD.ball;JCUE.on=false;JCUE.toPress=null;JCUE.label='';
   if(+S.jcue===0&&!tutOn()||!h||!h.human||!b||WORLD.state==='menu'||WORLD.state==='over')return;   // 首次遊玩教學裡一定畫（不改玩家存的設定，離開教學就照設定）
   // 1) 回饋：這一球第一次看到玩家已經按跳，就判一次早晚
-  if(JCUE.fbSerial!==b.serial){const e=jcJudge(h);if(e!==null){JCUE.fbSerial=b.serial;JCUE.fbErr=e;JCUE.fb=e<-JC_EARLY?'太早':e>JC_LATE?'太晚':'剛好！';JCUE.fbAt=WORLD.time;}}
+  if(JCUE.fbSerial!==b.serial){const e=jcJudge(h);if(e!==null){JCUE.fbSerial=b.serial;JCUE.fbErr=e;const c0=h.y<=0?jumpCueInfo(h):null,far=c0?c0.far:JCUE.farS===b.serial&&JCUE.far;JCUE.fb=far?'太遠':e<-JC_EARLY?'太早':e>JC_LATE?'太晚':'剛好！';JCUE.fbAt=WORLD.time;}}   // 太遠優先：時機再準也碰不到
   // 2) 時機圈：球舉給你、還在地上、還沒按跳
   const c=jumpCueInfo(h);
   if(c&&!c.load&&JCUE.fbSerial!==b.serial){const hc=hitCue(h),P=hc||c,q=proj(P.x,P.y,P.z,cw,ch),q2=proj(P.x,P.y+.35,P.z,cw,ch);
     // 圈套在擊球點的圈外面（球這時候還在上面飛，不會被擋到）；擊球點不在畫面裡就放在畫面上方中間
     const R=(q.ok?clamp(Math.abs(q2.y-q.y),8,40):26*sc)+7*sc,ax=q.ok?clamp(q.x,90*sc,cw-90*sc):cw/2,ay=q.ok?clamp(q.y,70*sc,ch*.62):ch*.3;JCUE.ax=ax;JCUE.ay=ay;
-    const now=Math.abs(c.toPress)<=JC_NOW,late=c.toPress<-JC_NOW,k=clamp(c.toPress/.9,0,1),far=c.dist>3.2&&c.toPress>JC_NOW;
+    JCUE.far=c.far;JCUE.farS=b.serial;
+    const now=!c.far&&Math.abs(c.toPress)<=JC_NOW,late=!c.far&&c.toPress<-JC_NOW,k=clamp(c.toPress/.9,0,1),far=c.far||c.dist>3.2&&c.toPress>JC_NOW;   // 太遠（跳了也碰不到）就不叫他跳，改叫他跑
     JCUE.on=true;JCUE.toPress=c.toPress;JCUE.label=now?'跳！':late?'快跳！':far?'往圈圈跑':'等一下…';
     g.save();
     // 定位圈（橘）
@@ -71,5 +76,5 @@ export function drawJumpCue(g,cw,ch,sc){const h=WORLD.human,b=WORLD.ball;JCUE.on
   const ft=WORLD.time-JCUE.fbAt;
   if(JCUE.fb&&ft>=0&&ft<1){const ok=JCUE.fb==='剛好！',y=JCUE.ay+70*sc-ft*26*sc,x=JCUE.ax||cw/2;g.save();g.globalAlpha=ft>.7?(1-ft)/.3:1;
     jcText(g,JCUE.fb,x,y,(ok?36:32)*sc,ok?JC_ORANGE:'#fff',ok?'#fff':JC_ORANGE);
-    if(!ok)jcText(g,`${JCUE.fbErr<0?'早':'晚'}了 ${Math.abs(JCUE.fbErr).toFixed(1)} 秒`,x,y+30*sc,15*sc,'#fff',JC_ORANGE);
+    if(!ok)jcText(g,JCUE.fb==='太遠'?'先跑到圈圈下面再跳':`${JCUE.fbErr<0?'早':'晚'}了 ${Math.abs(JCUE.fbErr).toFixed(1)} 秒`,x,y+30*sc,15*sc,'#fff',JC_ORANGE);
     g.restore();}}

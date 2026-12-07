@@ -26,6 +26,7 @@ for (const [tag, vp] of [['pc', { width: 1280, height: 720 }], ['ph', { width: 8
   await ev(() => document.getElementById('crGo').click()); await p.waitForTimeout(1500);
   ok(await ev(() => !document.getElementById('vPrep').hidden && MATCH.mode === 'tour' && MATCH.career === true), `[${tag}] 出賽：進賽前準備，是生涯的比賽`);
   await ev(() => document.getElementById('pGo').click()); await p.waitForTimeout(2500); await p.keyboard.press('Space'); await p.waitForTimeout(2500);
+  { const tg = await ev(() => matchTag()); ok(/^生涯・第 4 週　對 /.test(tg) && !/預賽|決賽|第 d 場/.test(tg), `[${tag}] 場上橫幅寫生涯的資訊：「${tg}」`); }
   ok(await ev(() => WORLD.state !== 'menu' && WORLD.players.length >= 8), `[${tag}] 比賽真的開始了（${await ev(() => WORLD.state)}）`);
   const tries0 = await ev(() => JSON.stringify((profCur() || {}).tour || {}));
   await ev(() => { WORLD.score[WORLD.ME] = 15; WORLD.score[1 - WORLD.ME] = 9; const h = WORLD.players.find(q => q.human); if (h) h.ms = { kill: 7, blk: 1, ace: 1 }; endMatch(); }); await p.waitForTimeout(1500);
