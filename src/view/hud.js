@@ -19,7 +19,7 @@ import { CUE_COL, CUE_TIP, SET_TN, SET_TYPES, hitCue, setCue, setPhase, setTarge
 import { predict, stepB } from '../sim/ball/physics.js';
 import { jumpProf } from '../sim/player/motion.js';
 import { BLK, blockRects } from '../sim/duel/attackBlock.js';
-import { MATCH } from '../sim/modes/config.js';
+import { MATCH } from '../sim/modes/config.js';
 import { SCHOOLS, roundOf, tierOf } from '../data/tournament.js';
 import { CAR } from '../model/career.js';
 import { PRES } from '../sim/pres.js';
@@ -75,6 +75,7 @@ export function drawAces(g,cw,ch,sc){for(const p of WORLD.players){if(!p.ace)con
   T2(g,'★',q.x,q.y,15*sc,'#ffd23f');}}
 export function drawReq(g,cw,ch,sc,x1,y0){if(!WORLD.human||WORLD.human.role==='set'||!(WORLD.state==='play'||WORLD.state==='serve'))return;
   const called=!!WORLD.human.callOn,rt=WORLD.human.reqType||'auto'; // 叫球是切換的
+  if(TCH.on&&TCH.sim&&!called)return;   // 手機簡單排法：沒有叫球鍵，這行不顯示
   const tx=TCH.on?(called?`叫球中：${REQ_N[rt]}`:`要球：${REQ_N[rt]}`):called?`叫球中：${REQ_N[rt]}　${k1('call')} 關掉・${k1('stype')}／滾輪 換球種`:`要球：${REQ_N[rt]}　${k1('call')} 叫球（開／關）・${k1('stype')}／滾輪 換球種`;   // 觸控：按鍵提示不寫（畫面上有按鈕）
   g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,x1-tw+6*sc,y0-56*sc,tw,22*sc,11,called?'rgba(20,70,90,.85)':'rgba(8,22,30,.45)');
   T2(g,tx,x1-3*sc,y0-45*sc,12*sc,called?'#c9f0ff':'#cfe2ea','right');}
@@ -184,7 +185,7 @@ export function drawHUD$fn(){
     // 量表分三格（可以存 3 次）：存滿的格子亮、正在集的那格照比例
     if(!TCH.on)for(let i=0;i<3;i++){const f2=Math.max(0,Math.min(1,sk/100-i)),yb=gy+gh-3*sc-i*seg;if(f2>0){g.globalAlpha=f2>=1?pul:.75;rr(g,gx+3*sc,yb-(seg-2*sc)*f2,8*sc,(seg-2*sc)*f2,2,skc);g.globalAlpha=1;}}
     if(!TCH.on)T2(g,stock?'×'+stock:String(Math.floor(sk)),gx+7*sc,gy-8*sc,11*sc,full?skc:'#eef6f7');
-    if(SKD){const ON=WORLD.human.skS?Object.keys(WORLD.human.skS).map(k=>TS[k]).filter(Boolean):[],tx=ON.length?`發動中：${ON.map(s=>skName(WORLD.human,s)+'（'+s.when+'）').join('、')}`:full?`${TCH.on?'可以':k1('skill')} 發動：${skName(WORLD.human,SKD)}${SK2?`　${k1('skill2')}：${SK2.name}`:''}`:`技能：${skName(WORLD.human,SKD)}`;
+    if(SKD&&!(TCH.on&&TCH.sim&&!WORLD.human.skOn)){const ON=WORLD.human.skS?Object.keys(WORLD.human.skS).map(k=>TS[k]).filter(Boolean):[],tx=ON.length?`發動中：${ON.map(s=>skName(WORLD.human,s)+'（'+s.when+'）').join('、')}`:full?`${TCH.on?'可以':k1('skill')} 發動：${skName(WORLD.human,SKD)}${SK2?`　${k1('skill2')}：${SK2.name}`:''}`:`技能：${skName(WORLD.human,SKD)}`;
       g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,x1-tw+6*sc,y0-30*sc,tw,22*sc,11,WORLD.human.skOn||full?'rgba(8,22,30,.78)':'rgba(8,22,30,.45)');
       T2(g,tx,x1-3*sc,y0-19*sc,12*sc,WORLD.human.skOn||full?skc:'#cfe2ea','right');}drawReq(g,cw,ch,sc,x1,y0);}
   // 技能發動中的球員：腳下一圈淡淡的光環

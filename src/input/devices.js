@@ -16,7 +16,7 @@ import { closeSettings } from '../ui/settings.js';
 export let g3;
 
 // 觸控（input/touch.js）：畫面上的按鈕直接用「動作」記按住／剛按下，跟鍵盤滑鼠一起看
-export const TCH={on:false,held:{},hit:{}};
+export const TCH={on:false,sim:true,held:{},hit:{}};   // sim：手機用簡單排法（touch.js 每格更新）
 export const INP={capture:null,A:a=>KB[a].some(c=>c&&held[c])||TCH.held[a]===true,T:a=>KB[a].some(c=>c&&hitK[c])||TCH.hit[a]===true,spinNow:()=>mouseRecent(),spinBtn:()=>INP.T('rcv')&&!INP.T('atk')?1:hitK['m:0']?-1:0};
 
 export const held={};export const hitK={};
