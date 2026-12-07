@@ -2,7 +2,7 @@
 // 點一下或按空白鍵／Enter：字還在跑就先顯示整句，不然下一句；Esc＝跳過整段（選項的旗標不會立）。播完呼叫 done。
 import { $ } from '../core/dom.js';
 import { artById, artFaceCss } from '../data/lobbyArt.js';
-import { STORY_BG, STORY_JOIN, STORY_RAR } from '../data/story.js';
+import { STORY_BG, STORY_JOIN, STORY_RAR, STORY_TIP } from '../data/story.js';
 import { playReveal } from './reveal.js';
 import { profCur } from '../model/profile.js';
 import { ENT_LINE } from '../data/entrances.js';
@@ -27,7 +27,7 @@ function act(a){if(a==='skip')finish();else if(a==='auto'){STY.auto=!STY.auto;q(
   else if(a==='log'){const L=q('.stLog');L.innerHTML='<h4>對話紀錄<small>點一下關閉</small></h4>'+STY.log.map(x=>`<p><b>${esc(x[0])}</b>${esc(x[1])}</p>`).join('');L.hidden=!L.hidden;L.scrollTop=L.scrollHeight;}}
 // 把 {王牌} 這類代稱換成這一場對手抽到的王牌（沒有就留空）
 function fill(t){if(!t||t.indexOf('{')<0)return t;const sc=SCHOOLS[MATCH.school]||SCHOOLS.hedi,st=(sc&&sc.stars&&sc.stars[0])||{},tr=TRAITS[(st.traits||[])[0]]||{};
-  return t.replace(/{王牌}/g,st.name||'對手的王牌').replace(/{位置}/g,(ROLE[st.role]||{}).name||'').replace(/{特質說明}/g,ENT_LINE[(st.traits||[])[0]]||'很強').replace(/{特質}/g,tr.name||'王牌');}
+  return t.replace(/{王牌}/g,st.name||'對手的王牌').replace(/{位置}/g,(ROLE[st.role]||{}).name||'').replace(/{特質說明}/g,ENT_LINE[(st.traits||[])[0]]||'很強').replace(/{對策}/g,STORY_TIP[(st.traits||[])[0]]||'把自己的球打好，一分一分拿。').replace(/{特質}/g,tr.name||'王牌');}
 const nameOf=w=>{w=fill(w);if(w==='me'){const pf=profCur();return pf?pf.name:'你';}if(w==='n')return'';const a=artById(w);return a?a.name:w;};
 function fig(w,pos){const a=artById(w);if(!a)return;let f=STY.figs[w];
   if(!f){const used=Object.values(STY.figs).map(x=>x.dataset.pos);pos=pos||['left','right','center'].find(p=>!used.includes(p))||'center';
