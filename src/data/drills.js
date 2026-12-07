@@ -30,6 +30,6 @@ export const TUT=[
   {k:'block',need:2,coach:'gaku',title:'攔網',say:'……對面要扣了。看下面的圈，縮到橘圈、出現「攔！」就按。',
     keys:[['block','看到「攔！」就按']],learn:'攔網：等下面的圈縮到橘圈再按',
     hint:{early:'太早了，等下面的白圈縮到橘圈再按 {block}',late:'太晚了，白圈一碰到橘圈就按 {block}',nojump:'對面扣球了！看到「攔！」就按 {block}',miss:'時機差一點，盯著下面的圈再試一次'}},
-  {k:'mini',need:5,coach:'haru',title:'迷你賽',say:'最後來打一場！先拿到 5 分的贏。剛剛學的四招都用得上。',
+  {k:'mini',need:3,coach:'haru',title:'迷你賽',say:'最後來打一場！先拿到 3 分的贏。剛剛學的四招都用得上。',
     keys:[['jump','跳'],['atk','扣球・發球'],['rcv','接球'],['block','攔網']],learn:''}];
 export const TUT_KEY='vb-tut';   // 存檔鍵：{done:1,at:時間}＝教學做過

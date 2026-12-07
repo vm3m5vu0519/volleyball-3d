@@ -155,7 +155,7 @@ async function closeCard(P, how) { await P.p.waitForTimeout(650); if (how === 'c
   ok(await ev(() => +S.jcue === 0 && JSON.parse(localStorage.getItem('fb-set')).jcue === 0), '教學中沒有改到玩家存的「起跳提示」設定（還是關）');
   await shot('5-迷你賽-0-卡片');
 
-  // 迷你賽：輪到自己發球就發、球舉給自己就照提示扣，其他交給隊友。打到有一隊 5 分
+  // 迷你賽：輪到自己發球就發、球舉給自己就照提示扣，其他交給隊友。打到有一隊 3 分
   await closeCard(P, 'key'); await p.mouse.move(640, 380);
   let miniShot = 0, guard = 0, simT0 = await ev(() => WORLD.time);
   for (; guard < 400; guard++) {
@@ -166,7 +166,7 @@ async function closeCard(P, how) { await P.p.waitForTimeout(650); if (how === 'c
   }
   await ev(() => __U.tick(1));
   const fin = await ev(() => ({ over: !!(MATCH.tut && MATCH.tut.over), fin: TUU.fin, sc: WORLD.score.slice(), me: WORLD.ME, t: WORLD.time, done: JSON.parse(localStorage.getItem('vb-tut') || 'null'), tx: (document.querySelector('.tuFin') || {}).textContent || '' }));
-  ok(fin.over && fin.fin && Math.max(...fin.sc) === 5, `迷你賽打到 5 分結束（${fin.sc[fin.me]}：${fin.sc[1 - fin.me]}，花了 ${(fin.t - simT0).toFixed(0)} 秒遊戲時間）→ 完成畫面`);
+  ok(fin.over && fin.fin && Math.max(...fin.sc) === 3, `迷你賽打到 3 分結束（${fin.sc[fin.me]}：${fin.sc[1 - fin.me]}，花了 ${(fin.t - simT0).toFixed(0)} 秒遊戲時間）→ 完成畫面`);
   ok(fin.done && fin.done.done === 1, '記下「教學做過」（存檔鍵 vb-tut）');
   ok(['扣球', '接球', '發球', '攔網', '快速比賽', '全國大賽'].every(w => fin.tx.includes(w)), '完成畫面列出學會的四招，有「快速比賽」「全國大賽」按鈕');
   await p.waitForTimeout(400); await p.screenshot({ path: path.join(OUT, '6-完成畫面.png') });
