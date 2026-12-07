@@ -20,7 +20,7 @@ await p.click('#mStart'); await p.waitForTimeout(500); await p.click('#pGo'); aw
 await p.waitForFunction(() => !PRES.intro && (WORLD.state === 'serve' || WORLD.state === 'play'), null, { timeout: 90000 }); await p.waitForTimeout(500);
 
 await p.evaluate(() => {
-  window.__manual = 1; S.win = 99;
+  window.__manual = 1; S.jcue = 1; S.win = 99;
   const key = (c, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: c, bubbles: true }));
   const tick = () => { PRES.paused = false; snap(); update(STEP); PRES.ALPHA = 1; HOOKS.drawHUD(); };
   const T = window.__T = {};
