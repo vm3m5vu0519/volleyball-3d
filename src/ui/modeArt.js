@@ -6,6 +6,7 @@ import { ROLE } from '../data/roles.js';
 import { profCur } from '../model/profile.js';
 import { WORLD } from '../sim/world.js';
 
+
 // k＝樣式用的代號　en／zh＝轉場和浮水印的字　col＝主色　hero＝代表角色　btn＝主選單上對應的按鈕
 export const MODES={
   vPrep:{k:'match',en:'QUICK MATCH',zh:'快速比賽',col:'#ff7a1a',hero:'haru',btn:'mStart'},
@@ -46,12 +47,14 @@ function resultArt(){const pg=$('vOver');if(!pg||typeof MutationObserver==='unde
     el.className='resCh '+(win?'win':'lose');el.hidden=!L.length;el.innerHTML=L.map((a,k)=>'<u style="--k:'+k+';background-image:url('+chibiUrl(a)+')"></u>').join('');}).observe(pg,{attributes:true,attributeFilter:['hidden']});}
 
 // 開賽時的「我方先發」字卡：畫面下方滑入四張頭像（立繪的臉）、名字、位置，約 2.8 秒自己收掉。不接滑鼠、不停比賽
-export function teamIntro(){if(!MD.on||!document.body||!WORLD.players)return;const old=document.getElementById('teamIntro');if(old)old.remove();
-  const L=WORLD.players.filter(p=>p.team===WORLD.ME);if(!L.length)return;const pf=profCur(),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+export function teamIntro(after){if(!MD.on||!document.body||!WORLD.players){if(after)after();return;}const old=document.getElementById('teamIntro');if(old)old.remove();
+  const L=WORLD.players.filter(p=>p.team===WORLD.ME);if(!L.length){if(after)after();return;}const pf=profCur(),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const el=document.createElement('div');el.id='teamIntro';el.setAttribute('aria-hidden','true');
-  el.innerHTML='<b class="tiL">STARTING<br>LINEUP</b>'+L.map((p,k)=>{const mine=p.human&&pf,a=!mine&&p.ch?artOfChar(p.ch.id):null,ok=a&&a.name===p.ch.name,nm=mine?pf.name:(p.ch&&p.ch.name)||'';
+  el.innerHTML='<b class="tiL">STARTING LINEUP</b>'+L.map((p,k)=>{const mine=p.human&&pf,a=!mine&&p.ch?artOfChar(p.ch.id):null,ok=a&&a.name===p.ch.name,nm=mine?pf.name:(p.ch&&p.ch.name)||'';
     return '<div class="tiC" style="--k:'+k+';--lb:'+(ok?a.color:'#ff7a1a')+'"><i style="'+(ok?artFaceCss(a,1,.85):'')+'">'+(ok?'':esc(String(nm).slice(0,1)))+'</i>'+(p.human?'<em>YOU</em>':'')+'<b>'+esc(nm)+'</b><small>'+esc((ROLE[p.role]||{}).name||'')+'</small></div>';}).join('');
-  document.body.appendChild(el);setTimeout(()=>el.remove(),motion()?2900:2200);}
+  document.body.appendChild(el);
+  // 2026-12-07 獨立試玩：字卡和對手陣容同時蓋住場地、看不清楚第一球。字卡縮小放右上角（不蓋場地、不停比賽），收掉之後才列對手陣容
+  setTimeout(()=>{el.remove();if(after)after();},motion()?2700:2000);}
 
 export function init_ui_modeArt(){
   resultArt();

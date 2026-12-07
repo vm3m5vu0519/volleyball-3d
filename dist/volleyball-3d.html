@@ -935,7 +935,7 @@ body.touch .loKey{display:none}
 @keyframes pvBall{from{transform:translate(-30vh,95vh) scale(.6)}to{transform:translate(72vw,6vh) scale(1.5)}}
 @keyframes pvFlash{from{opacity:0}to{opacity:1}}
 /* 開賽時的「我方先發」字卡（2026-12-07，暫時版） */
-#teamIntro{position:fixed;left:0;right:0;bottom:17vh;z-index:7;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;gap:10px;animation:tiOut .35s ease-in 2.45s forwards}
+#teamIntro{position:fixed;left:0;right:0;bottom:17vh;z-index:7;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;gap:10px;animation:tiOut .3s ease-in 2.4s forwards}
 #teamIntro::before{content:"";position:absolute;left:0;right:0;top:20px;bottom:-10px;background:linear-gradient(90deg,transparent,rgba(14,20,32,.9) 18%,rgba(14,20,32,.9) 82%,transparent);transform:skewY(-1.2deg);animation:tiBar .3s ease-out both}
 .tiL{position:relative;align-self:center;font:900 16px/1.3 var(--num);letter-spacing:.3em;color:#ff7a1a;margin-right:8px;animation:tiIn .35s ease-out both}
 .tiC{position:relative;width:118px;border-radius:8px;overflow:hidden;background:#141b2a;border-bottom:4px solid var(--lb);transform:skewX(-6deg);box-shadow:0 8px 20px rgba(0,0,0,.5);animation:tiIn .35s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k)*80ms + .1s)}
@@ -1173,6 +1173,13 @@ body.touch .loKey{display:none}
 #vOver .box.res>#bNext,#vOver .box.res>#bAgain,#vOver .box.res>#bMenu{position:sticky;bottom:10px;z-index:3;box-shadow:0 -10px 18px 6px var(--panel,#141b2a)}
 #vOver .box.res>#bAgain{bottom:64px}#vOver .box.res>#bNext{bottom:118px}
 #vOver .box.res>#bAgain[hidden]+#bMenu,#vOver .box.res>#bMenu{bottom:10px}
+/* 先發字卡縮到右上角（2026-12-07）：不再橫跨畫面下方蓋住場地 */
+#teamIntro{left:auto;right:12px;top:64px;bottom:auto;gap:6px;align-items:flex-start;justify-content:flex-end}
+#teamIntro::before{display:none}
+.tiL{position:absolute;right:0;top:-22px;margin:0;font-size:12px;line-height:1;letter-spacing:.24em;white-space:nowrap;text-shadow:0 1px 3px #000}.tiL br{display:none}
+.tiC{width:78px;transform:none;border-radius:8px}.tiC i{font-size:36px}.tiC b{font-size:13px;padding:2px 6px 0}.tiC small{font-size:10px;padding:0 6px 4px}
+@keyframes tiIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@media (max-width:700px){#teamIntro{top:48px;right:6px;gap:4px}.tiC{width:54px}.tiC b{font-size:11px}.tiL{display:none}}
 /* 進場轉場 */
 .mdWipe{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
 .mdWipe>i{position:absolute;top:-10%;bottom:-10%;left:-25%;width:150%;background:var(--mc);animation:mdWp .78s cubic-bezier(.75,0,.2,1) both}
@@ -9823,22 +9830,31 @@ function resultArt() {
     el2.innerHTML = L.map((a, k) => '<u style="--k:' + k + ";background-image:url(" + chibiUrl(a) + ')"></u>').join("");
   }).observe(pg, { attributes: true, attributeFilter: ["hidden"] });
 }
-function teamIntro() {
-  if (!MD.on || !document.body || !WORLD.players) return;
+function teamIntro(after) {
+  if (!MD.on || !document.body || !WORLD.players) {
+    if (after) after();
+    return;
+  }
   const old = document.getElementById("teamIntro");
   if (old) old.remove();
   const L = WORLD.players.filter((p) => p.team === WORLD.ME);
-  if (!L.length) return;
+  if (!L.length) {
+    if (after) after();
+    return;
+  }
   const pf = profCur(), esc9 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const el2 = document.createElement("div");
   el2.id = "teamIntro";
   el2.setAttribute("aria-hidden", "true");
-  el2.innerHTML = '<b class="tiL">STARTING<br>LINEUP</b>' + L.map((p, k) => {
+  el2.innerHTML = '<b class="tiL">STARTING LINEUP</b>' + L.map((p, k) => {
     const mine2 = p.human && pf, a = !mine2 && p.ch ? artOfChar(p.ch.id) : null, ok = a && a.name === p.ch.name, nm2 = mine2 ? pf.name : p.ch && p.ch.name || "";
     return '<div class="tiC" style="--k:' + k + ";--lb:" + (ok ? a.color : "#ff7a1a") + '"><i style="' + (ok ? artFaceCss(a, 1, 0.85) : "") + '">' + (ok ? "" : esc9(String(nm2).slice(0, 1))) + "</i>" + (p.human ? "<em>YOU</em>" : "") + "<b>" + esc9(nm2) + "</b><small>" + esc9((ROLE[p.role] || {}).name || "") + "</small></div>";
   }).join("");
   document.body.appendChild(el2);
-  setTimeout(() => el2.remove(), motion2() ? 2900 : 2200);
+  setTimeout(() => {
+    el2.remove();
+    if (after) after();
+  }, motion2() ? 2700 : 2e3);
 }
 function init_ui_modeArt() {
   resultArt();
@@ -13712,8 +13728,10 @@ function init_ui_prep_2() {
     show(null);
     newGame();
     playEntrance(() => {
-      oppIntro();
-      teamIntro();
+      if (MATCH.mode === "tour") {
+        oppIntro();
+        teamIntro();
+      } else teamIntro(oppIntro);
     });
     g3.focus();
     try {
