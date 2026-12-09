@@ -5,6 +5,7 @@ export const NEG = 'lowres, bad anatomy, bad hands, extra fingers, missing finge
 export const POSES = {
   full: { w: 832, h: 1216, prompt: 'full body, standing, contrapposto, (holding volleyball:1.2), (volleyball \(object\):1.1), ball under arm, hand on own hip, looking at viewer, white background, simple background', neg: 'cropped legs, out of frame, feet out of frame, multiple balls, floating ball, shadow, grey background' },
   cowboy: { w: 832, h: 1216, prompt: 'cowboy shot, standing, holding volleyball, looking at viewer, white background, simple background', neg: '' },
+  face: { w: 1024, h: 1024, prompt: 'portrait, close-up, face focus, straight-on, looking at viewer, head centered, symmetrical face, white background, simple background, flat lighting', neg: 'from side, head tilt, profile, hair over eyes, hair over one eye, one eye closed, shadow, hand, hands' },   // 3D 貼臉用的正面臉
   apose: { w: 832, h: 1216, prompt: 'full body, straight-on, a-pose, arms at sides, arms away from body, standing straight, legs slightly apart, looking at viewer, white background, simple background, flat lighting', neg: 'holding, ball, dynamic pose, shadow, cropped legs, feet out of frame' },
 };
 export const LOOKS = {
@@ -135,6 +136,7 @@ export const CHIBI_STYLE = '(chibi:1.4), super deformed, (2 heads tall:1.2), big
 export const CHIBI_NEG = 'lowres, bad anatomy, bad hands, extra fingers, extra limbs, text, letters, numbers, logo, signature, watermark, username, jpeg artifacts, blurry, worst quality, low quality, realistic, tall, long legs, mature, muscular, dark background, gradient background, shadow, multiple views, 2girls, 2boys, multiple girls, multiple boys, border, speech bubble, weapon';
 export const CHIBI_POSE = {
   chibi: '(jumping:1.1), arm up, one fist raised, happy, (holding volleyball:1.1), dynamic pose',
+  chibia: 'standing, straight-on, (a-pose:1.2), arms at sides, arms away from body, legs apart, feet apart, smile, closed mouth, empty hands, symmetrical, flat lighting',   // 轉 3D 用的正面站姿：手空著、手臂離身體
   chibirun: 'running, arms swinging, leaning forward, determined, motion',
   chibispike: '(jumping:1.2), (volleyball spike:1.1), arm raised overhead, swinging arm, open mouth, fierce, volleyball \(object\), midair',
 };
@@ -220,3 +222,8 @@ export const RIVALS = {
     look: 'short hair, neat hair, parted bangs, (dark red hair:1.2), (red eyes:1.1), tareme, gentle smile, closed mouth', wear: 'open jacket, white jacket, sleeveless jacket, gold lining', pose: '(holding volleyball:1.2), (volleyball \\(object\\):1.1), ball under arm, index finger raised', not: 'fang, glasses, blonde hair' })],
 };
 for (const k in RIVALS) { LOOKS[k] = RIVALS[k][1]; LOOKS[k].name = RIVALS[k][0]; }
+// 平塗畫風（2026-12-09）：使用者偏好晴的候選 1001 那種「平塗、線條乾淨、陰影少」，說厚塗加光澤的「太有 AI 感」。gen2d-comfy.mjs 加 --flat 1 就用這組取代畫風詞。
+export const FLAT_STYLE = 'official art, (flat color:1.3), anime coloring, clean lineart, cel shading, minimal shading, newest';
+export const FLAT_NEG = 'realistic, 3d, painterly, gradient shading, glossy, shiny skin, shiny clothes, detailed skin, muscle definition, rim light, sketch';
+// 3D 貼臉用的正面臉（2026-12-09 試做）：只留頭部的標籤，衣服和體型的標籤會把鏡頭拉遠
+LOOKS.haru_face = { name: '晴（臉）', zh: '', prompt: '1girl, solo, original, white hair, short hair, bob cut, parted bangs, colored inner hair, (orange inner hair:1.1), ahoge, (orange eyes:1.1), tsurime, smile, closed mouth, black turtleneck, bare shoulders', neg: 'full body, cowboy shot, upper body, legs, breasts, multiple views, open mouth, teeth, blush' };
