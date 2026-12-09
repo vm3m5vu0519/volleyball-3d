@@ -7,7 +7,7 @@
 //   credit：怎麼來的、什麼授權（同一段也寫在 src/shell.html 主選單下方的授權說明）
 export const LOBBY_ART=[
   {id:'haru',ch:'oh1',name:'晴',en:'HARU',no:5,pos:'主攻手',color:'#ff7a1a',quote:'最後一分？交給我，越關鍵我越想打。',
-    url:'skins/_temp/art/haru.webp',w:651,h:1600,face:[.53,.115,.25],credit:'原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）'},
+    url:'skins/_temp/art/haru.webp',w:617,h:1600,face:[.56,.105,.25],credit:'原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）'},
   // 以下四位的主圖還沒定稿（暫時用目前最好的一張），大廳預設還是晴；先給大招演出用
   {id:'mio',ch:'s1',name:'澪',en:'MIO',no:2,pos:'舉球員',color:'#3aa0ff',quote:'先看完對面怎麼站，再決定球給誰。',
     url:'skins/_temp/art/mio.webp',w:577,h:1600,face:[.56,.11,.25],credit:'原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）'},

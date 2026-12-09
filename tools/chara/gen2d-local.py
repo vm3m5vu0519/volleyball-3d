@@ -31,7 +31,7 @@ L, P = LOOKS[A.id], POSES[A.pose]
 W, H = A.w or P['w'], A.h or P['h']
 SEED0 = A.seed if A.seed is not None else int.from_bytes(os.urandom(4), 'little') >> 1
 UP = A.up == '1'
-prompt = ', '.join([L['prompt'], (A.pose == 'full' and L.get('pose')) or P['prompt'], STYLE]) + QUALITY
+prompt = ', '.join([L['prompt'], (A.pose == 'full' and L.get('pose')) or P['prompt'], L.get('style') or STYLE]) + QUALITY
 neg = ', '.join(x for x in [NEG, L.get('neg'), P.get('neg')] if x)
 if A.pose in looks['CHIBI_POSE']:  # Q 版小人：另一套提示詞
     prompt = ', '.join([looks['CHIBI'][A.id], looks['CHIBI_POSE'][A.pose], looks['CHIBI_STYLE']]) + QUALITY; neg = looks['CHIBI_NEG']
