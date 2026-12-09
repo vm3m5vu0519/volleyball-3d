@@ -974,6 +974,7 @@ body.touch .loKey{display:none}
 .stFigs{position:absolute;inset:0}
 .stFig{position:absolute;bottom:-58vh;height:150vh;transition:left .35s,filter .25s,transform .25s;animation:stFigIn .4s cubic-bezier(.2,.8,.2,1) both;filter:drop-shadow(0 0 0 transparent)}
 .stFig img{height:100%;width:auto;display:block}
+.stFace{position:absolute;background-repeat:no-repeat;pointer-events:none}.stFig.talk .stFace{animation:stTalk .3s ease-out}
 .stFig[data-pos=left]{left:18%;transform:translateX(-50%)}.stFig[data-pos=right]{left:82%;transform:translateX(-50%) }.stFig[data-pos=center]{left:50%;transform:translateX(-50%)}
 .stFig.dim{filter:brightness(.42) saturate(.7)}
 /* 對手的立繪是半身圖，不像我方是全身：整張放進畫面、腳邊收在對話框後面 */

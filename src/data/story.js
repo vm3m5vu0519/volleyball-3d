@@ -671,11 +671,12 @@ export function storyParse(txt){const out=[];let ch=null;
     if(cond)st.if=cond;out.push(st);}
   return out;}
 // 檢查一段劇本：回傳問題清單（給編輯器和測試用）。arts＝有立繪的代號清單
-export function storyCheck(txt,arts){const errs=[],S=storyParse(txt),CMD=['bg','show','hide','fx','title','set'];
+export function storyCheck(txt,arts){const errs=[],S=storyParse(txt),CMD=['bg','show','hide','face','fx','title','set'];
   S.forEach((s,i)=>{if(s.t==='say'){if(!s.text)errs.push(`第 ${i+1} 步：沒有台詞`);}
     else if(s.t==='choice'){if(s.opts.some(o=>!o.text))errs.push(`第 ${i+1} 步：有選項沒有文字`);}
     else if(!CMD.includes(s.t))errs.push(`第 ${i+1} 步：不認得的指令 @${s.t}`);
     else if(s.t==='bg'&&!STORY_BG[s.a[0]])errs.push(`第 ${i+1} 步：沒有這個場景 ${s.a[0]||''}`);
+    else if(s.t==='face'&&!s.a[0])errs.push(`第 ${i+1} 步：@face 要寫角色代號（後面接表情名稱，不寫就是平常的臉）`);
     else if((s.t==='show'||s.t==='hide')&&arts&&!arts.includes(s.a[0]))errs.push(`第 ${i+1} 步：沒有這個角色的立繪 ${s.a[0]||''}`);
     else if(s.t==='show'&&s.a[1]&&!['left','right','center'].includes(s.a[1]))errs.push(`第 ${i+1} 步：位置只能是 left／right／center`);
     else if(s.t==='fx'&&!['shake','flash'].includes(s.a[0]))errs.push(`第 ${i+1} 步：效果只能是 shake／flash`);});

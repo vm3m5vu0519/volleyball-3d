@@ -974,6 +974,7 @@ body.touch .loKey{display:none}
 .stFigs{position:absolute;inset:0}
 .stFig{position:absolute;bottom:-58vh;height:150vh;transition:left .35s,filter .25s,transform .25s;animation:stFigIn .4s cubic-bezier(.2,.8,.2,1) both;filter:drop-shadow(0 0 0 transparent)}
 .stFig img{height:100%;width:auto;display:block}
+.stFace{position:absolute;background-repeat:no-repeat;pointer-events:none}.stFig.talk .stFace{animation:stTalk .3s ease-out}
 .stFig[data-pos=left]{left:18%;transform:translateX(-50%)}.stFig[data-pos=right]{left:82%;transform:translateX(-50%) }.stFig[data-pos=center]{left:50%;transform:translateX(-50%)}
 .stFig.dim{filter:brightness(.42) saturate(.7)}
 /* 對手的立繪是半身圖，不像我方是全身：整張放進畫面、腳邊收在對話框後面 */
@@ -7660,7 +7661,7 @@ function storyParse(txt) {
   return out2;
 }
 function storyCheck(txt, arts) {
-  const errs = [], S2 = storyParse(txt), CMD = ["bg", "show", "hide", "fx", "title", "set"];
+  const errs = [], S2 = storyParse(txt), CMD = ["bg", "show", "hide", "face", "fx", "title", "set"];
   S2.forEach((s, i) => {
     if (s.t === "say") {
       if (!s.text) errs.push(`第 ${i + 1} 步：沒有台詞`);
@@ -7668,6 +7669,7 @@ function storyCheck(txt, arts) {
       if (s.opts.some((o) => !o.text)) errs.push(`第 ${i + 1} 步：有選項沒有文字`);
     } else if (!CMD.includes(s.t)) errs.push(`第 ${i + 1} 步：不認得的指令 @${s.t}`);
     else if (s.t === "bg" && !STORY_BG[s.a[0]]) errs.push(`第 ${i + 1} 步：沒有這個場景 ${s.a[0] || ""}`);
+    else if (s.t === "face" && !s.a[0]) errs.push(`第 ${i + 1} 步：@face 要寫角色代號（後面接表情名稱，不寫就是平常的臉）`);
     else if ((s.t === "show" || s.t === "hide") && arts && !arts.includes(s.a[0])) errs.push(`第 ${i + 1} 步：沒有這個角色的立繪 ${s.a[0] || ""}`);
     else if (s.t === "show" && s.a[1] && !["left", "right", "center"].includes(s.a[1])) errs.push(`第 ${i + 1} 步：位置只能是 left／right／center`);
     else if (s.t === "fx" && !["shake", "flash"].includes(s.a[0])) errs.push(`第 ${i + 1} 步：效果只能是 shake／flash`);
@@ -7893,6 +7895,7 @@ function fig(w, pos) {
     f.innerHTML = `<img src="${a.url}" alt="">`;
     q(".stFigs").appendChild(f);
     STY.figs[w] = f;
+    face(f, a, w);
     if (a.rv) {
       STY.noArt = STY.noArt || {};
       f.firstChild.onerror = () => {
@@ -7906,7 +7909,49 @@ function fig(w, pos) {
     f.dataset.pos = pos;
   }
 }
+function face(f, a, w) {
+  const x = a.expr;
+  if (!x) return;
+  const b = x.box, i = document.createElement("i");
+  i.className = "stFace";
+  i.hidden = true;
+  i.style.cssText = `left:${b[0] * 100}%;top:${b[1] * 100}%;width:${b[2] * 100}%;height:${b[3] * 100}%;background-image:url(${x.url});background-size:300% ${x.list.length * 100}%`;
+  f.appendChild(i);
+  f._fc = { el: i, x, row: Math.max(0, x.list.indexOf(STY.ex[w] || "")), col: -1, blink: performance.now() + 1200 + Math.random() * 2500 };
+  const im = new Image();
+  im.onload = () => {
+    i.hidden = false;
+    faceDraw(f, 0);
+  };
+  im.src = x.url;
+}
+function faceDraw(f, col) {
+  const c = f._fc;
+  if (!c) return;
+  c.col = col;
+  const n = c.x.list.length;
+  c.el.style.backgroundPosition = `${col * 50}% ${n > 1 ? c.row / (n - 1) * 100 : 0}%`;
+}
+function faceSet(w, name) {
+  STY.ex[w] = name;
+  const f = STY.figs[w];
+  if (f && f._fc) {
+    f._fc.row = Math.max(0, f._fc.x.list.indexOf(name || ""));
+    faceDraw(f, 0);
+  }
+}
+function faceTick() {
+  const t = performance.now();
+  for (const w in STY.figs) {
+    const f = STY.figs[w], c = f._fc;
+    if (!c || c.el.hidden) continue;
+    if (t > c.blink + 130) c.blink = t + 2e3 + Math.random() * 4e3;
+    const col = t > c.blink ? 1 : STY.typing && STY.who === w && Math.floor(t / 140) % 2 ? 2 : 0;
+    if (col !== c.col) faceDraw(f, col);
+  }
+}
 function speak(w) {
+  STY.who = w;
   const has2 = !!STY.figs[w];
   for (const k in STY.figs) STY.figs[k].classList.toggle("dim", has2 && k !== w || !has2 && w !== "n" && w !== "me");
   if (STY.figs[w]) {
@@ -7986,6 +8031,7 @@ function next() {
     if (s.t === "bg") {
       STY.el.dataset.bg = STORY_BG[s.a[0]] ? s.a[0] : "gym";
     } else if (s.t === "show") fig(s.a[0], s.a[1]);
+    else if (s.t === "face") faceSet(s.a[0], s.a[1] || "");
     else if (s.t === "hide") {
       const f = STY.figs[s.a[0]];
       if (f) {
@@ -8016,6 +8062,7 @@ function next() {
 function finish() {
   if (!STY.on) return;
   STY.on = false;
+  clearInterval(STY.faceT);
   clearInterval(STY.typing);
   clearTimeout(STY.autoT);
   STY.typing = 0;
@@ -8056,6 +8103,10 @@ function playStory(id, done, opt) {
   STY.id = opt.nosave ? "" : id;
   STY.sid = id;
   STY.noArt = {};
+  STY.ex = {};
+  STY.who = "";
+  clearInterval(STY.faceT);
+  STY.faceT = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : setInterval(faceTick, 70);
   STY.extra = opt.extra || null;
   STY.figs = {};
   STY.log = [];

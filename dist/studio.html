@@ -89,7 +89,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       <div id="seMsg" class="sub"></div></div>
     <div class="seHelp"><b>寫法</b>
       <p><code>角色: 台詞</code>　角色寫代號；<code>me</code> 是玩家；寫別的字（例如對手的名字）就只顯示名字。沒有冒號的整行是旁白。</p>
-      <p><code>@bg 場景</code>　<code>@show 角色 left|right|center</code>　<code>@hide 角色</code>　<code>@fx shake|flash</code>　<code>@title 標題</code>　<code>@set 旗標</code></p>
+      <p><code>@bg 場景</code>　<code>@show 角色 left|right|center</code>　<code>@hide 角色</code>　<code>@face 角色 表情</code>　<code>@fx shake|flash</code>　<code>@title 標題</code>　<code>@set 旗標</code></p>
       <p><code>? 選項文字 =&gt; 旗標</code>　連續幾行是同一題，選了就立起旗標。</p>
       <p><code>[旗標] 一行</code>　有這個旗標才播；<code>[!旗標]</code> 是沒有才播。賽後自動有 <code>win</code>、<code>shutout</code>（對手不到 8 分）、<code>close</code>（差 2 分以內）。</p>
       <p><code>;</code> 開頭是註解。</p>
@@ -1475,7 +1475,7 @@ haru: 那就——全部接下來！
     return out;
   }
   function storyCheck(txt, arts) {
-    const errs = [], S = storyParse(txt), CMD = ["bg", "show", "hide", "fx", "title", "set"];
+    const errs = [], S = storyParse(txt), CMD = ["bg", "show", "hide", "face", "fx", "title", "set"];
     S.forEach((s, i) => {
       if (s.t === "say") {
         if (!s.text) errs.push(`第 ${i + 1} 步：沒有台詞`);
@@ -1483,6 +1483,7 @@ haru: 那就——全部接下來！
         if (s.opts.some((o) => !o.text)) errs.push(`第 ${i + 1} 步：有選項沒有文字`);
       } else if (!CMD.includes(s.t)) errs.push(`第 ${i + 1} 步：不認得的指令 @${s.t}`);
       else if (s.t === "bg" && !STORY_BG[s.a[0]]) errs.push(`第 ${i + 1} 步：沒有這個場景 ${s.a[0] || ""}`);
+      else if (s.t === "face" && !s.a[0]) errs.push(`第 ${i + 1} 步：@face 要寫角色代號（後面接表情名稱，不寫就是平常的臉）`);
       else if ((s.t === "show" || s.t === "hide") && arts && !arts.includes(s.a[0])) errs.push(`第 ${i + 1} 步：沒有這個角色的立繪 ${s.a[0] || ""}`);
       else if (s.t === "show" && s.a[1] && !["left", "right", "center"].includes(s.a[1])) errs.push(`第 ${i + 1} 步：位置只能是 left／right／center`);
       else if (s.t === "fx" && !["shake", "flash"].includes(s.a[0])) errs.push(`第 ${i + 1} 步：效果只能是 shake／flash`);

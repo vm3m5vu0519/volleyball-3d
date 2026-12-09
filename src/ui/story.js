@@ -38,9 +38,20 @@ const nameOf=w=>{w=fill(w);if(w==='me'){const pf=profCur();return pf?pf.name:'�
 function fig(w,pos){const a=figArt(w);if(!a)return;let f=STY.figs[w];
   if(!f){const used=Object.values(STY.figs).map(x=>x.dataset.pos);pos=pos||['left','right','center'].find(p=>!used.includes(p))||'center';
     for(const k in STY.figs)if(STY.figs[k].dataset.pos===pos){STY.figs[k].remove();delete STY.figs[k];}
-    f=document.createElement('div');f.className='stFig'+(a.rv?' rv':'');f.dataset.pos=pos;f.style.setProperty('--lb',a.color);f.innerHTML=`<img src="${a.url}" alt="">`;q('.stFigs').appendChild(f);STY.figs[w]=f;if(a.rv){STY.noArt=STY.noArt||{};f.firstChild.onerror=()=>{STY.noArt[w]=1;f.remove();if(STY.figs[w]===f)delete STY.figs[w];for(const k in STY.figs)STY.figs[k].classList.remove('dim');};}}
+    f=document.createElement('div');f.className='stFig'+(a.rv?' rv':'');f.dataset.pos=pos;f.style.setProperty('--lb',a.color);f.innerHTML=`<img src="${a.url}" alt="">`;q('.stFigs').appendChild(f);STY.figs[w]=f;face(f,a,w);if(a.rv){STY.noArt=STY.noArt||{};f.firstChild.onerror=()=>{STY.noArt[w]=1;f.remove();if(STY.figs[w]===f)delete STY.figs[w];for(const k in STY.figs)STY.figs[k].classList.remove('dim');};}}
   else if(pos&&f.dataset.pos!==pos){f.dataset.pos=pos;}}
-function speak(w){const has=!!STY.figs[w];for(const k in STY.figs)STY.figs[k].classList.toggle('dim',has&&k!==w||(!has&&w!=='n'&&w!=='me'));if(STY.figs[w]){STY.figs[w].classList.remove('talk');void STY.figs[w].offsetWidth;STY.figs[w].classList.add('talk');}}
+// 表情：立繪上疊一小塊臉（照 a.expr 的圖集；列＝表情，欄＝0 平常／1 閉眼／2 張嘴）。圖集載不到就不疊，維持原圖
+function face(f,a,w){const x=a.expr;if(!x)return;const b=x.box,i=document.createElement('i');i.className='stFace';i.hidden=true;
+  i.style.cssText=`left:${b[0]*100}%;top:${b[1]*100}%;width:${b[2]*100}%;height:${b[3]*100}%;background-image:url(${x.url});background-size:300% ${x.list.length*100}%`;
+  f.appendChild(i);f._fc={el:i,x,row:Math.max(0,x.list.indexOf(STY.ex[w]||'')),col:-1,blink:performance.now()+1200+Math.random()*2500};
+  const im=new Image();im.onload=()=>{i.hidden=false;faceDraw(f,0);};im.src=x.url;}
+function faceDraw(f,col){const c=f._fc;if(!c)return;c.col=col;const n=c.x.list.length;c.el.style.backgroundPosition=`${col*50}% ${n>1?c.row/(n-1)*100:0}%`;}
+function faceSet(w,name){STY.ex[w]=name;const f=STY.figs[w];if(f&&f._fc){f._fc.row=Math.max(0,f._fc.x.list.indexOf(name||''));faceDraw(f,0);}}
+// 每 70 毫秒看一次：該眨眼的眨眼（2～6 秒一次，閉 130 毫秒），正在說話的人嘴巴一開一合
+function faceTick(){const t=performance.now();for(const w in STY.figs){const f=STY.figs[w],c=f._fc;if(!c||c.el.hidden)continue;
+    if(t>c.blink+130)c.blink=t+2000+Math.random()*4000;
+    const col=t>c.blink?1:(STY.typing&&STY.who===w&&Math.floor(t/140)%2?2:0);if(col!==c.col)faceDraw(f,col);}}
+function speak(w){STY.who=w;const has=!!STY.figs[w];for(const k in STY.figs)STY.figs[k].classList.toggle('dim',has&&k!==w||(!has&&w!=='n'&&w!=='me'));if(STY.figs[w]){STY.figs[w].classList.remove('talk');void STY.figs[w].offsetWidth;STY.figs[w].classList.add('talk');}}
 function type(txt){clearInterval(STY.typing);STY.full=txt;const p=q('.stTxt');let n=0;p.textContent='';q('.stNext').hidden=true;
   STY.typing=setInterval(()=>{n+=1;p.textContent=txt.slice(0,n);if(n>=txt.length)endType();},28);}
 function endType(){clearInterval(STY.typing);STY.typing=0;q('.stTxt').textContent=STY.full;q('.stNext').hidden=false;clearTimeout(STY.autoT);if(STY.auto)STY.autoT=setTimeout(()=>{if(STY.on&&STY.auto&&!STY.wait)next();},900+STY.full.length*55);}
@@ -53,12 +64,13 @@ function next(){clearTimeout(STY.autoT);while(STY.i<STY.steps.length){const s=ST
     if(s.t==='choice'){STY.wait=s;const c=q('.stCh');c.innerHTML=s.opts.map((o,k)=>`<button class="stOpt" data-k="${k}">${esc(fill(o.text))}</button>`).join('');c.hidden=false;const b=c.querySelector('button');if(b)b.focus();return;}
     if(s.t==='bg'){STY.el.dataset.bg=STORY_BG[s.a[0]]?s.a[0]:'gym';}
     else if(s.t==='show')fig(s.a[0],s.a[1]);
+    else if(s.t==='face')faceSet(s.a[0],s.a[1]||'');
     else if(s.t==='hide'){const f=STY.figs[s.a[0]];if(f){f.remove();delete STY.figs[s.a[0]];}}
     else if(s.t==='set'){if(s.a[0]){STP.flags[s.a[0]]=1;saveSP();}}
     else if(s.t==='fx'){const k=s.a[0]==='flash'?'fxFlash':'fxShake';STY.el.classList.remove(k);void STY.el.offsetWidth;STY.el.classList.add(k);}
     else if(s.t==='title'){const t=q('.stTitle');t.textContent=s.a.join(' ');t.hidden=false;t.classList.remove('go');void t.offsetWidth;t.classList.add('go');}}
   finish();}
-function finish(){if(!STY.on)return;STY.on=false;clearInterval(STY.typing);clearTimeout(STY.autoT);STY.typing=0;STY.wait=null;removeEventListener('keydown',onKey,true);
+function finish(){if(!STY.on)return;STY.on=false;clearInterval(STY.faceT);clearInterval(STY.typing);clearTimeout(STY.autoT);STY.typing=0;STY.wait=null;removeEventListener('keydown',onKey,true);
   const id=STY.id;if(id){STP.seen[id]=1;saveSP();}const el=STY.el,done=STY.done;STY.el=null;STY.done=null;STY.figs={};
   if(el){el.classList.add('bye');setTimeout(()=>el.remove(),320);}
   // 這一段有人加入：播登場動畫（每人只播一次），播完才往下
@@ -67,7 +79,7 @@ function finish(){if(!STY.on)return;STY.on=false;clearInterval(STY.typing);clear
 // 播一段。沒有這段、或設定關掉劇情，就直接呼叫 done。opt.once＝看過就不再自動播；opt.extra＝這次額外的旗標（賽後的 win、shutout、close）
 export function playStory(id,done,opt){opt=opt||{};if(STY.on)finish();
   if((STP.off&&!opt.force)||!storyHas(id)||(opt.once&&STP.seen[id])||!document.body){if(done)done();return false;}
-  STY.steps=opt.steps||storySteps(id);STY.i=0;STY.done=done||null;STY.id=opt.nosave?'':id;STY.sid=id;STY.noArt={};STY.extra=opt.extra||null;STY.figs={};STY.log=[];STY.wait=null;STY.auto=false;STY.on=true;
+  STY.steps=opt.steps||storySteps(id);STY.i=0;STY.done=done||null;STY.id=opt.nosave?'':id;STY.sid=id;STY.noArt={};STY.ex={};STY.who='';clearInterval(STY.faceT);STY.faceT=(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches)?0:setInterval(faceTick,70);STY.extra=opt.extra||null;STY.figs={};STY.log=[];STY.wait=null;STY.auto=false;STY.on=true;
   STY.el=build();STY.el.dataset.bg='gym';addEventListener('keydown',onKey,true);next();return true;}
 export const storyStop=()=>finish();
 // 網址帶 #story=場景代號：開起來直接播那一段（劇情編輯器的「在遊戲裡試播」用），不記進度
