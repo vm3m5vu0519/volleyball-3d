@@ -33,16 +33,17 @@ export function renderTour(){tourRollAll(profCur());const pf=profCur(),box=$('tu
   const sc=TU.view==='scout'&&SCHOOLS[TU.sel];box.hidden=!!sc;$('tuBack').textContent=sc?'← 路線圖':'← 主選單';
   if(!sc)box.innerHTML=`<div class="trProg"><b>全國制霸</b><div class="trPg">${SCHOOL_ORDER.map(id=>`<i class="${tourCleared(pf,id)?'ok':id===nx?'nx':''}" style="--sc:${SCHOOLS[id].col}"></i>`).join('')}<u>優勝</u></div><em>${n} / ${SCHOOL_ORDER.length}</em></div>`+TIERS.map(t=>{const cur=t.schools.includes(nx),all=t.schools.every(id=>tourCleared(pf,id));
     return`<div class="trBand${cur?' cur':''}${t.id==='nation'?' fin':''}"><div class="trBH"><b>${t.name}</b><span>${VENUE[t.id]}・${fmt(SCHOOLS[t.schools[0]])}${all?'・<em>通過</em>':''}</span></div><div class="trNodes">${t.schools.map(id=>{const s=SCHOOLS[id],open=tourOpen(pf,id),done=tourCleared(pf,id);
-      return`<button class="trNd${TU.sel===id?' on':''}${open?'':' lock'}${done?' done':''}${id===nx?' next':''}${id==='wangzhe'?' boss':''}" data-tu="${id}" ${open?'':'disabled'} style="--sc:${s.col}" aria-pressed="${TU.sel===id}">${done?'<i class="trOk">✓</i>':''}${crest(s,id==='wangzhe'?60:48)}<b>${esc(s.name)}</b><small>${id===nx?'下一場':esc(s.theme)}</small></button>`;}).join('<i class="trArr" aria-hidden="true"></i>')}</div></div>`;}).join('');
+      return`<button class="trNd${TU.sel===id?' on':''}${open?'':' lock'}${done?' done':''}${id===nx?' next':''}${id==='wangzhe'?' boss':''}" data-tu="${id}" ${open?'':'aria-disabled="true"'} style="--sc:${s.col}" aria-pressed="${TU.sel===id}">${done?'<i class="trOk">✓</i>':open?'':'<i class="trLk" aria-hidden="true">🔒</i>'}${crest(s,id==='wangzhe'?60:48)}<b>${esc(s.name)}</b><small>${id===nx?'下一場':esc(s.theme)}</small></button>`;}).join('<i class="trArr" aria-hidden="true"></i>')}</div></div>`;}).join('');
   renderIntel();}
 export function renderIntel(){const pf=profCur(),id=TU.sel,s=SCHOOLS[id],el=$('tuIntel');if(!el)return;if(!s){el.innerHTML='';return;}
   const T=tourOf(pf),tries=T.tries[id]|0,clr=T.clear[id],open=!!pf&&tourOpen(pf,id),K=SCOUT[id]||{rate:[],tac:{},tips:[]};
-  const hist=clr?`已經打贏（${clr.score}）`:tries?`挑戰過 ${tries} 次`:'第一次挑戰';
+  const prev=SCHOOLS[SCHOOL_ORDER[SCHOOL_ORDER.indexOf(id)-1]],seenAfter=clr&&storyHas(id+'.win');   // 鎖著的學校也選得到（以前按了沒反應，會以為每所內容都一樣）：說明要先打贏哪一所，劇情不給先看
+  const hist=!open&&prev?`打贏「${prev.name}」後開放`:clr?`已經打贏（${clr.score}）`:tries?`挑戰過 ${tries} 次`:'第一次挑戰';
   el.className=TU.view==='scout'?'tuIntel srWrap':'sec tuIntel trSel';el.style.setProperty('--sc',s.col);
   // 路線圖下面：選中的學校一條，只有一顆主按鈕
   if(TU.view!=='scout'){el.innerHTML=`${crest(s,72)}<div class="trSN"><small>${tierOf(id).name}・${roundOf(id)}</small><b></b><em>${esc(s.theme)}的球隊</em></div>
       <div class="trSD"><p></p><div>${s.stars.map(x=>`<span><b>${esc(x.name)}</b> ${ROLE[x.role].name}・${x.traits.map(t=>TRAITS[t].name).join('、')}</span>`).join('')}</div></div>
-      <div class="trSB"><button class="mb big" id="tuScout" ${open?'':'disabled'}>看對手 ▶</button><small>${hist}</small>${storyHas(id+'.pre')?'<button class="tb" id="tuStory">重看賽前劇情</button>':''}</div>`;
+      <div class="trSB"><button class="mb big" id="tuScout" ${open?'':'disabled'}>看對手 ▶</button><small>${hist}</small>${open&&storyHas(id+'.pre')?'<button class="tb" id="tuStory">重看賽前劇情</button>':''}${seenAfter?'<button class="tb" id="tuStory2">重看賽後劇情</button>':''}</div>`;
     el.querySelector('.trSN b').textContent=s.name;el.querySelector('.trSD p').textContent=s.note||'';return;}
   // 球探報告
   const lo=pf?normLo(pf.sets[pf.set],'oh',slotsOf(pf)):null,have=new Set(lo?[lo.act,lo.act2,...lo.pas]:[]),reco=tourReco(id).filter(c=>TS[c]).slice(0,4);
@@ -71,5 +72,6 @@ document.addEventListener('click',e=>{if($('vTour').hidden)return;
   if(e.target.closest('#tuBack')){if(TU.view==='scout'){TU.view='map';renderTour();}else toMenu('vMenu');return;}
   if(e.target.id==='tuSkill'){openProfile({school:TU.sel});return;}
   if(e.target.id==='tuGo'){MATCH.mode='tour';MATCH.school=TU.sel;MATCH.career=false;playStory(TU.sel+'.pre',()=>show('vPrep'),{once:true});return;}
-  if(e.target.id==='tuStory'){playStory(TU.sel+'.pre',null,{nosave:true});return;}});
+  if(e.target.id==='tuStory'){playStory(TU.sel+'.pre',null,{nosave:true});return;}
+  if(e.target.id==='tuStory2'){playStory(TU.sel+'.win',null,{nosave:true,extra:{win:1}});return;}});
 }

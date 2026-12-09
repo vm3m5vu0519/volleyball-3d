@@ -50,7 +50,7 @@ export function lobbyArtSync(){const menu=$('vMenu');if(!menu)return;
   const a=lbaOrder().find(x=>LBA.ok[x.id]);
   if(!a){lbaClear();lbaLoad();return;}
   const wait=LOBBY_ART.some(x=>LBA.ok[x.id]===undefined);LBA.t0=LBA.t0||Date.now();
-  if(!LBA.cur){if(wait&&Date.now()-LBA.t0<1800&&!LBA.intro&&lbaMotion()){lbaLoad();setTimeout(lobbyArtSync,300);return;}   /* 開場要好幾位一起出現：等其他圖一下（最多 1.8 秒） */
+  if(!LBA.cur){if(wait&&Date.now()-LBA.t0<5000&&!LBA.intro&&lbaMotion()){lbaLoad();setTimeout(lobbyArtSync,300);return;}   /* 開場要好幾位一起出現：等其他圖一下（最多 5 秒；原本 1.8 秒，手機走對外通道時圖還沒到就放棄，開場動畫整個不播） */
     lbaShow(a);lbaIntro();}else lbaFill();
   if(!LBA.t&&LBA.intro!==1&&lbaMotion())LBA.t=setInterval(lbaTurn,LBA.TURN);
   lbaLoad();}
