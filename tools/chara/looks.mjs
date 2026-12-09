@@ -154,3 +154,38 @@ export const CHIBI = {
   yuki: '1girl, solo, light purple hair, long hair, low ponytail, hair over shoulder, blunt bangs, purple eyes, half-closed eyes, smug, ' + kitG('purple'),
 };
 for (const k in CHIBI_POSE) POSES[k] = { w: 832, h: 1216, prompt: '', neg: '' };
+
+// 2026-12-09：全國大賽對手王牌的立繪（劇情對話用，暫時版）。使用者說「不用太好」，所以只出半身、不放大、每人一兩張挑一張。
+//   代號＝rv_<學校><第幾位>，順序跟 src/data/tournament.js 的 stars 一樣。球衣用學校的代表色，跟我方（黑白底）分得開。
+const rival = (g, col, look, pose, not = '') => ({
+  name: '對手', zh: '',
+  prompt: `${g === 'f' ? '1girl, solo, original, young woman, slender' : '1boy, solo, original, young man, male focus'}, athletic, ${look}, volleyball player, sportswear, sleeveless shirt, (${col} shirt:1.3), black trim, (black shorts:1.2), ${col} wristband, ${col} and black color scheme`,
+  pose: `cowboy shot, ${pose}, looking at viewer, white background, simple background`,
+  neg: `${g === 'f' ? '1boy, cleavage, large breasts, navel, midriff, skirt' : '1girl, breasts, long eyelashes, feminine'}, hat, multiple boys, multiple girls, jacket${not ? ', ' + not : ''}`,
+});
+export const RIVALS = {
+  rv_hedi0: ['石原 大吾', rival('m', 'green', 'muscular, broad shoulders, short hair, spiked hair, brown hair, thick eyebrows, brown eyes, grin', 'flexing, clenched hand')],
+  rv_nanmen0: ['左近 透', rival('m', 'pink', 'slender, dark purple hair, medium hair, hair over one eye, purple eyes, smirk, half-closed eyes', 'left hand raised, open hand')],
+  rv_qingshan0: ['守谷 結', rival('f', 'aqua', 'short hair, bob cut, black hair, green eyes, determined, closed mouth, knee pads', 'leaning forward, arms together, outstretched arms')],
+  rv_qingshan1: ['早瀨 凜', rival('f', 'aqua', 'long hair, high ponytail, black hair, blue eyes, expressionless, tsurime', 'holding volleyball, one hand, arm up')],
+  rv_gangdu0: ['鳶沢 翔', rival('m', 'sky blue', 'tall, lanky, messy hair, short hair, light brown hair, sharp eyes, yellow eyes, cocky grin', 'pointing up, hand on own hip')],
+  rv_gangdu1: ['巌 剛志', rival('m', 'sky blue', 'very tall, muscular, broad shoulders, buzz cut, black hair, tan, stern, frown', 'crossed arms')],
+  rv_beichen0: ['北斗 七海', rival('f', 'yellow', 'long hair, straight hair, dark blue hair, star hair ornament, yellow eyes, gentle smile', 'index finger raised, hand on own hip')],
+  rv_beichen1: ['疾風 隼', rival('m', 'yellow', 'slender, short hair, swept-back hair, blonde hair, blue eyes, energetic, open mouth, grin', 'leaning forward, clenched hands')],
+  rv_bailu0: ['白鳥 雅', rival('f', 'lavender', 'long hair, hime cut, blunt bangs, light purple hair, purple eyes, calm, expressionless, closed mouth', 'holding notebook, holding pen', 'white hair')],
+  rv_bailu1: ['鷺宮 千里', rival('f', 'lavender', 'short hair, asymmetrical hair, black hair, purple streaked hair, purple eyes, playful smile, one eye closed', 'hand up, v, left hand')],
+  rv_tiebi0: ['鋼田 城', rival('m', 'navy blue', 'very tall, muscular, undercut, grey hair, grey eyes, expressionless, stoic', 'crossed arms')],
+  rv_tiebi1: ['鐵谷 剛', rival('m', 'navy blue', 'muscular, broad shoulders, very short hair, black hair, tan, bandaid on nose, fierce, grin', 'fist in hand')],
+  rv_tiebi2: ['護國 守', rival('m', 'navy blue', 'short, messy hair, brown hair, headband, brown eyes, determined, knee pads', 'leaning forward, arms together, outstretched arms')],
+  rv_leiting0: ['雷電 豪', rival('m', 'orange', 'muscular, spiked hair, blonde hair, orange eyes, wild grin, sharp teeth', 'left hand raised, clenched hand')],
+  rv_leiting1: ['轟 烈', rival('m', 'orange', 'muscular, spiked hair, red hair, red eyes, open mouth, shouting, angry', 'clenched hands, arms up')],
+  rv_leiting2: ['霹靂 光', rival('f', 'orange', 'short hair, blonde hair, hairclip, yellow eyes, smug, smirk', 'holding volleyball, one hand, hand on own hip')],
+  rv_cangqiong0: ['天野 蒼', rival('f', 'light blue', 'long hair, light blue hair, glasses, blue eyes, calm, slight smile', 'adjusting eyewear, hand on own hip')],
+  rv_cangqiong1: ['空閑 遥', rival('f', 'light blue', 'medium hair, wavy hair, light brown hair, half-closed eyes, sleepy, smile, head tilt', 'arms behind back')],
+  rv_cangqiong2: ['翼 飛鳥', rival('m', 'light blue', 'very tall, slender, short hair, white hair, light blue eyes, serene, slight smile', 'hand on own hip')],
+  rv_wangzhe0: ['皇 獅王', rival('m', 'gold', 'tall, muscular, long hair, wild hair, blonde hair, golden eyes, confident, fierce, smirk', 'crossed arms')],
+  rv_wangzhe1: ['左京 院', rival('m', 'gold', 'slender, slicked back hair, black hair, narrow eyes, red eyes, sinister smile', 'left hand raised, open hand')],
+  rv_wangzhe2: ['城之內 塔', rival('m', 'gold', 'very tall, broad shoulders, short hair, silver hair, grey eyes, stoic, expressionless', 'crossed arms')],
+  rv_wangzhe3: ['帝 司', rival('m', 'gold', 'slender, neat hair, medium hair, dark red hair, red eyes, elegant, gentle smile', 'hand on own chest')],
+};
+for (const k in RIVALS) { LOOKS[k] = RIVALS[k][1]; LOOKS[k].name = RIVALS[k][0]; }
