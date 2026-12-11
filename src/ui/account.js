@@ -1,6 +1,6 @@
 // 帳號（設定頁裡的一列＋對話框）：綁手機號碼、產生連結碼、在這台電腦登入、登出
 // 只有從遊戲伺服器開的網頁才會出現（core/cloud.js 的 cloudOn）；離線版、測試畫面完全不變。
-import { cloudAccount, cloudBindPhone, cloudLinkCode, cloudLocal, cloudLogin, cloudLoginCancel, cloudLogout, cloudOn, cloudUseLocal, cloudUseRemote } from '../core/cloud.js';
+import { cloudAccount, cloudBindPhone, cloudLinkCode, cloudLocal, cloudLogin, cloudLoginCancel, cloudLogout, cloudName, cloudOn, cloudUseLocal, cloudUseRemote } from '../core/cloud.js';
 import { $ } from '../core/dom.js';
 
 const acEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -12,6 +12,9 @@ function acSummary(kv) {
   if (!pfs.length) return '（沒有角色檔案）';
   return pfs.map(pf => `${acEsc(pf.name || '無名球員')}：${pf.games | 0} 場、大賽贏 ${Object.keys((pf.tour && pf.tour.clear) || {}).length} 校`).join('<br>');
 }
+
+// 這份存檔有沒有真的玩過：任何一個角色打過比賽或大賽贏過學校
+function acPlayed(kv) { let d = null; try { d = JSON.parse((kv || {})['vb-profiles'] || 'null'); } catch (e) {} return !!(d && Array.isArray(d.slots) && d.slots.some(pf => pf && ((pf.games | 0) > 0 || Object.keys((pf.tour && pf.tour.clear) || {}).length))); }
 
 function acDialog(html) {
   let el = $('vAcc');
@@ -26,11 +29,32 @@ async function acRender() {
   const row = $('acRow'); if (!row) return;
   const info = row.querySelector('.acInfo'), btns = row.querySelector('.acBtns');
   let a; try { a = await cloudAccount(); } catch (e) { info.textContent = '連不上伺服器存檔'; btns.innerHTML = ''; return; }
-  info.textContent = a.phone ? `手機 ${a.phone}（存檔已同步）` : '還沒綁手機：只有這台瀏覽器能用（存檔已同步）';
+  info.textContent = a.phone ? `手機 ${a.phone}（存檔已同步）` : a.name ? `名字 ${a.name}（存檔已同步；換網址或換裝置輸入同一個名字就接得回來）` : '還沒取名字：只有這台瀏覽器能用（存檔已同步）';
+  if (!a.phone && !a.name && !acSt.asked) { acSt.asked = true; let skip = false; try { skip = navigator.webdriver || sessionStorage.getItem('ac-name-skip') === '1'; } catch (e) {} if (!skip) acNameDlg(true); }
   btns.innerHTML = (a.phone ? '<button class="tb" data-a="link">產生連結碼</button>' : '<button class="tb" data-a="bind">綁定手機號碼</button>') +
-    (a.phone ? '<button class="tb" data-a="login">換別的帳號登入</button>' : '<button class="tb" data-a="login">在這台登入</button>') + (a.phone ? '<button class="tb" data-a="logout">登出</button>' : '');
-  btns.querySelectorAll('button').forEach(b => b.onclick = () => ({ bind: acBind, link: acLink, login: acLoginDlg, logout: acLogoutDlg })[b.dataset.a]());
+    (a.phone ? '' : `<button class="tb" data-a="name">${a.name ? '換名字登入' : '用名字登入'}</button>`) + (a.phone ? '<button class="tb" data-a="login">換別的帳號登入</button>' : '<button class="tb" data-a="login">用手機登入</button>') + (a.phone ? '<button class="tb" data-a="logout">登出</button>' : '');
+  btns.querySelectorAll('button').forEach(b => b.onclick = () => ({ bind: acBind, link: acLink, login: acLoginDlg, logout: acLogoutDlg, name: () => acNameDlg(false) })[b.dataset.a]());
 }
+
+// 用名字登入（沒有密碼，最簡單）：第一次來會自動跳出來；換網址、換裝置輸入同一個名字就把存檔接回來
+const acSt = { asked: false };
+function acNameDlg(first) {
+  const box = acDialog(`<h2>${first ? '你叫什麼名字？' : '用名字登入'}</h2><p class="sub">輸入一個名字，進度就會跟著這個名字存在伺服器上。之後換網址、換手機或電腦，輸入同一個名字就能接著玩。<br>沒有密碼：知道名字的人也能開這份存檔，請取一個別人猜不到的。</p>
+    <div class="row nForm"><span>名字</span><input id="acName" maxlength="16" placeholder="2～16 個字" autocomplete="username"></div><p class="sub acMsg"></p>
+    <div class="row"><button class="mb" id="acOk">確定</button><button class="mb" id="acNo">${first ? '先不要' : '取消'}</button></div>`);
+  box.querySelector('#acNo').onclick = () => { if (first) { try { sessionStorage.setItem('ac-name-skip', '1'); } catch (e) {} } acClose(); };
+  const go = async () => {
+    let r; try { acMsg(box, '確認中…'); r = await cloudName(box.querySelector('#acName').value); } catch (e) { acMsg(box, e.message, true); return; }
+    if (!r.token) { acClose(); acRender(); return; }                        // 新名字（或本來就是這個名字）：記在這台的帳號上
+    const local = cloudLocal(), remoteHas = !!(r.kv && r.kv['vb-profiles']), localHas = acPlayed(local);   // 這台只有剛開起來自動建的空檔案（沒打過比賽）就不用問，直接接回帳號的
+    if (!remoteHas) { await cloudUseLocal(r); acClose(); acRender(); return; }
+    if (!localHas) { await acRemote(box, r); return; }
+    acChoose(r, local);
+  };
+  box.querySelector('#acOk').onclick = go; box.querySelector('#acName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); };
+  box.querySelector('#acName').focus();
+}
+export function acNamePrompt() { acNameDlg(true); }
 
 function acBind() {
   const box = acDialog(`<h2>綁定手機號碼</h2><p class="sub">綁定之後，可以在別台電腦用「手機號碼＋連結碼」登入同一個帳號。不會發簡訊；伺服器不存原始號碼，只存號碼的雜湊值（看不出原本的號碼）。</p>
@@ -67,7 +91,7 @@ function acLoginDlg() {
 function acChoose(login, local) {
   const box = acDialog(`<h2>要用哪一份存檔？</h2><p class="sub">這台電腦本來就有存檔。選一份，另一份會被蓋掉。</p>
     <div class="row" style="align-items:stretch">
-      <div style="flex:1;min-width:14em;padding:10px 12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.2);display:flex;flex-direction:column;gap:8px;align-items:flex-start"><h3 style="margin:0">帳號（手機 ${acEsc(login.phone)}）</h3><p class="sub">${acSummary(login.kv)}</p><button class="mb" id="acR">用帳號的</button></div>
+      <div style="flex:1;min-width:14em;padding:10px 12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.2);display:flex;flex-direction:column;gap:8px;align-items:flex-start"><h3 style="margin:0">帳號（${login.name ? '名字 ' + acEsc(login.name) : '手機 ' + acEsc(login.phone)}）</h3><p class="sub">${acSummary(login.kv)}</p><button class="mb" id="acR">用帳號的</button></div>
       <div style="flex:1;min-width:14em;padding:10px 12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.2);display:flex;flex-direction:column;gap:8px;align-items:flex-start"><h3 style="margin:0">這台電腦</h3><p class="sub">${acSummary(local)}</p><button class="mb" id="acL">用這台的</button></div>
     </div><p class="sub acMsg"></p><div class="row"><button class="mb" id="acNo">先不要登入</button></div>`);
   box.querySelector('#acNo').onclick = () => { cloudLoginCancel(); acClose(); };

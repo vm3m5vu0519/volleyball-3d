@@ -28,18 +28,23 @@ function open(root) {
     CREATE TABLE IF NOT EXISTS links(account INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, code_hash TEXT, expires INTEGER);
     CREATE TABLE IF NOT EXISTS kv(account INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, key TEXT, value TEXT, updated INTEGER, PRIMARY KEY(account, key));
     CREATE TABLE IF NOT EXISTS files(account INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, store TEXT, id TEXT, meta TEXT, data BLOB, size INTEGER, updated INTEGER, PRIMARY KEY(account, store, id));`);
+  // 名字登入（2026-12-11）：舊資料庫補欄位。name_key＝整理過、轉小寫的名字（不能重複），name_show＝玩家打的樣子
+  for (const c of ['name_key TEXT', 'name_show TEXT']) { try { db.exec('ALTER TABLE accounts ADD COLUMN ' + c); } catch (e) {} }
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS accounts_name ON accounts(name_key)');
   const sha = s => crypto.createHash('sha256').update(s).digest('hex');
   const phoneHash = p => crypto.createHmac('sha256', SECRET).update(p).digest('hex');
   const Q = {
     newAcc: db.prepare('INSERT INTO accounts(created, seen) VALUES(?, ?)'),
     newTok: db.prepare('INSERT INTO tokens(hash, account, created, seen, agent) VALUES(?, ?, ?, ?, ?)'),
-    tok: db.prepare('SELECT t.account AS id, a.phone_show AS phone FROM tokens t JOIN accounts a ON a.id = t.account WHERE t.hash = ?'),
+    tok: db.prepare('SELECT t.account AS id, a.phone_show AS phone, a.name_show AS name FROM tokens t JOIN accounts a ON a.id = t.account WHERE t.hash = ?'),
     seen: db.prepare('UPDATE tokens SET seen = ? WHERE hash = ?'),
     accSeen: db.prepare('UPDATE accounts SET seen = ? WHERE id = ?'),
     byPhone: db.prepare('SELECT id FROM accounts WHERE phone_hash = ?'),
     setPhone: db.prepare('UPDATE accounts SET phone_hash = ?, phone_show = ? WHERE id = ?'),
     delTok: db.prepare('DELETE FROM tokens WHERE hash = ?'),
-    delAnon: db.prepare('DELETE FROM accounts WHERE id = ? AND phone_hash IS NULL'),
+    delAnon: db.prepare('DELETE FROM accounts WHERE id = ? AND phone_hash IS NULL AND name_key IS NULL'),
+    byName: db.prepare('SELECT id, name_show AS name, phone_hash FROM accounts WHERE name_key = ?'),
+    setName: db.prepare('UPDATE accounts SET name_key = ?, name_show = ? WHERE id = ?'),
     setLink: db.prepare('INSERT INTO links(account, code_hash, expires) VALUES(?, ?, ?) ON CONFLICT(account) DO UPDATE SET code_hash = excluded.code_hash, expires = excluded.expires'),
     link: db.prepare('SELECT code_hash, expires FROM links WHERE account = ?'),
     delLink: db.prepare('DELETE FROM links WHERE account = ?'),
@@ -56,6 +61,8 @@ function open(root) {
   return { db, Q, tx, sha, phoneHash };
 }
 
+// 名字整理：全形半形統一、前後空白去掉、中間連續空白併成一個；2～16 個字
+function normName(s) { const n = String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, ' ').trim(); const len = [...n].length; return len >= 2 && len <= 16 && !/[\u0000-\u001f<>]/.test(n) ? n : ''; }
 // 手機號碼整理：台灣手機 09xxxxxxxx（+886 9… 也行），其他國家 + 開頭 8～15 碼
 function normPhone(s) {
   s = String(s || '').replace(/[\s()-]/g, '');
@@ -91,7 +98,7 @@ function create(root) {
     const m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.authorization || ''); if (!m) return null;
     const h = S.sha(m[1]), a = S.Q.tok.get(h); if (!a) return null;
     const now = Date.now(); S.Q.seen.run(now, h); S.Q.accSeen.run(now, a.id);
-    return { id: a.id, phone: a.phone, tokHash: h };
+    return { id: a.id, phone: a.phone, name: a.name, tokHash: h };
   }
 
   async function handle(req, res) {
@@ -117,8 +124,22 @@ function create(root) {
       }
 
       const a = auth(req);
+      // 用名字登入（最簡單的做法，沒有密碼：知道名字的人就能讀寫那份存檔；綁了手機的帳號不能這樣登入）。
+      // 名字已經有人用 → 回傳那個帳號的新憑證和存檔（跟連結碼登入一樣，由玩家決定用哪一份）；沒人用 → 把名字記在目前這個帳號上
+      if (p[0] === 'account' && p[1] === 'name' && M === 'POST') {
+        const b = await jsonBody(req, 4096), nm = normName(b.name);
+        if (!nm) return err(res, 400, '名字要 2～16 個字，不能有 < > 或換行');
+        const key = nm.toLowerCase(), o = S.Q.byName.get(key);
+        if (o) {
+          if (a && a.id === o.id) return send(res, 200, { name: o.name, same: true });
+          if (o.phone_hash) return err(res, 409, '這個名字的帳號有綁手機，請用手機號碼和連結碼登入');
+          return send(res, 200, { token: newToken(o.id, req), name: o.name, ...snapshot(o.id) });
+        }
+        if (!a) return err(res, 401, '憑證無效');
+        S.Q.setName.run(key, nm, a.id); return send(res, 200, { name: nm, created: true });
+      }
       if (!a) return err(res, 401, '憑證無效');
-      if (p[0] === 'account' && !p[1] && M === 'GET') return send(res, 200, { phone: a.phone || null });
+      if (p[0] === 'account' && !p[1] && M === 'GET') return send(res, 200, { phone: a.phone || null, name: a.name || null });
       // 綁定手機號碼（之後才能在別台電腦登入）
       if (p[0] === 'account' && p[1] === 'phone' && M === 'POST') {
         const b = await jsonBody(req, 4096), ph = normPhone(b.phone);

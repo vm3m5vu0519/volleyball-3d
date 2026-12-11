@@ -100,6 +100,8 @@ export const cloudLinkCode = () => cloudJson('account/link', { json: {} });
 export const cloudLocal = () => cloudLocalKv();
 /** 在這台電腦登入：回傳 {token, phone, kv, files}，還沒切換，等玩家選要用哪一份 */
 export async function cloudLogin(phone, code) { cloudSt.hold = true; try { return await cloudJson('account/login', { json: { phone, code } }, null); } catch (e) { cloudSt.hold = false; throw e; } }
+/** 用名字登入（沒有密碼）。名字已經有人用：回傳 {token, name, kv, files}，還沒切換，等玩家選要用哪一份；沒人用：記在目前的帳號上，回傳 {name, created} */
+export async function cloudName(name) { cloudSt.hold = true; let r; try { r = await cloudJson('account/name', { json: { name } }); } catch (e) { cloudSt.hold = false; throw e; } if (!r.token) cloudSt.hold = false; return r; }
 /** 登入後取消（不切換） */
 export function cloudLoginCancel() { cloudSt.hold = false; }
 
