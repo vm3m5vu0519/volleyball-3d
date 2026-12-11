@@ -16,6 +16,7 @@ src, nohead, out = sys.argv[1:4]; UP = float(sys.argv[4]) if len(sys.argv) > 4 e
 os.makedirs(os.path.join(out, 'parts'), exist_ok=True)
 A = Image.open(src).convert('RGB'); W, H = A.size; C = Image.open(nohead).convert('RGB').resize((W, H), Image.LANCZOS)
 ses = new_session('isnet-anime'); aA, aC = [np.asarray(remove(im, session=ses, only_mask=True)).astype(np.float32) / 255 for im in (A, C)]
+aA, aC = [np.asarray(Image.fromarray((x * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.4))).astype(np.float32) / 255 for x in (aA, aC)]   # 分割的邊緣有鋸齒和網點，先抹順
 f = lambda im: np.asarray(im.filter(ImageFilter.GaussianBlur(1.2))).astype(np.float32); a, c = f(A), f(C)
 # 頭：原圖是人、沒頭的圖那裡不是人（或顏色差很多）。取最上面的一大塊，往下只到脖子多一點
 m = (aA > .5) & ((aC < .5) | (np.abs(a - c).sum(axis=2) > 90)); m = ndi.binary_opening(m, iterations=1)
@@ -35,7 +36,9 @@ def clean(im, al):
     e = edge(al)[..., None]; return Image.fromarray(np.clip(np.where((e > .02) & (e < .98), (px - (1 - e) * bg) / np.maximum(e, .25), px), 0, 255).astype('uint8'))
 A2, C2 = clean(A, aA), clean(C, aC)
 rgba = lambda im, alpha: Image.fromarray(np.dstack([np.asarray(im), (np.clip(alpha, 0, 1) * 255).astype('uint8')]), 'RGBA')
-hd = soft(ndi.binary_dilation(head, iterations=3), 1.5)[..., None]
+# 身體那一層：頭的範圍換成沒頭的圖；但脖子旁邊、髮尾蓋住肩膀領口的地方留著原圖的頭髮當墊底，頭偏的時候才不會露出縫
+rowsY = np.arange(H)[:, None]; under = head & (rowsY >= stump - 8) & ndi.binary_dilation(aC > .5, iterations=16)
+hd = soft(ndi.binary_dilation(head, iterations=3) & ~ndi.binary_dilation(under, iterations=3), 1.5)[..., None]
 L = {'body': rgba(Image.fromarray((np.asarray(C2) * hd + np.asarray(A2) * (1 - hd)).astype('uint8')), edge(aC) * hd[..., 0] + edge(aA) * (1 - hd[..., 0])),
      'head': rgba(A2, soft(head) * edge(aA)), 'face': rgba(A, soft(face, 2.5))}
 parts = []
