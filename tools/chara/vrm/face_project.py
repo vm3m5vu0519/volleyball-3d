@@ -128,6 +128,10 @@ if FEAT and FEAT2:
             if on(basis.data[i].co): kb.data[i].co = hide(basis.data[i].co)
         n += 1; print('blink key', kb.name)
     me.update(); print('blink keys', n)
+    nb = 0
+    for g in arm.data.vrm_addon_extension.vrm0.blend_shape_master.blend_shape_groups:      # 眨眼設成「只有開和關」，照規格的顯示端就不會停在中間
+        if g.preset_name.startswith('blink'): g.is_binary = True; nb += 1
+    print('binary blink groups', nb)
 
 # 4. 身體的膚色跟著臉：身體貼圖上接近原本膚色的像素，整批移到臉的膚色（衣服的顏色離得遠，不會動到）
 for o in ms:

@@ -44,6 +44,8 @@ if LAYERS:
         for x in range(e.shape[1]):
             ys = np.nonzero(on[:, x])[0]
             if len(ys): t = ys[0] + keep; e[t:, x, 3] *= np.clip(1 - (np.arange(e.shape[0] - t)) / 3, 0, 1)
+    lab, n = ndi.label(e[..., 3] > .3)                           # 只留最大的一塊，眼尾斷掉的小黑點清掉
+    if n > 1: sz = ndi.sum(e[..., 3] > .3, lab, range(1, n + 1)); e[..., 3] *= ndi.binary_dilation(lab == (int(np.argmax(sz)) + 1), iterations=3)
     e[..., :3] *= C.get('closed_dark', 1.0)                     # 顏色壓深，跟睜眼的眼線一致
     ec = Image.fromarray((e * 255).astype('uint8'), 'RGBA'); eyec = Image.new('RGBA', eye.size, (0, 0, 0, 0)); eyec.paste(ec, (cb[0] - ex, cb[1] - ey))   # 對齊到睜眼那塊的座標
 bx, by = C['brow'][:2]; brow = patch(C['brow']); th = math.radians(C['roll'])
