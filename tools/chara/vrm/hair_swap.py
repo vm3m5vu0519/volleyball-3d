@@ -28,7 +28,7 @@ sa = extB.vrm0.secondary_animation
 for i in reversed(range(len(sa.bone_groups))):
     if 'hair' in sa.bone_groups[i].comment.lower(): sa.bone_groups.remove(i)
 bpy.context.view_layer.objects.active = armB; bpy.ops.object.mode_set(mode='EDIT')
-dead = [b for b in armB.data.edit_bones if b.name.startswith(('J_Sec_Hair', 'HairJoint'))]; nd = len(dead)
+dead = [b for b in armB.data.edit_bones if b.name.startswith(('J_Sec_Hair', 'HairJoint', 'HairGen'))]; nd = len(dead)
 for b in dead: armB.data.edit_bones.remove(b)
 bpy.ops.object.mode_set(mode='OBJECT')
 print('removed hair objs', len(old), 'bones', nd)
