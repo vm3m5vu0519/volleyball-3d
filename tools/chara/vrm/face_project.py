@@ -1,13 +1,13 @@
 # 臉用畫的貼上去（暫時版 2026-12-16）：把一張「沒有頭髮的臉」的圖，照它的角度投影到模型的臉上，烤進臉部皮膚的貼圖；
 # 原本 3D 的眼白、虹膜、高光、眼線、睫毛、眉毛拿掉，眼眶補平，眼睛直接是圖上畫的。
-#   blender -b --python tools/chara/vrm/face_project.py -- <輸入.vrm> <臉圖.png> <輸出.vrm> <標記.json> [貼圖大小=2048] [睜眼層.png] [閉眼層.png]
+#   blender -b --python tools/chara/vrm/face_project.py -- <輸入.vrm> <臉圖.png> <輸出.vrm> <標記.json> [貼圖大小=2048] [睜眼層.png] [閉眼層.png] [眉毛層.png]
 # 有給最後那張圖時，會多做一層只有眼睛眉毛的薄片（材質名含 EyeThrough），顯示端把它往鏡頭推近一點，眼睛就會透過瀏海看得到。
 # 標記.json：圖上的幾個點（像素，原點在左上）：{"eyeR":[x,y],"eyeL":[x,y],"mouth":[x,y],"chin":[x,y],"top":[x,y]}（R/L 是角色自己的右、左）
 import bpy, bmesh, sys, os, json, shutil, math, numpy as np
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
-a = sys.argv[sys.argv.index('--') + 1:]; SRC, IMG, OUT, LMK = [os.path.abspath(p) for p in a[:4]]; TS = int(a[4]) if len(a) > 4 else 2048; FEAT = os.path.abspath(a[5]) if len(a) > 5 else None; FEAT2 = os.path.abspath(a[6]) if len(a) > 6 else None
+a = sys.argv[sys.argv.index('--') + 1:]; SRC, IMG, OUT, LMK = [os.path.abspath(p) for p in a[:4]]; TS = int(a[4]) if len(a) > 4 else 2048; FEAT = os.path.abspath(a[5]) if len(a) > 5 else None; FEAT2 = os.path.abspath(a[6]) if len(a) > 6 else None; FEAT3 = os.path.abspath(a[7]) if len(a) > 7 else None
 lm = json.load(open(LMK, encoding='utf8'))
 clear_scene(); arm, ms = import_vrm(SRC); face = next(o for o in ms if 'face' in o.name.lower()); me = face.data; mw = face.matrix_world
 slot = {m.name: i for i, m in enumerate(me.materials)}; key = lambda k: next(i for n, i in slot.items() if k in n)
@@ -83,7 +83,7 @@ new = bpy.data.images.new('haru_face_painted', TS, TS, alpha=True); img_set(new,
 dbg = os.path.splitext(OUT)[0].replace('.vrm', '') + '-facetex.png'; cp = new.copy(); cp.filepath_raw = dbg; cp.file_format = 'PNG'; cp.save()
 print('baked', round(float((w > .5).mean()), 3), 'skin', sk.round(3), 'dbg', dbg)
 # 3b. 眼睛做成薄片：眼睛附近的臉皮複製一層、往外推一點點，貼只有眼睛眉毛的透明圖（顯示端可以讓它透過瀏海）。
-#     有閉眼層時再複製一層貼閉眼的圖，平常縮成一個點藏在頭裡；眨眼的形狀鍵把兩層互換（睜眼層縮進去、閉眼層放出來）。
+#     有閉眼層時再複製一層貼閉眼的圖，平常上下壓扁成一條線（看不到）；眨眼的形狀鍵把兩層互換（睜眼層壓扁、閉眼層展開）。
 def eye_layer(path, name):
     fpx = img_get(bpy.data.images.load(path))
     fa = ((fpx[y0, x0, 3:] * (1 - fx) + fpx[y0, x0 + 1, 3:] * fx) * (1 - fy) + (fpx[y0 + 1, x0, 3:] * (1 - fx) + fpx[y0 + 1, x0 + 1, 3:] * fx) * fy)[..., 0]
@@ -107,9 +107,11 @@ def eye_layer(path, name):
     print('eye layer', name, 'faces', len(nfs)); return idx
 if FEAT:
     open_idx = eye_layer(FEAT, 'EyeThrough')
+if FEAT3: eye_layer(FEAT3, 'EyeThroughBrow')
 if FEAT and FEAT2:
     close_idx = eye_layer(FEAT2, 'EyeThroughClose'); kbs = me.shape_keys.key_blocks; basis = kbs[0]; inv = mw.inverted()
-    hide = lambda co: inv @ Vector((.03 if (mw @ co).x > 0 else -.03, 0.0, eye_z))          # 藏在頭裡、眼睛後面的一個點
+    def hide(co):                                                # 壓扁到閉眼那條線的高度（面積變零就看不到）；中間過程像眼皮蓋下來，不會整隻眼睛縮小
+        w = mw @ co; return inv @ Vector((w.x, w.y, eye_z - .002))
     rest = {i: basis.data[i].co.copy() for i in close_idx}
     for i in close_idx:                                          # 閉眼層平常縮成一點
         h = hide(rest[i]); me.vertices[i].co = h
