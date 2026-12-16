@@ -5,6 +5,7 @@
 #   1. 內層的彩色髮片（跟主髮色差很多的那些）只在下半露色，上半改成主髮色，分線處才不會露出內層的顏色；並把它們加寬，下緣連成一片而不是一撮撮尖的。
 #   2. 呆毛（最高的那一片）從一根直線改成往角色右邊彎的彎月形（根粗尖細）。
 #   blender -b --python tools/chara/vrm/hair_paint.py -- <輸入.vrm> <輸出.vrm> [線的顏色 r,g,b=0.72,0.74,0.80] [邊線濃度=0.5] [髮絲線濃度=0.15]
+# 環境變數 HAIR_SHADE=1：加色塊明暗（頭頂一圈斷續的亮環、髮尾一段淡影；邊界照整頭的高度和方位算，不是每片各畫各的）。HAIR_TIPC 是影子的顏色倍率
 # 環境變數 HAIR_INNER=r,g,b 可指定內層髮色（HairDeck 預測的顏色常比立繪淡）
 import bpy, sys, os, shutil, math, numpy as np
 from mathutils import Vector
@@ -20,6 +21,9 @@ tex = np.ones((H, W, 4), np.float32); rng = np.random.default_rng(7); loops = [[
 for p in me.polygons: loops[isl[p.index]].extend(p.loop_indices)
 vv = (np.arange(H) + .5) / H * OH - .5; v0 = np.clip(np.floor(vv).astype(int), 0, OH - 2); fv = np.clip(vv - v0, 0, 1)[:, None]
 INNER = np.array([float(v) for v in os.environ['HAIR_INNER'].split(',')], np.float32) if os.environ.get('HAIR_INNER') else None
+SHADE = os.environ.get('HAIR_SHADE', '') not in ('', '0')        # HAIR_SHADE=髮尾暗部高度,亮環高度,亮環半寬（佔整頭高度的比例）；填 1 用預設
+SH = [float(v) for v in os.environ['HAIR_SHADE'].split(',')] if SHADE and ',' in os.environ['HAIR_SHADE'] else [.2, .70, .04]
+TIPC = np.array([float(v) for v in os.environ.get('HAIR_TIPC', '0.86,0.86,0.93').split(',')], np.float32)
 FIX = os.environ.get('HAIR_FIX', '1') != '0'; mw = hair.matrix_world; inv = mw.inverted()
 cv = [dict() for _ in range(n)]                                   # 每片髮片：頂點 → 沿長度的位置 v
 for k in range(n):
@@ -39,6 +43,7 @@ for k in range(n):
     us = np.array([uv[l].uv.x for l in loops[k]]); x = min(int((us.min() + us.max()) / 2 * OW), OW - 1); colk.append(o[:, x, :3].mean(0))
 colk = np.array(colk); inner = (colk.max(1) - colk.min(1)) > .15; main = np.median(colk[~inner], 0) if (~inner).any() else colk.mean(0)
 allz = np.array([p.z for p in W3.values()]); zlo, zhi = np.percentile(allz, 2), np.percentile(allz, 98); ZT = zlo + .30 * (zhi - zlo)
+HC = np.mean(np.array([[p.x, p.y] for p in W3.values()]), 0)
 top = max(range(n), key=lambda k: max(W3[i].z for i in cv[k])); print('cards', n, 'inner', int(inner.sum()), 'main colour', main.round(3), 'ZT', round(float(ZT), 3), 'ahoge card', top)
 if FIX:
     for k in range(n):                                            # 1. 內層髮片加寬
@@ -62,7 +67,14 @@ for k in range(n):
         if INNER is not None: col = col * .35 + INNER[None, :] * .65 * (col.mean(1, keepdims=True) / max(float(col.mean()), 1e-3))
         vs, cs = centre(k); zr = np.array([at(vs, cs, (j + .5) / H).z for j in range(H)]); g = np.clip((zr - ZT) / .025, 0, 1)[:, None]; col = col * (1 - g) + main[None, :] * g
     c = np.repeat(col[:, None, :], CW, 1); line = np.where((col.max(1) - col.min(1) > .15)[:, None], col * .78, LINE[None, :])[:, None, :]            # 彩色的地方用深一點的同色當線，白的地方用灰藍線
-    xs = np.arange(CW); m = np.zeros((H, CW), np.float32)
+    xs = np.arange(CW)
+    if SHADE and k != top:                                             # 色塊明暗：照「整頭」的高度和方位畫，相鄰髮片的邊界接得起來
+        vs_, cs_ = centre(k); pc = [at(vs_, cs_, (j + .5) / H) for j in range(H)]; hz = (np.array([q.z for q in pc]) - zlo) / max(zhi - zlo, 1e-6); ph = np.array([math.atan2(q.x - HC[0], -(q.y - HC[1])) for q in pc])
+        xn = np.abs(2 * (xs + .5) / CW - 1)[None, :]; bt = SH[0] + .035 * np.sin(3 * ph + 1) + .02 * np.sin(7 * ph); br = SH[1] + .02 * np.sin(5 * ph + .5)
+        tip = hz[:, None] < bt[:, None] + .035 * (xn - .5); ring = np.abs(hz[:, None] - br[:, None]) < SH[2] * (1 - 1.15 * xn)
+        if not inner[k]: c = np.where(ring[..., None], c + (1 - c) * .9, c)
+        c = np.where(tip[..., None], c * TIPC[None, None, :], c)
+    m = np.zeros((H, CW), np.float32)
     m += EDGE * np.clip(1 - np.abs(xs - 2.0) / 1.4, 0, 1)[None, :] + EDGE * np.clip(1 - np.abs(xs - (CW - 3.0)) / 1.4, 0, 1)[None, :]     # 兩側邊線
     for _ in range(rng.integers(1, 3)):                                                          # 一兩條淡的髮絲線，只畫一段
         px = rng.uniform(8, CW - 8); a0, a1 = sorted(rng.uniform(0, 1, 2)); a1 = max(a1, a0 + .35); t = (np.arange(H) + .5) / H
