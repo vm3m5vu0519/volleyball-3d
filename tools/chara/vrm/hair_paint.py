@@ -1,8 +1,12 @@
 # 幫 HairDeck 的髮片畫上線條（暫時版 2026-12-16）。
 # HairDeck 給每片髮片的只有「沿長度的一條顏色」（貼圖上 8 像素寬的一欄），髮片上沒有線條和明暗，整頭看起來是平的一塊。
 # 這裡把每片髮片換成比較寬的一欄：底色沿用原本的，兩側畫細邊線、中間加幾條淡的髮絲線，UV 橫向攤開對到這一欄。
+# 另外做三件整理（都可以用環境變數關掉，HAIR_FIX=0）：
+#   1. 內層的彩色髮片（跟主髮色差很多的那些）只在下半露色，上半改成主髮色，分線處才不會露出內層的顏色；並把它們加寬，下緣連成一片而不是一撮撮尖的。
+#   2. 呆毛（最高的那一片）從一根直線改成往角色右邊捲的小圈。
 #   blender -b --python tools/chara/vrm/hair_paint.py -- <輸入.vrm> <輸出.vrm> [線的顏色 r,g,b=0.60,0.64,0.80] [邊線濃度=0.75] [髮絲線濃度=0.3]
-import bpy, sys, os, shutil, numpy as np
+import bpy, sys, os, shutil, math, numpy as np
+from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 a = sys.argv[sys.argv.index('--') + 1:]; SRC, OUT = os.path.abspath(a[0]), os.path.abspath(a[1])
@@ -14,10 +18,47 @@ while W < n * CW: W *= 2
 tex = np.ones((H, W, 4), np.float32); rng = np.random.default_rng(7); loops = [[] for _ in range(n)]
 for p in me.polygons: loops[isl[p.index]].extend(p.loop_indices)
 vv = (np.arange(H) + .5) / H * OH - .5; v0 = np.clip(np.floor(vv).astype(int), 0, OH - 2); fv = np.clip(vv - v0, 0, 1)[:, None]
+FIX = os.environ.get('HAIR_FIX', '1') != '0'; mw = hair.matrix_world; inv = mw.inverted()
+cv = [dict() for _ in range(n)]                                   # 每片髮片：頂點 → 沿長度的位置 v
+for k in range(n):
+    for l in loops[k]: cv[k][me.loops[l].vertex_index] = uv[l].uv.y
+W3 = {i: mw @ me.vertices[i].co for k in range(n) for i in cv[k]}
+def centre(k, nb=16):                                             # 這片髮片沿長度的中心線（分 16 段取平均）
+    b = [[] for _ in range(nb)]
+    for i, v in cv[k].items(): b[min(int(v * nb), nb - 1)].append(W3[i])
+    vs = [(j + .5) / nb for j in range(nb) if b[j]]; cs = [sum(b[j], Vector()) / len(b[j]) for j in range(nb) if b[j]]
+    return vs, cs
+def at(vs, cs, v):
+    j = int(np.clip(np.searchsorted(vs, v) - 1, 0, len(vs) - 2)) if len(vs) > 1 else 0
+    if len(vs) < 2: return cs[0]
+    t = (v - vs[j]) / (vs[j + 1] - vs[j]); return cs[j].lerp(cs[j + 1], min(max(t, -.5), 1.5))
+colk = []
+for k in range(n):
+    us = np.array([uv[l].uv.x for l in loops[k]]); x = min(int((us.min() + us.max()) / 2 * OW), OW - 1); colk.append(o[:, x, :3].mean(0))
+colk = np.array(colk); inner = (colk.max(1) - colk.min(1)) > .15; main = np.median(colk[~inner], 0) if (~inner).any() else colk.mean(0)
+allz = np.array([p.z for p in W3.values()]); zlo, zhi = np.percentile(allz, 2), np.percentile(allz, 98); ZT = zlo + .30 * (zhi - zlo)
+top = max(range(n), key=lambda k: max(W3[i].z for i in cv[k])); print('cards', n, 'inner', int(inner.sum()), 'main colour', main.round(3), 'ZT', round(float(ZT), 3), 'ahoge card', top)
+if FIX:
+    for k in range(n):                                            # 1. 內層髮片加寬
+        if not inner[k] or k == top: continue
+        vs, cs = centre(k)
+        for i, v in cv[k].items():
+            c = at(vs, cs, v); w = W3[i]; g = float(np.clip((ZT + .03 - w.z) / .03, 0, 1)); W3[i] = c + (w - c) * (1 + .9 * g)
+    vs, cs = centre(top); root_low = cs[0].z < cs[-1].z                # 2. 呆毛捲起來
+    L = min(sum((cs[j + 1] - cs[j]).length for j in range(len(cs) - 1)), .085); base = cs[0] if root_low else cs[-1]; S0 = .28; TH = math.radians(255); R = (1 - S0) * L / TH
+    for i, v in cv[top].items():
+        sv = v if root_low else 1 - v; c = at(vs, cs, v); off = W3[i] - c
+        if sv <= S0: nc = base + Vector((0, 0, L * sv)); th = 0.0
+        else: th = (sv - S0) / (1 - S0) * TH; nc = base + Vector((-R + R * math.cos(th), 0, L * S0 + R * math.sin(th)))
+        W3[i] = nc + Vector((off.x * math.cos(th) - off.z * math.sin(th), off.y, off.x * math.sin(th) + off.z * math.cos(th)))
+    for i, w in W3.items(): me.vertices[i].co = inv @ w
+    me.update()
 for k in range(n):
     us = np.array([uv[l].uv.x for l in loops[k]]); u0, u1 = us.min(), us.max(); x = min(int((u0 + u1) / 2 * OW), OW - 1)
     col = o[v0, x, :3] * (1 - fv) + o[v0 + 1, x, :3] * fv                                      # 原本這片髮片沿長度的顏色，拉高到 256 格
-    c = np.repeat(col[:, None, :], CW, 1); line = np.minimum(LINE, col * .78 + LINE * .0)[:, None, :] if col.mean() < .75 else LINE[None, None, :] * np.ones((H, 1, 3), np.float32)
+    if FIX and inner[k] and k != top:                                  # 內層髮片：高的地方改成主髮色
+        vs, cs = centre(k); zr = np.array([at(vs, cs, (j + .5) / H).z for j in range(H)]); g = np.clip((zr - ZT) / .025, 0, 1)[:, None]; col = col * (1 - g) + main[None, :] * g
+    c = np.repeat(col[:, None, :], CW, 1); line = np.where((col.max(1) - col.min(1) > .15)[:, None], col * .78, LINE[None, :])[:, None, :]            # 彩色的地方用深一點的同色當線，白的地方用灰藍線
     xs = np.arange(CW); m = np.zeros((H, CW), np.float32)
     m += EDGE * np.clip(1 - np.abs(xs - 2.0) / 1.4, 0, 1)[None, :] + EDGE * np.clip(1 - np.abs(xs - (CW - 3.0)) / 1.4, 0, 1)[None, :]     # 兩側邊線
     for _ in range(rng.integers(1, 3)):                                                          # 一兩條淡的髮絲線，只畫一段
