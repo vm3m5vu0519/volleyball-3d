@@ -6,6 +6,7 @@
 #   2. 呆毛（最高的那一片）從一根直線改成往角色右邊彎的彎月形（根粗尖細）。
 #   blender -b --python tools/chara/vrm/hair_paint.py -- <輸入.vrm> <輸出.vrm> [線的顏色 r,g,b=0.72,0.74,0.80] [邊線濃度=0.5] [髮絲線濃度=0.15]
 # 環境變數 HAIR_SHADE=1：加色塊明暗（頭頂一圈斷續的亮環、髮尾一段淡影；邊界照整頭的高度和方位算，不是每片各畫各的）。HAIR_TIPC 是影子的顏色倍率
+# 環境變數 HAIR_TIDY=1：整理髮型（髮尾在 HAIR_HEM 的高度切齊並內彎；內層彩色髮片往頭裡收、不加寬；臉前面的髮片修到眼睛高度以上，角色左眼露出、右眼被蓋住；右前方的髮片往眼睛掃 HAIR_SWEEP 公尺；呆毛變細）
 # 環境變數 HAIR_INNER=r,g,b 可指定內層髮色（HairDeck 預測的顏色常比立繪淡）
 import bpy, sys, os, shutil, math, numpy as np
 from mathutils import Vector
@@ -24,6 +25,8 @@ INNER = np.array([float(v) for v in os.environ['HAIR_INNER'].split(',')], np.flo
 SHADE = os.environ.get('HAIR_SHADE', '') not in ('', '0')        # HAIR_SHADE=髮尾暗部高度,亮環高度,亮環半寬（佔整頭高度的比例）；填 1 用預設
 SH = [float(v) for v in os.environ['HAIR_SHADE'].split(',')] if SHADE and ',' in os.environ['HAIR_SHADE'] else [.2, .70, .04]
 TIPC = np.array([float(v) for v in os.environ.get('HAIR_TIPC', '0.86,0.86,0.93').split(',')], np.float32)
+TIDY = os.environ.get('HAIR_TIDY', '') not in ('', '0'); WIDE = float(os.environ.get('HAIR_WIDE', '0' if TIDY else '.9')); AHO = float(os.environ.get('HAIR_AHOGE', '1.8' if TIDY else '3.2'))
+ZHEM, EYEZ, FY, SWEEP = float(os.environ.get('HAIR_HEM', 1.385)), float(os.environ.get('HAIR_EYEZ', 1.481)), float(os.environ.get('HAIR_FRONTY', -.05)), float(os.environ.get('HAIR_SWEEP', .028))
 FIX = os.environ.get('HAIR_FIX', '1') != '0'; mw = hair.matrix_world; inv = mw.inverted()
 cv = [dict() for _ in range(n)]                                   # 每片髮片：頂點 → 沿長度的位置 v
 for k in range(n):
@@ -50,14 +53,26 @@ if FIX:
         if not inner[k] or k == top: continue
         vs, cs = centre(k)
         for i, v in cv[k].items():
-            c = at(vs, cs, v); w = W3[i]; g = float(np.clip((ZT + .03 - w.z) / .03, 0, 1)); W3[i] = c + (w - c) * (1 + .9 * g)
+            c = at(vs, cs, v); w = W3[i]; g = float(np.clip((ZT + .03 - w.z) / .03, 0, 1)); W3[i] = c + (w - c) * (1 + WIDE * g)
     vs, cs = centre(top); root_low = cs[0].z < cs[-1].z                # 2. 呆毛捲起來
     L = min(sum((cs[j + 1] - cs[j]).length for j in range(len(cs) - 1)), .075); base = cs[0] if root_low else cs[-1]; S0 = .30; TH = math.radians(150); R = (1 - S0) * L / TH
     for i, v in cv[top].items():
-        sv = v if root_low else 1 - v; c = at(vs, cs, v); off = (W3[i] - c) * (3.2 * (1 - sv) + .3)          # 根粗尖細的彎月形
+        sv = v if root_low else 1 - v; c = at(vs, cs, v); off = (W3[i] - c) * (AHO * (1 - sv) + .3)          # 根粗尖細的彎月形
         if sv <= S0: nc = base + Vector((0, 0, L * sv)); th = 0.0
         else: th = (sv - S0) / (1 - S0) * TH; nc = base + Vector((-R + R * math.cos(th), 0, L * S0 + R * math.sin(th)))
         W3[i] = nc + Vector((off.x * math.cos(th) - off.z * math.sin(th), off.y, off.x * math.sin(th) + off.z * math.cos(th)))
+    if TIDY:                                                      # 整理髮型：髮尾切齊並內彎、內層收進去、臉前面的髮片修短、右邊瀏海往眼睛掃
+        sm = lambda x: min(max(x, 0.0), 1.0) ** 2 * (3 - 2 * min(max(x, 0.0), 1.0)); hc = Vector((float(HC[0]), float(HC[1]), 0))
+        for k in range(n):
+            if k == top: continue
+            hem = ZHEM - (.006 if inner[k] else 0)
+            for i in cv[k]:
+                w = W3[i].copy(); d = Vector((hc.x - w.x, hc.y - w.y, 0)); d = d.normalized() if d.length > 1e-6 else d
+                if inner[k]: w += d * .010
+                w += d * (.007 * sm((hem + .035 - w.z) / .035)); w.z = max(w.z, hem)
+                if w.y < FY and -.105 < w.x < -.05 and w.z < 1.54: w.x += SWEEP * sm((1.54 - w.z) / .06) * sm((w.x + .105) / .02)
+                if w.y < FY and abs(w.x) < .068: w.z = max(w.z, EYEZ - .013 + .04 * sm((w.x + .01) / .03))
+                W3[i] = w
     for i, w in W3.items(): me.vertices[i].co = inv @ w
     me.update()
 for k in range(n):
