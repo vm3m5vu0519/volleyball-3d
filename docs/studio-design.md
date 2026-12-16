@@ -411,3 +411,4 @@
   - 補法（筆電）：新增 `tools/chara/vrm/hair_paint.py`，把每片髮片換成 32 像素寬的一欄，底色沿用原本的，兩側畫灰藍色細邊線、中間加一兩條淡的髮絲線，UV 橫向攤開。成品 `skins/_temp/haru_f5.vrm.wasm`（暫時版、遊戲讀得進去）。
   - 找到的相關專案（只讀過搜尋摘要，沒實跑、授權沒讀原文）：SUPRA-Tex（照參考圖生成對齊的貼圖，2026-12）、AssetFurnace／image-to-3dlab（Apache-2.0，有把原圖像素貼回模型的「Pixel Match」步驟）、Hunyuan3D-Paint（先前已記）、Unity Toon Shader 的 Angel Ring 和 Anime Shading Plus 的頭髮高光遮罩（動漫頭髮高光的標準做法：第二套 UV 加一張高光圖）、80.lv 的鳴潮風頭髮 Blender 教學（用一張 Hair Map 控制髮束明暗）、cc-blender-skill 與 arjun988/blender-skills（Claude Code 的 Blender 技能包，後者有 anime-style 賽璐璐著色）。沒有找到「從立繪自動畫出動漫頭髮貼圖」的現成專案。
   - 另外發現：遊戲裡的測試圖頭髮是灰紫色雜點，原因推測是遊戲的描邊（外擴一層深色）套在每一片髮片上；接進遊戲時髮片要關掉或減細描邊。還沒處理。
+- （同日續）髮片鋸齒：原因是 `hair_swap.py` 把埋進臉裡的頭髮「一個頂點一個頂點各推各的」，髮片被推成階梯狀。改成先算每個頂點要推多少，沿髮片把推的量抹平 12 輪，最後還埋著的才各自補推（357 個）。重跑 `hair_swap` → `face_project` → `hair_paint` 三步，成品仍是 `skins/_temp/haru_f5.vrm.wasm`。太陽穴那段階梯大致消失；剩橘色內層的鋸齒、右太陽穴一小段、從左後方看分線處會露出橘色。
