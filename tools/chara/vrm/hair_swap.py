@@ -60,7 +60,7 @@ for v in me.vertices: v.co = T(mw @ v.co)
 # 4b. 埋進臉裡的頭髮推到臉的外面（HairDeck 是照一顆簡單的頭生成的，我們的臉比較凸，瀏海會被臉吃掉）
 from mathutils.bvhtree import BVHTree
 faceB = next(o for o in meshB if o.name in bpy.data.objects and 'face' in o.name.lower()); fm = faceB.matrix_world
-bvh = BVHTree.FromPolygons([fm @ v.co for v in faceB.data.vertices], [tuple(p.vertices) for p in faceB.data.polygons]); MARGIN = 0.006; moved = 0
+bvh = BVHTree.FromPolygons([fm @ v.co for v in faceB.data.vertices], [tuple(p.vertices) for p in faceB.data.polygons]); MARGIN = 0.013; moved = 0      # 離臉 1.3 公分：貼太近（原本 6 公釐）髮片會像碎片黏在臉上，瀏海本來就該懸在臉前面
 # 一個一個頂點各推各的會把髮片推成鋸齒；改成先算每個頂點要推多少，沿著髮片把推的量抹平，最後還埋著的才各自補推
 def need(co):
     loc, nor, idx, dist = bvh.find_nearest(co)
@@ -72,7 +72,7 @@ for e in me.edges: a_, b_ = e.vertices; nb[a_].append(b_); nb[b_].append(a_)
 for v in me.vertices:
     d = need(v.co)
     if d is not None: D[v.index] = d; moved += 1
-for _ in range(12):
+for _ in range(4):
     D2 = []
     for i in range(nv):
         avg = sum((D[j] for j in nb[i]), Vector((0, 0, 0))) / max(len(nb[i]), 1); D2.append(D[i] if D[i].length >= avg.length else (D[i] + avg) / 2)
