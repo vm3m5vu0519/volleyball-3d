@@ -81,5 +81,14 @@ tex[..., :3] = tex[..., :3] * (1 - w[..., None]) + smp[..., :3] * w[..., None]
 new = bpy.data.images.new('haru_face_painted', TS, TS, alpha=True); img_set(new, tex); new.pack(); set_mtoon_image(mat, new)
 dbg = os.path.splitext(OUT)[0].replace('.vrm', '') + '-facetex.png'; cp = new.copy(); cp.filepath_raw = dbg; cp.file_format = 'PNG'; cp.save()
 print('baked', round(float((w > .5).mean()), 3), 'skin', sk.round(3), 'dbg', dbg)
+# 4. 身體的膚色跟著臉：身體貼圖上接近原本膚色的像素，整批移到臉的膚色（衣服的顏色離得遠，不會動到）
+for o in ms:
+    for m in o.data.materials:
+        if m and 'Body_00_SKIN' in m.name:
+            bi = main_image(m); b = img_get(bi); rgb = b[..., :3]; r_, g_, b_ = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+            cand = (r_ > .8) & (r_ >= g_) & (g_ > b_) & (r_ - b_ < .35) & (r_ - b_ > .03)
+            if cand.sum() < 1000: continue
+            bs = np.median(rgb[cand], axis=0); d = np.linalg.norm(rgb - bs, axis=2); wb = np.clip(1.25 - d / .16, 0, 1)[..., None]
+            b[..., :3] = np.clip(rgb + wb * (sk - bs), 0, 1); img_set(bi, b); print('body skin', bs.round(3), '->', np.round(sk, 3), 'pixels', round(float((wb > .5).mean()), 3))
 bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = arm; arm.select_set(True)
 tmp = os.path.join(TMP, 'face_project_out.vrm'); print('export', bpy.ops.export_scene.vrm(filepath=tmp)); shutil.copyfile(tmp, OUT); print('WROTE', OUT)
