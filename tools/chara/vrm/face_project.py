@@ -1,12 +1,13 @@
 # 臉用畫的貼上去（暫時版 2026-12-16）：把一張「沒有頭髮的臉」的圖，照它的角度投影到模型的臉上，烤進臉部皮膚的貼圖；
 # 原本 3D 的眼白、虹膜、高光、眼線、睫毛、眉毛拿掉，眼眶補平，眼睛直接是圖上畫的。
-#   blender -b --python tools/chara/vrm/face_project.py -- <輸入.vrm> <臉圖.png> <輸出.vrm> <標記.json> [貼圖大小=2048]
+#   blender -b --python tools/chara/vrm/face_project.py -- <輸入.vrm> <臉圖.png> <輸出.vrm> <標記.json> [貼圖大小=2048] [只有眼睛眉毛的圖.png]
+# 有給最後那張圖時，會多做一層只有眼睛眉毛的薄片（材質名含 EyeThrough），顯示端把它往鏡頭推近一點，眼睛就會透過瀏海看得到。
 # 標記.json：圖上的幾個點（像素，原點在左上）：{"eyeR":[x,y],"eyeL":[x,y],"mouth":[x,y],"chin":[x,y],"top":[x,y]}（R/L 是角色自己的右、左）
 import bpy, bmesh, sys, os, json, shutil, math, numpy as np
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
-a = sys.argv[sys.argv.index('--') + 1:]; SRC, IMG, OUT, LMK = [os.path.abspath(p) for p in a[:4]]; TS = int(a[4]) if len(a) > 4 else 2048
+a = sys.argv[sys.argv.index('--') + 1:]; SRC, IMG, OUT, LMK = [os.path.abspath(p) for p in a[:4]]; TS = int(a[4]) if len(a) > 4 else 2048; FEAT = os.path.abspath(a[5]) if len(a) > 5 else None
 lm = json.load(open(LMK, encoding='utf8'))
 clear_scene(); arm, ms = import_vrm(SRC); face = next(o for o in ms if 'face' in o.name.lower()); me = face.data; mw = face.matrix_world
 slot = {m.name: i for i, m in enumerate(me.materials)}; key = lambda k: next(i for n, i in slot.items() if k in n)
@@ -81,6 +82,23 @@ tex[..., :3] = tex[..., :3] * (1 - w[..., None]) + smp[..., :3] * w[..., None]
 new = bpy.data.images.new('haru_face_painted', TS, TS, alpha=True); img_set(new, tex); new.pack(); set_mtoon_image(mat, new)
 dbg = os.path.splitext(OUT)[0].replace('.vrm', '') + '-facetex.png'; cp = new.copy(); cp.filepath_raw = dbg; cp.file_format = 'PNG'; cp.save()
 print('baked', round(float((w > .5).mean()), 3), 'skin', sk.round(3), 'dbg', dbg)
+# 3b. 眼睛透過瀏海：眼睛附近的臉皮複製一層、往外推一點點，貼只有眼睛眉毛的透明圖
+if FEAT:
+    fpx = img_get(bpy.data.images.load(FEAT))
+    fa = ((fpx[y0, x0, 3:] * (1 - fx) + fpx[y0, x0 + 1, 3:] * fx) * (1 - fy) + (fpx[y0 + 1, x0, 3:] * (1 - fx) + fpx[y0 + 1, x0 + 1, 3:] * fx) * fy)[..., 0]
+    t2 = np.zeros((TS, TS, 4), np.float32); t2[..., :3] = tex[..., :3]; t2[..., 3] = np.clip(fa, 0, 1) * np.clip((facing - .15) / .35, 0, 1) * inside * M
+    i2 = bpy.data.images.new('haru_eye_through', TS, TS, alpha=True); img_set(i2, t2); i2.pack()
+    m2 = mat.copy(); m2.name = 'F00_000_00_EyeThrough_00_FACE'; set_mtoon_image(m2, i2); m2.vrm_addon_extension.mtoon1.alpha_mode = 'BLEND'
+    me.materials.append(m2); S2 = len(me.materials) - 1
+    bm = bmesh.new(); bm.from_mesh(me); ez = eye_z
+    def near_eye(f):
+        c = mw @ f.calc_center_median(); return f.material_index == SK and c.y < -.03 and .008 < abs(c.x) < .085 and ez - .028 < c.z < ez + .045
+    src = [f for f in bm.faces if near_eye(f)]; r = bmesh.ops.duplicate(bm, geom=src)
+    nfs = [g for g in r['geom'] if isinstance(g, bmesh.types.BMFace)]; nvs = [g for g in r['geom'] if isinstance(g, bmesh.types.BMVert)]
+    for f in nfs: f.material_index = S2
+    for v in nvs: v.co += v.normal * .0004
+    bm.to_mesh(me); bm.free(); me.update(); print('eye-through faces', len(nfs))
+
 # 4. 身體的膚色跟著臉：身體貼圖上接近原本膚色的像素，整批移到臉的膚色（衣服的顏色離得遠，不會動到）
 for o in ms:
     for m in o.data.materials:
