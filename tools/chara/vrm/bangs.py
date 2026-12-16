@@ -23,7 +23,7 @@ for f in bm.faces:
     c = hw @ f.calc_center_median()
     if c.z > HAIRLINE or c.z < eye_z - .075 or c.y > -.02: continue
     loc, nor, idx, dist = bvh.ray_cast(c, Vector((0, 1, 0)))
-    if loc is not None and nor.y < -.55 and abs(c.x) < C.get('trim_x', .07): kill.append(f)
+    if loc is not None and nor.y < -.55 and -C.get('trim_x', .07) < c.x < C.get('trim_x_left', C.get('trim_x', .07)): kill.append(f)   # 左右可以剪不同寬度
 bmesh.ops.delete(bm, geom=kill, context='FACES'); print('trimmed hair faces', len(kill))
 # 2. 排瀏海髮片
 uvl = bm.loops.layers.uv.active; dl = bm.verts.layers.deform.verify(); gi = hair.vertex_groups.find(C.get('bone', 'J_Bip_C_Head'))
@@ -50,12 +50,12 @@ for k, (tx, tz, bulge, wm) in enumerate(C['cards']):
             for l, v in zip(f.loops, vs): l[uvl].uv = ((k + .08 + v[1] * .84) / N, .02 + v[2] * .96)
 bm.normal_update(); bm.to_mesh(hme); bm.free(); hme.update()
 # 3. 瀏海自己的貼圖：一片一欄，底色加兩側邊線和一兩條淡髮絲線
-CW, H = 48, 256; tex = np.ones((H, N * CW, 4), np.float32); col = np.array(C.get('color', [.93, .93, .95]), np.float32); line = np.array(C.get('line', [.70, .72, .80]), np.float32); rng = np.random.default_rng(3)
+CW, H = 48, 256; tex = np.ones((H, N * CW, 4), np.float32); col = np.array(C.get('color', [.955, .955, .97]), np.float32); line = np.array(C.get('line', [.70, .72, .80]), np.float32); rng = np.random.default_rng(3)
 xs = np.arange(CW); tt = (np.arange(H) + .5) / H
 for k in range(N):
-    m = .55 * np.clip(1 - np.abs(xs - 3.5) / 1.6, 0, 1)[None, :] + .55 * np.clip(1 - np.abs(xs - (CW - 4.5)) / 1.6, 0, 1)[None, :] + np.zeros((H, 1), np.float32)
+    EL = C.get('edge', .32); m = EL * np.clip(1 - np.abs(xs - 3.5) / 1.6, 0, 1)[None, :] + EL * np.clip(1 - np.abs(xs - (CW - 4.5)) / 1.6, 0, 1)[None, :] + np.zeros((H, 1), np.float32)
     for _ in range(2):
-        px = rng.uniform(12, CW - 12); a0 = rng.uniform(.1, .5); seg = np.clip((tt - a0) / .1, 0, 1) * np.clip((.98 - tt) / .1, 0, 1); m = m + .2 * seg[:, None] * np.clip(1 - np.abs(xs - px) / 1.2, 0, 1)[None, :]
+        px = rng.uniform(12, CW - 12); a0 = rng.uniform(.1, .5); seg = np.clip((tt - a0) / .1, 0, 1) * np.clip((.98 - tt) / .1, 0, 1); m = m + .12 * seg[:, None] * np.clip(1 - np.abs(xs - px) / 1.2, 0, 1)[None, :]
     m = np.clip(m, 0, 1)[..., None]; shade = (1 - .05 * tt)[:, None, None]                          # 髮尖稍微暗一點點
     tex[:, k * CW:(k + 1) * CW, :3] = (col[None, None, :] * shade) * (1 - m) + line[None, None, :] * m
 img = bpy.data.images.new('haru_bangs', N * CW, H, alpha=True); img_set(img, tex); img.pack()
