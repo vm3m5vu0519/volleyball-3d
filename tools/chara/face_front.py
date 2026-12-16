@@ -38,6 +38,10 @@ for sx in (-1, 1):                                             # -1：角色的�
     at = (cx + sx * C['eyex'] * S, zy(C['eyez']))
     put(eye, ic, at, flip=sx > 0); put(brow, (bc[0] - bx, bc[1] - by), (at[0] - sx * bo[0], at[1] + bo[1] + C.get('browdy', 0)), flip=sx > 0)
 mx, my = C['mouth'][:2]; put(patch(C['mouth']), (C['mouthc'][0] - mx, C['mouthc'][1] - my), (cx, zy(C['mouthz'])))
+if 'nosez' in C:                                               # 鼻子：一個很淡的小點（立繪幾乎沒畫鼻子）
+    n = np.zeros((N, N), np.float32); n[int(zy(C['nosez'])), cx] = 1; n = ndi.gaussian_filter(n, [2.2, 3.2]); n = n / n.max() * .55
+    o = np.asarray(out).astype(np.float32) / 255; o[..., :3] = o[..., :3] * (1 - n[..., None]) + np.array([.80, .52, .48], np.float32) * n[..., None]
+    out = Image.fromarray((np.clip(o, 0, 1) * 255).astype('uint8'), 'RGBA')
 out.save(sys.argv[2])
 json.dump({'eyeR': [cx - C['eyex'] * S, zy(C['eyez'])], 'eyeL': [cx + C['eyex'] * S, zy(C['eyez'])], 'mouth': [cx, zy(C['mouthz'])],
            'chin': [cx, zy(C['chinz'])], 'top': [cx, zy(C['topz'])]}, open(sys.argv[3], 'w'))
