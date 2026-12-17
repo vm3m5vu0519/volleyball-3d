@@ -13915,7 +13915,8 @@ function attachGLB(R2, p, hair) {
       emissiveMap: mt.emissiveMap || null
     });
     n.name = mt.name;
-    animeMat(n, toonKind(mt.name, o.name));
+    const kd = toonKind(mt.name, o.name);
+    animeMat(n, sk && sk.flatHair && kd === "hair" ? "flat" : kd);
     n.userData.wasT = !!mt.transparent;
     n.userData.op0 = mt.opacity ?? 1;
     if (mt.transparent) n.depthWrite = false;
@@ -13944,7 +13945,7 @@ function attachGLB(R2, p, hair) {
       ms2.forEach((mt) => {
         const n = mt.name || "";
         if (/tops|huku/i.test(n)) mt.color.copy(tc);
-        else if (/hair/i.test(n)) {
+        else if (/hair/i.test(n) && !sk.flatHair) {
           const c0 = mt.color, wh = c0.r > 0.9 && c0.g > 0.9 && c0.b > 0.9;
           if (wh) mt.color.copy(hc);
           else mt.color.lerp(hc, 0.15);
@@ -15829,6 +15830,7 @@ async function loadBuiltins() {
       const s = await parseSkin({ id: b.id, name: b.name, data });
       s.builtin = 1;
       s.credit = b.credit;
+      if (b.flatHair) s.flatHair = 1;
       SKINS[b.id] = s;
     } catch (e) {
     }

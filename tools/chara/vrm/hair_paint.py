@@ -7,6 +7,7 @@
 #   blender -b --python tools/chara/vrm/hair_paint.py -- <輸入.vrm> <輸出.vrm> [線的顏色 r,g,b=0.72,0.74,0.80] [邊線濃度=0.5] [髮絲線濃度=0.15]
 # 環境變數 HAIR_SHADE=1：加色塊明暗（頭頂一圈斷續的亮環、髮尾一段淡影；邊界照整頭的高度和方位算，不是每片各畫各的）。HAIR_TIPC 是影子的顏色倍率
 # 環境變數 HAIR_TIDY=1：整理髮型（髮尾在 HAIR_HEM 的高度切齊並內彎；內層彩色髮片往頭裡收、不加寬；臉前面的髮片修到眼睛高度以上，角色左眼露出、右眼被蓋住；右前方的髮片往眼睛掃 HAIR_SWEEP 公尺；呆毛變細）
+# 環境變數 HAIR_GAIN=0~1：白髮底色往白提亮的比例；HAIR_RINGK=亮環的濃度（預設 .9）
 # 環境變數 HAIR_INNER=r,g,b 可指定內層髮色（HairDeck 預測的顏色常比立繪淡）
 import bpy, sys, os, shutil, math, numpy as np
 from mathutils import Vector
@@ -27,6 +28,7 @@ SH = [float(v) for v in os.environ['HAIR_SHADE'].split(',')] if SHADE and ',' in
 TIPC = np.array([float(v) for v in os.environ.get('HAIR_TIPC', '0.86,0.86,0.93').split(',')], np.float32)
 TIDY = os.environ.get('HAIR_TIDY', '') not in ('', '0'); WIDE = float(os.environ.get('HAIR_WIDE', '0' if TIDY else '.9')); AHO = float(os.environ.get('HAIR_AHOGE', '1.8' if TIDY else '3.2'))
 ZHEM, EYEZ, FY, SWEEP = float(os.environ.get('HAIR_HEM', 1.385)), float(os.environ.get('HAIR_EYEZ', 1.481)), float(os.environ.get('HAIR_FRONTY', -.05)), float(os.environ.get('HAIR_SWEEP', .028))
+GAIN, RINGK = float(os.environ.get('HAIR_GAIN', 0)), float(os.environ.get('HAIR_RINGK', .9))
 FIX = os.environ.get('HAIR_FIX', '1') != '0'; mw = hair.matrix_world; inv = mw.inverted()
 cv = [dict() for _ in range(n)]                                   # 每片髮片：頂點 → 沿長度的位置 v
 for k in range(n):
@@ -82,12 +84,13 @@ for k in range(n):
         if INNER is not None: col = col * .35 + INNER[None, :] * .65 * (col.mean(1, keepdims=True) / max(float(col.mean()), 1e-3))
         vs, cs = centre(k); zr = np.array([at(vs, cs, (j + .5) / H).z for j in range(H)]); g = np.clip((zr - ZT) / .025, 0, 1)[:, None]; col = col * (1 - g) + main[None, :] * g
     c = np.repeat(col[:, None, :], CW, 1); line = np.where((col.max(1) - col.min(1) > .15)[:, None], col * .78, LINE[None, :])[:, None, :]            # 彩色的地方用深一點的同色當線，白的地方用灰藍線
+    if GAIN: c = np.where((c.max(2) - c.min(2) < .15)[..., None], c + (1 - c) * GAIN, c)             # 白髮的部分往白提亮（HairDeck 預測的底色偏灰）
     xs = np.arange(CW)
     if SHADE and k != top:                                             # 色塊明暗：照「整頭」的高度和方位畫，相鄰髮片的邊界接得起來
         vs_, cs_ = centre(k); pc = [at(vs_, cs_, (j + .5) / H) for j in range(H)]; hz = (np.array([q.z for q in pc]) - zlo) / max(zhi - zlo, 1e-6); ph = np.array([math.atan2(q.x - HC[0], -(q.y - HC[1])) for q in pc])
         xn = np.abs(2 * (xs + .5) / CW - 1)[None, :]; bt = SH[0] + .035 * np.sin(3 * ph + 1) + .02 * np.sin(7 * ph); br = SH[1] + .02 * np.sin(5 * ph + .5)
         tip = hz[:, None] < bt[:, None] + .035 * (xn - .5); ring = np.abs(hz[:, None] - br[:, None]) < SH[2] * (1 - 1.15 * xn)
-        if not inner[k]: c = np.where(ring[..., None], c + (1 - c) * .9, c)
+        if not inner[k]: c = np.where(ring[..., None], c + (1 - c) * RINGK, c)
         c = np.where(tip[..., None], c * TIPC[None, None, :], c)
     m = np.zeros((H, CW), np.float32)
     m += EDGE * np.clip(1 - np.abs(xs - 2.0) / 1.4, 0, 1)[None, :] + EDGE * np.clip(1 - np.abs(xs - (CW - 3.0)) / 1.4, 0, 1)[None, :]     # 兩側邊線

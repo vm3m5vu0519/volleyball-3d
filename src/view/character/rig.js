@@ -49,7 +49,7 @@ export function attachGLB(R,p,hair){
   const c=COL[p.team],m=TH.SkeletonUtils.clone(src.scene);
   // 自訂角色：保留原本的貼圖和顏色，只換成卡通光影；預設人偶：用隊伍顏色
   const toon=(o,mt)=>{if(!mt)return mt;const nm=(mt.name||'')+' '+(o.name||''),flat=/face|eye|mouth|brow|lash/i.test(nm);const n=new TH.MeshToonMaterial({color:mt.color?mt.color.clone():new TH.Color('#fff'),map:mt.map||null,gradientMap:gmS,skinning:!!o.isSkinnedMesh,
-      transparent:!!mt.transparent,opacity:mt.opacity??1,alphaTest:mt.alphaTest||(mt.transparent?.05:0),side:mt.side??TH.FrontSide,emissive:mt.emissive?mt.emissive.clone():new TH.Color(0),emissiveMap:mt.emissiveMap||null});n.name=mt.name;animeMat(n,toonKind(mt.name,o.name));n.userData.wasT=!!mt.transparent;   /* 動漫風著色：view/character/toon.js */n.userData.op0=mt.opacity??1;if(mt.transparent)n.depthWrite=false;return n;};
+      transparent:!!mt.transparent,opacity:mt.opacity??1,alphaTest:mt.alphaTest||(mt.transparent?.05:0),side:mt.side??TH.FrontSide,emissive:mt.emissive?mt.emissive.clone():new TH.Color(0),emissiveMap:mt.emissiveMap||null});n.name=mt.name;const kd=toonKind(mt.name,o.name);animeMat(n,sk&&sk.flatHair&&kd==='hair'?'flat':kd);   /* 髮片頭髮（sk.flatHair）：明暗已經畫在貼圖上，不再照每片的方向算光、不描邊，否則遠看是一片雜點 */n.userData.wasT=!!mt.transparent;   /* 動漫風著色：view/character/toon.js */n.userData.op0=mt.opacity??1;if(mt.transparent)n.depthWrite=false;return n;};
   m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;
     if(sk)o.material=Array.isArray(o.material)?o.material.map(mt=>toon(o,mt)):toon(o,o.material);
     else{const nm=((o.material&&o.material.name)||'')+o.name,joint=/joint|dark|shoe/i.test(nm);o.material=new TH.MeshToonMaterial({color:joint?c.dark:c.shirt,gradientMap:gm,skinning:!!o.isSkinnedMesh});}}});
@@ -58,7 +58,7 @@ export function attachGLB(R,p,hair){
     const HAIRS=['#ffffff','#d9a27a','#f2d27a','#c9b6ff'],hc=new TH.Color(HAIRS[(ROLES.indexOf(p.role)+p.team*2)%4]),tc=new TH.Color(c.shirt).lerp(new TH.Color('#ffffff'),.35);
     m.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material],nm=o.name+' '+(o.parent?o.parent.name:'');
       if(/robo_arm/i.test(nm)||ms.some(mt=>/^(backpack|robo_|arm_plastic|armgear|green_emit|anim_logo)/i.test(mt.name||''))){o.visible=false;return;}
-      ms.forEach(mt=>{const n=mt.name||'';if(/tops|huku/i.test(n))mt.color.copy(tc);else if(/hair/i.test(n)){const c0=mt.color,wh=c0.r>.9&&c0.g>.9&&c0.b>.9;if(wh)mt.color.copy(hc);else mt.color.lerp(hc,.15);}});});}
+      ms.forEach(mt=>{const n=mt.name||'';if(/tops|huku/i.test(n))mt.color.copy(tc);else if(/hair/i.test(n)&&!sk.flatHair){const c0=mt.color,wh=c0.r>.9&&c0.g>.9&&c0.b>.9;if(wh)mt.color.copy(hc);else mt.color.lerp(hc,.15);}});});}
   const B={};Object.keys(ALIAS).forEach(n=>B[n]=findBone(m,n));
   if(['Hips','Spine','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot'].some(n=>!B[n]))return false;
   const outl=[];m.traverse(o=>{if(o.isSkinnedMesh)outl.push(o);});
