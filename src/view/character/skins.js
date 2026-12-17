@@ -3,7 +3,7 @@ import { b64buf } from '../../core/base64.js';
 import { $ } from '../../core/dom.js';
 import { idbAll } from '../../core/idb.js';
 import { CHARS } from '../../data/characters.js';
-import { BUILTIN, CHAR_SKIN, OPP_SKIN, SK_ROLES } from '../../data/skins.js';
+import { BUILTIN, CHAR_SKIN, OPP_SKIN, SK_ROLES, TEMP_SKINS } from '../../data/skins.js';
 import { PV } from '../../ui/preview.js';
 import { NET } from '../../net/session.js';
 import { prep, savePrep } from '../../model/lineup.js';
@@ -24,7 +24,7 @@ export const SKINS={};
 //   開賽那一刻挑好就記住，比賽中有新模型載完也不會換人
 const LOOK={seed:0,map:null};
 function oppLook(p){const seed=WORLD.look|0;if(!seed||NET.on)return OPP_SKIN[p.role];
-  if(LOOK.seed!==seed||!LOOK.map){const pf=profCur(),mine=new Set([...SK_ROLES.map(r=>prep.skins[r]),pf&&pf.skin]);let pool=Object.keys(SKINS).filter(id=>SKINS[id].gltf&&!mine.has(id));
+  if(LOOK.seed!==seed||!LOOK.map){const pf=profCur(),mine=new Set([...SK_ROLES.map(r=>prep.skins[r]),pf&&pf.skin]);let pool=Object.keys(SKINS).filter(id=>SKINS[id].gltf&&!SKINS[id].temp&&!mine.has(id));
     if(pool.length<SK_ROLES.length)return OPP_SKIN[p.role];   // 模型還沒載夠：先用固定的，下一次重建時再挑
     let s=seed;const rn=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff;for(let i=pool.length-1;i>0;i--){const j=Math.floor(rn()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
     LOOK.seed=seed;LOOK.map={};SK_ROLES.forEach((r,i)=>LOOK.map[r]=pool[i]);}
@@ -41,7 +41,7 @@ export function skinOf(p){if(!p||p.noSkin)return null;const id=p.skinId||netSkin
 export function skinScript(b){return new Promise((ok,no)=>{window.__SKB=window.__SKB||{};if(window.__SKB[b.id])return ok();const s=document.createElement('script');s.src=b.url.replace(/\.vrm\.wasm$/,'.vrm.js');s.onload=()=>ok();s.onerror=()=>no(new Error('skin'));document.head.appendChild(s);});}
 export async function skinBuf(b){if(location.protocol!=='file:'){try{const r=await fetch(b.url);if(r.ok)return await r.arrayBuffer();}catch(e){}}
   await skinScript(b);const d=window.__SKB[b.id];if(!d)throw 0;delete window.__SKB[b.id];return b64buf(d);}
-export async function loadBuiltins(){const use=new Set([...Object.values(prep.skins||{}),...Object.values(OPP_SKIN)]),L=[...BUILTIN].sort((a,b)=>use.has(b.id)-use.has(a.id));for(const b of L){if(window.__skinOnlyUsed&&!use.has(b.id))continue;try{const data=await skinBuf(b);const s=await parseSkin({id:b.id,name:b.name,data});s.builtin=1;s.credit=b.credit;if(b.flatHair)s.flatHair=1;/* 清單裡標了 flatHair 的角色：頭髮用自己的顏色、不算光不描邊（見 rig.js） */SKINS[b.id]=s;}catch(e){}
+export async function loadBuiltins(){const use=new Set([...Object.values(prep.skins||{}),...Object.values(OPP_SKIN)]),L=[...BUILTIN,...TEMP_SKINS].sort((a,b)=>use.has(b.id)-use.has(a.id));for(const b of L){if(window.__skinOnlyUsed&&!use.has(b.id))continue;try{const data=await skinBuf(b);const s=await parseSkin({id:b.id,name:b.name,data});s.builtin=1;s.credit=b.credit;if(b.flatHair)s.flatHair=1;if(b.temp)s.temp=1;/* 清單裡標了 flatHair 的角色：頭髮用自己的顏色、不算光不描邊（見 rig.js） */SKINS[b.id]=s;}catch(e){}
     // 場上用到的角色都載好就先換上，其他角色在背景慢慢載
     if(use.has(b.id)&&[...use].every(id=>SKINS[id])&&PRES.GLBSRC)rebuildRigs();}
   if(PRES.GLBSRC)rebuildRigs();if(!$('vSkin').hidden){skRender();skRig();}}

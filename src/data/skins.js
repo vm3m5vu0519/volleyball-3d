@@ -14,6 +14,9 @@ export const BUILTIN=[{id:'b-girl',name:'三葉（pixiv 範例）',url:'skins/gi
   {id:'b-vic',name:'Victoria',url:'skins/Victoria_Rubin.vrm.wasm',credit:'Victoria Rubin © pixiv（VRoid 範例，CC0）'},
   {id:'b-hair',name:'髮型範例',url:'skins/HairSample_Female.vrm.wasm',credit:'HairSample_Female © pixiv（VRoid 範例，CC0）'},
   {id:'b-dshibu',name:'暗黑澀',url:'skins/Darkness_Shibu.vrm.wasm',credit:'Darkness Shibu © pixiv（VRoid 範例，CC0）'}];
+// 暫時版角色（等使用者檢查，還不是正式角色）：只會出現在「角色外觀」清單讓人自己選，不會被排進預設陣容、對手的隨機外觀、6 人制的替補外觀。
+//   模型檔放 skins/_temp/（沒進版本庫；檔案不在就自動略過）。flatHair＝髮片頭髮（見 view/character/rig.js）
+export const TEMP_SKINS=[{id:'b-t-haru',name:'晴（暫時版）',url:'skins/_temp/haru_m6.vrm.wasm',credit:'原創角色「晴」（暫時版，尚未定案）',flatHair:1,temp:1}];
 // 預設：雙方 8 個人都套角色。上衣會染成隊伍顏色，同一個模型也會換不同髮色，分得出誰是誰
 export const SKIN_DEFAULT={oh:'b-shino',mb:'b-girl',op:'b-hair',set:'b-vivi'};export const OPP_SKIN={oh:'b-shibu',mb:'b-twist',op:'b-fumi',set:'b-vic'};
 
