@@ -7,8 +7,11 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
 const ROLE = opt('--role', 'oh'), N = +opt('--n', 100), SEED = +opt('--seed', 1), OUT = opt('--out', `out/playbot/${ROLE}.json`), ONLY = opt('--style', '');
+// --bal：另外印攻防平衡統計（balance-collect.mjs）；--diff、--team 固定難度和人數；--win 打到幾分
+const BAL = argv.includes('--bal'), FD = opt('--diff', ''), FT = +opt('--team', 0), WIN = +opt('--win', 25);
 const sim = await createSim({ seed: SEED });
 const { W, imp, HOOKS, S, MATCH } = sim;
+const BC = BAL ? await import('./balance-collect.mjs') : null, COL = BC ? await BC.makeCollector(sim) : null;
 const { INTENT } = await imp('sim/intent.js');
 const { predict } = await imp('sim/ball/physics.js');
 const { newGame } = await imp('sim/rules/rally.js');
@@ -47,9 +50,11 @@ const STYLES = {
   站著不動: { afk: 1, srv: ['stand'] },
   亂按: { spam: 1, srv: ['stand', 'jump', 'jf'] },
   要快攻: { aim: ['crossDeep', 'lineDeep'], jOff: 0, pOff: 0, tip: .1, rcv: 1, blk: 1, srv: ['jump'], sk: 1, req: ['quick', 'bq', 'fast'] },
+  看攔網吊: { aim: ['lineDeep', 'crossDeep', 'mid'], jOff: 0, pOff: 0, tip: 0, smart: 1, rcv: 1, blk: 1, srv: ['stand', 'jump', 'jf'], sk: 0 },   // 面前兩人以上跳起來攔才吊到攔網手後面，不然就扣
+  混著吊: { aim: ['lineDeep', 'crossDeep', 'mid'], jOff: 0, pOff: 0, tip: 0, smart: .35, rcv: 1, blk: 1, srv: ['stand', 'jump', 'jf'], sk: 0 },   // 有兩人攔時大約三次吊一次
   技能全開: { aim: ['lineDeep', 'crossDeep'], jOff: 0, pOff: 0, tip: 0, rcv: 1, blk: 1, srv: ['jump', 'jf'], sk: 2 },
 };
-const AIMS = (O, hz) => { const g = Math.sign(hz || 1), A = { lineDeep: [8.3, g * 3.9], crossDeep: [8.3, -g * 3.9], sharp: [1.8, -g * 3.9], short: [1.5, hz], mid: [5, 0], outLong: [11, 0], outSide: [5, g * 7], own: [-4, 0], antenna: [2, g * 4.6] }; return k => ({ x: sd(O) * A[k][0], z: A[k][1], ok: true }); };
+const AIMS = (O, hz) => { const g = Math.sign(hz || 1), A = { lineDeep: [8.3, g * 3.9], crossDeep: [8.3, -g * 3.9], sharp: [1.8, -g * 3.9], short: [1.5, hz], behind: [2.2, hz * .7], mid: [5, 0], outLong: [11, 0], outSide: [5, g * 7], own: [-4, 0], antenna: [2, g * 4.6] }; return k => ({ x: sd(O) * A[k][0], z: A[k][1], ok: true }); };
 
 // ---------- 一場比賽 ----------
 let lastWhy = null, curStat = null;
@@ -58,7 +63,7 @@ const bad = v => !Number.isFinite(v);
 
 function playMatch(i, styleName, diff, teamSize) {
   const st = STYLES[styleName];
-  MATCH.mode = 'free'; S.diff = diff; S.win = 25; S.team = teamSize; lineup.prep.side = 0; lineup.prep.role = ROLE; MATCH.noProf = false; newGame();
+  MATCH.mode = 'free'; S.diff = diff; S.win = WIN; S.team = teamSize; lineup.prep.side = 0; lineup.prep.role = ROLE; MATCH.noProf = false; newGame();
   const p = W.human, ME = W.ME, O = 1 - ME, s = sd(ME);
   const R = { i, style: styleName, diff, team: teamSize, flags: {}, why: {}, rallies: 0, longRally: 0, simT: 0, me: { setToMe: 0, hit: 0, noHit: 0, setWhenDown: 0, rcvTry: 0, srv: 0, blkJump: 0, sk: 0 }, holes: 0, score: null, win: null };
   const flag = (k, d) => { const o = R.flags[k] || (R.flags[k] = { n: 0, ex: [] }); o.n++; if (o.ex.length < 2 && d) o.ex.push(d); };
@@ -126,12 +131,14 @@ function playMatch(i, styleName, diff, teamSize) {
         // 空中：轉向目標、按扣球／吊球
         if (phase === 'load' && p.y > 0) { phase = 'air'; tPress = st.pOff === 'jump' ? W.time : W.time + timeToApex(p) + (st.pOff || 0); }
         if ((phase === 'air' || phase === 'load') && aimT) { bot.keys.delete('fwd'); bot.yaw = Math.atan2(aimT.x - p.x, aimT.z - p.z); bot.aim = aimT;
+          if (st.smart && phase === 'air' && W.time >= tPress && !p.hitDone && !p.swingReq) { const nb = team(O).filter(q => q.y > .3 && Math.abs(q.x) < 1.2 && Math.abs(q.z - b.z) < 1.3).length; useTip = nb >= 2 && !backRow(p) && rnd() < st.smart; if (useTip) { // 看得到對方站哪：攔網手後面幾個點挑離人最遠的
+            const g = Math.sign(p.z || 1), open = c => Math.min(...team(O).filter(q => !(q.y > .3)).map(q => Math.hypot(q.x - sd(O) * c[0], q.z - c[1]))), c = [[2, p.z * .7], [2.2, p.z * .2], [2.6, -g * 1.5], [3.8, g * 3.4], [5, 0]].sort((a, b) => open(b) - open(a))[0]; aimT = { x: sd(O) * c[0], z: c[1], ok: true }; } }
           if (phase === 'air' && W.time >= tPress && !p.hitDone && !p.swingReq) press(useTip ? 'tip' : 'atk');
           if (phase === 'air' && p.y === 0) { if (setSeen === b.serial && b.lastP !== p) R.me.noHit++; phase = 'done'; aimT = null; } }
         if (phase === 'air' && p.hitDone && b.lastP === p) { R.me.hit++; phase = 'done'; aimT = null; }
       } else tossed = false;
     }
-    let ok; try { ok = sim.step(); } catch (e) { flag('例外', String(e && e.stack || e).slice(0, 400)); break; }
+    let ok; try { ok = sim.step(); if (COL) COL.tick(); } catch (e) { flag('例外', String(e && e.stack || e).slice(0, 400)); break; }
     // --- 不變量 ---
     const nb = W.ball;
     if (nb && [nb.x, nb.y, nb.z, nb.vx, nb.vy, nb.vz].some(bad)) { flag('NaN球'); break; }
@@ -151,9 +158,9 @@ function playMatch(i, styleName, diff, teamSize) {
 }
 
 // ---------- 跑 ----------
-const names = ONLY ? [ONLY] : Object.keys(STYLES), DIFFS = ['easy', 'normal', 'hard', 'hell'], out = [], t0 = Date.now();
-for (let i = 0; i < N; i++) { reseed(SEED * 100000 + i * 7 + 1); const style = names[i % names.length], diff = DIFFS[Math.floor(i / names.length) % 4 === 0 ? i % 4 : (i + Math.floor(i / names.length)) % 4], ts = i % 5 === 4 ? 6 : 4;
-  let R; try { R = playMatch(i, style, diff, ts); } catch (e) { R = { i, style, diff, team: ts, flags: { 例外: { n: 1, ex: [String(e && e.stack || e).slice(0, 500)] } }, me: {}, why: {} }; }
+const names = ONLY ? ONLY.split(',') : Object.keys(STYLES), DIFFS = ['easy', 'normal', 'hard', 'hell'], out = [], t0 = Date.now();
+for (let i = 0; i < N; i++) { reseed(SEED * 100000 + i * 7 + 1); const style = names[i % names.length], diff = DIFFS[Math.floor(i / names.length) % 4 === 0 ? i % 4 : (i + Math.floor(i / names.length)) % 4], ts = FT || (i % 5 === 4 ? 6 : 4);
+  let R; try { R = playMatch(i, style, FD || diff, ts); } catch (e) { R = { i, style, diff, team: ts, flags: { 例外: { n: 1, ex: [String(e && e.stack || e).slice(0, 500)] } }, me: {}, why: {} }; }
   out.push(R); if (i % 10 === 9) console.error(`${ROLE} ${i + 1}/${N}  ${((Date.now() - t0) / 1000).toFixed(0)}s`); }
 mkdirSync(path.dirname(OUT), { recursive: true }); writeFileSync(OUT, JSON.stringify(out));
 
@@ -170,3 +177,9 @@ for (const n of names) { const a = out.filter(r => r.style === n), d = a.filter(
 for (const d of DIFFS) { const a = done.filter(r => r.diff === d); console.log(`對手 ${d}：${a.length} 場，勝率 ${pct(a.filter(r => r.win).length, a.length)}，平均比數 ${(sum(a, r => r.score[0]) / Math.max(1, a.length)).toFixed(1)}:${(sum(a, r => r.score[1]) / Math.max(1, a.length)).toFixed(1)}`); }
 const WHY = {}; for (const r of out) for (const k in r.why) WHY[k] = (WHY[k] || 0) + r.why[k]; console.log('每球結束原因：' + Object.entries(WHY).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, v]) => k + ' ' + v).join('、'));
 console.log('最長的一球：' + Math.max(...out.map(r => r.longRally || 0)) + ' 秒');
+
+if (BAL) { const all = COL.atk; console.log(BC.report(COL, ROLE + ' 全場')); COL.atk = all.filter(a => a.me); console.log(BC.report(COL, '玩家自己的攻擊').split('\n').filter(l => !/攔網碰球|回合 中位/.test(l)).join('\n')); COL.atk = all.filter(a => a.team !== W.ME); console.log(BC.report(COL, '對手的攻擊').split('\n').filter(l => !/回合 中位/.test(l)).join('\n'));
+  { const q = (f) => { const a = COL.sets.filter(f); return `${a.filter(x => x[0]).length}/${a.length}（${(a.filter(x => x[0]).length / Math.max(1, a.length) * 100).toFixed(0)}%）`; }, N = COL.near, u = v => (v / Math.max(1, N.f) * 1000).toFixed(1);
+    console.log(`我方舉球給玩家 ${q(() => 1)}，玩家前排 ${q(x => x[1])}，玩家後排 ${q(x => !x[1])}，玩家自己接第一球 ${q(x => x[2])}`);
+    console.log(`同隊靠太近（每千格、每一對合計）：50 公分內 ${u(N.p50)}（跟玩家 ${u(N.h50)}）、70 公分內 ${u(N.p70)}（跟玩家 ${u(N.h70)}）、最長連續 ${N.max} 格`); }
+  console.log('舉給玩家 ' + COL.humanSet.n + ' 次，沒人碰就落地 ' + COL.humanSet.floor + '；比分 ' + names.map(n => n + ' ' + out.filter(r => r.style === n && r.score).map(r => r.score.join('-')).join(' ')).join('｜')); }

@@ -3,14 +3,14 @@ import { $ } from '../core/dom.js';
 import { idbDel, idbPut } from '../core/idb.js';
 import { ROLE } from '../data/roles.js';
 import { CHAR_SKIN, SK_ROLES } from '../data/skins.js';
-import { charOf, prep, savePrep } from '../model/lineup.js';
+import { charOf, mateId, prep, savePrep } from '../model/lineup.js';
 import { mkP } from '../sim/player/factory.js';
 import { PRES } from '../sim/pres.js';
 import { WORLD } from '../sim/world.js';
 import { accPanel } from './accessoryPanel.js';
 import { show } from './screens.js';
 import { poseRig } from '../view/character/animator.js';
-import { buildRig, rebuildRigs } from '../view/character/rig.js';
+import { buildRig, dropRig, rebuildRigs } from '../view/character/rig.js';
 import { SKINS, loadRemote } from '../view/character/skins.js';
 import { BONE_ZH, parseSkin, vrmMap } from '../view/character/vrm.js';
 import { TH, renderer } from '../view/renderer.js';
@@ -30,7 +30,7 @@ export function skRender(){
       for(const r of SK_ROLES)if(prep.skins[r]===id){delete prep.skins[r];if(prep.skinPin)delete prep.skinPin[r];}savePrep();if(SKX.sel===id)SKX.sel=null;skRender();skRig();rebuildRigs();};
     L.appendChild(row);});
   const A=$('skAssign');A.innerHTML='';
-  SK_ROLES.forEach(r=>{const row=document.createElement('label');row.className='skAs';const nm=charOf(r,prep.chars[r]).name;
+  SK_ROLES.forEach(r=>{const row=document.createElement('label');row.className='skAs';const nm=charOf(r,mateId(r)).name;
     row.innerHTML=`<span>${ROLE[r].name}<small>${nm}${r===prep.role?'・你':''}</small></span><select></select>`;const sel=row.querySelector('select');
     sel.innerHTML='<option value="__char">跟著球員（原本樣貌）</option><option value="">預設人偶</option>'+ids.filter(id=>SKINS[id].gltf).map(id=>`<option value="${id}"></option>`).join('');
     ids.filter(id=>SKINS[id].gltf).forEach((id,i)=>{sel.options[i+1].textContent=SKINS[id].name;});
@@ -47,7 +47,7 @@ export function skInit3D(){if(SKX.rend||!renderer)return;const c=$('skView');try
   SKX.cam=new TH.PerspectiveCamera(40,1,.05,50);
   c.addEventListener('pointerdown',e=>{SKX.drag=e.clientX;c.setPointerCapture(e.pointerId);});c.addEventListener('pointermove',e=>{if(SKX.drag!==null){SKX.orbit-=(e.clientX-SKX.drag)*.01;SKX.drag=e.clientX;}});
   c.addEventListener('pointerup',()=>SKX.drag=null);}
-export function skRig(){if(!SKX.sc)return;if(SKX.rig)SKX.sc.remove(SKX.rig.g);SKX.rig=null;
+export function skRig(){if(!SKX.sc)return;dropRig(SKX.rig,SKX.sc);SKX.rig=null;
   const p=mkP(WORLD.ME||0,prep.role,charOf(prep.role,prep.chars[prep.role]),false);p.x=p.z=p.y=p.ox=p.oz=p.oy=0;p.yaw=p.oyaw=0;p.skinId=SKX.sel||'__none';
   SKX.p=p;SKX.rig=buildRig(p,SKX.sc);SKX.rig.aura.visible=false;}
 export function skFrame(dt){if(!SKX.rend||$('vSkin').hidden)return;const c=$('skView'),w=c.clientWidth,h=c.clientHeight;if(!w)return;

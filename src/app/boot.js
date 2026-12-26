@@ -19,6 +19,7 @@ applyGfx();demo();show('vMenu');loadModel();
 if(!renderer)$('vMenu').querySelector('.sub').textContent='這個瀏覽器無法啟用 WebGL，3D 畫面無法顯示。';
 requestAnimationFrame(loop);
 // 鎖定的滑鼠被 Esc 放開時，順便暫停
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&inMatch()&&!PRES.paused&&!TUNE.open&&!(NET.on&&NET.menu))togglePause();});   // 調整面板開著時不自動暫停（邊看邊調）
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement&&document.querySelector('.page:not([hidden])')){document.exitPointerLock();return;}   // 選單開著時滑鼠不能被鎖住（不然每顆按鈕都點不到）
+  if(!document.pointerLockElement&&inMatch()&&!PRES.paused&&!TUNE.open&&!(NET.on&&NET.menu))togglePause();});   // 調整面板開著時不自動暫停（邊看邊調）
 
 }

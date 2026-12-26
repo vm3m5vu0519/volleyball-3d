@@ -15,7 +15,8 @@ import { BLK } from '../sim/duel/attackBlock.js';
 import { heightAfter, jumpProf, timeToApex } from '../sim/player/motion.js';
 import { backRow } from '../sim/rules/rotation.js';
 import { WORLD, sd } from '../sim/world.js';
-import { tutOn } from '../sim/modes/training.js';
+import { tutCue, tutOn } from '../sim/modes/training.js';
+import { MATCH } from '../sim/modes/config.js';
 import { JC_ORANGE, jcText } from './jumpCue.js';
 
 export const BC_FLY=x=>.02+.045*Math.abs(x);   // 擊球點離網 x 公尺：扣出來到過網大約幾秒
@@ -23,7 +24,7 @@ export const BC_NOW=.06;                        // 離最佳時機這麼近就�
 export const BC_EARLY=.13, BC_LATE=.13;         // 回饋字：早／晚超過這麼多才算「太早」「太晚」（tests/node/block-cue.mjs 量過碰到率）
 export const BC_ZONE=1.6;                       // 離網這麼近按跳就會變成攔網跳（player/jump.js doJump）；手要在 BLK.netX 內才算數
 // 給測試和除錯看的狀態（畫面每畫一次更新一次；模擬不讀它）
-export const BCUE={on:false,toPress:null,label:'',far:false,exact:false,fb:'',fbErr:0,fbAt:-9,fbJump:-1};
+export const BCUE={on:false,show:0,fbDz:0,toPress:null,label:'',far:false,exact:false,fb:'',fbErr:0,fbAt:-9,fbJump:-1};
 
 // 對方這一球什麼時候過網（從現在算起幾秒）、從哪裡過；不是對方的攻擊就回傳 null
 export function blockCross(h){const b=WORLD.ball;if(!h||!b||WORLD.state!=='play'||b.serve||b.lastTeam===null||b.lastTeam===h.team||Math.sign(b.x)===sd(h.team))return null;
@@ -37,25 +38,26 @@ export function blockCross(h){const b=WORLD.ball;if(!h||!b||WORLD.state!=='play'
 export function blockCueInfo(h){if(!h||h.y>0||h.dive>0||h.rec>0||h.stun>0||Math.abs(h.x)>BC_ZONE||backRow(h))return null;
   const c=blockCross(h);if(!c)return null;return{toPress:c.t-jumpProf(h,0,'blk').tApex,z:c.z,dz:Math.abs(h.z-c.z),exact:c.exact,far:Math.abs(h.x)>BLK.netX};}
 
-export function drawBlockCue(g,cw,ch,sc){const h=WORLD.human,b=WORLD.ball;BCUE.on=false;BCUE.toPress=null;BCUE.label='';
-  if(+S.jcue===0&&!tutOn()||!h||!h.human||!b||WORLD.state==='menu'||WORLD.state==='over')return;   // 首次遊玩教學裡一定畫
+export function drawBlockCue(g,cw,ch,sc){const h=WORLD.human,b=WORLD.ball;BCUE.on=false;BCUE.show=0;BCUE.toPress=null;BCUE.label='';
+  if(+S.jcue===0&&!tutOn()||!h||!h.human||!b||WORLD.state==='menu'||WORLD.state==='over')return;   // 首次遊玩教學裡一定會算
+  const lv=+S.jcue?2:tutCue();   // 2＝大字和圈　1＝只有圈　0＝都不畫（跟比賽一樣）
   // 1) 回饋：每一次攔網跳第一次被看到的時候判一次（自己跳到最高點的時刻 − 球過網的時刻）
   if(h.y>0&&h.jk==='blk'&&BCUE.fbJump!==h.jumpN){BCUE.fbJump=h.jumpN;const c=blockCross(h);
-    if(c){const e=(h.vy>0?timeToApex(h):0)-c.t;BCUE.fbErr=e;BCUE.fb=e<-BC_EARLY?'太早':e>BC_LATE?'太晚':'剛好！';BCUE.fbAt=WORLD.time;}}
+    if(c){const e=(h.vy>0?timeToApex(h):0)-c.t;BCUE.fbErr=e;BCUE.fbDz=Math.abs(h.z-c.z);BCUE.fb=e<-BC_EARLY?'太早':e>BC_LATE?'太晚':'剛好！';BCUE.fbAt=WORLD.time;}}
   const ax=cw/2,ay=ch*.74,R=24*sc;
   // 2) 時機圈：離網太遠（手不算數）時不畫圈，網上會寫「再靠近網子」（view/hud.js drawMyBlock）
   const c=blockCueInfo(h);
   if(c&&!c.far){const now=Math.abs(c.toPress)<=BC_NOW,late=c.toPress<-BC_NOW,k=clamp(c.toPress/.9,0,1),off=c.dz>1.2&&c.toPress>BC_NOW;
-    BCUE.on=true;BCUE.toPress=c.toPress;BCUE.exact=c.exact;BCUE.label=now?'攔！':late?'快攔！':off?'對準攻手':'等一下…';
-    g.save();g.globalAlpha=now||late?1:.9;g.strokeStyle=JC_ORANGE;g.lineWidth=(now?7:4)*sc;g.beginPath();g.arc(ax,ay,R,0,Math.PI*2);g.stroke();
+    BCUE.on=true;BCUE.show=lv;BCUE.toPress=c.toPress;BCUE.exact=c.exact;BCUE.label=now?'攔！':late?'快攔！':off?'對準攻手':'等一下…';
+    if(lv){g.save();g.globalAlpha=now||late?1:.9;g.strokeStyle=JC_ORANGE;g.lineWidth=(now?7:4)*sc;g.beginPath();g.arc(ax,ay,R,0,Math.PI*2);g.stroke();
     if(now){g.strokeStyle='#fff';g.lineWidth=2.5*sc;g.beginPath();g.arc(ax,ay,R+6*sc,0,Math.PI*2);g.stroke();}
     else if(!late){const r2=R*(1+1.7*k);g.strokeStyle='rgba(20,12,6,.55)';g.lineWidth=6*sc;g.beginPath();g.arc(ax,ay,r2,0,Math.PI*2);g.stroke();g.strokeStyle='#fff';g.lineWidth=3.5*sc;g.beginPath();g.arc(ax,ay,r2,0,Math.PI*2);g.stroke();}
     g.globalAlpha=1;const ty=ay-(now?R+40*sc:late?R+28*sc:R*(1+1.7*k)+20*sc); // 字在圈的上面（下面是畫面邊緣）
-    if(now)jcText(g,'攔！',ax,ty,48*sc,JC_ORANGE,'#fff');else if(late)jcText(g,'快攔！',ax,ty,30*sc,JC_ORANGE,'#fff');else jcText(g,BCUE.label,ax,ty,24*sc,'#fff',JC_ORANGE);
-    g.restore();}
+    if(lv<2);else if(now)jcText(g,'攔！',ax,ty,48*sc,JC_ORANGE,'#fff');else if(late)jcText(g,'快攔！',ax,ty,30*sc,JC_ORANGE,'#fff');else jcText(g,BCUE.label,ax,ty,24*sc,'#fff',JC_ORANGE);
+    g.restore();}}
   // 3) 畫回饋字（約 1 秒，往上飄、淡出）
   const ft=WORLD.time-BCUE.fbAt;
-  if(BCUE.fb&&ft>=0&&ft<1){const ok=BCUE.fb==='剛好！',y=ay-50*sc-ft*26*sc;g.save();g.globalAlpha=ft>.7?(1-ft)/.3:1;
+  if(BCUE.fb&&ft>=0&&ft<1&&!(tutOn()&&BCUE.fb!=='剛好！')&&(+S.jcue||tutOn()&&MATCH.tut.k==='block')){const ok=BCUE.fb==='剛好！',y=ay-50*sc-ft*26*sc;g.save();g.globalAlpha=ft>.7?(1-ft)/.3:1;
     jcText(g,BCUE.fb,ax,y,(ok?36:32)*sc,ok?JC_ORANGE:'#fff',ok?'#fff':JC_ORANGE);
     if(!ok)jcText(g,`${BCUE.fbErr<0?'早':'晚'}了 ${Math.abs(BCUE.fbErr).toFixed(1)} 秒`,ax,y+30*sc,15*sc,'#fff',JC_ORANGE);
     g.restore();}}

@@ -17,7 +17,7 @@ export function tourRecord(pf,id,win,score){if(!pf)return;const T=tourOf(pf);T.t
 //   每所學校的強度（能力加成、技能等級、幾位王牌、每位幾個特質、幾分幾局）照舊，但「王牌是哪個位置、什麼類型、帶什麼特質」每次重抽
 //   抽的結果用一個亂數種子記在角色檔案（pf.tour.roll[學校]），所以出賽前看到的情報跟上場遇到的是同一組；打完一場（不管輸贏）就丟掉，下次重抽
 //   做法：把 SCHOOLS[id].stars 換成抽出來的那一組（原本寫死的那組留在 stars0），情報頁、推薦技能、開賽都讀 stars，不用各自改
-const RZH={oh:'主攻',op:'對角',mb:'中間',set:'舉球'};
+const RZH={oh:'左攻手',op:'右攻手',mb:'中間手',set:'舉球員'};
 export function rollStars(id,seed){const S=SCHOOLS[id];if(!S)return;const base=S.stars0||(S.stars0=S.stars||[]);if(S.theme0==null){S.theme0=S.theme;S.note0=S.note;}
   let s=seed|0||1;const rn=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff,roles=['oh','op','mb','set'];for(let i=3;i>0;i--){const j=Math.floor(rn()*(i+1));[roles[i],roles[j]]=[roles[j],roles[i]];}
   // 影子王牌（特質 shadow，2026-12-04 暫時）不重抽：位置、名字、稱號、台詞照資料檔；其他王牌從剩下的位置抽

@@ -20,6 +20,9 @@ export const TCH={on:false,sim:true,held:{},hit:{}};   // sim：手機用簡單�
 export const INP={capture:null,A:a=>KB[a].some(c=>c&&held[c])||TCH.held[a]===true,T:a=>KB[a].some(c=>c&&hitK[c])||TCH.hit[a]===true,spinNow:()=>mouseRecent(),spinBtn:()=>INP.T('rcv')&&!INP.T('atk')?1:hitK['m:0']?-1:0};
 
 export const held={};export const hitK={};
+// 鍵盤上「手指真的還按著」的鍵：暫停、開選單時 held 會清空，這份照記，繼續時拿來接回去（heldBack）
+const physDown={};
+export function heldBack(){for(const k in physDown)if(physDown[k]&&isBound(k)&&!KB.pause.includes(k))held[k]=true;}
 // A：按住、T：這一格剛按下（hitK 每個模擬步驟結束清掉）
 
 export const isBound=c=>ACTS.some(a=>KB[a].includes(c));
@@ -30,13 +33,13 @@ export function inputVec(){const f=(INP.A('fwd')?1:0)-(INP.A('back')?1:0),r=(INP
 export function clearHits(){for(const k in hitK)delete hitK[k];for(const k in TCH.hit)delete TCH.hit[k];}
 
 export function init_input_devices(){g3=$('g3');
-addEventListener('keydown',e=>{ensureAudio();
+addEventListener('keydown',e=>{ensureAudio();physDown['k:'+e.code]=true;
   if(INP.capture){e.preventDefault();if(e.code==='Escape'){INP.capture=null;renderKB();return;}setBind(INP.capture.a,INP.capture.i,e.code==='Backspace'?'':'k:'+e.code);return;}
   if(!$('vSet').hidden){if(e.code==='Escape')closeSettings();return;}
   if(!inMatch())return;const c='k:'+e.code;
   if(!e.repeat&&KB.pause.includes(c)){togglePause();e.preventDefault();return;}
   if(PRES.paused)return;if(!held[c])hitK[c]=true;held[c]=true;if(isBound(c))e.preventDefault();});
-addEventListener('keyup',e=>{held['k:'+e.code]=false;});
+addEventListener('keyup',e=>{physDown['k:'+e.code]=false;held['k:'+e.code]=false;});
 addEventListener('mousedown',e=>{ensureAudio();
   if(INP.capture&&!(e.target.closest&&e.target.closest('.kbtn'))){e.preventDefault();setBind(INP.capture.a,INP.capture.i,'m:'+e.button);return;}
   if(!inMatch()||PRES.paused||e.target!==g3)return;e.preventDefault();g3.focus();
@@ -44,7 +47,7 @@ addEventListener('mousedown',e=>{ensureAudio();
   const c='m:'+e.button;if(!held[c])hitK[c]=true;held[c]=true;});
 addEventListener('mouseup',e=>{held['m:'+e.button]=false;});
 // 滾輪：舉球時切換攻擊方式
-addEventListener('wheel',e=>{if(typeof NET!=='undefined'&&NET.client&&inMatch()){NET.trig.add('stype');e.preventDefault();return;}if(!inMatch()||PRES.paused||typeof WORLD.human==='undefined'||!WORLD.human)return;if(WORLD.state==='serve'&&WORLD.server===WORLD.human&&WORLD.ball&&!WORLD.ball.toss){e.preventDefault();srvStep(WORLD.human,e.deltaY>0?1:-1);return;}if(WORLD.human.role!=='set'){e.preventDefault();reqStep(WORLD.human,e.deltaY>0?1:-1);return;}if(!setPhase(WORLD.human))return;e.preventDefault();setTypeStep(WORLD.human,e.deltaY>0?1:-1);},{passive:false});
+addEventListener('wheel',e=>{if(typeof NET!=='undefined'&&NET.on&&NET.menu)return;/* 選單、設定頁開著：滾輪拿來捲頁面 */if(typeof NET!=='undefined'&&NET.client&&inMatch()){NET.trig.add('stype');e.preventDefault();return;}if(!inMatch()||PRES.paused||typeof WORLD.human==='undefined'||!WORLD.human)return;if(WORLD.state==='serve'&&WORLD.server===WORLD.human&&WORLD.ball&&!WORLD.ball.toss){e.preventDefault();srvStep(WORLD.human,e.deltaY>0?1:-1);return;}if(WORLD.human.role!=='set'){e.preventDefault();reqStep(WORLD.human,e.deltaY>0?1:-1);return;}if(!setPhase(WORLD.human))return;e.preventDefault();setTypeStep(WORLD.human,e.deltaY>0?1:-1);},{passive:false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('blur',()=>{for(const k in held)held[k]=false;});
+addEventListener('blur',()=>{for(const k in held)held[k]=false;for(const k in physDown)physDown[k]=false;});
 }

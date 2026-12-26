@@ -2,6 +2,7 @@
 import { $ } from '../core/dom.js';
 import { store } from '../core/storage.js';
 import { S } from '../model/settings.js';
+import { netEnd, netRetry } from './rejoin.js';
 import { NET, netMsg, netReset } from './session.js';
 import { say } from '../sim/feedback.js';
 import { netStatus, renderNet } from '../ui/lobby.js';
@@ -46,7 +47,7 @@ export function netSend(o){
   // 房主廣播：直連的人走直連，其他人經伺服器個別送
   let s=null,any=false;for(const r of NET.rtc.values()){if(dcOk(r)&&!r.use&&!NET.started)r.use=true;if(r.use&&dcOk(r))any=true;}
   if(!any){wsSend(o);return;}
-  for(const k in NET.peers){const id=+k;if(id===NET.id)continue;const r=NET.rtc.get(id);
+  for(const k in NET.peers){const id=+k;if(id===NET.id||NET.gone.has(id))continue;const r=NET.rtc.get(id);
     if(r&&r.use&&dcOk(r)){if(r.dc.bufferedAmount>2e6){try{r.dc.close();}catch(e){}rtcLost(r);}else{try{r.dc.send(s||(s=JSON.stringify(o)));continue;}catch(e){rtcLost(r);}}}
     wsSend({...o,to:id});}}
 // 目前開著的房間（伺服器的 /rooms）；連不上回傳 null
@@ -55,9 +56,14 @@ export async function netRooms(){const u=($('nUrl').value||'').trim()||netDefaul
 export function netConnect(create,code){
   const url=($('nUrl').value||'').trim();if(!url){netStatus('請先填伺服器網址（用 server.js 開的網頁會自動填好）',true);return;}
   const name=($('nName').value||'').trim()||'玩家';NET.name=name;store('vb-netname',name);
-  let ws;try{ws=new WebSocket(url.replace(/^http/,'ws').replace(/\/?$/,url.endsWith('/ws')?'':'/ws'));}catch(e){netStatus('網址格式不對：'+e.message,true);return;}
+  if(NET.ws&&!NET.on){const o=NET.ws;o.onopen=o.onclose=o.onerror=o.onmessage=null;try{o.close();}catch(e){}NET.ws=null;}   // 還沒連上的舊連線先關掉，不然它逾時的時候會把新的房間踢掉
+  let ws;try{ws=new WebSocket(NET.url=url.replace(/^http/,'ws').replace(/\/?$/,url.endsWith('/ws')?'':'/ws'));}catch(e){netStatus('網址格式不對：'+e.message,true);return;}
   netStatus('連線中…');NET.ws=ws;
   ws.onopen=()=>{netSend(create?{t:'create',name}:{t:'join',name,code:(code||$('nCode').value||'').trim().toUpperCase()});};
   ws.onerror=()=>netStatus('連不上伺服器。確認 server.js 有在跑、網址正確（trycloudflare 網址要用 https 開頭）',true);
-  ws.onclose=()=>{if(NET.on){const was=NET.started;netReset();netStatus('連線中斷',true);if(was){toMenu('vNet');say('連線中斷','#ff8a7a');}renderNet();}};
-  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}netMsg(m);};}
+  netWire(ws);}
+// 連上之後的收訊息和斷線處理（重新連線接上時也用同一套）。比賽中的成員斷線會自動重連（rejoin.js），其他情況照舊回連線頁
+function netWire(ws){
+  ws.onclose=()=>{if(NET.ws===ws&&NET.on){if(NET.client&&NET.started&&NET.tok){netRetry();return;}netEnd('連線中斷','你和伺服器的連線斷了'+(NET.host?'，你是房主，所以房間也關閉了。':'。'));}};
+  ws.onmessage=e=>{if(NET.ws!==ws)return;let m;try{m=JSON.parse(e.data);}catch(x){return;}netMsg(m);};}
+export function init_net_transport(){NET.wire=netWire;}

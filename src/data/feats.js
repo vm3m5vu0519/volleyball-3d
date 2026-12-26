@@ -25,7 +25,7 @@ export const FEAT_EV={
   pass:'完美一傳',recv:'接發球到位',behind:'落後時扣球得分',run:'球隊連得 3 分',perfk:'完美扣球得分',tipk:'吊球得分'};   // 最後一行是舊條件（卡片沒有用，測試還會用到）
 export const FEAT_TG=['dugBy','blkBy','srvSame','digSame','blkSame'];   // 針對同一個對手：每個對手各算各的
 export const FEAT_ROW=['killRow','recvRow','srvRun','setRow'];                    // 連續：中斷就歸零
-export const FEAT_ROLE={oh:'主攻',op:'對角',mb:'中間',set:'舉球'};
+export const FEAT_ROLE={oh:'左攻手',op:'右攻手',mb:'中間手',set:'舉球員'};
 // 三個池子：弱＝容易達成、東西小；中＝要打出自己的打法；強＝很難，但拿到的東西會改變比賽
 export const FEAT_TIER={1:{name:'弱',col:'#9fb0c8'},2:{name:'中',col:'#5ad1ff'},3:{name:'強',col:'#ffd23f'}};
 // 解鎖的東西：t 屬於哪個池子、name 名字、get 效果、counter 怎麼剋它

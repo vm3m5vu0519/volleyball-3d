@@ -103,7 +103,8 @@ function create(root) {
 
   async function handle(req, res) {
     if (!S) return err(res, 503, '伺服器沒有存檔資料庫（需要 Node.js 22.13 以上）');
-    const url = new URL(req.url, 'http://x'), p = url.pathname.split('/').slice(2).map(decodeURIComponent), M = req.method;
+    let url, p; const M = req.method;
+    try { url = new URL(req.url, 'http://x'); p = url.pathname.split('/').slice(2).map(decodeURIComponent); } catch (e) { return err(res, 400, '網址不正確'); }   // 解不開的網址（例如 /api/%）以前會讓整台伺服器停掉
     try {
       // 開新帳號（這台瀏覽器第一次來）
       if (p[0] === 'account' && p[1] === 'new' && M === 'POST') { const now = Date.now(); const id = Number(S.Q.newAcc.run(now, now).lastInsertRowid); return send(res, 200, { token: newToken(id, req) }); }

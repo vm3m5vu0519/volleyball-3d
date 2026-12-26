@@ -1,7 +1,7 @@
 // 發球：拋球、跳發、跳飄、站飄、平飄
 import { SRV_ULT } from '../../data/skilltree.js';
 import { clamp, rnd } from '../../core/math.js';
-import { BR, COL, G, HANDUP, M, NETH } from '../../data/court.js';
+import { BR, COL, G, HANDUP, M, NETH, SRVY } from '../../data/court.js';
 import { TS, pr, skM } from '../../model/loadout.js';
 import { floatServeSpeedBase, jumpFloatBase, jumpServeSpeedBase, servePower } from '../../model/mechanics.js';
 import { humanAim } from './aim.js';
@@ -29,8 +29,15 @@ export function placeHeld(){const s=WORLD.ball.held,h=s.holdP;if(h&&Math.hypot(h
 export const spinSrv=k=>!!(FEAT[k]&&FEAT[k].srv&&FEAT[k].base==='jump');
 const isJ=k=>k==='jump'||spinSrv(k);
 export const jumpSrv=k=>isJ(k)||k==='jf'; // 跳起來發的球：跳發（大力）、跳飄（不旋、會飄）
-export function srvContact(p,kind){const f=tnet(p.team),side=p.hitS&&Math.abs(p.hitS.z-p.z)>.03?Math.sign(p.hitS.z-p.z):-f;if(kind==='jf')return{x:p.x+f*1.05,y:HANDUP+.12+p.jumpH*.6,z:p.z+side*.3};return{x:p.x+f*(isJ(kind)?1.75:.3),y:isJ(kind)?HANDUP+.15+p.jumpH*.85:HANDUP+.12,z:p.z+side*.3};}
-export function startToss(p,kind){WORLD.ball.held=p;placeHeld();WORLD.ball.held=null;WORLD.ball.toss=true;WORLD.ball.tossKind=kind;
+export function srvContact(p,kind){const f=tnet(p.team),side=p.hitS&&Math.abs(p.hitS.z-p.z)>.03?Math.sign(p.hitS.z-p.z):-f;if(kind==='jf')return{x:p.x+f*1.05,y:HANDUP+.12+p.jumpH*.6,z:p.z+side*.3};return{x:p.x+f*(isJ(kind)?1.75:.3),y:isJ(kind)?HANDUP+.15+p.jumpH*.85:SRVY,z:p.z+side*.3};}
+// 這一刻手打得到球的高度（離腳底）：跳起來照空中的擊球點，站著照站直搆得到的高度
+export const srvHand=(p,kind)=>jumpSrv(kind)&&p.y>.2?HANDUP+.12:SRVY;
+// 玩家按下擊球：手臂先揮 SRV_SWING 秒、球順勢進到手掌才打出去（以前按下去那一格球就飛走，手還在拋球的位置）。時機的好壞還是照按下去那一刻算
+//   2026-12-26 使用者要以前的手感：設 0＝按下去那一格就打出去（中間有一版是 .075，按下到球離手慢 5 格）
+export const SRV_SWING=0;
+export function srvReqStep(p,dt){const r=p.srvReq,B=WORLD.ball;if(!r)return;if(!B.toss||WORLD.server!==p){p.srvReq=null;return;}const c=srvContact(p,'stand'),left=r.t-WORLD.time,k=clamp(dt/Math.max(left,dt),0,1)*.9;
+  B.x+=(p.x+tnet(p.team)*.3-B.x)*k;B.y+=(p.y+srvHand(p,r.tk)-B.y)*k;B.z+=(c.z-B.z)*k;if(left<=dt*.5){p.srvReq=null;doServe(p,jumpSrv(r.tk)?(p.y>.2?r.tk:'stand'):r.tk,r.q);}}
+export function startToss(p,kind){p.srvReq=null;WORLD.ball.held=p;placeHeld();WORLD.ball.held=null;WORLD.ball.toss=true;WORLD.ball.tossKind=kind;
   const vy=isJ(kind)?7.2:kind==='jf'?6.3:5.4,c=srvContact(p,kind),y0=WORLD.ball.y,a=.5*G,b=-vy,cc=c.y-y0,disc=b*b-4*a*cc,t=disc>0?(-b+Math.sqrt(disc))/(2*a):.9;
   WORLD.ball.vy=vy;WORLD.ball.vx=(c.x-WORLD.ball.x)/t;WORLD.ball.vz=(c.z-WORLD.ball.z)/t;WORLD.ball.tossT=t;p.tossAt=WORLD.time;}
 export const SERVEN={stand:'飄球',jump:'跳發',jfloat:'平飄',jf:'跳飄',sky:'天花板',hookR:'右旋跳發',hookL:'左旋跳發',drop:'下墜跳發'};

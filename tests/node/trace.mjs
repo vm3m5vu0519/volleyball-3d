@@ -152,6 +152,7 @@ export async function runScenario(browser, url, name, { dumpAt, before, after, s
     await page.evaluate(`__seed(3);trainStart(${JSON.stringify(su.train)})`);
   } else {
     await page.click('#mStart');
+    if (!(await page.isVisible('#pGo'))) await page.click('#mStart');   // 舊版開場動畫會吃掉第一下
     await page.evaluate(`(${pre})(${JSON.stringify(su)});try{savePrep();renderPrep();renderMode&&renderMode();}catch(e){};__seed(3)`);
     await page.click('#pGo');
   }
@@ -168,10 +169,12 @@ export async function runScenario(browser, url, name, { dumpAt, before, after, s
 }
 
 // 選單畫面巡覽：每一步之後比對 DOM、存檔和截圖
+// 2026-12-26 起操作說明、上傳模型收在主選單的「更多」裡；舊版沒有這顆就直接點
+const viaMore = async (p, sel) => { if (await p.$('#mMore')) await p.click('#mMore'); await p.click(sel); };
 export const UI_STEPS = [
   ['menu', null],
   ['settings', '#mSettings'], ['settings-close', p => p.evaluate(() => closeSettings())],
-  ['help', '#mHelp'], ['help-back', p => p.evaluate(() => toMenu('vMenu'))],
+  ['help', p => viaMore(p, '#mHelp')], ['help-back', p => p.evaluate(() => toMenu('vMenu'))],
   ['tree', '#mTree'], ['tree-auto', p => p.evaluate(() => { const b = [...document.querySelectorAll('#vTree button')].find(b => /自動配點/.test(b.textContent)); b && b.click(); })],
   ['tree-char2', p => p.evaluate(() => { const b = document.querySelectorAll('#vTree [data-tc]')[1]; b && b.click(); })],
   ['tree-node', p => p.evaluate(() => { const n = document.querySelectorAll('#vTree [data-sk]')[1]; n && n.click(); })],
@@ -186,7 +189,7 @@ export const UI_STEPS = [
   ['prep-role-set', p => p.evaluate(() => { const b = document.querySelector('#pRole button[data-v=set], #pRole [data-r=set]'); b && b.click(); })],
   ['prep-char', p => p.evaluate(() => { const b = document.querySelectorAll('#pChars button')[1]; b && b.click(); })],
   ['prep-free', p => p.evaluate(() => { const b = document.querySelector('#pMode button[data-v=free]'); b && b.click(); })],
-  ['skin', p => p.evaluate(() => { toMenu('vMenu'); })], ['skin-open', '#mSkin'],
+  ['skin', p => p.evaluate(() => { toMenu('vMenu'); })], ['skin-open', p => viaMore(p, '#mSkin')],
 ];
 
 export async function runUI(browser, url) {

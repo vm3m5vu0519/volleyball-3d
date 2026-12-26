@@ -1,11 +1,11 @@
 // 暫停、結算頁按鈕
 import { $ } from '../core/dom.js';
 import { tourAfter } from './tour.js';
-import { held } from '../input/devices.js';
+import { held, heldBack } from '../input/devices.js';
 import { NET, netLeave, netStart } from '../net/session.js';
 import { netSend } from '../net/transport.js';
 import { MATCH } from '../sim/modes/config.js';
-import { trainStart } from '../sim/modes/training.js';
+import { trainAgain, trainStart, tutGo } from '../sim/modes/training.js';
 import { PRES } from '../sim/pres.js';
 import { newGame } from '../sim/rules/rally.js';
 import { WORLD, inMatch } from '../sim/world.js';
@@ -24,14 +24,14 @@ export function syncPauseBtns(){const n=NET.on;$('bRestart').hidden=n;$('bTitle'
   if(n){$('bNetPause').textContent=NET.frozen?'解除暫停（所有人）':'暫停比賽（所有人）';$('bNetLeave').textContent=NET.host?'退出比賽（你是房主，房間會關閉）':'退出比賽・離開房間';$('bNetLeave').dataset.arm='';
     $('pNetNote').textContent=NET.frozen?'比賽暫停中。':'這個選單開著時比賽還在進行；要全場停下來請按「暫停比賽」。';}}
 export function togglePause(){if(!inMatch())return;
-  if(NET.on){NET.menu=!NET.menu;for(const k in held)held[k]=false;if(NET.menu&&document.pointerLockElement)document.exitPointerLock();syncPauseBtns();show(NET.menu?'vPause':null);return;}
-  PRES.paused=!PRES.paused;if(PRES.paused&&document.pointerLockElement)document.exitPointerLock();for(const k in held)held[k]=false;syncPauseBtns();show(PRES.paused?'vPause':null);}
+  if(NET.on){NET.menu=!NET.menu;for(const k in held)held[k]=false;if(!NET.menu)heldBack();if(NET.menu&&document.pointerLockElement)document.exitPointerLock();syncPauseBtns();show(NET.menu?'vPause':null);return;}
+  PRES.paused=!PRES.paused;if(PRES.paused&&document.pointerLockElement)document.exitPointerLock();for(const k in held)held[k]=false;if(!PRES.paused)heldBack();syncPauseBtns();show(PRES.paused?'vPause':null);}
 
 export function init_ui_pause(){
 $('bResume').onclick=togglePause;
 $('bNetPause').onclick=()=>{netPauseAsk(!NET.frozen);};
 $('bNetLeave').onclick=()=>{const b=$('bNetLeave');if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次確認退出';return;}NET.menu=false;PRES.paused=false;netLeave();netPauseUI();};
-$('bRestart').onclick=()=>{PRES.paused=false;show(null);newGame();};
+$('bRestart').onclick=()=>{PRES.paused=false;if(MATCH.mode==='train'){if(MATCH.tut){const i=MATCH.tut.i;show(null);trainAgain();tutGo(i);}else trainStart(MATCH.drill);return;}show(null);newGame();};
 $('bTitle').onclick=()=>{PRES.paused=false;toMenu('vMenu');};
 $('bAgain').onclick=()=>{if(NET.on){if(NET.host)netStart();return;}$('bAgain').textContent='再來一場';if(MATCH.mode==='train'){trainStart(MATCH.drill);return;}show(null);newGame();};
 $('bNext').onclick=()=>{const nx=MATCH.mode==='tour'?tourAfter(true).next:null;if(nx){MATCH.school=nx;show('vTour');}};

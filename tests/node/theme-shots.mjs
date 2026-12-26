@@ -16,5 +16,5 @@ for (const [tag, vp] of [['pc', { width: 1280, height: 800 }], ['ph', { width: 3
   await page.click('#mTour'); await shot('6-tour'); await page.locator('.page:not([hidden]) .head .tb').first().click(); await page.waitForTimeout(300);
   await page.click('#mTrain'); await shot('7-train'); await page.locator('.page:not([hidden]) .head .tb').first().click(); await page.waitForTimeout(300);
   await page.click('#mSettings'); await shot('8-settings'); await page.click('#bBack'); await page.waitForTimeout(300);
-  await page.click('#mHelp'); await shot('9-help'); await page.close(); }
+  await page.click('#mMore'); await page.click('#mHelp'); await shot('9-help'); await page.close(); }
 console.log(errs.length ? '頁面錯誤：' + [...new Set(errs)].slice(0, 5).join(' | ') : '沒有頁面錯誤'); await browser.close(); await S.close();

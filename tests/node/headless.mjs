@@ -4,6 +4,7 @@
 // 注意：模組只會載入一次，同一個 process 只能有一個模擬世界。
 
 // 可重現的亂數（mulberry32）。rnd 在 core/math.js 載入時就綁定 Math.random，所以要在 import 之前換掉
+import { pathToFileURL } from 'node:url';
 let _s = 1;
 export function reseed(s) { _s = s >>> 0 || 1; }
 Math.random = () => { _s = (_s + 0x6D2B79F5) >>> 0; let t = _s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -13,7 +14,7 @@ const mem = new Map();
 globalThis.localStorage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
 globalThis.window = globalThis;
 
-const SRC = new URL('../../src/', import.meta.url).href;
+const SRC = process.env.VB_SRC ? pathToFileURL(process.env.VB_SRC + '/').href : new URL('../../src/', import.meta.url).href; // VB_SRC：量別份 src（改之前的版本）
 const imp = p => import(SRC + p);
 
 // 什麼都不做、怎麼呼叫都不會出錯的假物件（音效、特效、鏡頭…）

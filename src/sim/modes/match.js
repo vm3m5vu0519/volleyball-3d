@@ -1,12 +1,14 @@
 // 比賽模式：自由比賽、全國大賽、王牌、勝利條件、結束
 import { clamp, rnd } from '../../core/math.js';
 import { COL } from '../../data/court.js';
+import { RAGE, SMART } from '../../data/balance.js';
 import { DIFF, DIFF_PICK, diffMix } from '../../data/difficulty.js';
 import { SCHOOLS } from '../../data/tournament.js';
 import { profCur } from '../../model/profile.js';
 import { tourRecord, tourRoll } from '../../model/tournament.js';
 import { prep } from '../../model/lineup.js';
 import { S } from '../../model/settings.js';
+import { playedGame } from '../../model/firstGame.js';
 import { say } from '../feedback.js';
 import { PSTYLE, tacText } from '../../data/playstyles.js';
 import { MATCH } from './config.js';
@@ -17,7 +19,7 @@ import { ROLE_TRAITS, TRAITS } from '../../data/traits.js';
 import { IO } from '../ports.js';
 import { WORLD, team } from '../world.js';
 
-export function endMatch(){WORLD.state='over';if(IO.NET.on){IO.netOver();return;}IO.releasePointer();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];
+export function endMatch(){WORLD.state='over';if(MATCH.mode!=='train')playedGame();if(IO.NET.on){IO.netOver();return;}IO.releasePointer();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];
   if(MATCH.mode==='tour'&&!MATCH.career)tourRecord(profCur(),MATCH.school,win,(WORLD.setLog||[]).concat([WORLD.score.slice()]).map(s=>s.join('-')).join('、'));
   if(MATCH.mode==='train'){trainEnd();return;}
   const GR=settleProf(win);IO.showResults(win,GR);}
@@ -49,19 +51,19 @@ export function tacSay(){const o=1-WORLD.ME;if(!WORLD.tac)return;say('對手戰�
 export function aceSay(){tacSay();const A2=[];   /* 2026-12-07 使用者：舊版風格的提示不要沿用。開賽不再跳「本場王牌：…」這行字（已經有先發字卡和王牌登場） */
   if(A2.length)say('本場王牌：'+A2.map(p=>`${COL[p.team].name} ${p.ch.name}${(p.traits||[]).length&&MATCH.mode==='free'?'（'+p.traits.map(k=>TRAITS[k].name).join('、')+'）':''}`).join('、'),'#ffd23f');}
 // 對手能力加成（關卡）：每項 +n，最多 10
-export function applyBonus(){for(const p of WORLD.players){const b=MATCH.bonus[p.team]||0;if(!b)continue;const st={};for(const k in p.st)st[k]=clamp(p.st[k]+b,1,10);p.st=st;p.jumpH=.62+st.jmp*.045;}
-  // 生涯模式的比賽：這一輪練出來的能力加成只加在玩家自己身上（MATCH.boost 由 ui/career.js 放進來）
-  if(MATCH.mode==='tour'&&MATCH.career&&MATCH.boost){const h=WORLD.players.find(p=>p.human);if(h){const st={...h.st};for(const k in MATCH.boost)if(k in st)st[k]=clamp(st[k]+MATCH.boost[k],1,10);h.st=st;h.jumpH=.62+st.jmp*.045;}}}
+export function applyBonus(){for(const p of WORLD.players){const b=MATCH.bonus[p.team]||0;if(!b)continue;const st={};for(const k in p.st)st[k]=clamp(p.st[k]+b,1,10);p.st=st;p.jumpH=.62+st.jmp*.045;}}
+// 生涯模式的比賽：這一輪練出來的能力加成只加在玩家自己身上（MATCH.boost 由 ui/career.js 放進來）。要在 applyProfile 之後呼叫，不然會被角色檔案的能力蓋掉
+export function applyBoost(){if(MATCH.mode==='tour'&&MATCH.career&&MATCH.boost){const h=WORLD.players.find(p=>p.human);if(h){const st={...h.st};for(const k in MATCH.boost)if(k in st)st[k]=clamp(st[k]+MATCH.boost[k],1,10);h.st=st;h.jumpH=.62+st.jmp*.045;
+    const M=MATCH.mateBoost||{};for(const p of WORLD.players)if(p!==h&&p.team===h.team&&p.ch&&M[p.ch.id]){const s2={...p.st};for(const k in s2)if(typeof s2[k]==='number')s2[k]=clamp(s2[k]+M[p.ch.id],1,10);p.st=s2;p.jumpH=.62+s2.jmp*.045;}}}}   /* 生涯默契高的隊友在場上也變強（model/career.js 的 carMateBoost）*/
 // 背水一戰（2026-12-03 使用者：「要是分差太大，對手能不能突然變強，我還是能打出 25 比 9 之類的比數」）
 //   落後 RAGE.on 分以上 → 這一隊的電腦參數（失誤、接球品質、移動、判斷、攔網）往 DIFF.rage 拉，落後越多拉越滿（RAGE.full 分拉滿）；追到只差 RAGE.off 分才解除。
-//   單機只給對手（我方隊友不會）；連線兩隊的電腦都會。修羅難度的對手平常就用 DIFF.god。每一分算一次，結果放在球員的 p.dk（data/difficulty.js D）。
-export const RAGE={on:6,off:2,full:10,min:.5,st:3};   // st：拉滿時每項屬性暫時加幾點（最多 12；連線不加，只改參數）
+//   2026-12-26 改：以前電腦參數一路拉到修羅、每項屬性 +3（只有對手有），領先的人覺得被罰。現在主要是「換打法」（data/balance.js RAGE）：多吊球和打手、換攻擊點、發球更冒險；
+//     參數只往修羅拉一點點、屬性不加，而且我方落後時隊友也一樣。修羅難度的對手平常就用 DIFF.god。每一分算一次，結果放在球員的 p.dk（data/difficulty.js D）。
 export function diffApply(start){if(MATCH.mode==='train')return;const R=WORLD.rage||(WORLD.rage=[0,0]);
-  if(start)for(const p of WORLD.players){p.st0=p.st;p.jh0=p.jumpH;} /* 開賽時的屬性（王牌、特質、專精都算完）：背水一戰結束要還原 */
-  for(const t of [0,1]){const can=MATCH.mode==='net'||t!==WORLD.ME,gap=WORLD.score[1-t]-WORLD.score[t],was=R[t]>0;
-    const k=can&&(gap>=RAGE.on||was&&gap>RAGE.off)?clamp(RAGE.min+(1-RAGE.min)*(gap-RAGE.on)/(RAGE.full-RAGE.on),RAGE.min,1):0;
+  for(const t of [0,1]){const gap=WORLD.score[1-t]-WORLD.score[t],was=R[t]>0;
+    const k=gap>=RAGE.on||was&&gap>RAGE.off?clamp(RAGE.min+(1-RAGE.min)*(gap-RAGE.on)/(RAGE.full-RAGE.on),RAGE.min,1):0;
     if(k>0&&!was)say(`${COL[t].name}背水一戰！`,'#ff5a7a',true);else if(!k&&was)say(`${COL[t].name}的背水一戰結束`,'#a9b6cb');R[t]=k;
-    const base=can&&MATCH.diff&&MATCH.diff[t]==='god'?DIFF.god:null;for(const p of team(t)){p.dk=p.human?null:k>0?diffMix(base||DIFF.normal,DIFF.rage,k):base;
-      if(MATCH.mode==='net'||p.human||!p.st0)continue;const n=k>0?Math.round(RAGE.st*k):0;
-      if(!n){p.st=p.st0;p.jumpH=p.jh0;}else{const st={};for(const i in p.st0)st[i]=Math.max(p.st0[i],Math.min(12,p.st0[i]+n));p.st=st;p.jumpH=p.jh0+(st.jmp-p.st0.jmp)*.03;}}}}
+    // 聰明程度（困難以上的對手）：會照攔網人數選球路、很快記住落點（data/balance.js SMART）
+    const df=MATCH.diff&&MATCH.diff[t],sm=SMART[df]||0,b0=df==='god'?DIFF.god:DIFF.normal,base=df==='god'||sm?{...b0,smart:sm}:null;
+    for(const p of team(t))p.dk=p.human?null:k>0?{...diffMix(b0,DIFF.rage,k*RAGE.mix),smart:sm,trick:b0.trick}:base;}}
 export function init_sim_modes_match(){}

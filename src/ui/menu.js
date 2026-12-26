@@ -7,8 +7,15 @@ import { openSettings } from './settings.js';
 import { renderTrain } from './training.js';
 import { openProfile } from './profile.js';
 import { openTour } from './tour.js';
+import { icon } from './icons.js';
+
+// 「更多」：平常用不到的工具收在一張小面板裡，點外面、按 Esc、選了一項都會收起來
+export function menuMore(on){const m=$('menuMore'),b=$('mMore');if(!m||!b)return;m.hidden=!on;b.setAttribute('aria-expanded',String(!!on));if(on){const f=m.querySelector('.mmG .tb');if(f)f.focus();}}
 
 export function init_ui_menu(){
+document.querySelectorAll('#vMenu [data-ic]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.ic)));   // 小按鈕前面的圖示
+$('mMore').onclick=e=>{e.stopPropagation();menuMore($('menuMore').hidden);};$('menuMore').addEventListener('click',e=>{if(e.target.id==='menuMore'||e.target.closest('.mmG .tb,.mmX'))menuMore(false);},true);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menuMore').hidden){menuMore(false);$('mMore').focus();}});
 $('mTrain').onclick=()=>{renderTrain();show('vTrain');};{const t=$('mTeam');if(t)t.onclick=()=>openProfile();}   // 「我的球隊」直接從主選單進（以前只能從生涯頁、出賽頁繞）
 $('mTree').onclick=()=>show('vCareer');$('crTeam').onclick=()=>openProfile();$('mStage').onclick=()=>show('vStage');$('mRoster').onclick=()=>show('vRoster');
 }

@@ -104,7 +104,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
   var BUILTIN = [
     { id: "b-girl", name: "三葉（pixiv 範例）", url: "skins/girl.vrm.wasm", credit: "three-vrm-girl © pixiv Inc." },
     { id: "b-twist", name: "藍葉（pixiv 範例）", url: "skins/twist.vrm.wasm", credit: "VRM1_Constraint_Twist_Sample © pixiv Inc." },
-    { id: "b-seed", name: "Seed-san", url: "skins/seed.vrm.wasm", credit: "Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）" },
+    { id: "b-seed", name: "Seed-san", mouth: [0, 1.344, 0.034], url: "skins/seed.vrm.wasm", credit: "Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）" },
     { id: "b-fumi", name: "櫻田文莉也", url: "skins/Sakurada_Fumiriya.vrm.wasm", credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0）" },
     { id: "b-shino", name: "千駄谷篠", url: "skins/Sendagaya_Shino.vrm.wasm", credit: "Sendagaya Shino © pixiv（VRoid 範例，CC0）" },
     { id: "b-shibu", name: "千駄谷澀", url: "skins/Sendagaya_Shibu.vrm.wasm", credit: "Sendagaya Shibu © pixiv（VRoid 範例，CC0）" },
@@ -113,6 +113,35 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     { id: "b-vic", name: "Victoria", url: "skins/Victoria_Rubin.vrm.wasm", credit: "Victoria Rubin © pixiv（VRoid 範例，CC0）" },
     { id: "b-hair", name: "髮型範例", url: "skins/HairSample_Female.vrm.wasm", credit: "HairSample_Female © pixiv（VRoid 範例，CC0）" },
     { id: "b-dshibu", name: "暗黑澀", url: "skins/Darkness_Shibu.vrm.wasm", credit: "Darkness Shibu © pixiv（VRoid 範例，CC0）" }
+  ];
+  var OPP_JERSEY = { base: "T", side: "D", sleeve: "D", trim: "#ffffff", num: "#ffffff", no: "D", shorts: "D", stripe: "T", pad: "#22212a", sock: "#f2f2f6", shoe: "#f6f6fa" };
+  var TEMP_SKINS = [
+    { id: "b-t-haru", name: "晴（暫時版）", url: "skins/_temp/haru_up.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "oh1", credit: "原創角色「晴」（同事最新版原樣，暫時版，尚未定案；與同事合作）", temp: 1 },
+    { id: "b-t-haru-coat", name: "晴・外套（暫時版）", of: "b-t-haru", credit: "原創角色「晴」（同事最新版原樣，暫時版，尚未定案；與同事合作）", temp: 1 },
+    { id: "b-t-ran", name: "嵐（暫時版）", url: "skins/_temp/ran_t4.vrm.wasm", lod: 1, ch: "mb3", credit: "原創角色「嵐」（暫時版，尚未定案）", temp: 1, cap: "#2f2d36", tall: 1.86 },
+    { id: "b-t-ran-lite", name: "嵐・不綁外套（暫時版）", of: "b-t-ran", wear: { coat: 0 }, credit: "原創角色「嵐」（暫時版，尚未定案）", temp: 1, tall: 1.86 },
+    { id: "b-t-mio", name: "澪（暫時版）", url: "skins/_temp/mio_t3.vrm.wasm", lod: 1, ch: "s1", credit: "原創角色「澪」（暫時版，尚未定案）", temp: 1, tall: 1.83 },
+    { id: "b-t-mio-lite", name: "澪・不穿外套（暫時版）", of: "b-t-mio", wear: { coat: 0 }, credit: "原創角色「澪」（暫時版，尚未定案）", temp: 1, tall: 1.83 },
+    // 還沒有自己模型的隊友：先用現有的模型當替身，換成立繪的髮色（2026-12-26 試玩：場上的人跟選人頁的立繪不是同一個人）。做好本人的模型就把那一行換掉
+    //   hair＝[主色, 挑染]；eye 眼睛；acc 衣服配件的代表色；ahoge:0 拿掉呆毛（只有晴有）；cap 綁馬尾的人露出的頭皮塗成什麼顏色；smile:1 嘴角上揚；cut＝[高度, 剩幾成] 長髮剪短；tails 加髮束（tails.js）：'twin' 雙馬尾、'flip' 髮尾外翹、'front' 耳前垂兩把、'braid' 側邊麻花辮；iris 虹膜在臉部貼圖的位置；jersey＝便服改成球衣短褲（view/character/jersey.js，顏色 'T' 隊伍色、'D' 隊伍深色）
+    { id: "b-m-sora", name: "空（替身）", of: "b-t-haru", wear: { coat: 0 }, hair: ["#2747a8", "#2b8cf0"], tails: "flip", eye: "#3aa2f2", acc: "#2b8cf0", ahoge: 0, ch: "oh2", credit: "原創角色「晴」「嵐」「澪」的模型換色當替身（暫時版，尚未定案；與同事合作）", temp: 1 },
+    { id: "b-m-nagi", name: "凪（替身）", of: "b-t-haru", wear: { coat: 0 }, hair: ["#7a5642", "#8f6a50"], tails: "front", eye: "#7cb83a", acc: "#a4d62c", ahoge: 0, ch: "oh3", credit: "原創角色「晴」「嵐」「澪」的模型換色當替身（暫時版，尚未定案；與同事合作）", temp: 1 },
+    { id: "b-t-hikari", name: "光（暫時版）", url: "skins/_temp/hikari_t1.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "mb2", credit: "原創角色「光」（暫時版，尚未定案）", temp: 1, tall: 1.8 },
+    { id: "b-t-akane", name: "茜（暫時版）", url: "skins/_temp/akane_t2.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "op1", credit: "原創角色「茜」（暫時版，尚未定案）", temp: 1, cap: "#e8622a", tall: 1.8 },
+    { id: "b-t-momo", name: "小桃（暫時版）", url: "skins/_temp/momo_t2.vrm.wasm", lod: 1, ch: "op3", credit: "原創角色「小桃」（暫時版，尚未定案）", temp: 1, tall: 1.66 },
+    { id: "b-t-yuki", name: "雪（暫時版）", url: "skins/_temp/yuki_t1.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "s2", credit: "原創角色「雪」（暫時版，尚未定案）", temp: 1, tall: 1.83 },
+    { id: "b-m-gaku", tall: 1.9, name: "岳（替身）", of: "b-fumi", hair: ["#cfcfda", "#b4b4c2"], eye: "#8a5ad8", jersey: { base: "#f6f6fa", side: "#6a2fc0", sleeve: "#2a2834", trim: "#6a2fc0", num: "#6a2fc0", shorts: "#35333f", stripe: "#6a2fc0", pad: "#22212a", sock: "#2a2834", shoe: "#e9e4f8", mid: 1, broad: 0.5, head: 0.93, bang: 0.22, mature: 0.72 }, ch: "mb1", credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0），換髮色、球衣", temp: 1 },
+    { id: "b-m-jin", tall: 1.86, name: "迅（替身）", of: "b-fumi", hair: ["#34303a", "#c02a35"], eye: "#d23a44", jersey: { base: "#f4f4f6", side: "#2a2830", sleeve: "#2a2830", trim: "#c9252f", num: "#c9252f", shorts: "#2a2830", stripe: "#c9252f", pad: "#22212a", sock: "#2a2830", shoe: "#f4e4e4", broad: 0.08, collar: "#cf1f2c", arm: ["#2a2830", "#c9252f"], leg: "#2f2d36" }, ch: "op2", credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0），換髮色、球衣", temp: 1 },
+    { id: "b-m-saku", tall: 1.86, name: "朔（替身）", of: "b-fumi", hair: ["#f0e0b8", "#e0cc98"], eye: "#d8a62c", jersey: { base: "#fbfbf8", side: "#f0b818", sleeve: "#fbfbf8", trim: "#f0b818", num: "#26262f", shorts: "#2a2a33", stripe: "#f0b818", pad: "#22212a", sock: "#26262f", shoe: "#fbf6e2" }, ch: "s3", credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0），換髮色、球衣", temp: 1 },
+    // 對手用的：同樣幾個像球員的模型，換髮色、髮型，全隊同一款球衣（opp＝可以被抽到當對手）
+    { id: "b-o-fumi1", tall: 1.86, name: "對手一", of: "b-fumi", hair: ["#8a5a3c", "#6e452c"], eye: "#8a5a30", jersey: OPP_JERSEY, credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0），換髮色、球衣", temp: 1, opp: 1 },
+    { id: "b-o-fumi2", tall: 1.86, name: "對手二", of: "b-fumi", hair: ["#8f9cb8", "#76839f"], eye: "#4a78c0", jersey: { ...OPP_JERSEY, bang: 0.45, mature: 0.86 }, credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0），換髮色、球衣", temp: 1, opp: 1 },
+    { id: "b-o-fumi3", tall: 1.86, name: "對手三", of: "b-fumi", hair: ["#d0643a", "#a84c28"], eye: "#4a9a60", jersey: { ...OPP_JERSEY, mature: 0.92, broad: 0.16 }, credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0），換髮色、球衣", temp: 1, opp: 1 },
+    { id: "b-o-girl1", name: "對手四", of: "b-girl", hair: ["#9a6a4a", "#9a6a4a"], cut: [1.36, 0.12], jersey: OPP_JERSEY, credit: "three-vrm-girl © pixiv Inc.（換髮色、球衣）", temp: 1, opp: 1 },
+    { id: "b-o-girl2", name: "對手五", of: "b-girl", hair: ["#7fae6a", "#7fae6a"], jersey: OPP_JERSEY, credit: "three-vrm-girl © pixiv Inc.（換髮色、球衣）", temp: 1, opp: 1 },
+    { id: "b-o-girl3", name: "對手六", of: "b-girl", hair: ["#ecd6a2", "#ecd6a2"], cut: [1.3, 0.26], jersey: OPP_JERSEY, credit: "three-vrm-girl © pixiv Inc.（換髮色、球衣）", temp: 1, opp: 1 },
+    { id: "b-o-twist1", name: "對手七", of: "b-twist", hair: ["#3a343c", "#3a343c"], cut: [1.38, 0.14], jersey: OPP_JERSEY, credit: "VRM1_Constraint_Twist_Sample © pixiv Inc.（換髮色、球衣）", temp: 1, opp: 1 },
+    { id: "b-o-twist2", name: "對手八", of: "b-twist", hair: ["#b0404f", "#b0404f"], cut: [1.3, 0.26], jersey: OPP_JERSEY, credit: "VRM1_Constraint_Twist_Sample © pixiv Inc.（換髮色、球衣）", temp: 1, opp: 1 }
   ];
 
   // src/studio/check.js
@@ -387,7 +416,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       name: "晴",
       en: "HARU",
       no: 5,
-      pos: "主攻手",
+      pos: "左攻手",
       color: "#ff7a1a",
       quote: "最後一分？交給我，越關鍵我越想打。",
       url: "skins/_temp/art/haru.webp",
@@ -420,7 +449,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       name: "嵐",
       en: "RAN",
       no: 11,
-      pos: "攔中手",
+      pos: "中間手",
       color: "#3fe0a8",
       quote: "網前這一步，我不會讓。",
       url: "skins/_temp/art/ran.webp",
@@ -501,7 +530,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       name: "光",
       en: "HIKARI",
       no: 10,
-      pos: "快攻手",
+      pos: "中間手",
       color: "#ffd23f",
       quote: "球還沒到，我已經在上面了！",
       url: "skins/_temp/art/hikari.webp",
@@ -549,7 +578,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
       name: "岳",
       en: "GAKU",
       no: 12,
-      pos: "攔中手",
+      pos: "中間手",
       color: "#8a5cff",
       quote: "……過不去的。",
       url: "skins/_temp/art/gaku.webp",
@@ -588,7 +617,7 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     { id: "a_tool", sh: "打到攔網手更常出界", br: "atk", tier: 2, max: 2, name: "打手出界", d: (r) => `打到攔網手外緣時，打手出界機率 +${6 * r}%` },
     { id: "precise", sh: "下次扣球照準星打，完全不偏", br: "atk", tier: 2, max: 1, act: 1, name: "精準扣球", col: "#5ad1ff", when: "下一次扣球", d: (r, m) => `下一次扣球照準星落點、完全不偏，品質至少 GOOD、對上攔網的攻擊力提高（${apEq(1 + m)}）` },
     { id: "pierce", sh: "下次扣球把攔網的手撞開", br: "atk", tier: 3, max: 1, act: 1, name: "破牆扣球", col: "#ff4f6a", when: "下一次扣球", d: (r, m) => `下一次扣球碰到攔網時攻擊力提高（${apEq(4 * m)}）（很容易把手撞開或打手出界），品質至少 GOOD` },
-    { id: "curve", sh: "下次扣球帶強烈側旋，繞過攔網手", br: "atk", tier: 3, max: 1, act: 1, name: "迴旋扣球", col: "#c9bde0", when: "下一次扣球", d: () => "下一次扣球自動帶強烈側旋，過網的位置往沒有攔網手的那一邊偏半公尺（繞過攔網），品質至少 GOOD" },
+    { id: "curve", sh: "下次扣球帶強烈側旋，繞過攔網手", br: "atk", tier: 3, max: 1, act: 1, name: "迴旋扣球", col: "#c9bde0", when: "下一次扣球", d: () => "下一次扣球自動帶強烈側旋，過網的位置往沒有攔網手的那一邊偏半公尺（繞過攔網），對上攔網也比較有力，品質至少 GOOD" },
     { id: "feint", sh: "下次吊球對方慢半拍才反應", br: "atk", tier: 2, max: 2, act: 1, name: "假扣真吊", col: "#ffb3e6", when: "下一次吊球", d: (r, m) => `下一次吊球（輕打鍵）做出扣球的樣子再輕輕一點：落點完全照準星，對方防守晚 ${((0.28 + 0.1 * r) * m).toFixed(2)} 秒才起步` },
     { id: "p_clutch", sh: "20 分以後每一下都更穩", br: "atk", tier: 2, max: 2, name: "關鍵分", d: (r) => `任何一隊到 20 分以後，你扣球、接球、舉球的品質 +${3 * r}%` },
     { id: "eye", sh: "下次接球一定接得好，抵銷對方的發球大招", br: "def", tier: 1, max: 3, act: 1, name: "鷹眼接球", col: "#3ee0a0", when: "下一次接球", d: (r, m) => `下一次接發球、接扣球品質 +${pc((0.16 + 0.04 * r) * m)}、最差也有 B；接到對方的發球大招會把它抵銷` },
@@ -596,8 +625,8 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     { id: "d_dive", sh: "飛撲範圍更大", br: "def", tier: 2, max: 2, name: "飛撲", d: (r) => `飛撲救球的範圍 +${6 * r}%` },
     { id: "d_float", sh: "不怕飄球", br: "def", tier: 2, max: 2, name: "飄球剋星", d: (r) => `飄球、跳飄球對接球的影響 −${30 * r}%` },
     { id: "guard", sh: "下次飛撲更遠、救起來更穩", br: "def", tier: 2, max: 1, act: 1, name: "魚躍救球", col: "#7ad7ff", when: "下一次飛撲", d: (r, m) => `下一次飛撲範圍 +${pc(0.35 * m)}，救起的球品質至少 55%（留到真的撲到球才用掉）` },
-    { id: "step", sh: "這一球跑得更快、撲得更遠", br: "def", tier: 3, max: 1, act: 1, rally: 1, name: "瞬步", col: "#9ef0ff", when: "到這一球結束", d: (r, m) => `到這一球結束為止：移動速度 +${pc(0.18 * m)}、飛撲範圍 +15%` },
-    { id: "kipup", sh: "這一球撲倒後馬上起身", br: "def", tier: 2, max: 1, act: 1, rally: 1, name: "鯉魚打挺", col: "#8affc1", when: "到這一球結束", d: () => "到這一球結束為止：飛撲後起身快一倍，撲完球馬上能再跑、再跳（撲倒接球後還想自己扣的時候用）" },
+    { id: "step", sh: "這一球跑得更快、撲得更遠", br: "def", tier: 3, max: 1, act: 1, rally: 1, name: "瞬步", col: "#9ef0ff", when: "到這一球結束", d: (r, m) => `到這一球結束為止：移動速度 +${pc(0.28 * m)}、飛撲範圍 +25%` },
+    { id: "kipup", sh: "這一球撲倒後馬上起身", br: "def", tier: 2, max: 1, act: 1, rally: 1, name: "鯉魚打挺", col: "#8affc1", when: "到這一球結束", d: () => "到這一球結束為止：飛撲範圍 +15%、起身快三倍，撲完球馬上能再跑、再跳（撲倒接球後還想自己扣的時候用）" },
     { id: "focus", sh: "這一球每一下都更穩", br: "def", tier: 1, max: 3, act: 1, rally: 1, name: "專注", col: "#e8f1ff", when: "到這一球結束", d: (r, m) => `到這一球結束為止：你每次碰球（接球、舉球、扣球）品質 +${Math.round((6 + 2 * r) * m)}%` },
     { id: "p_comeback", sh: "落後時接得更穩、集氣更快", br: "def", tier: 2, max: 2, name: "逆境", d: (r) => `落後 3 分以上時：接球品質 +${3 * r}%、技能能量多 ${20 * r}%` },
     { id: "wall", sh: "這一球攔網手更寬更強", br: "blk", tier: 1, max: 3, act: 1, rally: 1, name: "鐵壁攔網", col: "#7af0c0", when: "到這一球結束", d: (r, m) => `到這一球結束為止：攔網手寬 +${Math.round((8 + 3 * r) * m)} 公分、攔網力量提高（${bpEq((2 + r) * m)}）` },
@@ -645,6 +674,231 @@ button:hover,label.btn:hover{border-color:var(--acc)}
   };
   var pc = (v) => Math.round(v * 100) + "%";
 
+  // src/view/liveArt.js
+  var LVA = { gl: null, cv: null, pg: null, u: {}, tex: /* @__PURE__ */ new Map(), els: /* @__PURE__ */ new Set(), run: false, bad: false, mx: 0, my: 0, wired: false, max: 5 };
+  var lvaMapUrl = (a) => a.url.replace(/([^/]+)\.webp$/, "live/$1.png");
+  var LVA_VS = "attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
+  var LVA_FS = `precision highp float;varying vec2 v;uniform sampler2D A,M,E;uniform float ar,t,br,ang,lag,k,bl,mo,hasE,rows;uniform vec2 hd,nk;uniform vec4 bx;
+void main(){vec2 m=texture2D(M,v).rg;vec2 p=v*vec2(ar,1.),d=vec2(0.);float y=v.y;
+  float up=1.-smoothstep(nk.y+.02,.5,y);                                     // 胸口以上
+  d.y-=br*.0036*up*k;d.x+=br*.03*(p.x-nk.x)*exp(-pow((y-nk.y-.09)/.06,2.))*.35*k;   // 呼吸：往上一點、胸口寬一點
+  d.x+=sin(t*.55)*.0034*(1.-y)*k;                                            // 重心慢慢換，腳不動
+  vec2 q=p-nk;d+=m.g*(vec2(-q.y,q.x)*ang+hd)*k;                              // 頭：以脖子為中心偏一點
+  float e=smoothstep(0.,.025,p.x)*smoothstep(0.,.025,ar-p.x);                // 圖的邊緣不推，免得被切掉
+  float w=m.r*e*k,ph=y*8.5;
+  d.x+=w*(.0125*sin(t*1.15-ph)+.0055*sin(t*2.35-ph*1.8+p.x*13.)+lag);d.y+=w*.0045*sin(t*1.7-ph*1.3+p.x*9.);
+  vec2 s=(p-d)/vec2(ar,1.);vec4 c=texture2D(A,s);
+  if(s.x<0.||s.x>1.||s.y<0.||s.y>1.)c=vec4(0.);
+  if(hasE>.5){vec2 f=(s-bx.xy)/bx.zw;if(f.x>0.&&f.x<1.&&f.y>0.&&f.y<1.){vec2 g=smoothstep(vec2(0.),vec2(.06),f)*smoothstep(vec2(0.),vec2(.06),1.-f);float in1=g.x*g.y;
+    vec2 a=clamp(f,.004,.996);if(mo>.001)c=mix(c,texture2D(E,vec2((a.x+2.)/3.,a.y/rows)),mo*in1);if(bl>.001)c=mix(c,texture2D(E,vec2((a.x+1.)/3.,a.y/rows)),bl*in1);}}
+  gl_FragColor=c;}`;
+  function lvaInit() {
+    if (LVA.gl || LVA.bad) return;
+    try {
+      const cv = document.createElement("canvas"), gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power" });
+      if (!gl) throw 0;
+      const sh = (t, s) => {
+        const o = gl.createShader(t);
+        gl.shaderSource(o, s);
+        gl.compileShader(o);
+        if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o));
+        return o;
+      };
+      const pg = gl.createProgram();
+      gl.attachShader(pg, sh(gl.VERTEX_SHADER, LVA_VS));
+      gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, LVA_FS));
+      gl.bindAttribLocation(pg, 0, "p");
+      gl.linkProgram(pg);
+      if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) throw 0;
+      gl.useProgram(pg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      for (const n of ["A", "M", "E", "ar", "t", "br", "ang", "lag", "k", "bl", "mo", "hasE", "rows", "hd", "nk", "bx"]) LVA.u[n] = gl.getUniformLocation(pg, n);
+      gl.uniform1i(LVA.u.A, 0);
+      gl.uniform1i(LVA.u.M, 1);
+      gl.uniform1i(LVA.u.E, 2);
+      gl.disable(gl.BLEND);
+      cv.addEventListener("webglcontextlost", (e) => {
+        e.preventDefault();
+        LVA.gl = null;
+        LVA.tex.clear();
+      });
+      LVA.cv = cv;
+      LVA.gl = gl;
+    } catch (e) {
+      LVA.bad = true;
+    }
+  }
+  var lvaImg = (u) => new Promise((r) => {
+    const i = new Image();
+    i.onload = () => r(i.naturalWidth ? i : null);
+    i.onerror = () => r(null);
+    i.src = u;
+  });
+  function lvaTex(im, mip, pm) {
+    const gl = LVA.gl, t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!pm);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+    return t;
+  }
+  function lvaGet(a) {
+    let T2 = LVA.tex.get(a.id);
+    if (T2) {
+      T2.use = performance.now();
+      return T2;
+    }
+    T2 = { st: 0, use: performance.now() };
+    LVA.tex.set(a.id, T2);
+    Promise.all([lvaImg(a.url), lvaImg(lvaMapUrl(a)), a.expr ? lvaImg(a.expr.url) : null]).then(([A, M, E]) => {
+      T2.im = A;
+      if (!A) {
+        T2.st = -1;
+        return;
+      }
+      if (!M || !LVA.gl || LVA.tex.get(a.id) !== T2) {
+        T2.st = 2;
+        return;
+      }
+      try {
+        T2.A = lvaTex(A, true, true);
+        T2.M = lvaTex(M, false, false);
+        T2.E = E ? lvaTex(E, true, true) : null;
+        T2.st = 1;
+      } catch (e) {
+        T2.st = 2;
+      }
+    });
+    if (LVA.tex.size > LVA.max) {
+      const old = [...LVA.tex].filter(([, t]) => t.st && t !== T2).sort((x, y) => x[1].use - y[1].use)[0];
+      if (old && performance.now() - old[1].use > 1500) {
+        const gl = LVA.gl;
+        for (const k of ["A", "M", "E"]) if (gl && old[1][k]) gl.deleteTexture(old[1][k]);
+        LVA.tex.delete(old[0]);
+      }
+    }
+    return T2;
+  }
+  var lvaCalm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion:reduce)").matches;
+  function lvaPaint(L, now) {
+    const { el, a } = L, h = el.clientHeight;
+    if (!h) return;
+    const T2 = lvaGet(a);
+    if (!T2.st || T2.st < 0) return;
+    const H = Math.max(2, Math.min(a.h, Math.round(h * Math.min(devicePixelRatio || 1, 2)))), W = Math.max(2, Math.round(H * a.w / a.h)), off = document.body.dataset.anim === "0";
+    if (T2.st === 2 || off) {
+      if (L.flat === H && L.fa === a.id) return;
+      el.width = W;
+      el.height = H;
+      const g2 = el.getContext("2d");
+      g2.imageSmoothingQuality = "high";
+      g2.drawImage(T2.im, 0, 0, W, H);
+      L.flat = H;
+      L.fa = a.id;
+      return;
+    }
+    L.flat = 0;
+    const gl = LVA.gl;
+    if (!gl) return;
+    if (el.width !== W || el.height !== H) {
+      el.width = W;
+      el.height = H;
+    }
+    if (LVA.cv.width < W || LVA.cv.height < H) {
+      LVA.cv.width = Math.max(LVA.cv.width, W);
+      LVA.cv.height = Math.max(LVA.cv.height, H);
+    }
+    const dt = Math.min(0.05, (now - (L.last || now)) / 1e3);
+    L.last = now;
+    const calm = lvaCalm(), sp = calm ? 0.7 : 1;
+    L.t += dt * sp;
+    const t = L.t;
+    const r = el.getBoundingClientRect(), tx = calm ? 0 : Math.max(-1, Math.min(1, (LVA.mx - (r.left + r.width * a.face[0])) / innerWidth * 1.6)), ty = calm ? 0 : Math.max(-1, Math.min(1, (LVA.my - (r.top + r.height * a.face[1])) / innerHeight * 1.4));
+    L.hx += ((LVA.mx || LVA.my ? tx : 0) - L.hx) * Math.min(1, dt * 2.6);
+    L.hy += ((LVA.mx || LVA.my ? ty : 0) - L.hy) * Math.min(1, dt * 2.6);
+    const px = L.hx * 45e-4 + Math.sin(t * 0.55) * 2e-3;
+    L.lv += ((px - L.lx) * 38 - L.lv * 5) * dt;
+    L.lx += L.lv * dt;
+    if (now > L.bk + 190) L.bk = now + 2e3 + Math.random() * 4e3;
+    const bt = now - L.bk, bl = bt < 0 ? 0 : bt < 45 ? bt / 45 : bt < 115 ? 1 : Math.max(0, 1 - (bt - 115) / 70);
+    const mo = now < L.say && a.expr ? 0.5 + 0.5 * Math.sin(now / 62) : 0, u = LVA.u, x = a.expr, chin = x ? x.box[1] + x.box[3] : a.face[1] + 0.05;
+    gl.viewport(0, 0, W, H);
+    for (const [i, k] of [[0, "A"], [1, "M"], [2, "E"]]) {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, T2[k] || T2.M);
+    }
+    gl.uniform1f(u.ar, a.w / a.h);
+    gl.uniform1f(u.t, t);
+    gl.uniform1f(u.br, Math.sin(t * 1.5) + 0.25 * Math.sin(t * 3));
+    gl.uniform1f(u.ang, 0.011 * Math.sin(t * 0.55 + 0.6) + L.hx * 0.016);
+    gl.uniform1f(u.lag, (L.lx - px) * 2.2);
+    gl.uniform1f(u.k, calm ? 0.6 : 1);
+    gl.uniform1f(u.bl, bl);
+    gl.uniform1f(u.mo, bl > 0 ? 0 : mo);
+    gl.uniform1f(u.hasE, T2.E ? 1 : 0);
+    gl.uniform1f(u.rows, x ? x.list.length : 1);
+    gl.uniform2f(u.hd, px, L.hy * 25e-4);
+    gl.uniform2f(u.nk, a.face[0] * a.w / a.h, chin + 0.012);
+    if (x) gl.uniform4f(u.bx, ...x.box);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const g = el.getContext("2d");
+    g.clearRect(0, 0, W, H);
+    g.drawImage(LVA.cv, 0, LVA.cv.height - H, W, H, 0, 0, W, H);
+  }
+  function lvaTick(now) {
+    let see = 0;
+    for (const L of LVA.els) {
+      if (!L.el.isConnected) {
+        if (now - L.born > 4e3) LVA.els.delete(L);
+        continue;
+      }
+      if (document.hidden || !L.el.getClientRects().length) continue;
+      see++;
+      lvaPaint(L, now);
+    }
+    if (!LVA.els.size) {
+      LVA.run = false;
+      return;
+    }
+    if (see) requestAnimationFrame(lvaTick);
+    else setTimeout(() => requestAnimationFrame(lvaTick), 150);
+  }
+  function liveArt(a, cls = "") {
+    lvaInit();
+    const el = document.createElement("canvas");
+    el.className = "lva" + (cls ? " " + cls : "");
+    el.width = Math.round(a.w / 4);
+    el.height = Math.round(a.h / 4);
+    el.dataset.id = a.id;
+    el.setAttribute("role", "img");
+    el.setAttribute("aria-label", a.name + "的立繪");
+    const now = performance.now(), L = { el, a, t: Math.random() * 20, hx: 0, hy: 0, lx: 0, lv: 0, bk: now + 1200 + Math.random() * 2500, say: 0, born: now, flat: 0 };
+    el._lva = L;
+    LVA.els.add(L);
+    if (!LVA.wired) {
+      LVA.wired = true;
+      addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "touch") {
+          LVA.mx = e.clientX;
+          LVA.my = e.clientY;
+        }
+      }, { passive: true });
+    }
+    if (!LVA.run) {
+      LVA.run = true;
+      requestAnimationFrame(lvaTick);
+    }
+    return el;
+  }
+
   // src/view/cutin.js
   var host = null;
   var CSS = `
@@ -657,17 +911,22 @@ button:hover,label.btn:hover{border-color:var(--acc)}
 .cutin .ciImg{position:absolute;top:-8%;bottom:-8%;right:6%;aspect-ratio:1;background-size:cover;background-position:center;
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%);
   animation:ciImg var(--d) cubic-bezier(.1,.9,.2,1) both;filter:contrast(1.1) saturate(1.15)}
-.cutin .ciTxt{position:absolute;left:7%;top:50%;transform:translateY(-50%) skewX(-10deg);animation:ciTxt var(--d) cubic-bezier(.1,.9,.2,1) both;text-shadow:0 3px 0 #000,0 0 22px rgba(0,0,0,.8)}
-.cutin .ciTag{display:inline-block;font-size:clamp(12px,1.6vw,18px);font-weight:900;letter-spacing:.3em;color:#000;background:var(--c2);padding:2px 12px;text-shadow:none}
-.cutin .ciSk{font-size:clamp(34px,7vw,92px);font-weight:900;font-style:italic;line-height:1.05;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke fill;letter-spacing:.04em}
+.cutin .ciTxt{position:absolute;left:7%;top:53%;transform:translateY(-50%) skewX(-10deg);animation:ciTxt var(--d) cubic-bezier(.1,.9,.2,1) both;text-shadow:0 3px 0 #000,0 0 22px rgba(0,0,0,.8)}
+.cutin .ciTag{display:inline-block;font-size:clamp(11px,min(1.6vw,2.4vh),18px);font-weight:900;letter-spacing:.3em;color:#000;background:var(--c2);padding:2px 12px;text-shadow:none}
+.cutin .ciSk{font-size:clamp(24px,min(6.4vw,7.8vh),80px);font-weight:900;font-style:italic;line-height:1.05;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke fill;letter-spacing:.04em}
 .cutin .ciSk::first-letter{color:var(--c)}
-.cutin .ciNm{font-size:clamp(14px,2.2vw,26px);font-weight:900;color:var(--c);letter-spacing:.12em}
+.cutin .ciNm{font-size:clamp(12px,min(2.2vw,3.2vh),26px);font-weight:900;color:var(--c);letter-spacing:.12em}
 .cutin .ciFlash{position:absolute;inset:0;background:#fff;animation:ciFlash var(--d) linear both}
 .cutin.right .ciImg{right:auto;left:6%}.cutin.right .ciTxt{left:auto;right:7%;text-align:right}
 .cutin.right{clip-path:polygon(0 0,100% 18%,100% 100%,0 82%)}.cutin.right .ciEdge{transform:rotate(2.2deg)}
 /* 立繪特寫：透明底，比 3D 特寫大一點、往上多露一點，不加左右漸層以外的濾鏡 */
-.cutin .ciImg.art{top:-14%;bottom:-14%;background-repeat:no-repeat;background-size:var(--bw) auto;background-position:var(--bx) var(--by);filter:drop-shadow(0 0 10px rgba(0,0,0,.6));-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%)}
+/* 底邊跟橫幅的下緣一樣是斜的 */
+.cutinFig{position:fixed;right:5%;bottom:calc(20% - min(10.5vh,90px) + min(1.6vh,14px));height:min(38vh,340px);aspect-ratio:1.25;z-index:61;pointer-events:none;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 94%,0 100%);animation:ciFig var(--d) cubic-bezier(.1,.9,.2,1) both}
+.cutinFig.right{right:auto;left:5%;clip-path:polygon(0 0,100% 0,100% 100%,0 94%)}
+@keyframes ciFig{0%{transform:translateX(40%);opacity:0}16%{transform:none;opacity:1}86%{transform:translateX(-2%);opacity:1}100%{transform:translateX(-14%);opacity:0}}
+.cutin .ciImg.art{top:-14%;bottom:-14%;overflow:hidden;filter:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%)}
 .cutin.mini .ciImg.art{top:0;bottom:0}
+.cutin .ciImg.svg{filter:none}.cutin .ciImg.svg svg{width:100%;height:100%;display:block}
 /* 精簡版：畫面側邊的小標籤，不擋球場中央（隊友、對手發動，或多人連線時用） */
 .cutin.mini{top:15%;left:0;right:auto;width:min(430px,48vw);height:84px;transform:none;clip-path:polygon(0 0,100% 0,calc(100% - 28px) 100%,0 100%);animation:ciMini var(--d) cubic-bezier(.2,.9,.2,1) both}
 .cutin.mini.right{left:auto;right:0;clip-path:polygon(28px 0,100% 0,100% 100%,0 100%);animation-name:ciMiniR}
@@ -704,13 +963,26 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     q(".ciSk").textContent = o.skill || "";
     q(".ciNm").textContent = o.name || "";
     const im = q(".ciImg"), A = o.art;
-    if (A && A.url && A.face) {
-      const b = A.face[2] * A.h, l = A.face[0] * A.w - b / 2, t = A.face[1] * A.h - b * 0.42;
+    const pos = (c, b, up) => {
+      const t = A.face[1] * A.h - b * up;
+      c.style.cssText = `position:absolute;height:${(A.h / b * 100).toFixed(1)}%;width:auto;max-width:none;left:50%;top:${(-t / b * 100).toFixed(1)}%;translate:${(-A.face[0] * 100).toFixed(1)}% 0`;
+      return c;
+    };
+    if (A && A.url && A.face && !o.mini) {
+      im.remove();
+      const f = document.createElement("div");
+      f.className = "cutinFig" + (o.right ? " right" : "");
+      f.style.setProperty("--d", d + "s");
+      f.style.setProperty("--c", o.col || "#ffd400");
+      f.appendChild(pos(liveArt(A), A.face[2] * A.h * 1.12, 0.44));
+      setTimeout(() => f.remove(), d * 1e3 + 80);
+      requestAnimationFrame(() => host.appendChild(f));
+    } else if (A && A.url && A.face) {
       im.classList.add("art");
-      im.style.backgroundImage = `url(${A.url})`;
-      im.style.setProperty("--bw", (A.w / b * 100).toFixed(1) + "%");
-      im.style.setProperty("--bx", (l / (A.w - b) * 100).toFixed(1) + "%");
-      im.style.setProperty("--by", (t / (A.h - b) * 100).toFixed(1) + "%");
+      im.appendChild(pos(liveArt(A), A.face[2] * A.h, 0.42));
+    } else if (o.svg) {
+      im.classList.add("svg");
+      im.innerHTML = o.svg;
     } else if (o.img) im.style.backgroundImage = `url(${o.img})`;
     else im.remove();
     host.appendChild(el);
@@ -804,653 +1076,1529 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     return { play };
   }
 
+  // src/data/careerStory.js
+  var CAR_STORY = {
+    "rv.shiro.1": `
+@bg street
+@show 白鳥 center
+白鳥: 體育館的燈，你總是最後一個關。
+me: （白鷺的球衣。這個人是誰？）
+@prop note
+白鳥: 週四，三十一球。最後五球都打歪了，因為你在想晚餐。
+@emo me surprise
+me: （……她連這個都看得出來？）
+@cam close 白鳥
+白鳥: 白鳥雅。第八週，我會在網子對面。
+白鳥: 請繼續練。你越認真，我的筆記越好看。
+`,
+    "rv.shiro.2": `
+@bg rain
+@show 白鳥 center
+白鳥: 你換了起跳的腳。
+me: （下雨天，她撐著傘站在體育館外面。不知道站了多久。）
+@prop note
+白鳥: 去年這一本，是寫「怎麼贏你」。
+白鳥: 寫到一半，變成「你為什麼會變強」。
+@emo 白鳥 dots
+白鳥: ……我沒有寫過這種筆記。有點困擾。
+`,
+    "rv.shiro.3": `
+@bg roof
+@show 白鳥 center
+me: （她今天沒有帶筆記本。）
+白鳥: 看別人打球，看了六年。
+白鳥: 上禮拜我第一次，想不起來對手的習慣。因為我只顧著打。
+@emo 白鳥 heart
+白鳥: 很開心。是你害的。
+@cam close 白鳥
+白鳥: 第八週。不看了。來打。
+`,
+    "rv.shiro.win": `
+@bg arena
+@show 白鳥 center
+白鳥: 最後那幾分。你打了一個，我沒看過的方向。
+me: （我自己也沒看過。）
+@emo 白鳥 spark
+白鳥: 那一球，我要留一整頁。
+`,
+    "rv.shiro.lose": `
+@bg arena
+@show 白鳥 center
+白鳥: 跟筆記上寫的，一樣。
+@emo 白鳥 sweat
+白鳥: ……我本來希望，不一樣。
+me: （被期待了。比輸球還難受。）
+`,
+    "rv.shiro.win2": `
+@bg arena
+@show 白鳥 center
+@prop note
+白鳥: 第三本，寫不下了。
+me: （她把筆記本翻過來。背面也寫滿了。）
+白鳥: 今年你贏的那幾分，我一個都沒猜到。
+@emo 白鳥 spark
+白鳥: ……猜不到，原來這麼好玩。
+`,
+    "rv.shiro.win3": `
+@bg arena
+@show 白鳥 center
+白鳥: 輸了。
+@emo 白鳥 heart
+白鳥: 可是我沒有在看。我從頭到尾，都在打。
+me: （她的手在抖。她在笑。）
+白鳥: 謝謝你，把我從看台上拉下來。
+`,
+    "rv.shiro.lose2": `
+@bg arena
+@show 白鳥 center
+白鳥: 第二局開始，你就在趕時間。
+@emo me sweat
+me: （……被看到了。）
+白鳥: 明年慢一點。我不會跑掉。
+`,
+    "rv.shiro.lose3": `
+@bg arena
+@show 白鳥 center
+白鳥: 最後一次，是我贏。
+@emo 白鳥 dots
+白鳥: ……為什麼不高興呢。
+me: （因為沒有下一次了。兩個人都沒有說出來。）
+白鳥: 社團結束以後，週四的體育館，借我站一下。
+`,
+    "rv.hayate.win2": `
+@bg arena
+@show 隼 center
+@emo 隼 surprise
+隼: 你剛剛……等我先跳？
+me: （對。學你去年的膝蓋。急的人會先痛。）
+隼: 可惡，好聰明。
+@emo 隼 anger
+隼: 明年我也等！我等超久！等到你受不了！
+`,
+    "rv.hayate.win3": `
+@bg arena
+@show 隼 center
+隼: ……呼。
+me: （他第一次，沒有喊「再一次」。）
+隼: 剛剛那球，我用全速了。你還是在那裡。
+@emo 隼 note
+隼: 三年啊。原來我一直是在跟你比，不是跟時間。
+`,
+    "rv.hayate.lose2": `
+@bg arena
+@show 隼 center
+隼: 贏了！……嘖，膝蓋。
+@emo 隼 sweat
+me: （他扶著網柱站了一下，不讓人看到。）
+隼: 不准同情我。明年用跑的來追。
+`,
+    "rv.hayate.lose3": `
+@bg arena
+@show 隼 center
+@act 隼 dash
+隼: 我先到終點了！
+@emo 隼 dots
+隼: ……終點好無聊。只有我一個人。
+隼: 喂，過來啊。這裡位子很大。
+`,
+    "rv.shou.win2": `
+@bg arena
+@show 翔 center
+翔: 今天只跳了十二次。每一次，都很值得。
+@emo 翔 spark
+翔: 第十二次，你在上面等我。
+me: （他把鞋底翻給我看。磨平了。）
+翔: 明年換新鞋。你最好也換。
+`,
+    "rv.shou.win3": `
+@bg arena
+@show 翔 center
+翔: 啊——輸了！
+me: （他躺在地板上，看著天花板。）
+翔: 體育館的天花板，原來是這個樣子。以前都太近了，沒看清楚。
+@emo 翔 heart
+翔: 船上會很想念這個吧。
+`,
+    "rv.shou.lose2": `
+@bg arena
+@show 翔 center
+翔: 今天是順風！
+me: （體育館裡面沒有風。）
+@emo 翔 note
+翔: 有喔。你跳起來的時候，會帶一點過來。
+`,
+    "rv.shou.lose3": `
+@bg arena
+@show 翔 center
+翔: 這樣我就能安心上船了。
+@emo me anger
+me: （……誰准你安心的。）
+@emo 翔 surprise
+翔: 哈哈！好，那就不安心。每個港口，我都練。
+`,
+    "rv.shiro.end": `
+@bg street
+@show 白鳥 center
+@prop note
+白鳥: 三年份。總共十一本。
+白鳥: 最後一頁，換你寫。
+? 「下次也來看。」 => shiroA
+? 「下次一起打。」 => shiroB
+[shiroA] 白鳥: 我會坐第一排。這次不記筆記。
+[shiroB] 白鳥: ……嗯。你舉，我打。
+@emo 白鳥 heart
+白鳥: 影子，也想站在光那一邊看看。
+`,
+    "rv.hayate.1": `
+@bg street
+@act 隼 dash
+@show 隼 center
+隼: 慢！
+me: （一陣風。書包被撞歪了。）
+隼: 北辰，疾風隼。聽說你是河邊那間的新人？
+隼: 我打完一球，喝口水，你們才剛起跳。
+@emo me anger
+me: （這個人好煩。）
+@cam close 隼
+隼: 第八週見。你要是跟得上，我就記你的名字。
+`,
+    "rv.hayate.2": `
+@bg infirm
+@show 隼 center
+me: （運動中心的診間外面。隼坐在長椅上，膝蓋上一包冰。）
+@emo 隼 sweat
+隼: 看什麼看。跑太快而已。
+隼: 醫生說休息兩週，我說三天。他回我：「你以為是在殺價嗎？」
+me: （原來閃電也會痛。）
+隼: 欸。你有變快吧？
+隼: 不准比我先停下來。
+`,
+    "rv.hayate.3": `
+@bg eve
+@show 隼 center
+隼: 我教練說，我的快攻已經到頂了。
+隼: 再上去，就不是比誰快。是比誰敢等。
+@emo 隼 dots
+隼: 等。……我最討厭的字。
+@cam close 隼
+隼: 可是上次看你打，你最後一刻才出手。帥得很火大。
+隼: 所以我也學會等了。第八週，讓你看。
+`,
+    "rv.hayate.win": `
+@bg arena
+@show 隼 center
+@se cheer
+隼: 我跳了。你還在地上。
+隼: 然後球就在我後面了。
+@emo 隼 anger
+隼: 再一次！現在！……啊，體育館要關了？可惡！
+`,
+    "rv.hayate.lose": `
+@bg arena
+@show 隼 center
+隼: 看吧，太慢。
+@act 隼 back
+隼: ……最後那球不算。最後那球，你有跟上。
+me: （他頭也不回地走了。走得比平常慢。）
+`,
+    "rv.hayate.end": `
+@bg street
+@show 隼 center
+隼: 欸。你叫什麼名字？
+@emo me surprise
+me: （三年了！）
+@emo 隼 note
+隼: 騙你的。第一年就記住了。
+隼: 比到那根電線桿。輸的人，要繼續打球。
+@se spike
+@act 隼 dash
+me: （兩個人都沒有要輸的意思。所以，兩個人都會繼續打。）
+`,
+    "rv.shou.1": `
+@bg street
+@show 翔 center
+翔: 喂——下面的！
+me: （圍牆上坐著一個人。港都海事的外套，被風吹得鼓鼓的。）
+翔: 這裡看得到你們體育館。你跳起來的時候，眼睛都看地板耶。
+@emo me surprise
+me: （……有嗎？）
+翔: 多可惜。上面的風景超好的。
+@cam close 翔
+翔: 鳶沢翔。第八週，上來找我。
+`,
+    "rv.shou.2": `
+@bg roof
+@show 翔 center
+翔: 我們港口啊，船要出去之前，會先繞一圈。
+翔: 我爸說，那是在跟岸上的人說「還會回來」。
+me: （他今天講話比較慢。）
+@emo 翔 sweat
+翔: 教練說我膝蓋再亂跳，就飛不久了。
+翔: 所以我現在，只在值得的時候跳。
+翔: 你那場，算值得。
+`,
+    "rv.shou.3": `
+@bg eve
+@show 翔 center
+翔: 畢業以後，我要上船。
+@emo me surprise
+me: （不打了？）
+翔: 船上也有球網啦！……用漁網改的。
+@emo 翔 note
+翔: 所以第八週，是我在「有天花板的地方」最後一次跟你打。
+@cam close 翔
+翔: 飛高一點喔。我想看你在旁邊。
+`,
+    "rv.shou.win": `
+@bg arena
+@show 翔 center
+@emo 翔 surprise
+翔: 哇——。
+翔: 我跳到最高，結果你在我上面。
+翔: 原來從下面看，是這種感覺。……不錯嘛。
+`,
+    "rv.shou.lose": `
+@bg arena
+@show 翔 center
+翔: 可惜！差兩根手指。
+翔: 不過你今天有往上看。
+@emo 翔 note
+翔: 風景，好看吧？
+`,
+    "rv.shou.end": `
+@bg street
+@show 翔 center
+@prop letter
+翔: 地址寫好了。郵票你自己貼。
+me: （明信片背面，畫了一條船。甲板上有球網，還有兩個小人。）
+@emo 翔 heart
+翔: 左邊那個是你。跳得比我高的那個。
+翔: 只有明信片上才讓你喔！
+`,
+    // ── 二年級加入：光、凪；三年級加入：雪、朔 ──
+    "career.join2": `
+@bg club
+@se door
+@act hikari dash
+@show hikari left
+hikari: 第一個！我是第一個到的對不對！
+@show mio right
+mio: 今天沒有集合。
+@emo hikari surprise
+hikari: 那我更早了！
+@show nagi center
+nagi: 打擾了。我來還去年借的護膝。……咦，已經算進來了？
+mio: 名單早就印好了。
+@emo nagi sweat
+nagi: 準備得真周到呢。那，請多指教。
+@chibi hikari nagi akane momo
+`,
+    "career.join3": `
+@bg club
+@show yuki left
+yuki: 學生會來查帳。這筆「膠帶，四十七捲」是什麼？
+@show akane right
+@emo akane sweat
+akane: 球網啊！它撐很久了欸！
+yuki: 呵。那我留下來，親自盯著。反正舉球員，再多一個也不嫌多吧？
+@show saku center
+[!sub] @se door
+[!sub] saku: 頭條：學生會會計，加入排球社。內幕：還有一個人也是。
+[!sub] @emo akane question
+[!sub] akane: 誰啊？
+[!sub] saku: 我。獨家喔。
+[sub] saku: 頭條：學生會會計，加入排球社。……我等這條新聞，等了兩年。
+[sub] yuki: 你早就知道我會來？
+[sub] @emo saku note
+[sub] saku: 膠帶是我多報的。
+@chibi yuki saku mio akane
+`,
+    "bond.hikari.2": `
+@bg street
+@show hikari center
+hikari: 福利社，第一個！鞋櫃，第一個！
+me: （妳為什麼什麼都要第一個？）
+@emo hikari dots
+hikari: 我是五個小孩裡面最小的。
+hikari: 什麼都是哥哥姊姊先。連浴缸的水，輪到我都涼了。
+@emo hikari spark
+hikari: 可是快攻不一樣！球一定先到我這裡！
+`,
+    "bond.hikari.4": `
+@bg eve
+@show hikari center
+hikari: 今天教我「等」。
+@emo me surprise
+me: （妳？）
+hikari: 我每次都第一個跳。然後第一個落地，然後看著你們打完。
+hikari: 有點……寂寞。
+@act hikari jump
+hikari: 所以我想跟大家同時落地！
+hikari: 交換！我教你快。腳不要想，耳朵聽。球離開手指有「啵」一聲，那時候你就要在上面了！
+`,
+    "bond.nagi.2": `
+@bg roof
+@show nagi center
+@prop drink
+nagi: 你喝這個，不燙了。
+me: （她總是先試過溫度，再拿給別人。）
+nagi: 大家的爛球都丟給我，我很高興喔。
+nagi: 表示你們覺得，丟給我就會沒事。
+@emo nagi sweat
+nagi: ……其實我也常常覺得，會有事呢。
+`,
+    "bond.nagi.4": `
+@bg club
+@show nagi center
+nagi: 我把考古題寫完了。每一題旁邊，都畫了一顆球。
+nagi: 我媽問我，是不是很累。
+nagi: 我說不是。是想打球想到，手會自己畫。
+? 「那就打。」 => nagiA
+? 「考完再打，球不會跑。」 => nagiB
+[nagiA] nagi: 嗯。先打，再念。我會有辦法的。
+[nagiB] nagi: 會跑的喔。……不過，你會幫我接著吧。
+@emo nagi heart
+nagi: 爛球的處理方法很簡單。不要想救成好球。只要救成「下一個人碰得到的球」就好。
+`,
+    "bond.yuki.2": `
+@bg class
+@show yuki center
+yuki: 呵，你猜我右手拿什麼？
+me: （糖果。）
+yuki: 答對了。那左手呢？
+@emo yuki dots
+me: （……也是糖果？）
+yuki: 是你剛剛放桌上的鑰匙。看右手的人，都會忘記左手喔。
+@emo me surprise
+yuki: 舉球也是這樣。……還你。糖果也給你。
+`,
+    "bond.yuki.4": `
+@bg eve
+@show yuki center
+yuki: 我騙人很厲害。但有一次沒騙過。
+yuki: 國中最後一場，我想吊球。舉起來的瞬間，隊友已經跳了。
+yuki: 她相信我會舉給她。
+@emo yuki dots
+yuki: 我還是吊了。得分。大家都說好聰明。……她沒有說話。
+@cam close yuki
+yuki: 所以現在，我只騙對面。
+yuki: 教你。手指騙人，眼睛不要騙。這樣隊友才知道，球是真的要來了。
+`,
+    "bond.saku.2": `
+@bg class
+@show saku center
+@prop camera
+saku: 給你看。這三年我拍的球，兩千四百張。
+me: （每一張，球都在最邊邊，快要出去的樣子。）
+@emo saku sweat
+saku: 我按快門，永遠慢半拍。
+saku: 所以我才去算。算得到，就不用等。
+saku: ……這張是你。這張，我沒有慢。
+`,
+    "bond.saku.4": `
+@bg club
+@show saku center
+saku: 我寫了三年的報導，從來沒有寫過「我」。
+saku: 記者要站在線外面。那裡很安全。
+@emo saku dots
+saku: 上禮拜輸球，我寫標題，寫到一半手停了。「我們輸了」。
+saku: 我打了「我們」。
+? 「就用這個標題。」 => sakuA
+? 「下次換『我們贏了』。」 => sakuB
+[sakuA] saku: 總編會罵我。……總編就是我。准了。
+[sakuB] saku: 這個預測，我敢全押。
+saku: 來。教你怎麼讓對面算錯：同一個姿勢，舉三種球。第三種，你自己也不要先決定。
+`,
+    // ── 畢業後的尾聲：跟最要好的那位各一段 ──
+    "career.pal.haru": `
+@bg gym
+@show haru center
+haru: 嘿嘿。我回來當教練了！第一天就把冷氣大叔抓進來！
+@act haru jump
+haru: 欸！那邊那個！你看海報超過三秒了喔！
+`,
+    "career.pal.mio": `
+@bg street
+@show mio center
+@prop note
+mio: 新的筆記本。第一頁，我先寫了你。
+mio: ……不是習慣。是電話號碼。
+`,
+    "career.pal.gaku": `
+@bg street
+@show gaku center
+gaku: ……下禮拜六。
+gaku: ……打球。
+@emo gaku note
+gaku: ……你會來吧。
+me: （今天的三句，全部用在這裡了。）
+`,
+    "career.pal.akane": `
+@bg street
+@act akane dash
+@show akane center
+akane: 到車站！輸的請客！
+me: （同時到。）
+@emo akane note
+akane: ……那就，兩個人都請。
+`,
+    "career.pal.momo": `
+@bg roof
+@show momo center
+momo: 新的瘀青！你看，這次真的像兔子！
+me: （……真的。是兔子。）
+@emo momo heart
+momo: 對吧！我就說總有一天會像！
+`,
+    "career.pal.ran": `
+@bg street
+@show ran center
+ran: 我、我只是剛好搬到這附近。
+@prop letter
+me: （她手上那張地址，是我三個月前寫給她的。）
+@emo ran anger
+ran: ……笑什麼！順路啦！
+`,
+    "career.pal.jin": `
+@bg eve
+@show jin center
+@prop ball
+jin: 那顆舊球，還在你那邊？
+me: （在。）
+jin: 不要還喔。
+@emo jin spark
+jin: 這樣我就有理由，一直去你那裡打球了！
+`,
+    "career.pal.sora": `
+@bg roof
+@show sora center
+sora: 醫生說，恢復得很好。
+sora: 他問我是怎麼練的。我說，有個人每天幫我數。
+@emo sora heart
+sora: ……今天數到幾了？
+`,
+    "career.pal.hikari": `
+@bg street
+@show hikari center
+hikari: 我現在會等人了喔！
+me: （她在校門口。不知道等了多久。）
+@act hikari jump
+hikari: 第一個到，然後等你！兩個都要！
+`,
+    "career.pal.nagi": `
+@bg street
+@show nagi center
+nagi: 考上了。志願第一格。
+@prop drink
+nagi: 宿舍旁邊有體育館。鑰匙，我多打了一把。
+@emo nagi heart
+nagi: 不燙了，喝吧。
+`,
+    "career.pal.yuki": `
+@bg class
+@show yuki center
+yuki: 最後一筆帳。「你欠我一場球」。
+me: （有這種帳？）
+@emo yuki heart
+yuki: 有喔。利息很高的，要還一輩子。……一半是開玩笑。
+`,
+    "career.pal.saku": `
+@bg class
+@show saku center
+@prop camera
+saku: 校刊最後一期。頭版就一張照片，沒有字。
+me: （全隊都在笑。球在正中間，清清楚楚。）
+saku: 這張，我沒有慢。
+`
+  };
+
   // src/data/story.js
-  var STORY_BG = { club: "社辦", gym: "體育館", eve: "傍晚的體育館", street: "放學路上", bus: "遠征巴士", arena: "大賽會場", final: "決賽場" };
+  var STORY_BG = { club: "社辦", gym: "體育館", eve: "傍晚的體育館", street: "放學路上", bus: "遠征巴士", arena: "大賽會場", final: "決賽場", class: "教室", roof: "屋頂", camp: "合宿的夜晚", fest: "祭典", infirm: "保健室", rain: "雨天" };
+  var STORY_EMO = ["surprise", "question", "sweat", "anger", "heart", "spark", "note", "dots", "zzz"];
+  var STORY_ACT = ["jump", "shake", "nod", "dash", "back"];
+  var STORY_SE = ["whistle", "spike", "floor", "cheer", "door"];
+  var STORY_PROP = { poster: "招生海報", net: "補過的球網", note: "筆記本", flag: "錦旗", ball: "舊球", form: "報名表", letter: "信", camera: "相機", drink: "熱飲", meat: "烤肉" };
+  var RIVAL_NICK = { "白鳥": "白鳥 雅", "隼": "疾風 隼", "翔": "鳶沢 翔" };
   var STORY = {
     prologue: `
 @title 序章　月底就要廢社
 @bg club
-me: （放學後的舊校舍三樓。走廊盡頭的門上貼著一張紙。）
-me: （「排球社招生中」。紙已經黃了，膠帶換過三次。）
+@prop poster
+me: （「排球社招生中」。紙都黃了。）
+@se door
 @fx shake
-@show haru left
-haru: 抓到了！
-me: （門突然打開，一隻手抓住我的書包。）
-haru: 你剛剛看那張海報超過三秒對不對！超過三秒就是有興趣！
+@prop
+@show akane left
+@act akane dash
+akane: 抓到了！你看超過三秒了！
 @show mio right
-mio: 晴，放手。上次妳這樣抓人，對方是來修冷氣的。
-haru: 那個大叔後來不是也陪我們打了二十分鐘嗎！
-mio: 然後他閃到腰，冷氣到現在沒修。
-me: （難怪這間這麼熱。）
-haru: 我是晴，主攻手！她是澪，舉球員，我們社的大腦。
-mio: 講重點。月底前報不了名，排球社就廢社。報名表還差一個名字。
-haru: 所以！你會打排球嗎？
+@emo mio sweat
+mio: 放手。上次妳抓的，是修冷氣的。
+akane: 他也陪我們打了二十分鐘啊！
+mio: 然後閃到腰。
+@prop form
+mio: 月底前湊不到四個人，就廢社。現在三個。
+@prop
+@cam close akane
+akane: 欸！你會打排球嗎？
 ? 會一點 => brave
 ? 完全不會 => rookie
-[brave] haru: 會一點就夠了！剩下的我教你！
-[rookie] haru: 不會最好！沒有壞習慣，從頭教最快！
-mio: ……她對每個答案都會說「最好」。你剛剛答什麼都一樣。
-@show gaku center
-gaku: ……歡迎。
-me: （好高。他什麼時候站在那裡的？）
-mio: 這位是岳，攔中。一天大概講三句話。剛剛是今天第一句，恭喜你。
-haru: 人到齊了！目標只有一個——全國冠軍！
-mio: 我們去年地區第一場就輸了。
-haru: 所以今年進步空間超大！
-me: （……這個人是認真的。）
-me: （不知道為什麼，我把名字寫上去了。）
-mio: 第一場是河堤高中。他們每年都會出一個很難纏的王牌。
-haru: 難纏才好玩嘛。走，練球！
-gaku: ……球網，破了。
-mio: 第二句。那個洞先用膠帶貼，撐過這個月再說。
+[brave] akane: 夠了夠了！剩下的邊跑邊學！
+[rookie] akane: 最好！從頭教最快！
+@cam wide
+@show ran center
+@emo me surprise
+[cC] ran: ……我、我才沒有在等新人。剛好在門後面而已。
+[!cC] ran: 歡迎。等你很久了。
+mio: 她叫嵐，網前歸她。
+akane: 目標，全國冠軍！
+mio: 去年第一場就輸了。
+me: （……不知道為什麼，我把名字寫上去了。）
 `,
     "hedi.pre": `
 @title 第一章　河堤的大砲
 @bg gym
 @show mio left
-mio: 河堤高中。王牌是{位置}的{王牌}，外號「{特質}」。
-@show haru right
-haru: {特質說明}……嗯，聽起來會痛。
-mio: 會。所以先別想著贏他那一招。按住接球鍵站穩，球會自己進手臂；接起來，我們才有得打。
-me: （接起來，交給澪，再打回去。聽起來很簡單。）
-mio: 聽起來簡單的事通常最難。順便提醒，輸了的話月底就沒有社辦了。
-haru: 澪！賽前不要講這個！
-mio: 我是在提供動力。
-? 那顆最重的球，我來接 => h1a
-? 我負責得分，接球拜託大家 => h1b
-[h1a] haru: 有種！那第一球就往你那邊引！
-[h1a] me: （等一下，我是說「我來接」，不是「請瞄準我」。）
-[h1b] haru: 行！你專心打，後面有我們！
-[h1b] mio: 「我們」是指我跟岳。晴的接球，有一半是用臉。
-{王牌}: 喂——對面的！聽說你們快廢社了？打完這場剛好可以解散啦！
+mio: 河堤的王牌叫{王牌}，{特質說明}。
+@show akane right
+akane: 聽起來會痛！
+mio: 會。輸了連社辦都沒有，更痛。
+akane: 賽前不要講這個啦！
+? 最重的那顆，我來接 => h1a
+? 我來得分，後面拜託了 => h1b
+[h1a] akane: 有種！第一球就往你那邊引！
+[h1a] me: （等等，我不是說「請瞄準我」。）
+[h1b] akane: 交給我們！追得到的都算我的！
+[h1b] mio: 追不到的，算你的。
+{王牌}: 喂——！聽說你們快廢社了？剛好，今天打完就解散啦！
 @fx shake
-haru: ……澪。
-mio: 嗯。
-haru: 我現在動力很夠了。
-me: （觀眾席最上面有個人拿著筆記本，一直看著這邊。別校的？）
+akane: ……我現在超想跑起來。
+me: （觀眾席有個人，拿著筆記本一直看這邊。）
 `,
     "hedi.win": `
 @bg gym
-@show haru left
-haru: 贏啦——！！
+@show akane left
+@se cheer
+@act akane jump
+akane: 贏啦——！！
 @fx flash
-haru: 去年第一場就輸，今年第一場就贏！進步了百分之……澪，多少？
 @show mio right
-mio: 去年是零勝。除以零不能算。
-[shutout] mio: 不過對手不到八分。{王牌}那一招，你們幾乎沒讓他打出來。
-[close] mio: 只差一點點。我的心臟不是消耗品，下次請早點贏。
-[h1a] haru: 那顆最重的你真的接起來了耶！手還在嗎？
-[h1a] me: （在。只是暫時沒有感覺。）
-@show gaku center
-gaku: ……接得好。
-mio: 今天第二句。他心情不錯。
-{王牌}: 可惡……！下次，下次我一定贏回來！
-haru: 隨時歡迎！
-@show akane center
-akane: 欸。你們就是排球社？
-me: （一個穿田徑隊外套的女生靠在門邊。）
-akane: 我在跑道上看完整場。有三球沒人追，那種球我用走的都追得到。
-haru: 那妳來追啊！
-akane: ……好啊。反正學姊說我「嘴巴比腳還快」，叫我出來冷靜一下。
-mio: 報名表還能補登記。茜，四號，右攻。歡迎。
-akane: 妳怎麼知道我的名字？
-mio: 妳的外套上有繡。
+[shutout] mio: 他們不到八分。……嗯，還不錯。
+[close] mio: 下次早點贏。我心臟不好。
+[h1a] akane: 那顆你真的接了耶！手還在嗎？
+[h1a] me: （在。只是沒感覺。）
+{王牌}: 可惡……下次我一定贏回來！
+[j_haru] @show haru center
+[j_haru] @act haru dash
+[j_haru] haru: 欸！最後那球，我在外面看到了！超帥！
+[j_haru] haru: 我也要打！最關鍵的那種！
+[j_haru] mio: 晴，五號，左攻手。先去借雙鞋。
+[j_haru] haru: 好！……欸，妳怎麼知道我名字？
+[j_haru] mio: 妳喊了整場，自己報的。
+[g1] @show gaku center
+[g1] @emo me surprise
+[g1] me: （一個好高的人，站在門口。站了多久？）
+[g1] gaku: ……岳。
+[g1] akane: 哇！什麼時候在的！
+[g1] gaku: ……第一球。
+[g1] mio: 從第一球就在。十二號，中間手，歡迎。
 `,
     "hedi.lose": `
 @bg gym
 @show mio left
 mio: 輸了。
-@show haru right
-haru: ……還沒廢社吧？
-mio: 還沒。報名截止前可以再挑戰。而且{王牌}的習慣我記下來了。
-haru: 那就再一次！
-mio: 這次記住。{對策}
-me: （手臂還在麻。但奇怪的是，我還想再接一次。）
+@show akane right
+akane: ……還沒廢社吧？
+mio: 還沒。月底前都能再約一場。
+akane: 那就再一次！現在！
+mio: 明天。{對策}
+me: （手臂還在麻。可是，我還想再接一次。）
 `,
     "nanmen.pre": `
 @title 第二章　會亂飛的球
 @bg street
 @show akane left
-akane: 所以那張破掉的球網，你們是用膠帶貼的？
-me: 澪說先撐過這個月。
-akane: ……我到底加入了什麼社團。
+akane: 欸，球網又破了。膠帶貼得住嗎？
 @show mio right
-mio: 下一場，南門商工。王牌是{位置}的{王牌}，外號「{特質}」。{特質說明}。
-akane: 聽起來很麻煩。怎麼打？
+mio: 第四十七捲。貼得住。
+mio: 南門的{王牌}，{特質說明}。
+akane: 好煩的打法。怎麼辦？
 mio: {對策}
-akane: 懂了。簡單講就是別被他牽著走。
-mio: 我講的比較詳細。
-akane: 我講的比較快。
-me: （這兩個人好像合不來，又好像很合。）
-? 茜，妳跑那麼快，為什麼來打排球？ => n2a
-? 澪，妳的筆記本裡到底寫了什麼？ => n2b
-[n2a] akane: 跑道只有一個方向。球場上的球會亂飛，比較好玩。
-[n2a] akane: ……不准告訴晴我說了「好玩」。
-[n2b] mio: 對手的習慣、隊友的習慣。還有岳每天講了幾句話。
-[n2b] me: （最後那個有必要記嗎。）
-{王牌}: 嘿，就是你們打贏河堤的？別誤會了，那只是河堤太弱。今天換我們教你們打球。
-akane: 喔——。這個人，我想讓他閉嘴。
-me: （觀眾席上，那個拿筆記本的人又來了。）
+akane: 懂。就是別理他。
+? 妳跑那麼快，怎麼來打排球？ => n2a
+? 筆記本裡寫了什麼？ => n2b
+[n2a] akane: 跑道只有一個方向，球會亂飛。比較好玩。
+[n2a] akane: ……不准跟別人說我講「好玩」。
+[n2b] mio: 對手的習慣。還有你們誰沒關燈。
+[n2b] me: （……是我。）
+{王牌}: 打贏河堤很得意喔？那是河堤太弱啦！
+akane: 這個人，我要讓他閉嘴。
 `,
     "nanmen.win": `
 @bg street
 @show akane left
-akane: 看吧。閉嘴了。
+akane: 看吧，閉嘴了。
 @show mio right
-mio: {王牌}最後五分都沒有再講話。有效。
-[shutout] mio: 而且對手不到八分。茜，妳追到的球比我算的多四顆。
-[close] akane: 雖然最後差點被追過去啦。……那不算，贏了就是贏了。
-{王牌}: 嘖……你們比我想的難纏。
-@show haru center
-haru: 兩連勝！排球社史上最長連勝紀錄！
-mio: 因為以前的紀錄是零。
-@fx shake
-門口的聲音: 還沒落地————！！
-me: （一個小小的身影從場邊飛撲出來，接住一顆滾向門口的球。）
-@show momo center
-momo: 接到了！……咦，比賽結束了嗎？
-akane: 結束五分鐘了。那是收球的球。
-momo: 可是它還沒落地啊！
-akane: ……澪。
-mio: 我知道。報名表給她。
-momo: 欸？欸欸？我只是來還上禮拜借的打氣筒——
-mio: 小桃，八號，自由球員。地區預賽只剩一場，青山高中。
-momo: 妳怎麼知道我的名字！
-mio: 打氣筒的借用單上有寫。
+mio: 他最後五分都沒講話。有效。
+[shutout] mio: 而且不到八分。我多寫了一頁空白。
+[close] akane: 後面差點被追過去。……不算，贏了就是贏了！
+[j_momo] @fx shake
+[j_momo] 門口的聲音: 還沒落地————！！
+[j_momo] @show momo center
+[j_momo] @act momo dash
+[j_momo] momo: 接到了！……咦？比賽呢？
+[j_momo] akane: 早就結束了。那是在收球。
+[j_momo] momo: 可是它還沒落地啊！
+[j_momo] akane: ……報名表。快。
+[j_momo] momo: 欸？我只是來還打氣筒的——！
+[j_momo] mio: 小桃，八號，自由球員。
 `,
     "nanmen.lose": `
 @bg street
 @show akane left
-akane: ……嘖。
+akane: ……嘖。他還對我笑。
 @show mio right
-mio: 輸了。{王牌}的「{特質}」比想像中難纏。
-akane: 他賽後還對我笑。我要再打一次。現在。
-mio: 現在球場有人在用。先看球探報告，記住。{對策}
-akane: 我講快一點的版本。下次別被他牽著走。
+mio: 有人被牽著走了。
+akane: 我知道！不用講是誰！
+mio: {對策}
+akane: 再一場。這次換我笑。
 `,
     "qingshan.pre": `
 @title 第三章　落在中間的那一球
 @bg eve
-@show momo left
-momo: 青山高中！打贏這場就是地區優勝！！
+@show ran left
+ran: 贏了，就是地區優勝吧。
 @show mio right
-mio: 小聲一點。他們的王牌是{位置}的{王牌}，外號「{特質}」。{特質說明}。
-momo: 嗚哇，那不是很難打嗎！！
-mio: 再小聲一點。{對策}
-@show haru center
-haru: 欸，你們知道嗎。去年我們就是輸給青山。
-me: （晴難得沒有在笑。）
-haru: 那時候只有三個人，加兩個借來的。最後一球落在我跟澪中間，誰都沒動。
-mio: ……那一球是我的。
-haru: 是我的啦。所以今年——
+mio: 青山的{王牌}，{特質說明}。
+mio: {對策}
+@show akane center
+akane: 欸。去年，我們就是輸給青山。
+@cam close akane
+akane: 最後一球掉在我跟澪中間。誰都沒動。
+@cam wide
+mio: ……那球是我的。
+akane: 是我的啦。
 ? 今年那種球，我來喊 => q3a
-? 今年不會有球落在中間 => q3b
-[q3a] haru: 哈！那你要喊大聲一點喔。比小桃還大聲！
-[q3a] momo: 那很難耶！
-[q3b] haru: ……嗯！說得好！
-[q3b] mio: 我記下來了。說出口的話要負責。
-{王牌}: 請多指教。地區的冠軍，我們不會讓出去的。
-haru: 那就不好意思了。今年我們是來拿的。
+? 今年不會有球掉在中間 => q3b
+[q3a] akane: 那要喊到隔壁場地都聽到喔！
+[q3b] akane: ……嗯！說得好！
+[cC] ran: 我、我也會去追啦。剛好順路的話。
+{王牌}: 地區冠軍，我們不會讓的。
+akane: 不好意思，今年我們是來拿的！
 `,
     "qingshan.win": `
 @bg eve
-@show momo left
-momo: 贏了贏了贏了——！地區優勝！！
+@show akane left
+akane: ………
+@show ran right
+ran: 喂。妳在哭？
+@emo akane sweat
+akane: 沒有！汗跑進眼睛了！
 @fx flash
-@show haru right
-haru: ………
-momo: 晴學姊？
-haru: 沒事！眼睛進汗了！好耶——！！縣市決賽，我們來了！
 @show mio center
-[q3a] mio: 你今天喊了十一次「我的」。很吵。……很好。
-[q3b] mio: 今天沒有一球落在兩個人中間。你說到做到。
-[shutout] mio: 對手不到八分。去年那一球，可以從筆記本上劃掉了。
-{王牌}: ……輸了呢。好久沒有這種感覺。謝謝你們。
-@show sora center
-sora: 打擾了。請問排球的攔網，最高可以伸到多高？
-me: （籃球隊的外套。她站得很直，眼睛一直看著球網上面。）
-haru: 看人吧。我們家的岳伸直大概三公尺十。
-sora: 籃框是三公尺零五。我摸得到，可是學姊說「摸到又不能得分」。
-sora: 所以我想找一個，跳得比別人高就能贏的地方。
-haru: 那妳來對地方了！空，對吧？九號給妳，左攻！
-sora: 攔網再高，我也會從上面打下去。
-haru: 就是這個氣勢！不過先說，縣市的隊伍，身高跟速度都是另一個等級喔。
-sora: 那更好。
+mio: 地區優勝。
+[q3a] mio: 你喊了十一次「我的」。很吵。……很好。
+[q3b] mio: 沒有一球掉在中間。你說到做到。
+[shutout] mio: 去年那一球，可以劃掉了。
+[j_sora] @show sora center
+[j_sora] sora: 請問。攔網最高，可以到哪裡？
+[j_sora] mio: 我們家的話，三公尺十。
+[j_sora] sora: 籃框是三公尺零五。我摸得到。
+[j_sora] sora: 可是籃球摸到了，也沒有分數。
+[j_sora] akane: 那妳來對地方了！空，九號，左攻手！
+[j_sora] sora: 那，我從更上面打下去。
 `,
     "qingshan.lose": `
 @bg eve
-@show haru left
-haru: ……又是青山。
+@show akane left
+akane: ……又是青山。
 @show mio right
-mio: 輸了。但跟去年不一樣，這次我知道輸在哪裡。{王牌}的「{特質}」。
-@show momo center
-momo: 再來一次！這次我一顆都不讓它落地！
-mio: 記住。{對策}
-haru: 嗯。再來。今年可以一直挑戰到贏為止。
+mio: 可是這次，我知道輸在哪。
+@show ran center
+ran: 知道就好啦。……毛巾，擦一下。
+mio: {對策}
+akane: 嗯！挑戰到贏為止！
+`,
+    // 幕間（2026-12-26）：地區 → 縣市 → 全國之間的日常，交代隊伍怎麼變成一隊
+    "inter.1": `
+@title 幕間　慶功宴
+@bg fest
+@se cheer
+@show akane left
+akane: 地區優勝！今天吃到飽！雪糕也算飽！
+@show mio right
+@prop form
+mio: 社費剩三百四十元。
+@emo akane sweat
+akane: ……吃到半飽！
+@prop
+@chibi momo sora
+[h_momo] momo: 我在幫大家接章魚燒！
+[h_sora] sora: 她不讓它落地。
+@show ran center
+mio: 縣市的對手，平均高八公分。
+@emo akane anger
+akane: 妳一定要在這時候講嗎？
+@prop meat
+[cC] ran: 我、我吃飽了。這串給你，不是特地留的。
+[!cC] ran: 這串給你。最後一串了。
+me: （那串肉，她從剛剛就一直拿著。）
+ran: 明天開始，早上六點跑步。
+@emo me heart
+me: （三百四十元的慶功宴。我應該會記很久。）
 `,
     "gangdu.pre": `
 @title 第四章　第一班公車
 @bg bus
-me: （縣市決賽的會場在海邊。學校出不起車錢，我們搭的是早上第一班公車。）
-@show sora left
-sora: 我第一個到站牌喔。
-@show akane right
-akane: 我比妳早五分鐘，只是去買早餐。
-me: （這兩個人什麼都要比。）
-@show gaku center
-gaku: ……港都海事。
-me: （岳主動開口了。）
-@show mio left
-mio: 今天第一句，比平常早兩個小時。岳，你緊張？
-gaku: ……（搖頭）
-mio: 縣市的第一個對手。王牌是{位置}的{王牌}，外號「{特質}」。{特質說明}。
-gaku: ……有辦法。
-mio: 岳的意思是，{對策}
-akane: 妳現在連他沒講的都翻譯得出來喔。
-? 岳，網前交給你 => g4a
-? 岳，我跟你一起跳 => g4b
-[g4a] gaku: ……嗯。
-[g4b] gaku: ……（看了我很久，然後伸出拳頭）
-[g4b] me: （我碰了一下。他的拳頭跟我的臉差不多大。）
-{王牌}: 地區上來的啊。搭公車來的？縣市可沒有那麼好混喔。
-gaku: ……試試看。
-mio: 第三句。今天的額度用完了。
+@show akane left
+akane: 我第一個到站牌！
+@show ran right
+[cC] ran: 我比妳早五分鐘。……只、只是買早餐。
+[!cC] ran: 我比妳早五分鐘喔。
+@show mio center
+mio: 港都的{王牌}，{特質說明}。
+akane: 好像很強。
+mio: {對策}
+? 嵐，網前交給妳 => g4a
+? 嵐，我跟妳一起跳 => g4b
+[g4a] ran: 不用你說。
+[g4b] ran: ……不要跳輸我喔。
+{王牌}: 搭公車來的？縣市可沒那麼好混喔。
+@cam close ran
+ran: 你等一下就知道了。
+me: （她的早餐，買了四人份。）
 `,
     "gangdu.win": `
 @bg bus
-@show gaku left
-gaku: ……贏了。
-@show haru right
-haru: 岳！你今天攔了幾顆啊！
-gaku: ……沒數。
+@show ran left
+ran: ……贏了。哼。
+@show akane right
+akane: 妳笑了！剛剛笑了！
+ran: 沒有！
 @show mio center
-mio: 我數了。另外，剛剛那是今天第五句。破紀錄。
-[g4b] mio: 還有你。跟岳一起跳的那幾球，時間對得很準。
-[close] mio: 最後那幾分我以為要被追過去。回程我要睡覺，不要叫我。
-{王牌}: 喂，你們那個不講話的攔中。下次我不會輸給他。
-@fx shake
-後座的聲音: 我我我！我要加入！
-me: （回程的公車上，一個女生從最後一排衝到最前面。）
-@show hikari center
-hikari: 我是光！剛剛在觀眾席看完了！你們的快攻太慢，我來打會快一倍！
-haru: 好！錄取！
-hikari: 耶！我第一個！
-me: （第一個什麼？）
-hikari: 第一個在公車上加入的！
-haru: 光，十號，快攻手！
-gaku: ……公車上，請坐好。
-me: （第六句。司機也回頭看了一眼。）
+[g4b] mio: 你們兩個一起跳的那幾球，很準。
+[close] mio: 我要睡了。誰都不准叫我。
+{王牌}: 喂，網前那個！下次我不會輸！
+[j_hikari] @fx shake
+[j_hikari] 後座的聲音: 我我我！我要加入！
+[j_hikari] @show hikari center
+[j_hikari] @act hikari dash
+[j_hikari] hikari: 我是光！你們的快攻太慢了，我來！
+[j_hikari] akane: 好！錄取！
+[j_hikari] hikari: 耶！第一個！
+[j_hikari] me: （第一個什麼？）
+[j_hikari] hikari: 第一個在公車上加入的！
+[j_hikari] mio: 公車上，坐好。
 `,
     "gangdu.lose": `
 @bg bus
-@show gaku left
-gaku: ……
-@show mio right
-mio: 輸了。{王牌}的「{特質}」比想像中難纏。
-gaku: ……再一次。
-mio: 他說再一次。我也這麼想。記住。{對策}
-me: （回程的公車上沒有人說話。但也沒有人說要放棄。）
+@show ran left
+ran: ……
+@show akane right
+akane: 喂，妳倒是罵個兩句啊。
+[cC] ran: 沒力氣罵。……下次再罵。
+[!cC] ran: 下次，贏回來。
+@show mio center
+mio: {對策}
+me: （沒有人說要放棄。也沒有人說要睡覺。）
 `,
     "beichen.pre": `
 @title 第五章　板凳上的三年
 @bg gym
-@show hikari left
-hikari: 北辰學園！我早就想跟他們打了！聽說他們的快攻全縣最快！
+@show akane left
+akane: 北辰！聽說他們的快攻全縣第一！
 @show mio right
-mio: 他們的王牌是{位置}的{王牌}，外號「{特質}」。{特質說明}。
-hikari: 那就更想打了！要怎麼贏？
+mio: 王牌是{王牌}，{特質說明}。
 mio: {對策}
-me: （澪今天翻筆記本的次數比平常多。）
-? 澪，妳在緊張嗎？ => b5a
-? 澪，今天球多給我一點 => b5b
-[b5a] mio: ……北辰的先發舉球員，國中跟我同一隊。她先發，我坐板凳，坐了三年。
-[b5a] mio: 不是緊張。是想知道，我在板凳上看的那三年，有沒有用。
-[b5b] mio: 理由？
-[b5b] me: 妳在想事情的時候我來打，妳就不用想那麼多。
+[cB] me: （澪今天一直在翻筆記本。）
+? 妳在緊張嗎？ => b5a
+? 今天球多給我 => b5b
+[cB] mio: ……他們的舉球員，國中跟我同隊。她先發，我坐板凳。三年。
+[!cB] mio: 有一點。對面有認識的人。
+[b5a] mio: 想知道，那三年有沒有用。
+[b5b] me: 我多打一點，妳就少想一點。
 [b5b] mio: ……很笨的方法。採用。
-{王牌}: 妳就是那個筆記本舉球員？我們隊上有人提過妳。那妳算算看，今天誰會贏？
-mio: ……我不算。我看。
-hikari: 喔喔，澪學姊好帥！
+[cB] {王牌}: 坐板凳的那個，妳算算看，今天誰贏？
+@cam close mio
+mio: ……不算。我用看的。
+akane: 喔喔，好帥！
 `,
     "beichen.win": `
 @bg gym
 @show mio left
-mio: {王牌}最後一球想騙我。我看到了。
-@show hikari right
-hikari: 帥喔！！而且我今天比他們的快攻還快對不對！對不對！
-[b5a] mio: ……三年的板凳，沒有白坐。
-[b5b] mio: 你今天打了很多球。我只需要看，很輕鬆。……謝謝。
-[shutout] hikari: 而且他們幾乎沒得分耶！我們是不是變強了？
-{王牌}: 被看穿了啊……澪是吧。我記住了。
-@show yuki center
-yuki: 呵呵，真是精彩。
-me: （學生會的臂章。她手上拿著一疊單子。）
-yuki: 我是學生會的會計，雪。來通知排球社，你們申請的球網修理費——
-mio: 我上個月送的。
-yuki: 駁回了。理由是「用膠帶貼就好」。
-mio: ……
-yuki: 不過呢，社團裡如果有學生會的人，預算會比較好過喔。
-yuki: 順帶一提，我國中是舉球員。會自己偷偷把球吊過去的那種。
-mio: 妳想要什麼？
-yuki: 想看妳被我搶走先發時的表情。開玩笑的。一半啦。
-mio: ……雪，三號，舉球員。球網的錢，明天撥。
-yuki: 成交。
+mio: 最後那球想騙我。我看到了。
+@show akane right
+akane: 帥喔！
+[b5a] mio: ……三年，沒有白坐。
+[b5b] mio: 你打那麼多球，我很輕鬆。……謝謝。
+[j_yuki] @show yuki center
+[j_yuki] yuki: 呵呵，真精彩。我是學生會的會計，雪。
+[j_yuki] yuki: 你們申請的球網修理費——
+[j_yuki] @prop net
+[j_yuki] yuki: 駁回。理由是「用膠帶貼就好」。
+[j_yuki] @emo mio anger
+[j_yuki] @prop
+[j_yuki] mio: 妳想要什麼？
+[j_yuki] yuki: 先發舉球員的位置。……開玩笑的。一半啦。
+[j_yuki] mio: ……三號。球網的錢，明天撥。
+[j_yuki] yuki: 成交。
 `,
     "beichen.lose": `
 @bg gym
 @show mio left
-mio: ……輸了。我被騙了三次。
-@show hikari right
-hikari: 澪學姊，再來一次啦！下次我跳更快！
-mio: 嗯。{王牌}的「{特質}」，我會再看一次。記住。{對策}
+mio: ……我被騙了三次。
+@show akane right
+akane: 那我們就騙回去四次！
+mio: 妳這個算法……可以。
+mio: {對策}
+akane: 走，跑回去！邊跑邊想！
 `,
     "bailu.pre": `
 @title 第六章　影子
 @bg eve
-@show yuki left
-yuki: 白鷺高中。打贏就是縣市優勝呢。
+@show akane left
+akane: 贏了白鷺，就是縣市優勝！
 @show mio right
-mio: 今天排出來的王牌是{位置}的{王牌}，外號「{特質}」。{特質說明}。
-mio: {對策}
-me: （觀眾席上那個拿筆記本的人，今天不在。）
-me: （……不對。她在場上。穿著白鷺的球衣。）
+mio: 王牌是{王牌}，{特質說明}。
+me: （拿筆記本的那個人，今天不在。）
+me: （……不對。她在場上。）
 @fx shake
-白鳥: 終於見面了。我是白鷺的白鳥。
-白鳥: 河堤、南門、青山、港都、北辰。你們的五場比賽，我都在。
-yuki: 哎呀，是粉絲嗎？
-白鳥: 是影子。你們愛打哪裡，我比你們自己還清楚。尤其是你——新來的那個。
-me: （她在看我。從第一場就在看。）
-mio: ……對付這種人的方法很簡單，也很難。不要有習慣。
-yuki: 每一球換一個方向。直線、斜線、吊球，輪著來。
+@prop note
+白鳥: 你們的五場比賽，我都在。
+akane: 欸，粉絲？
+@cam close 白鳥
+白鳥: 是影子。你愛打哪裡，我比你清楚。
+@cam wide
+@prop
+mio: ……那就不要有習慣。
 ? 我每一球都換方向 => s6a
-? 我先故意養一個習慣，再騙她 => s6b
-[s6a] mio: 可以。打之前不要想太久，想越久越像你自己。
-[s6b] yuki: 喔？你很壞耶。我喜歡。
-白鳥: 無論你選哪一種，我都會看著。
+? 先養一個習慣，再騙她 => s6b
+[s6a] mio: 可以。打之前別想太久。
+[s6b] akane: 你很壞耶！我喜歡！
+白鳥: 選哪一種，我都會看著。
 `,
     "bailu.win": `
 @bg eve
-@show yuki left
-yuki: 呵，影子也有追不上的時候呢。
-[s6b] yuki: 先讓她以為你只打斜線，再全部打直線。你真的很壞，我更喜歡了。
 @show mio right
-[s6a] mio: 你每一球都不一樣。她到最後都沒抓到你。
-白鳥: ……看不懂。五場比賽的筆記，今天全部沒用。
-白鳥: 你在比賽裡變了。我的筆記本裡，沒有今天的你。
-白鳥: 全國大賽我也會去看。下次，我會看得更久一點。
-me: （她把筆記本闔起來，對我鞠了個躬。）
-@show haru center
-haru: 縣市優勝——！！全國大賽，我們真的要去了！
+[s6a] mio: 你每一球都不一樣。她沒抓到你。
+[s6b] mio: 先養再騙。……你這個人很可怕。
+白鳥: ……五場的筆記，今天全部沒用。
+白鳥: 下次，我會看得更久一點。
+@show akane center
+akane: 縣市優勝——！！全國耶！！
 @fx flash
-門口的聲音: 吵死了。整條走廊都聽得到。
-me: （體育館門口站著一個人。手上拿著一顆很舊的排球。）
-haru: ……迅？
-@hide yuki
-@show jin left
-jin: 聽說排球社打進全國了。我還以為是誰在亂傳。
-me: （晴的表情我沒看過。不是笑，也不是生氣。）
-haru: 你去年說「這種社團打不出東西」，然後就不來了。
-jin: 我說過。……我錯了。
-jin: 每一場我都有去看。站在最後面，怕被妳看到。
-@fx shake
-haru: ……笨蛋！那你早點回來啊！！
-jin: 所以我現在回來了！一號還空著嗎！
-mio: 空著。沒人敢穿。迅，一號，右攻。
-jin: 好——！！全國是吧！後排也是我的起跳點，球全部給我！
-mio: ……又多一個吵的。
+[j_jin] 門口的聲音: 吵死了。整條走廊都聽得到。
+[j_jin] @cam close akane
+[j_jin] akane: ……迅？
+[j_jin] @show jin left
+[j_jin] @cam wide
+[j_jin] jin: 去年我說，這種社團打不出東西。
+[j_jin] jin: ……我說錯了。
+[j_jin] @fx shake
+[j_jin] @emo akane anger
+[j_jin] akane: 笨蛋！那你早點回來啊！！
+[j_jin] jin: 所以我現在回來了！一號還空著嗎！
+[j_jin] mio: 空著。沒人敢穿。
+[j_jin] jin: 好——！！球全部給我！
+[j_jin] mio: ……又多一個吵的。
 `,
     "bailu.lose": `
 @bg eve
 @show mio left
-mio: 你一直打同一個地方。她早就站在那裡等了。
-@show yuki right
-yuki: 換著打嘛。讓影子找不到本體。
-白鳥: 跟我的筆記一模一樣。……有點失望。你應該不只這樣。
-me: （被對手這樣說，比輸球還不甘心。）
+mio: 你一直打同一個地方。她早就在那等了。
+@show akane right
+akane: 那就亂打！亂到自己都不知道！
+白鳥: 跟筆記一模一樣。……有點失望。
+me: （被這樣說，比輸球還不甘心。）
+`,
+    "inter.2": `
+@title 幕間　最後一球的人
+@bg camp
+@se spike
+@show akane left
+@show jin right
+akane: 你退社那天，為什麼不當面講？
+@emo jin dots
+jin: 怕妳留我。妳一留，我就走不掉。
+akane: 那不就好了嗎！
+jin: 就是啊！所以我才氣我自己！
+@emo akane dots
+akane: ……你的球衣，我每個月都洗。
+@emo jin sweat
+jin: 妳不覺得很蠢嗎。
+akane: 會啊。所以你要穿到破。
+[h_momo] @se floor
+[h_momo] @show momo center
+[h_momo] @emo momo zzz
+[h_momo] momo: ……還沒……落地……
+[h_momo] me: （小桃抱著球，從棉被裡滾出來。還在睡。）
+@emo jin note
+jin: 哈！……欸，再打一球？
+akane: 就一球！
+@chibi akane jin momo hikari yuki sora
+me: （天亮的時候，全隊都在場上。）
 `,
     "tiebi.pre": `
 @title 第七章　全國的牆
 @bg arena
-@show haru left
-haru: 這就是……全國大賽的場館。
-me: （天花板好高。觀眾席是滿的。地板亮到會反光。）
-@show jin right
-jin: 腿軟了？
-haru: 才沒有！是興奮！你自己手在抖！
-jin: 這是熱身！
-me: （兩個人的聲音在場館裡有回音。隔壁的隊伍都在看我們。）
+@show akane left
+@se cheer
+akane: 這就是……全國。
+@show ran right
+ran: 腿軟了？
+akane: 才沒有！妳自己手在抖！
+@emo ran sweat
+ran: 這、這是冷氣太強！
 @show mio center
-mio: 兩位，音量。第一場，鐵壁工專。王牌是{位置}的{王牌}，外號「{特質}」。{特質說明}。
+mio: 音量。鐵壁的{王牌}，{特質說明}。
 mio: {對策}
-jin: 簡單講就是不要硬撞。……可惡，我最想硬撞。
-? 我當誘餌，把他們的注意力引開 => t7a
-? 我找他們露出來的空檔 => t7b
-[t7a] jin: 喔？那你要演得像一點。喊大聲，跳到最高。球我來打。
-[t7b] jin: 行。我在前面吵，你在後面偷。
-{王牌}: 歡迎來到全國。這裡的每一分，都要先問過我們。
-haru: 那就一分一分問！
-me: （觀眾席第三排，白鳥坐在那裡。筆記本是新的。）
+? 我當誘餌，把人引開 => t7a
+? 我找他們的空檔 => t7b
+[t7a] akane: 那就跳到最高、喊到最大聲！
+[t7b] akane: 行！我在前面吵，你在後面偷。
+{王牌}: 歡迎來到全國。這裡每一分都很貴喔。
+akane: 那就一分一分買！
+me: （第三排，白鳥坐在那裡。筆記本是新的。）
 `,
     "tiebi.win": `
 @bg arena
-@show jin left
-jin: 還行。
-@show haru right
-haru: 迅你就不能說一句「打得好」嗎！
-jin: ……打得好。
-haru: 太小聲！平常不是很吵嗎！
+@show ran left
+ran: 還、還可以啦。
+@show akane right
+akane: 妳就不能說一句「打得好」嗎！
 @fx shake
-jin: 打得好————！！
-[t7a] jin: 尤其是你。他們三個人都跳去攔你，我前面一個人都沒有。爽。
-[t7b] jin: 你偷的那幾分，他們到現在還不知道球是怎麼掉的。
-{王牌}: 我們……被繞過去了。厲害。
-@show ran center
-ran: 喂。
-me: （一個很高的女生擋在選手通道中間。校服是我們學校的。）
-ran: 我、我只是剛好來這附近。剛好有票。剛好坐在第一排。
-haru: 全國大賽的票要三個星期前預購耶？
-ran: ……妳很煩！
-ran: 你們的攔網，中間只有那個不講話的。他一個人擋兩邊，會累死。
-ran: 所以我是說……如果缺人的話。網前那一步，我不會讓。
-haru: 妳每天放學都經過體育館對不對！我有看到！
-ran: 那是順路！！
-jin: 嵐，十一號，攔中。……岳在後面一直點頭，他說歡迎。
+ran: 打得好啦————！！
+[t7a] akane: 他們三個都去攔你，我前面沒人。爽！
+[t7b] akane: 你偷的那幾分，他們還在想怎麼掉的。
+[g2] @show gaku center
+[g2] @emo me surprise
+[g2] me: （一個好高的人，擋在選手通道中間。）
+[g2] gaku: ……票。
+[g2] akane: 啊？
+[g2] gaku: ……買了。每一場。
+[g2] mio: 他說，他每一場都在看。
+[g2] gaku: ……我也，想擋。
+[g2] mio: 岳，十二號，中間手。
+[!g2] @show mio center
+[!g2] mio: 全國第一勝。……我拍了記分板。三張。
 `,
     "tiebi.lose": `
 @bg arena
-@show jin left
-jin: 可惡——！！撞不過去！
+@show akane left
+akane: 可惡——！！撞不過去！
 @show mio right
-mio: 所以賽前說了不要硬撞。
-jin: 我知道！我只是想試一次！
-mio: 試完了。下次照計畫。{對策}
-me: （全國的第一場。牆比想像的高，但不是爬不過去。）
+mio: 賽前說了，不要硬撞。
+akane: 我只是想試一次！
+mio: 試完了。{對策}
+me: （牆比想像的高。可是，不是爬不過去。）
 `,
     "leiting.pre": `
 @title 第八章　比雷還吵
 @bg arena
 @show ran left
-ran: 雷霆學院。王牌是{位置}的{王牌}，外號「{特質}」。
-@show momo right
-momo: 欸欸欸，{特質說明}——那不是很可怕嗎！
-ran: 怕的話就站我後面。
-momo: 可是自由球員本來就站妳後面啊？
-ran: ……我是在安慰妳！
-me: （嵐加入之後，小桃多了一個可以躲的地方，嵐多了一個會吐槽她的人。）
-ran: 總之這場靠妳。一傳到位，我們才有得打。
-momo: 交給我！還沒落地的球，都是我的！
-ran: 還有一件事。{對策}
+ran: 雷霆的{王牌}，{特質說明}。
+@show akane right
+akane: 光聽就好吵！
+ran: 聽好。{對策}
 ? 我跟他們硬碰硬 => l8a
-? 我把球接起來，等他們自己失誤 => l8b
-[l8a] ran: 瘋子。……好啦，你打的時候我幫你把攔網引開。
-[l8b] momo: 那我們一起接！你左邊，我右邊！
+? 我把球接起來，等他們失誤 => l8b
+[l8a] ran: 瘋子。……好啦，攔網我幫你引開。
+[l8b] ran: 哼，很會忍嘛。那我陪你。
 {王牌}: 哈哈哈！來啊！看誰先撐不住！
-momo: 聲音好大……
-ran: 小桃。妳比他還吵。拿出來。
+@show mio center
+mio: 音量輸了。
+akane: 誰說的！吸氣！
 @fx shake
-momo: 還————沒————落————地————！！
+akane: 還————沒————完————啦————！！
 `,
     "leiting.win": `
 @bg arena
-@show momo left
-momo: 手好麻——可是贏了！
+@show akane left
+akane: 喉嚨好痛……可是贏了！
 @show ran right
-ran: 妳接起來的每一球，都是一分。……我有在數。
-momo: 嵐學姊在誇我！
-ran: 沒有！我只是在陳述事實！
-[l8a] ran: 還有你。居然真的跟他們對轟贏了。瘋子。
-[l8b] ran: 他們最後自己打出界三球。耐心也是武器。
-{王牌}: 可惡，手感正好的說！你們給我記住！
-@show nagi center
-nagi: 哎呀，大家都長這麼大了。
-me: （一位學姊提著一大袋飲料走進休息室。）
-nagi: 我是三年級的凪。去年跟晴、澪一起打到最後一球的那個「借來的」。
-nagi: 本來想專心準備考試的。可是每次模擬考，旁邊的人都在聊排球社。
-nagi: 題目一個字都看不進去。所以我想，乾脆打完再考。
-momo: 那考試怎麼辦？
-nagi: 會有辦法的。爛球給我，我來處理。考卷也一樣。
-ran: ……這個人講的話莫名有說服力。
-nagi: 六號，左攻。請多指教喔。
+[l8a] ran: 居然真的對轟贏了。瘋子。
+[l8b] ran: 他們最後自己打出界。你很能忍嘛。
+[cC] ran: 你接的每一顆……我、我才沒有在數。
+[j_nagi] @show nagi center
+[j_nagi] @prop drink
+[j_nagi] nagi: 哎呀，大家都長這麼大了。
+[j_nagi] nagi: 我是凪。去年最後一場，被借來湊人數的那個。
+[j_nagi] nagi: 本來想專心準備考試。可是全校都在聊你們呢。
+[j_nagi] nagi: 所以我想，乾脆打完再考。
+[j_nagi] @prop
+[j_nagi] akane: 那考試怎麼辦？
+[j_nagi] nagi: 會有辦法的。爛球給我，考卷也給我。
+[!j_nagi] @show mio center
+[!j_nagi] mio: 喉糖。一人一顆。
 `,
     "leiting.lose": `
 @bg arena
 @show ran left
 ran: ……嘖。手被打開了。
-@show momo right
-momo: 對不起，有三顆我沒接到……
-ran: 不是妳的問題。是我沒把路擋好。
+@show akane right
+akane: 對不起，有三顆我沒追到。
+ran: 不是妳的問題。是我沒擋好。
 ran: 下次。{對策}
-momo: 嗯！再來一次！
+akane: 嗯！再來一次！
+`,
+    "inter.3": `
+@title 幕間　先發名單
+@bg bus
+@show yuki left
+yuki: 澪，準決賽的先發，讓給我好不好？
+@show mio right
+mio: 理由。
+yuki: 妳昨天只睡兩小時。我查過妳的檯燈。
+@emo mio surprise
+mio: ……學生會連這個都管？
+yuki: 舉球員累了，手指會騙到自己人喔。
+? 「輪流上啊。」 => i3a
+? 「澪，睡一下。」 => i3b
+[i3a] yuki: 好主意。搶眼的後半場給我。
+[i3a] mio: 成交。……我瞇一下。
+[i3b] mio: ……二十分鐘。到了叫我。
+@emo mio zzz
+mio: ……
+@show nagi center
+@prop drink
+nagi: 啊，靠在雪的肩膀上睡著了呢。
+@emo yuki sweat
+yuki: ……別拍照喔。
+yuki: （小聲）球網的錢，第一天就准了。只是想看她來吵架。
+@emo mio dots
+mio: ……我知道。帳本，我看得懂。
 `,
     "cangqiong.pre": `
 @title 第九章　八連錯的預測
 @bg arena
-@show nagi left
-nagi: 蒼穹大附。準決賽。
-me: 他們的王牌是誰？
-@show mio right
-mio: {位置}的{王牌}，外號「{特質}」。{特質說明}。
-nagi: 聽起來沒有弱點呢。
-mio: 有。{對策}
-校刊社的人: 我賭你們輸。三比七。
-me: （一個掛著記者證的男生靠在牆邊，笑笑的。）
-校刊社的人: 從地區第一場開始，我每一場都預測你們輸。
-nagi: 那你每一場都猜錯了呢。
-校刊社的人: 八連錯。所以這場我很有信心，總該對一次了。
-mio: ……不用理他。拿我們最強的東西去打。晴的扣球、岳的攔網、小桃的一傳。
-mio: 還有你。你現在最有把握的是什麼？
+@show mio left
+mio: 準決賽，蒼穹大附。{王牌}，{特質說明}。
+mio: {對策}
+@prop camera
+校刊社的人: 頭條預測：你們輸。三比七。
+@show akane right
+akane: 你從第一場就這樣寫耶！
+校刊社的人: 八連錯。總該對一次了吧。
+@prop
+mio: 不用理他。你現在最有把握的是什麼？
 ? 扣球 => c9a
 ? 接球 => c9b
-[c9a] nagi: 那就打。打不好的球丟給我，我幫你收。
-[c9b] nagi: 那後面交給你。前面有我們。
-{王牌}: 我們研究過你們每一個人。很遺憾，你們沒有一項贏我們。
-@show haru center
-haru: 那就打到有為止！
+[c9a] mio: 那球都給你。
+[c9b] akane: 那後面給你，前面有我們！
+{王牌}: 你們沒有一項贏我們。很遺憾。
+akane: 那就打到有為止！
 `,
     "cangqiong.win": `
 @bg arena
-@show nagi left
-nagi: 贏了。……呼，其實我剛剛手一直在抖。
-@show haru right
-haru: 決賽！是決賽耶！！
-{王牌}: 數據上你們不該贏的。……但是數據沒算到，你們會在比賽中變強。
-[c9a] nagi: 你今天的扣球，一球比一球重呢。
-[c9b] nagi: 你今天接起來的球，我一顆都不用補。有點寂寞呢。
-@show saku center
-saku: 九連錯。我認輸。
-me: （校刊社的那個人把記者證拿下來，放進口袋。）
-saku: 我是朔。預測一直錯，是因為我只看數字，沒看數字是怎麼變的。
-saku: 所以最後一場，我想從裡面看。順帶一提，我是舉球員。
-haru: 又一個舉球員！澪有三個對手了！
-saku: 不是對手。澪負責看，雪負責騙，我負責讓對面猜不到現在場上是哪一個。
-haru: 聽不懂！但是錄取！七號！
-nagi: 最後一個對手。王者學園。
+@show mio left
+mio: 贏了。……我的手在抖。不要看。
+@show akane right
+akane: 決賽！是決賽耶！！
+[c9a] mio: 你今天的球，一顆比一顆重。
+[c9b] akane: 你都接起來了，我都沒得追！
+[j_saku] @show saku center
+[j_saku] saku: 九連錯。我認輸。
+[j_saku] saku: 我是朔。我只看數字，沒看你們怎麼變強的。
+[j_saku] saku: 所以最後一場，我想從裡面看。我是舉球員。
+[j_saku] akane: 又一個舉球員！
+[j_saku] saku: 獨家：對面猜不到是誰舉。
+[j_saku] akane: 聽不懂！但是錄取！七號！
+mio: 最後一個對手。王者學園。
 `,
     "cangqiong.lose": `
 @bg arena
-@show nagi left
-nagi: 輸了呢。{王牌}的「{特質}」，比想像中難纏。
+@show akane left
+akane: 輸了……
+校刊社的人: 終於猜對一次。……奇怪，不開心。
+@emo akane anger
+akane: 那你下次給我猜錯！
 @show mio right
-mio: 再來一次。
-校刊社的人: 終於猜對一次。……奇怪，沒有想像中開心。
-nagi: 那下次請你再猜錯一次吧。記住。{對策}
+mio: {對策}
+akane: 嗯！讓他十連錯！
 `,
     "wangzhe.pre": `
 @title 終章　王者
 @bg club
-me: （決賽前一晚。睡不著，走到社辦，燈是亮的。）
-@show haru left
-haru: 啊，你也睡不著？
-me: （晴一個人在補那張球網。用的是針線，不是膠帶。）
-haru: 雪撥的錢可以買新的。可是這張，我想帶去決賽會場，掛在休息室。
-haru: 欸，還記得嗎？那天我抓著你的書包，問你會不會打排球。
-[brave] haru: 你說「會一點」。
-[rookie] haru: 你說「完全不會」。
-haru: 其實那天你答什麼我都會收。因為你看那張海報的樣子，跟一年前的我一模一樣。
-haru: 那現在呢？
+@show akane left
+@prop net
+akane: 啊，你也睡不著？
+me: （她在補那張球網。用針線，不是膠帶。）
+akane: 其實那天，你答什麼我都會收。
+akane: 你看海報的樣子，跟一年前的我一樣。
+@prop
+@cam close akane
+akane: 那現在呢？
 ? 現在——我想贏 => fin1
 ? 現在——我不想讓這個社團結束 => fin2
-[fin1] haru: 嗯！我也是！
-[fin2] haru: ……笨蛋。贏了就不會結束啊。
+[fin1] akane: 嗯！我也是！
+[fin2] akane: ……笨蛋。贏了就不會結束啊。
 @bg final
 @show mio right
-mio: 王者學園。連續五年的冠軍。王牌是{位置}的{王牌}，外號「{特質}」。{特質說明}。
-mio: 我的筆記本寫滿了。最後一頁只有一行。{對策}
-@show gaku center
-gaku: ……一起。
-mio: 今天第一句。剩下兩句，留到贏的時候講。
-mio: 決賽是三局兩勝。丟了一局也不要慌。
-{王牌}: 你們就是今年的挑戰者？……不錯的眼神。來吧，讓我看看你們爬上來的理由。
+mio: 最後一頁，我只寫一行。{對策}
+@show ran center
+[cC] ran: 我、我只說一次。……一起贏。
+[!cC] ran: 一起贏。
+{王牌}: 不錯的眼神。你們為什麼爬上來？
 @fx shake
-haru: 理由有十三個！全部都站在這裡！
-haru: 最後一分，交給我們——全員！
+akane: 理由有十二個！全部站在這裡！
 `,
     "wangzhe.win": `
 @bg final
 @fx flash
-@show haru left
-haru: ………贏了？
+@show akane left
+akane: ………贏了？
 @show mio right
-mio: 贏了。記分板沒有錯。我看了三次。
+mio: 贏了。記分板我看了三次。
 @fx shake
-haru: 贏了————！！！全國冠軍！！！
-@show gaku center
-gaku: ……太好了。
-gaku: ……大家，謝謝。
-mio: 第二句、第三句。……岳，你真的留到現在。
-me: （澪的聲音有點抖。她把筆記本抱在胸前。）
-{王牌}: ……漂亮。王座交給你們了。明年，換我們當挑戰者。
-me: （觀眾席上，白鳥站起來鼓掌。她的筆記本沒有打開。）
+@se cheer
+@act akane jump
+@emo akane spark
+akane: 贏了————！！！全國冠軍！！！
+@show ran center
+[cC] ran: ……今天，不是順路。我是專程來贏的。
+[!cC] ran: ……贏了。真的贏了。
+@cam close mio
+me: （澪把筆記本抱在胸前。聲音有點抖。）
+{王牌}: ……漂亮。明年，換我們來挑戰。
+me: （白鳥站起來鼓掌。她的筆記本沒有打開。）
 `,
     "wangzhe.lose": `
 @bg final
-@show haru left
-haru: ……差一點。
+@show akane left
+akane: ……差一點！真的差一點！
 @show mio right
-mio: 輸了。但這是我們第一次站在這裡。{王牌}的「{特質}」，現在我們親手碰過了。
-haru: 嗯。球網我今晚再補一次。再來！
-mio: 記住。{對策}
+mio: 去年的我們，連這裡都沒看過。
+akane: 球網我今晚再補一次。再來！
+mio: 先睡。{對策}
 `,
     ending: `
 @title 尾聲
 @bg club
-@show haru left
-haru: 社辦，保住了。
+@show akane left
+akane: 社辦，保住了！
 @show mio right
-mio: 何止保住。校長說要幫我們換新的球網，冷氣也終於有人來修了。
-haru: 是上次那個大叔嗎？
-mio: 是。他說修完想再打二十分鐘。
-me: （門口那張發黃的招生海報，旁邊多了一面錦旗。）
-me: （補過的舊球網沒有丟，掛在牆上。針腳歪歪的，是晴縫的。）
-haru: 欸，明年的新生，換你去門口抓人喔。
-? 看海報超過三秒的，全部抓進來 => end1
-haru: 哈哈哈！對！就是這樣！
-mio: ……在那之前，還有很多隊伍想跟冠軍打一場。白鷺的白鳥已經寄挑戰書來了，寫了八頁。
-haru: 那就——全部接下來！
+mio: 冷氣也有人來修了。
+akane: 那個大叔！？
+@emo mio sweat
+mio: 他說修完要再打二十分鐘。
+@prop flag
+@se door
+[h_momo] @show momo center
+[h_momo] momo: 錦旗差點落地！我接住了！
+[h_sora] @show sora center
+[h_sora] sora: 掛三公尺零五，剛好。
+@show ran center
+[cC] ran: 我、我只是順路進來。
+[!cC] ran: 我也來了。
+[h_saku] @show saku center
+[h_saku] @prop camera
+[h_saku] saku: 看這邊。頭條預測：會拍得很好。
+@fx flash
+@prop
+@chibi akane mio ran haru momo sora hikari yuki jin gaku nagi saku
+me: （照片裡，沒有一個人在看鏡頭。）
+akane: 欸，明年的新生，換你去抓喔。
+? 看超過三秒的，全部抓進來 => end1
+? 先教他們修冷氣 => end2
+[end1] akane: 哈哈哈！就是這樣！
+[end2] mio: ……終於有人說了。
+@prop letter
+mio: 白鳥寄挑戰書來了。寫了八頁。
+akane: 那就——全部接下來！
 @fx flash
 全國冠軍　排球社
+`,
+    // ── 生涯模式（2026-12-25，暫時版）：career.*＝開學、升年級、畢業；bond.<代號>.<默契>＝隊友故事，默契到 2 和 4 時各播一次 ──
+    "career.start": `
+@title 一年級　四月
+@bg club
+@show akane left
+akane: 新人！這是你的置物櫃！門會自己彈開，閃快一點！
+@show mio right
+mio: 十二週，三場比賽。中間要做什麼，你自己決定。
+akane: 有人約你就去啊！跑快一點，才約得完！
+@emo akane sweat
+mio: 累了就說。她都是倒下去才說。
+akane: 啊，別校也有一個超強的新人喔！下週就會遇到了吧！
+me: （十二週，聽起來很長。）
+mio: 很短。去年我也以為很長。
+`,
+    "career.y2": `
+@title 二年級　四月
+@bg gym
+me: （球場的味道跟去年一樣。人不一樣了。）
+@show mio right
+mio: 去年的對手，研究了你一整年。
+@show akane left
+akane: 那我們也研究他們啊！
+mio: 我研究了。所以我今天沒睡。
+akane: ……欸，你去躺平啦！
+門口的聲音: 請、請問……排球社是這裡嗎？
+@fx flash
+akane: 三秒！他在門口站超過三秒了！
+me: （她衝出去了。原來從裡面看，是這個樣子。）
+`,
+    "career.y3": `
+@title 三年級　四月
+@bg eve
+@show jin left
+jin: 最後一年。
+@show ran right
+ran: 你講這個幹嘛。……本來沒有在想的。
+jin: 我去年浪費了半年。所以今年一天都不想浪費。
+me: （球網上那幾針歪歪的線還在。每次扣球都會看到。）
+ran: 最後一場如果是決賽，你要打哪裡？
+? 打最難的那一球 => c3a
+? 打給隊友最想要的那一球 => c3b
+[c3a] ran: 哼。那我幫你把前面的牆推開。
+[c3b] jin: 那就給我！……不對，給誰都可以。給最想要的那個人。
+jin: 走吧。決賽在十二週後。
+`,
+    "career.end.S": `
+@title 三月
+@bg final
+@show akane left
+akane: 欸……結束了耶。
+@show mio right
+@prop note
+mio: 三年的紀錄，我整理成一本了。最後一頁是空的。
+akane: 妳也有寫不出來的時候喔？
+mio: ……數字寫不出來。
+me: （體育館的燈一排一排關掉。球還在手上。）
+akane: 最後再打一球！輸的關燈！
+mio: 妳每次都說一球。
+@fx flash
+me: （那天我們打到警衛伯伯來趕人。他也打了兩球。）
+`,
+    "career.end.A": `
+@title 三月
+@bg club
+@show akane left
+akane: 這個置物櫃，到最後還是會自己彈開！
+@show gaku right
+gaku: ……我修過。
+akane: 啊？什麼時候？
+gaku: ……每年。
+me: （原來每年都壞，每年都有人修。）
+gaku: ……以後，換他們修。
+akane: 畢業快樂！下次回來，換我們當場邊很吵的學長姊！
+`,
+    "career.end.B": `
+@title 三月
+@bg street
+@show akane left
+akane: 欸，你走路變快了。
+me: （有嗎。）
+akane: 有。一年級的時候你都走在最後面。
+akane: 沒拿到想要的那個也沒關係啦。你追過的球我都有看到。
+@show momo right
+momo: 我也有看到！有一顆還沒落地，你就先哭了！
+akane: 那個不要講出來！
+`,
+    "career.end.mid": `
+@title 春天
+@bg club
+@show akane left
+akane: 真的要轉學喔。……幹嘛不早講！
+@prop letter
+me: （爸媽的工作。要搬到海邊去了。）
+@show mio right
+mio: 那邊也有球網。我查過了，四面。
+@emo akane spark
+akane: 那就大賽見！換你站對面，我一樣追得到！
+@show gaku center
+gaku: ……不會，手下留情。
+@prop
+me: （我的背號，他們說會先空著。）
+`,
+    "career.end.C": `
+@title 那天之後
+@bg eve
+me: （比賽結束得比想的早。更衣室很安靜。）
+@show mio right
+mio: 有一件事要跟你說。你最後那一球，我舉高了三公分。
+mio: 是我的失誤。不要全部算在自己頭上。
+@show akane left
+akane: 我也有兩顆沒追到！
+mio: 三顆。
+akane: ……三顆啦！
+mio: 所以，再來一次。這次我不會舉高。
+`,
+    "bond.haru.2": `
+@bg eve
+@show haru center
+haru: 欸，你知道我為什麼每天都最後一個走嗎？
+me: （因為妳會把球弄得到處都是。）
+haru: 那是一半啦！另一半是……關燈之前，體育館很大耶。
+haru: 去年這個時間，這裡只有我一個人。對著牆打，球彈回來，再打。
+haru: 牆很厲害喔，從來不漏接。但是牆不會跟我擊掌。
+@fx flash
+me: （我把手舉起來。）
+haru: ……嘿嘿。好痛！你手勁變大了耶！
+`,
+    "bond.haru.4": `
+@bg club
+@show haru center
+@prop form
+haru: 這個給你看。不可以笑喔。
+me: （一張皺皺的紙，寫著「廢社申請書」。名字那一欄簽了一半。）
+haru: 去年冬天寫的。「晴」寫完，下一個字就寫不下去了。
+haru: 我想說，如果明天還是沒有人來，就把它寫完。
+me: （然後呢？）
+haru: 然後冷氣大叔來了！雖然抓錯人！
+haru: ……再然後，是你。
+haru: 所以我要把扣球的祕訣教你！手腕，最後才甩！不是一開始就用力！我想了兩年才懂的喔！
+`,
+    "bond.mio.2": `
+@bg club
+@show mio center
+@prop note
+mio: 你在看我的筆記。
+me: （被發現了。第十七頁是我。）
+mio: 你可以看。那一頁寫的是你的助跑，左腳會多拖半步。
+me: （旁邊用鉛筆寫了很小的一行：「但是他會自己改回來」。）
+mio: 那行不是給你看的。
+mio: ……也不是假的。
+`,
+    "bond.mio.4": `
+@bg gym
+@show mio center
+mio: 問你一件事。舉球的時候，我都在想機率。給誰最可能得分。
+mio: 可是最近有幾球，我還沒算完，手就先舉給你了。
+? 那幾球都打得很順 => bm1
+? 算完再舉也可以 => bm2
+[bm1] mio: 對。十一球，得了九分。比我算的還高。
+[bm2] mio: 我試過了。算完的那幾球，慢了零點二秒。
+mio: 結論是，有些東西不用算。這對我來說很麻煩。
+mio: 站過來。我教你手指怎麼感覺球的重量。這個我沒有寫在筆記裡。
+`,
+    "bond.gaku.2": `
+@bg gym
+@show gaku center
+gaku: ……
+@prop drink
+me: （他遞給我一瓶水。已經幫我轉開了。）
+gaku: ……你今天跳了四十二次。
+me: （你有在數？）
+gaku: ……我也跳了四十二次。
+me: （原來他每次都陪我跳到最後一球。）
+`,
+    "bond.gaku.4": `
+@bg eve
+@show gaku center
+gaku: ……國中的時候，大家叫我不要講話。
+gaku: 說我一開口，氣氛就會變重。
+gaku: 所以我改用手。球過來，我就擋。這樣就不用說了。
+me: （他今天說的話，比上個月加起來還多。）
+gaku: ……這裡的人，我不講話也聽得懂。你也是。
+gaku: 手，不要揮。往前伸，停住。牆是不會動的。
+gaku: ……這是我的全部。給你。
+`,
+    "bond.akane.2": `
+@bg street
+@show akane left
+akane: 比到前面那根電線桿！
+me: （輸了。差三步。）
+akane: 三步喔。上個月差五步。你有在練嘛。
+akane: 我以前在田徑隊，跑第一的時候旁邊都沒有人。很安靜。
+akane: 排球就很吵。……我比較喜歡吵的。
+`,
+    "bond.akane.4": `
+@bg eve
+@show akane center
+akane: 田徑隊的學姊昨天來找我。叫我回去跑接力。
+me: （妳怎麼說？）
+akane: 我說「妳們的棒子掉了可以撿，我們的球掉了就沒了」。帥吧？
+akane: ……其實我講完就跑掉了。因為我怕她再問一次。
+akane: 我真的很喜歡跑。可是我更喜歡，跑到的時候後面有人喊「漂亮」。
+akane: 來，教你第一步。不是用腳推，是先讓身體倒下去。倒下去之前，腳會自己跟上！
+`,
+    "bond.momo.2": `
+@bg gym
+@show momo center
+momo: 你看你看！膝蓋的瘀青，像不像一隻兔子？
+me: （比較像台灣。）
+momo: 欸——！那左邊這塊是兔子！
+momo: 我媽說女生不要一直摔。可是我沒有在摔啊，我是在接球。
+momo: 摔倒是因為沒有接到才叫摔倒！
+`,
+    "bond.momo.4": `
+@bg eve
+@show momo center
+momo: 我跟你說一個祕密。我其實很怕球。
+me: （妳？）
+momo: 小時候被躲避球打到臉。之後看到球就會閉眼睛。
+momo: 後來我發現，閉著眼睛比較可怕，因為不知道它什麼時候來。所以我就決定一直看，看到最後一秒！
+momo: 看久了，球就變慢了。真的喔！
+momo: 你也試試看！不要看人，看球上面那條線。線在轉，就是還沒到！
+`,
+    "bond.ran.2": `
+@bg street
+@show ran center
+ran: 你家也往這邊？……喔。那就，順路。
+me: （她家在反方向。全隊都知道。）
+ran: 今天那顆，你落地歪了。腳踝沒事吧。
+ran: 我不是關心你！少一個人練習很麻煩而已！
+me: （她從書包拿出一捲全新的貼布。）
+ran: ……買太多了。
+`,
+    "bond.ran.4": `
+@bg gym
+@show ran center
+ran: 我以前待過別的隊。很強。每個人都很強。
+ran: 我攔到球，沒有人說話。沒攔到，也沒有人說話。
+ran: 你們很奇怪。我攔到一顆，可以叫到隔壁班都聽到。
+me: （妳不喜歡？）
+ran: ……我又沒這樣說。
+@fx shake
+場邊的聲音: 剛剛那顆超帥——！！
+ran: 看吧！就是這樣！吵死了！
+ran: ……手張開。大拇指往上。這樣球才不會從中間漏掉。只教一次，看好。
+`,
+    "bond.jin.2": `
+@bg eve
+@show jin center
+jin: 你！剛剛那球為什麼不給我！
+me: （你在後排，而且在綁鞋帶。）
+jin: 綁鞋帶也可以打！
+jin: ……算了。你那顆打得不錯。
+jin: 我說「不錯」喔。你去問問看，我一年講幾次。
+`,
+    "bond.jin.4": `
+@bg club
+@show jin center
+@prop ball
+jin: 這顆球，是我退社那天帶走的。
+me: （很舊的球。皮都磨平了。）
+jin: 我本來要還。走到體育館門口，聽到有人一個人在裡面打牆壁。
+jin: 我就沒進去。站了二十分鐘，然後回家了。
+jin: 之後每天都帶在書包裡。想說哪天進得去，就還。
+jin: ……現在還了。你拿去打。
+jin: 扣球不要想「用力」。想「快」。手比腦袋快，球自己就重了。
+`,
+    "bond.sora.2": `
+@bg gym
+@show sora center
+sora: 你覺得，跳起來最高的那一刻，有多久？
+me: （零點幾秒吧。）
+sora: 嗯。可是我覺得很久。久到可以看到對面每個人的臉。
+sora: 籃球的時候我都在看籃框。現在我看得到人。
+sora: ……剛剛你在下面張嘴巴。
+`,
+    "bond.sora.4": `
+@bg eve
+@show sora center
+sora: 我的膝蓋，醫生說不能一直這樣跳。
+me: （……）
+sora: 不是現在不能。是說，以後。
+sora: 所以我每一次跳，都當成有人在幫我數。
+sora: 我不想省著用。但是也不想浪費。
+me: （她站起來，拍拍膝蓋。）
+sora: 跳高不是往上，是往下踩。踩得越短，彈得越高。你來，我教你。
+sora: 這樣就算有一天我跳不動了，這個跳法還在。
 `
   };
+  Object.assign(STORY, CAR_STORY);
   function storyParse(txt) {
     const out = [];
     let ch = null;
@@ -1487,7 +2635,7 @@ haru: 那就——全部接下來！
     return out;
   }
   function storyCheck(txt, arts) {
-    const errs = [], S = storyParse(txt), CMD = ["bg", "show", "hide", "face", "fx", "title", "set"];
+    const errs = [], S = storyParse(txt), CMD = ["bg", "show", "hide", "face", "fx", "title", "set", "emo", "act", "cam", "prop", "chibi", "se"];
     S.forEach((s, i) => {
       if (s.t === "say") {
         if (!s.text) errs.push(`第 ${i + 1} 步：沒有台詞`);
@@ -1495,8 +2643,14 @@ haru: 那就——全部接下來！
         if (s.opts.some((o) => !o.text)) errs.push(`第 ${i + 1} 步：有選項沒有文字`);
       } else if (!CMD.includes(s.t)) errs.push(`第 ${i + 1} 步：不認得的指令 @${s.t}`);
       else if (s.t === "bg" && !STORY_BG[s.a[0]]) errs.push(`第 ${i + 1} 步：沒有這個場景 ${s.a[0] || ""}`);
+      else if (s.t === "emo" && !STORY_EMO.includes(s.a[1])) errs.push(`第 ${i + 1} 步：@emo 要寫角色和符號（${STORY_EMO.join("／")}）`);
+      else if (s.t === "act" && !STORY_ACT.includes(s.a[1])) errs.push(`第 ${i + 1} 步：@act 要寫角色和動作（${STORY_ACT.join("／")}）`);
+      else if (s.t === "cam" && !(s.a[0] === "wide" || s.a[0] === "close" && s.a[1])) errs.push(`第 ${i + 1} 步：@cam 只能是 close 角色／wide`);
+      else if (s.t === "prop" && s.a[0] && !STORY_PROP[s.a[0]]) errs.push(`第 ${i + 1} 步：沒有這個道具 ${s.a[0]}`);
+      else if (s.t === "se" && !STORY_SE.includes(s.a[0])) errs.push(`第 ${i + 1} 步：音效只能是 ${STORY_SE.join("／")}`);
+      else if (s.t === "chibi" && (!s.a.length || arts && s.a.some((x) => !arts.includes(x)))) errs.push(`第 ${i + 1} 步：@chibi 後面要寫立繪代號`);
       else if (s.t === "face" && !s.a[0]) errs.push(`第 ${i + 1} 步：@face 要寫角色代號（後面接表情名稱，不寫就是平常的臉）`);
-      else if ((s.t === "show" || s.t === "hide") && arts && !arts.includes(s.a[0])) errs.push(`第 ${i + 1} 步：沒有這個角色的立繪 ${s.a[0] || ""}`);
+      else if ((s.t === "show" || s.t === "hide") && arts && !arts.includes(s.a[0]) && !RIVAL_NICK[s.a[0]]) errs.push(`第 ${i + 1} 步：沒有這個角色的立繪 ${s.a[0] || ""}`);
       else if (s.t === "show" && s.a[1] && !["left", "right", "center"].includes(s.a[1])) errs.push(`第 ${i + 1} 步：位置只能是 left／right／center`);
       else if (s.t === "fx" && !["shake", "flash"].includes(s.a[0])) errs.push(`第 ${i + 1} 步：效果只能是 shake／flash`);
     });

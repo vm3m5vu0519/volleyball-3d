@@ -8,8 +8,14 @@ import { WORLD } from '../../sim/world.js';
 import { accAttach } from './accessories.js';
 import { ACC_ON } from '../../data/accessories.js';
 import { blendMocap } from './mocap.js';
+import { bodySetup } from './bodyMotion.js';
+import { pxBuild, pxLink } from './bodyProxy.js';
+import { jerseyTex, mouthClean } from './jersey.js';
+import { WAIT_HAIR } from '../../data/skins.js';
+import { celGeo, celHook, celMat, celOutline, isCel } from './cel.js';
 import { ALIAS, HIPY, L1, L2, capsule, findBone } from './skeleton.js';
 import { skinOf } from './skins.js';
+import { lodFrom, lodSetup, lodWarm, shadowSetup } from './lod.js';
 import { vrmSetup } from './vrmRuntime.js';
 import { OUTM, TH, cam, gm, gmS, renderer, scene, tm } from '../renderer.js';
 import { animeMat, animeOutline, toonKind } from './toon.js';
@@ -31,7 +37,7 @@ export function buildRig(p,sc=scene){
   if(!attachGLB(R,p,hair)){head.add(hair);hair.position.y=.12;hair.scale.setScalar(1.05);}
   return R;}
 // 髮型＋頭帶（v7 的角色辨識度）：掛在頭骨上
-export function hairGroup(p){const g=new TH.Group(),hm=tm(p.ch.hair),st=p.ch.style;
+export function hairGroup(p){const g=new TH.Group(),hm=tm(WAIT_HAIR[p.ch.id]||p.ch.hair),st=p.ch.style;
   const P=(geo,x,y,z,rx=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new TH.Mesh(geo,hm);m.position.set(x,y,z);m.rotation.set(rx,0,rz);m.scale.set(sx,sy,sz);g.add(m);const o=new TH.Mesh(geo,OUTM);o.scale.setScalar(1.08);m.add(o);return m;};
   P(new TH.SphereGeometry(.112,20,12,0,Math.PI*2,0,Math.PI*.55),0,.005,-.01,-.35);
   if(st==='spiky')[[-.05,.1,-.02,-.6,-.5],[0,.12,-.04,-.6,0],[.05,.1,-.02,-.6,.5],[-.03,.08,-.09,-.9,-.3],[.035,.07,-.1,-.9,.3]].forEach(([x,y,z,rx,rz])=>P(new TH.ConeGeometry(.04,.13,6),x,y,z,rx,rz));
@@ -43,32 +49,44 @@ export function hairGroup(p){const g=new TH.Group(),hm=tm(p.ch.hair),st=p.ch.sty
   return g;}
 export function outlineMat(w){const m=new TH.MeshBasicMaterial({color:'#140d22',side:TH.BackSide,skinning:true});
   m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed = vec3( position ) + normal * '+w.toFixed(5)+';');};return m;}
+// 換場時每個人的材質會各複製一份，three.js 的 clone 不會帶走改過的著色器，動漫著色和描邊就不見了：一起帶過去（內建的、自己上傳的都要）
+function keepToon(m){const c0=m.clone;m.clone=()=>{const c=c0.call(m);c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;return keepToon(c);};return m;}
 export function attachGLB(R,p,hair){
   const sk=skinOf(p),src=sk?sk.gltf:PRES.GLBSRC;
   if(!src||!TH.SkeletonUtils)return false;
   const c=COL[p.team],m=TH.SkeletonUtils.clone(src.scene);
   // 自訂角色：保留原本的貼圖和顏色，只換成卡通光影；預設人偶：用隊伍顏色
   const toon=(o,mt)=>{if(!mt)return mt;const nm=(mt.name||'')+' '+(o.name||''),flat=/face|eye|mouth|brow|lash/i.test(nm);const n=new TH.MeshToonMaterial({color:mt.color?mt.color.clone():new TH.Color('#fff'),map:mt.map||null,gradientMap:gmS,skinning:!!o.isSkinnedMesh,
-      transparent:!!mt.transparent,opacity:mt.opacity??1,alphaTest:mt.alphaTest||(mt.transparent?.05:0),side:mt.side??TH.FrontSide,emissive:mt.emissive?mt.emissive.clone():new TH.Color(0),emissiveMap:mt.emissiveMap||null});n.name=mt.name;const kd=toonKind(mt.name,o.name);animeMat(n,sk&&sk.flatHair&&kd==='hair'?'flat':kd);   /* 髮片頭髮（sk.flatHair）：明暗已經畫在貼圖上，不再照每片的方向算光、不描邊，否則遠看是一片雜點 */n.userData.wasT=!!mt.transparent;   /* 動漫風著色：view/character/toon.js */n.userData.op0=mt.opacity??1;if(mt.transparent)n.depthWrite=false;return n;};
+      transparent:!!mt.transparent,opacity:mt.opacity??1,alphaTest:mt.alphaTest||(mt.transparent?.05:0),side:mt.side??TH.FrontSide,emissive:mt.emissive?mt.emissive.clone():new TH.Color(0),emissiveMap:mt.emissiveMap||null});n.name=mt.name;const kd=toonKind(mt.name,o.name);animeMat(n,sk&&sk.flatHair&&kd==='hair'?'flat':kd);if(sk)keepToon(n);   /* 髮片頭髮（sk.flatHair）：明暗已經畫在貼圖上，不再照每片的方向算光、不描邊，否則遠看是一片雜點 */n.userData.wasT=!!mt.transparent;   /* 動漫風著色：view/character/toon.js */n.userData.op0=mt.opacity??1;if(mt.transparent)n.depthWrite=false;return n;};
   m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;
-    if(sk)o.material=Array.isArray(o.material)?o.material.map(mt=>toon(o,mt)):toon(o,o.material);
+    if(sk&&isCel(o)){celGeo(o.geometry);o.material=celMat(src.cels?src.cels[o.userData.cel||0]:src.cel,1,sk);celHook(o);}   /* 自己帶著色資料的角色：見 cel.js */
+    else if(sk)o.material=Array.isArray(o.material)?o.material.map(mt=>toon(o,mt)):toon(o,o.material);
     else{const nm=((o.material&&o.material.name)||'')+o.name,joint=/joint|dark|shoe/i.test(nm);o.material=new TH.MeshToonMaterial({color:joint?c.dark:c.shirt,gradientMap:gm,skinning:!!o.isSkinnedMesh});}}});
   if(sk){hair=null;
-    // 上衣染成隊伍顏色；同一模型依位置換髮色；Seed-san 背後的機械手臂和背包拿掉
+    // 自己上傳的：上衣染成隊伍顏色；同一模型依位置換髮色；Seed-san 背後的機械手臂和背包拿掉
     const HAIRS=['#ffffff','#d9a27a','#f2d27a','#c9b6ff'],hc=new TH.Color(HAIRS[(ROLES.indexOf(p.role)+p.team*2)%4]),tc=new TH.Color(c.shirt).lerp(new TH.Color('#ffffff'),.35);
     m.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material],nm=o.name+' '+(o.parent?o.parent.name:'');
       if(/robo_arm/i.test(nm)||ms.some(mt=>/^(backpack|robo_|arm_plastic|armgear|green_emit|anim_logo)/i.test(mt.name||''))){o.visible=false;return;}
-      ms.forEach(mt=>{const n=mt.name||'';if(/tops|huku/i.test(n))mt.color.copy(tc);else if(/hair/i.test(n)&&!sk.flatHair){const c0=mt.color,wh=c0.r>.9&&c0.g>.9&&c0.b>.9;if(wh)mt.color.copy(hc);else mt.color.lerp(hc,.15);}});});}
-  const B={};Object.keys(ALIAS).forEach(n=>B[n]=findBone(m,n));
+      ms.forEach(mt=>{const n=mt.name||'';if(/^jersey_/.test(n)){mt.map=jerseyTex(sk,n.slice(7),c,p.num||1);mt.color.set('#ffffff');mt.emissiveMap=null;mt.emissive.set(0);}   /* 球衣、短褲：見 jersey.js */
+        else if(/tops|huku/i.test(n)){if(!sk.plain)mt.color.copy(tc);}   /* 內建的範例角色（plain）保留原本的衣服顏色；自己上傳的照舊染成隊伍顏色 */
+        else if(sk.hair&&/hair/i.test(n))mt.color.set(sk.hair[/HAIR_0[2-9]/.test(n)?1:0]||sk.hair[0]);else if(/hair/i.test(n)&&!sk.flatHair){const c0=mt.color,wh=c0.r>.9&&c0.g>.9&&c0.b>.9;if(wh)mt.color.copy(hc);else mt.color.lerp(hc,.15);}});});}
+  let B={};Object.keys(ALIAS).forEach(n=>B[n]=findBone(m,n));
   if(['Hips','Spine','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot'].some(n=>!B[n]))return false;
   const outl=[];m.traverse(o=>{if(o.isSkinnedMesh)outl.push(o);});
+  // 身體、頭髮、外套用的是同一副骨架：共用一份，不要每格各算一次、各傳一次給顯示卡（骨頭多、塊數多的角色差很多）
+  if(sk){const seen=[];for(const o of outl){const k=o.skeleton,f=seen.find(q=>q.bones.length===k.bones.length&&q.bones.every((b,i)=>b===k.bones[i])&&q.boneInverses.every((v,i)=>v===k.boneInverses[i]||v.equals(k.boneInverses[i])));if(f)o.skeleton=f;else seen.push(k);}}
   R.g.add(m);m.updateMatrixWorld(true);
   const wp=n=>B[n].getWorldPosition(new TH.Vector3()),legLen=wp('LeftUpLeg').distanceTo(wp('LeftLeg'))+wp('LeftLeg').distanceTo(wp('LeftFoot'));
-  m.scale.multiplyScalar((L1+L2)/Math.max(1e-4,legLen));m.updateMatrixWorld(true);
+  let body=sk?bodySetup(m):null,px=null;const RB=B;   // 照新骨架規格做的角色（見 bodyMotion.js）
+  if(sk&&!body&&!window.__noProxy){px=pxBuild(R,m,B);if(px){pxLink(px);body=bodySetup(px.root,px);if(body)B=px.B;else{m.remove(px.root);px=null;}}}   // 一般模型：搭一副中介骨架來用同一套動作（見 bodyProxy.js）
+  // 一般角色照腿長縮放（姿勢是照隱形骨架的腿算的）；新規格的角色自己會踩地，照身高縮放，才不會因為腳踝高、腿的比例不同變成巨人
+  m.scale.multiplyScalar(body?(sk.tall||1.78)/(body.top*body.u):(L1+L2)/Math.max(1e-4,legLen));m.updateMatrixWorld(true);
   // 描邊會讓蒙皮網格多畫一次，只在「高」畫質開
-  if(S.gfx==2&&!sk)outl.forEach(o=>{const k=o.clone();k.material=outlineMat(.012/m.scale.x);o.parent.add(k);});
+  if(S.gfx>=2&&!sk)outl.forEach(o=>{const k=o.clone();k.material=outlineMat(.012/m.scale.x);o.parent.add(k);});
   // 自訂角色的描邊：「中」畫質以上（每個蒙皮網格多畫一次）
-  if(sk&&S.gfx>=1)outl.forEach(o=>{const k=o.clone();k.material=Array.isArray(o.material)?o.material.map(mt=>animeOutline(mt,m.scale.x)):animeOutline(o.material,m.scale.x);k.userData.outline=1;k.castShadow=false;o.parent.add(k);});
+  const un=body?body.u*m.scale.x:1;
+  if(sk)outl.forEach(o=>{if(!isCel(o))return;const k=o.clone();k.material=celOutline(src.cel,un,sk);celHook(k);k.userData.outline=1;k.castShadow=false;o.parent.add(k);});   /* 原版的墨線是造型的一部分，低畫質也畫 */
+  if(sk&&S.gfx>=1)outl.forEach(o=>{if(isCel(o))return;const k=o.clone();k.material=Array.isArray(o.material)?o.material.map(mt=>animeOutline(mt,m.scale.x)):animeOutline(o.material,m.scale.x);for(const q of[].concat(k.material)){if(q.userData.outline){if(sk.jersey)mouthClean(q,o.material,sk.gltf.jersey);else if(sk.mouth&&o.morphTargetInfluences)mouthClean(q,null,sk);}keepToon(q);}k.userData.outline=1;k.castShadow=false;o.parent.add(k);});
   const J=[],inv=new TH.Matrix4();
   const add=(bone,aim,latL,latR,alt)=>{if(!B[bone])return;let tg=B[aim]?wp(aim):alt?alt():null;if(!tg)return;const b=B[bone];inv.copy(b.matrixWorld).invert();
     const a=tg.applyMatrix4(inv).normalize();let l=null;if(latL&&B[latL]&&B[latR])l=wp(latL).applyMatrix4(inv).sub(wp(latR).applyMatrix4(inv)).normalize();J.push({b,name:bone,a,l,q0:b.quaternion.clone()});};
@@ -78,7 +96,7 @@ export function attachGLB(R,p,hair){
   const upOf=n=>()=>{const u=wp(n);u.y+=1;return u;};
   add('Hips',null,'LeftUpLeg','RightUpLeg',upOf('Hips'));add('Spine',null,B.LeftShoulder?'LeftShoulder':'LeftArm',B.RightShoulder?'RightShoulder':'RightArm',upOf('Spine'));
   ['Left','Right'].forEach(s=>{add(s+'Arm',s+'ForeArm');add(s+'ForeArm',s+'Hand');add(s+'Hand',s+'HandMiddle1');add(s+'UpLeg',s+'Leg');add(s+'Leg',s+'Foot');
-    add(s+'Foot',s+'ToeBase',null,null,()=>{const f=wp(s+'Foot');f.y-=.05;f.z+=.14;return f;});});
+    add(s+'Foot',body?'':s+'ToeBase',null,null,()=>{const f=wp(s+'Foot');f.y-=.05;f.z+=.14;return f;});});   // 新規格的角色不看腳尖骨頭：每雙鞋「腳踝到腳尖」斜度不同，直接對齊的話站著也會鞋尖翹起來，只有腳跟著地；照綁定時的腳掌＝鞋底放平
   // 關節鉸鏈：手肘、膝蓋只能往一個方向彎。用「鉸鏈軸」固定上臂、前臂、大腿、小腿的扭轉，關節不會往奇怪的方向折
   {const up=new TH.Vector3(0,1,0),lr=wp('LeftUpLeg').sub(wp('RightUpLeg')).normalize(),fw=new TH.Vector3().crossVectors(lr,up).normalize(),bk=fw.clone().negate(),iv=new TH.Matrix4();
     const H={LeftArm:['LeftForeArm',fw,'hLA'],LeftForeArm:['LeftHand',fw,'hLA'],RightArm:['RightForeArm',fw,'hRA'],RightForeArm:['RightHand',fw,'hRA'],
@@ -114,33 +132,11 @@ export function attachGLB(R,p,hair){
     const A=new TH.Quaternion();for(const c of chest){A.multiply(c.q0);c.A=A.clone();c.Ai=A.clone().invert();}}
   // 鎖骨：手臂舉高、往前伸的時候肩膀要跟著抬、跟著往前
   const clav={};['Left','Right'].forEach(s=>{const b=B[s+'Shoulder'];if(b&&B[s+'Arm']&&B[s+'Arm'].parent===b)clav[s+'Arm']={b,q0:b.quaternion.clone(),s:s==='Left'?1:-1};});
-  R.glb={m,B,J,legMid,fing,hand,chest,clav};
-  if(sk&&ACC_ON){try{accAttach(R,p,sk,m,COL[p.team].shirt);}catch(e){console.warn('配件',e);}}if(sk)R.glb.vx=vrmSetup(R,m,src);R.simple.forEach(o=>o.visible=false);return true;}
+  R.glb={m,B:RB,RB,J,legMid,fing,hand,chest,clav,body,px};
+  if(sk&&ACC_ON){try{accAttach(R,p,sk,m,COL[p.team].shirt);}catch(e){console.warn('配件',e);}}if(sk)R.glb.vx=vrmSetup(R,m,src);R.glb.B=B;if(body)lodSetup(R);R.simple.forEach(o=>o.visible=false);return true;}
 export const PT_K=.5;    // 半蹲時骨架的骨盆前傾，模型的骨盆少跟幾成
 export const HIP_K=.3;   // 上身前傾有幾成由骨盆跟著傾（其餘是脊椎彎）
 export const PK=['hips','neck','spine','Ls','Rs','Le','Re','Lw','Rw','Lt','Rt','Lh','Rh','Lk','Rk','La','Ra','Lo','Ro','hipX','chestX','hLA','hRA','hLL','hRL'];
-export function handPlatform(R,k){const G=R.glb,B=G&&G.B;if(!B||!G.hand||k<=.001)return;
-  HP.x.set(1,0,0).transformDirection(R.g.matrixWorld);   // 角色的左邊（模型左手在 +X）
-  // 兩隻手的手指朝同一個方向（兩條前臂的平均方向），左手疊在右手掌心上
-  if(!HP.avg)HP.avg=new TH.Vector3();HP.avg.set(0,0,0);for(const sd_ of ['Left','Right']){const F=B[sd_+'ForeArm'],H=B[sd_+'Hand'];if(!F||!H)return;F.getWorldPosition(HP.p1);H.getWorldPosition(HP.p2);HP.avg.add(HP.p2.sub(HP.p1).normalize());}HP.avg.normalize();
-  for(const sd_ of ['Left','Right']){const F=B[sd_+'ForeArm'],H=B[sd_+'Hand'],L=G.hand[sd_];if(!F||!H||!L)continue;const top=sd_==='Left';
-    F.getWorldPosition(HP.p1);H.getWorldPosition(HP.p2);HP.a.subVectors(HP.p2,HP.p1).normalize();
-    // 目標掌心：朝上（扣掉前臂方向的分量）
-    HP.n.copy(HP.u).addScaledVector(HP.a,-HP.u.dot(HP.a)).normalize();
-    // 目標手指：順著前臂、手腕往下約 20°、往身體中線偏約 28°（兩手交疊）；上面那隻手稍微往上，避免兩手互相穿過
-    HP.f.copy(HP.avg).addScaledVector(HP.n,-HP.avg.dot(HP.n)).normalize().multiplyScalar(Math.cos(.3)).addScaledVector(HP.n,-Math.sin(.3)+(top?.12:-.05)).normalize();
-    HP.n.addScaledVector(HP.f,-HP.n.dot(HP.f)).normalize();
-    // 1) 前臂沿自己的軸轉 60%（皮膚扭轉分給前臂，手腕不會像糖果紙一樣擰）
-    H.getWorldQuaternion(HP.q);HP.c.copy(L.nl).applyQuaternion(HP.q);
-    const np=HP.p1.copy(HP.c).addScaledVector(HP.a,-HP.c.dot(HP.a)),tp=HP.p2.copy(HP.n).addScaledVector(HP.a,-HP.n.dot(HP.a));
-    if(np.lengthSq()>1e-6&&tp.lengthSq()>1e-6){np.normalize();tp.normalize();const th=Math.atan2(HP.c.crossVectors(np,tp).dot(HP.a),np.dot(tp));
-      HP.q.setFromAxisAngle(HP.a,th*.6*k);F.getWorldQuaternion(HP.q2);HP.q2.premultiply(HP.q);F.parent.getWorldQuaternion(HP.q).invert();F.quaternion.copy(HP.q.multiply(HP.q2));F.updateMatrixWorld(true);}
-    // 2) 手掌轉到目標：手指方向 f、掌心 n
-    HP.c.crossVectors(L.fl,L.nl);HP.m1.makeBasis(L.fl,L.nl,HP.c);HP.p1.crossVectors(HP.f,HP.n);HP.m2.makeBasis(HP.f,HP.n,HP.p1);
-    HP.m2.multiply(HP.m1.transpose());HP.q2.setFromRotationMatrix(HP.m2);H.getWorldQuaternion(HP.q);HP.q.slerp(HP.q2,k);
-    H.parent.getWorldQuaternion(HP.q2).invert();H.quaternion.copy(HP.q2.multiply(HP.q));
-    for(const f of L.adj||[]){HP.q.setFromAxisAngle(f.ax,f.ang*k);f.b.quaternion.multiply(HP.q);}
-    H.updateMatrixWorld(true);}}
 export function frameQ(a,l,out){RT.y.copy(a).normalize();RT.x.copy(l).addScaledVector(RT.y,-l.dot(RT.y)).normalize();RT.z.crossVectors(RT.x,RT.y);RT.m.makeBasis(RT.x,RT.y,RT.z);return out.setFromRotationMatrix(RT.m);}
 export function retarget(R){
   const G=R.glb;if(!G)return;R.g.updateMatrixWorld(true);
@@ -153,6 +149,10 @@ export function retarget(R){
   P.hipX.set(1,0,0).applyQuaternion(R.hips.getWorldQuaternion(RT.q3));P.chestX.subVectors(P.Ls,P.Rs);
   P.hLA.set(-1,0,0).applyQuaternion(aR.sh.getWorldQuaternion(RT.q3));P.hRA.set(-1,0,0).applyQuaternion(aL.sh.getWorldQuaternion(RT.q3));P.hLL.set(1,0,0).applyQuaternion(gR.th.getWorldQuaternion(RT.q3));P.hRL.set(1,0,0).applyQuaternion(gL.th.getWorldQuaternion(RT.q3));
   if(R.mw>0&&R.pl&&R.pl.act)blendMocap(R,P,R.pl,R.mw);
+  // 右撇子扣球、發球：隱形骨架是用左邊那隻手打的，模型左右翻過來（mir＝翻幾成，進出各約 0.12 秒）
+  if(R.mir>0){const w=R.mir*R.mir*(3-2*R.mir),x0=R.g.position,yw=R.g.rotation.y,nx=Math.cos(yw),nz=-Math.sin(yw),ps=(v,o)=>{const d=2*((v.x-x0.x)*nx+(v.z-x0.z)*nz);return o.set(v.x-d*nx,v.y,v.z-d*nz);},ax=v=>{const d=2*(v.x*nx+v.z*nz);RT.w.set(-(v.x-d*nx),-v.y,-(v.z-d*nz));v.lerp(RT.w,w).normalize();},A=RT.mA||(RT.mA=new TH.Vector3()),B=RT.mB||(RT.mB=new TH.Vector3());
+    for(const k of['s','e','w','t','h','k','a','o']){const l=P['L'+k],r=P['R'+k];ps(r,A);ps(l,B);l.lerp(A,w);r.lerp(B,w);}
+    for(const k of['neck','spine','hips'])P[k].lerp(ps(P[k],A),w);ax(P.hipX);P.chestX.subVectors(P.Ls,P.Rs);for(const[a,b]of[['hLA','hRA'],['hLL','hRL']]){A.copy(P[a]);B.copy(P[b]);for(const[t,s]of[[P[a],B],[P[b],A]]){const d=2*(s.x*nx+s.z*nz);RT.w.set(-(s.x-d*nx),-s.y,-(s.z-d*nz));t.lerp(RT.w,w).normalize();}}}
   const D2=(a,b)=>RT.d.subVectors(P[a],P[b]);
   const dirOf=n=>{switch(n){case'Hips':{const k=R.mw>0?1:HIP_K;RT.w.set(0,1,0).applyQuaternion(R.hips.getWorldQuaternion(RT.q3));{const pt=R.hips.rotation.x,r=k<1&&pt>0?PT_K*pt*clamp((1-pt)/.5,0,1):0;if(r>0)RT.w.applyQuaternion(RT.cq.setFromAxisAngle(RT.l0.copy(P.hipX).normalize(),-r));}RT.w.multiplyScalar(1-k); /* 半蹲（準備、墊球的骨盆前傾 0.3 上下）：模型的骨盆只傾一半，其餘讓背去彎，臀部才不會往後上方翹；飛撲、趴地（前傾超過 1）照原樣 */return D2('neck','hips').normalize().multiplyScalar(k).add(RT.w);}case'Spine':return D2('neck','spine');
     case'LeftArm':return D2('Le','Ls');case'LeftForeArm':return D2('Lw','Le');case'LeftHand':return D2('Lt','Lw');case'RightArm':return D2('Re','Rs');case'RightForeArm':return D2('Rw','Re');case'RightHand':return D2('Rt','Rw');
@@ -187,10 +187,12 @@ export function headLook(R,G){const hb=G.B.Head;if(!hb)return;if(!G.h0)G.h0=hb.q
 //   幾何和圖片貼圖是所有角色共用同一份（模型快取），不能釋放。先建好新的、編譯完，才釋放舊的，著色器才不會被丟掉又重編。
 function freeRig(r){const sk=new Set(),mt=new Set();r.g.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)sk.add(o.skeleton);if(o.isMesh&&o.material&&!Array.isArray(o.material)&&o.userData.ownMat)mt.add(o.material);});
   sk.forEach(x=>{try{x.dispose();}catch(e){}});mt.forEach(x=>{try{x.dispose();}catch(e){}});}
-export function rebuildRigs(){const old=rigs;rigs.forEach(r=>scene.remove(r.g));rigs=WORLD.players.map(p=>buildRig(p));buildBlobs();blobs.forEach(b=>b.visible=!(S.gfx>=1));rigs.forEach(r=>r.g.traverse(o=>{if(o.isSkinnedMesh||o.isMesh&&o.material&&o.material.isMeshToonMaterial)o.castShadow=true;}));
+// 預覽、頭像、動作工具用：拿掉一個角色，把它自己的骨頭貼圖和材質還給顯示卡
+export function dropRig(r,sc){if(!r)return;sc.remove(r.g);freeRig(r);r.g.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material||[]))if(m&&m.userData&&(m.userData.cel||m.userData.wasT!==undefined))try{m.dispose();}catch(e){}});}
+export function rebuildRigs(){const old=rigs;rigs.forEach(r=>scene.remove(r.g));rigs=WORLD.players.map(p=>buildRig(p));buildBlobs();blobs.forEach(b=>b.visible=!(S.gfx>=1));rigs.forEach(r=>r.g.traverse(o=>{if((o.isSkinnedMesh||o.isMesh&&o.material&&o.material.isMeshToonMaterial)&&!o.userData.outline)o.castShadow=true;   /* 描邊跟本體同一個形狀，不用再投一次影子 */}));rigs.forEach(shadowSetup);
   rigs.forEach(Rg=>Rg.g.traverse(o=>{if(o.isMesh&&o!==Rg.aura&&o.material&&!Array.isArray(o.material)){o.material=o.material.clone();o.userData.ownMat=1;}}));
   // 預先編譯著色器，避免第一次看到角色時頓一下
-  if(renderer)try{renderer.compile(scene,cam);}catch(e){}
+  if(renderer)try{lodFrom(()=>rigs);renderer.compile(scene,cam);lodWarm();}catch(e){}
   old.forEach(freeRig);}export let blobs=[];
 export function buildBlobs(){blobs.forEach(b=>scene.remove(b));blobs=WORLD.players.map(()=>{const m=new TH.Mesh(BLOBG,BLOBM);m.rotation.x=-Math.PI/2;m.renderOrder=1;scene.add(m);return m;});}
 

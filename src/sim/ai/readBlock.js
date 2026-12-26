@@ -1,6 +1,8 @@
 // AI 讀攔網
 import { skHas } from '../skills/runtime.js';
 import { clamp, rnd } from '../../core/math.js';
+import { SMARTR } from '../../data/balance.js';
+import { D } from '../../data/difficulty.js';
 import { HANDUP, M } from '../../data/court.js';
 import { attackIQ, blockHalfWidth } from '../../model/mechanics.js';
 import { BLK, blockZone } from '../duel/attackBlock.js';
@@ -13,7 +15,7 @@ export function readRects(defT){const R=[];for(const b of team(defT)){if(b.stun>
 export function aiReadBlock(p,d,z,t){const R=readRects(1-t);if(!R.length)return{d,z,k:'noblock'};
   const hx=Math.abs(p.x)||.5,cross=zz=>p.z+(zz-p.z)*hx/(hx+d),aimFor=zc=>p.z+(zc-p.z)*(hx+d)/hx;
   const zc=cross(z),yc=WORLD.ball.y-WORLD.ball.y*hx/(hx+d)*.85,Z=blockZone(R,zc,yc);if(!Z)return{d,z,k:'clear'}; // 過網高度：從擊球點往落點直線下降估計
-  const iq=clamp(attackIQ(p),.3,1.1);if(rnd()>.35+iq*.45)return{d,z,k:'none'}; // 沒讀到就照原本的打
+  const iq=clamp(attackIQ(p),.3,1.1);if(rnd()>(D(p).smart?Math.max(SMARTR.gap,.35+iq*.45):.35+iq*.45))return{d,z,k:'none'}; // 沒讀到就照原本的打
   const r=Z.r,roll=rnd();
   if(roll<.45){// 找縫：往攔網手外側（靠場中間或另一邊的空檔）
     const side=Math.abs(r.cz-r.hw-1)<Math.abs(r.cz+r.hw+1)?-1:1,tz=r.cz+side*(r.hw+.25+rnd()*.3);

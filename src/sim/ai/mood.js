@@ -6,6 +6,7 @@
 //   氣勢（WORLD.mom 每隊 0～100）：得分漲（連續得分漲更多，攔網和發球得分再加），失分掉；滿了「氣勢爆發」（WORLD.surge）：
 //     全隊技能能量 ×1.5、碰球品質 +4%、扣球球速 ×SURGE_SPK 和攻擊力 +3（包含玩家，橘色尾跡，畫面邊緣發光），直到丟掉 SURGE_LOSE 分為止。「喊暫停」會扣對方氣勢、打斷爆發
 import { clamp, rnd } from '../../core/math.js';
+import { RAGE } from '../../data/balance.js';
 import { COL } from '../../data/court.js';
 import { PERS, PERS_IDS } from '../../data/playstyles.js';
 import { say } from '../feedback.js';
@@ -29,7 +30,7 @@ function zoneEnd(w){for(const p of WORLD.players){if(!p.zone)continue;const brk=
 function zoneRoll(w){zoneEnd(w);const cd=WORLD.zoneCd||(WORLD.zoneCd=[0,0]);
   for(const t of [0,1]){if(cd[t]>0){cd[t]--;continue;}const d=WORLD.score[1-t]-WORLD.score[t];if(rnd()>ZONE_P*(1+(d>=3?1:0)+(clutch()?1:0)))continue;
     const C=WORLD.players.filter(p=>p.team===t&&!p.human&&!p.zone);if(!C.length)continue;const w=C.map(p=>(p.ace?3:1)*((p.hot||0)>=2?2:1));let r=rnd()*w.reduce((a,b)=>a+b,0),p=C[0];for(let i=0;i<C.length;i++){r-=w[i];if(r<=0){p=C[i];break;}}
-    const sp=p.sp||{},up={};for(const k of SP_IDS)up[k]=(sp[k]||0)+ZONE_SP;p.zone={sp:p.sp,n:ZONE_N};p.sp=up;p.jumpH+=ZONE_SP*SP_JUMP;p.sk=Math.max(p.sk||0,ZONE_SK);cd[t]=ZONE_CD+ZONE_N;
+    const sp=p.sp||{},up={};for(const k of SP_IDS)up[k]=(sp[k]||0)+ZONE_SP;p.zone={sp:p.sp,n:ZONE_N,jh:ZONE_SP*SP_JUMP};p.sp=up;p.jumpH+=ZONE_SP*SP_JUMP;p.sk=Math.max(p.sk||0,ZONE_SK);cd[t]=ZONE_CD+ZONE_N;
     say(`${COL[t].name} ${p.ch.name} 覺醒了！接下來 ${ZONE_N} 球他什麼都做得到`,'#ffd23f',true);}}
 // 開賽：每位電腦球員抽個性，手感和氣勢歸零
 export function initMood(){for(const p of WORLD.players){p.hot=0;p.msG=0;p.msB=0;p.pers=p.human?'':PERS_IDS[Math.floor(rnd()*PERS_IDS.length)];}WORLD.mom=[0,0];WORLD.surge=[0,0];WORLD.streak=[0,0];WORLD.zoneCd=[2,2];}
@@ -39,8 +40,9 @@ export const clutch=()=>Math.max(WORLD.score[0],WORLD.score[1])>=winPts()-4;
 // 這個人現在多想冒險（−.5～.6）
 export function risk(p){const P=persOf(p),d=behind(p),h=p.hot||0;let r=P.risk||0;if(d>=3)r+=.2;else if(d<=-3)r-=.15;if(h>=2)r+=.2;else if(h<=-2)r-=.3;if(P.clutch&&clutch())r+=.2;if(WORLD.surge&&WORLD.surge[p.team]>0)r+=.1;return clamp(r,-.5,.6);}
 // 各球路的倍率：冒險的球路（重扣、直線、小斜線、打手）和保守的球路（長球、中間、長吊、吊球）一增一減
-export const shotMul=(p,k)=>{const r=risk(p);return RISK[k]?1+r*RISK[k]:SAFE[k]?Math.max(.4,1-r*SAFE[k]*.8):1;};
-export const jsrvMul=p=>clamp(1+risk(p)*1.5,.4,2);
+const raging=p=>!!(WORLD.rage&&WORLD.rage[p.team]>0);   // 背水一戰中：換打法
+export const shotMul=(p,k)=>{const r=risk(p);return(raging(p)?RAGE.shot[k]??1:1)*(RISK[k]?1+r*RISK[k]:SAFE[k]?Math.max(.4,1-r*SAFE[k]*.8):1);};
+export const jsrvMul=p=>clamp(1+risk(p)*1.5,.4,2)*(raging(p)?RAGE.jsrv:1);
 export const blkMul=p=>{const P=persOf(p);return(P.blk||1)*(P.grit&&behind(p)>=3?1.1:1);};
 // 舉球員多想把球給他
 export const wantMul=p=>{const P=persOf(p),h=p.hot||0;return(p.zone?8:1)*(P.want||1)*(h>=2?1.5:h<=-2?.6:1)*(P.clutch&&clutch()?1.5:1)*(P.grit&&behind(p)>=3?1.25:1);};

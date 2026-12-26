@@ -18,6 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const SV = await serve([ROOT]), URL0 = `http://127.0.0.1:${SV.port}/test.html`;
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const PART = process.argv.slice(2).map(Number).filter(Boolean), part = n => !PART.length || PART.includes(n);   // 只跑其中幾段：node tests/node/tutorial.mjs 1 4 5
 const T0 = Date.now(); let fail = 0; const errs = [];
 const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + '[' + ((Date.now() - T0) / 1000).toFixed(0) + 's] ' + m); if (!c) fail++; return c; };
 
@@ -49,7 +50,7 @@ const vis = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); r
 async function closeCard(P, how) { await P.p.waitForTimeout(650); if (how === 'click') await P.p.mouse.click(640, 360); else if (how === 'tap') await P.p.touchscreen.tap(422, 195); else await P.p.keyboard.press('Enter'); await P.ev(() => __U.tick(1)); }
 
 // ───────────── 1～3：完整走一遍（桌機 1280×720）─────────────
-{
+if (part(1)) {
   const P = await open({ viewport: { width: 1280, height: 720 } }), { p, ev, shot, tut } = P;
   ok(await vis(p, '#mTut'), '全新瀏覽器：主選單看得到「第一次玩？兩分鐘學會」');
   ok(!(await vis(p, '#mTutMini')), '全新瀏覽器：沒有「重看教學」');
@@ -69,14 +70,16 @@ async function closeCard(P, how) { await P.p.waitForTimeout(650); if (how === 'c
   ok(await ev(() => { const L = [...document.querySelectorAll('.tuKeysBox .tuKey')].map(e => e.textContent); return L.length === 2 && /空白鍵/.test(L[0]) && /左鍵/.test(L[1]); }), '畫面上只有這一關的兩顆鍵：空白鍵（跳）、滑鼠左鍵（扣）');
   await p.mouse.move(640, 380);
 
-  // 扣球一次。bad＝故意做錯：照提示跳，但在空中不按扣球（早跳不一定會揮空：早 0.9 秒也常常還碰得到球，所以不拿它當做錯的例子）
-  async function spike(tag, bad) {
+  const nums = [];   // 按跳那一刻，畫面上球旁邊倒數的數字
+  // 扣球一次。byNum＝不看大字，照畫面上的數字倒數到這個數就按。bad＝故意做錯：照提示跳，但在空中不按扣球（早跳不一定會揮空：早 0.9 秒也常常還碰得到球，所以不拿它當做錯的例子）
+  async function spike(tag, bad, byNum) {
     let r = await ev(() => __U.run(() => JCUE.on && JCUE.toPress > .2, 1500)); if (r < 0) return { fail: 'cue ' + r };
     const { rep, whyN } = await tut();   // 提示出現之後才記是第幾球（前面可能有一球隊友沒托好就重來了）
     if (tag) await shot(tag + '-等一下');
     const early = false, noSwing = !!bad;
-    if (!early) { r = await ev(() => __U.run(() => JCUE.label === '跳！' || !JCUE.on, 400)); if (r < 0 || !(await ev(() => JCUE.on))) return { fail: 'now ' + r }; if (tag) await shot(tag + '-跳'); }
-    const at = await ev(() => +JCUE.toPress.toFixed(2));
+    const cueLv0 = await ev(() => JCUE.show);
+    if (!early) { r = byNum ? await ev(n => __U.run(() => { const c = hitCue(WORLD.human); return !c || c.t <= n; }, 400), byNum) : await ev(() => __U.run(() => JCUE.label === '跳！' || !JCUE.on, 400)); if (r < 0 || !(await ev(() => JCUE.on))) return { fail: 'now ' + r }; if (tag) await shot(tag + '-跳'); }
+    const at = await ev(() => +JCUE.toPress.toFixed(2)), num = await ev(() => { const c = hitCue(WORLD.human); return c ? +c.t.toFixed(2) : null; }); nums.push(num);
     await p.keyboard.down('Space'); await ev(() => __U.tick(1)); await p.keyboard.up('Space');
     await ev(() => __U.run(() => WORLD.human.y > .15, 60));
     if (!noSwing) { await p.mouse.down(); await ev(() => __U.tick(1)); await p.mouse.up(); }
@@ -84,7 +87,7 @@ async function closeCard(P, how) { await P.p.waitForTimeout(650); if (how === 'c
     await ev(r0 => __U.run(() => MATCH.tut.cred || MATCH.tut.rep !== r0 || MATCH.tut.k !== 'spike', 500), rep);
     const cred = await ev(() => !!MATCH.tut.cred); if (!cred) await ev(w => __U.run(() => MATCH.tut.whyN !== w, 400), whyN);
     const a = await tut(), ui = await ev(() => ({ hint: (h => h && !h.hidden ? h.textContent : '')(document.querySelector('.tuHint')), okShown: !document.querySelector('.tuOk').hidden }));
-    return { at, early, noSwing, whyN, cred, why: cred ? '' : a.why, hint: ui.hint, okShown: ui.okShown, fb: await ev(() => JCUE.fb), n: a.n };
+    return { at, num, lv: cueLv0, early, noSwing, whyN, cred, why: cred ? '' : a.why, hint: ui.hint, okShown: ui.okShown, fb: await ev(() => JCUE.fb), n: a.n };
   }
   ok(await ev(() => +S.jcue === 0 && __U.run(() => JCUE.on, 1500) >= 0), '設定「起跳提示」關著，教學裡照樣出現起跳提示');
   ok(await ev(() => { const g = document.getElementById('hud').getContext('2d'), d = Math.min(devicePixelRatio || 1, 1.5); return g.getImageData(600 * d, 20 * d, 1, 1).data[3] === 0 && g.getImageData(680 * d, 20 * d, 1, 1).data[3] === 0; }), '前幾關不畫計分板（比分牌的位置是空的）');
@@ -104,15 +107,21 @@ async function closeCard(P, how) { await P.p.waitForTimeout(650); if (how === 'c
   if (s.early) ok(/太早/.test(hintTx) && /空白/.test(hintTx), `故意早跳（早 ${s.at}s）→ 提示「${hintTx}」`);
   else ok(/在空中按/.test(hintTx) && /左鍵/.test(hintTx), `故意跳起來不按扣球 → 提示「${hintTx}」`);
   await shot('1-扣球-2-做錯提示');
-  let spTry2 = 0; for (let k = 0; k < 14 && (await tut()).k === 'spike' && (await tut()).n < 2; k++) { spTry2++; await ev(() => __U.run(() => !MATCH.tut.cred && MATCH.tut.repT < .2, 400)); s = await spike(null, false); }
+  ok(s.lv === 1 && await ev(() => tutCue() === 1), `第二球：大字收起來，只剩縮圈（畫的程度 ${s.lv}）`);
+  let spTry2 = 0, sawTip = '', lvs = [], last = 0; const N = await ev(() => +/剩 ([\d.]+)/.exec(TUT[0].lv[0].tip)[1]);
+  for (let k = 0; k < 20 && (await tut()).k === 'spike' && (await tut()).n < 3; k++) { spTry2++; await ev(() => __U.run(() => !MATCH.tut.cred && MATCH.tut.repT < .2, 400));
+    if ((await tut()).n === 2 && !sawTip) { await ev(() => __U.run(() => !!hitCue(WORLD.human), 600)); sawTip = await ev(() => { const e = document.querySelector('.tuHint'); return e && !e.hidden ? e.textContent : ''; }); await shot('1-扣球-3-最後一球沒有大字'); }
+    s = await spike(null, false, N); lvs.push(s.lv); if (s.cred && s.lv === 0) last++; }
+  ok(/跟比賽一樣/.test(sawTip) && /數字/.test(sawTip), `最後一球開始時說明要看什麼：「${sawTip}」`);
+  ok(lvs.includes(0), `最後一球：大字、縮圈都不畫（後面每一球畫的程度：${lvs.join('、')}）；照畫面上的數字倒數到 ${N} 就按 → ${last ? '沒有大字也過關' : '退回有圈的提示才過'}（按的時候數字 ${nums.join('、')}）`);
   await ev(() => __U.run(() => MATCH.tut.k !== 'spike', 300)); await ev(() => __U.tick(1));
-  t = await tut(); ok(t.i === 1 && t.k === 'move' && t.card, `扣進 2 次 → 過關（第二次成功又試了 ${spTry2} 球），自動進第 2 關（移動和瞄準），出現卡片`);
+  t = await tut(); ok(t.i === 1 && t.k === 'move' && t.card, `扣進 3 次 → 過關（後兩次成功又試了 ${spTry2} 球），自動進第 2 關（移動和瞄準），出現卡片`);
   ok(/扣球學會了/.test(await ev(() => document.querySelector('.tuCard').textContent)), '卡片上寫上一關學會了');
   await shot('2-移動-0-卡片');
   await closeCard(P, 'key'); await p.mouse.move(640, 380);
   ok(await ev(() => { const L = [...document.querySelectorAll('.tuKeysBox .tuKey')].map(e => e.textContent); return L.length === 2 && /W/.test(L[0]) && /A/.test(L[0]) && /轉滑鼠/.test(L[1]); }), '移動關顯示 WASD 四顆鍵和「轉滑鼠」');
   // 第一球先站著不動 → 球落地、提示要跑過去
-  { const w = (await tut()).whyN; await ev(x => __U.run(() => MATCH.tut.whyN !== x || MATCH.tut.k !== 'move', 900), w); const h2 = await ev(() => { const e = document.querySelector('.tuHint'); return e && !e.hidden ? e.textContent : ''; }); ok(/光圈/.test(h2) && /W/.test(h2), `站著不動讓球落地 → 提示「${h2}」`); }
+  { const w = (await tut()).whyN; await ev(x => __U.run(() => MATCH.tut.whyN !== x || MATCH.tut.k !== 'move', 900), w); const h2 = await ev(() => { const e = document.querySelector('.tuHint'); return e && !e.hidden ? e.textContent : ''; }); ok(/地上的圈/.test(h2) && /W/.test(h2), `站著不動讓球落地 → 提示「${h2}」`); }
   // 用 WASD 跑到落點（照鏡頭方向換算要按哪幾顆）
   let mvShot = 0, mvTry = 0;
   for (; mvTry < 8 && (await ev(() => MATCH.tut.k === 'move' && MATCH.tut.n < 2)); mvTry++) {
@@ -180,21 +189,25 @@ async function closeCard(P, how) { await P.p.waitForTimeout(650); if (how === 'c
 
   // 攔網：看到「攔！」按 E
   await closeCard(P, 'key');
-  ok(await ev(() => { const L = [...document.querySelectorAll('.tuKeysBox .tuKey')].map(e => e.textContent); return L.length === 1 && /^E/.test(L[0]); }), '攔網關只顯示 E 一顆鍵');
-  let blkTry = 0, blkShot = 0, blkJump = 0, sideHint = ''; const blkT0 = await ev(() => WORLD.time);
+  ok(await ev(() => { const L = [...document.querySelectorAll('.tuKeysBox .tuKey')].map(e => e.textContent); return L.length === 2 && /正前方/.test(L[0]) && /E/.test(L[1]); }), '攔網關顯示兩步：先走到正前方、再按 E');
+  let walked = 0, blkBig = 0, blkClash = 0; let blkTry = 0, blkShot = 0, blkJump = 0, sideHint = ''; const blkT0 = await ev(() => WORLD.time);
   for (; blkTry < 40 && (await tut()).k === 'block'; blkTry++) {
     const rep = (await tut()).rep; let r = await ev(r0 => __U.run(() => BCUE.on || MATCH.tut.rep !== r0 || MATCH.tut.k !== 'block', 900), rep); if (r < 0 || !(await ev(() => BCUE.on))) continue;
     if (!blkShot) await shot('5-攔網-1-等一下');
+    // 自己走的那一球：照鏡頭方向按 A／D 走到頭上有箭頭的人面前
+    if (await ev(() => MATCH.tut.walk)) { walked++; let dn = null; for (let i = 0; i < 40; i++) { const k = await ev(() => { const h = WORLD.human, I = WORLD.ball.setInfo, a = I && I.hitter; if (!a || a.team === WORLD.ME || h.y > 0 || BCUE.label === '攔！' || BCUE.label === '快攔！') return null; const dz = a.z - h.z; if (Math.abs(dz) < .35) return null; return dz * CAMC.camFwd.x > 0 ? 'KeyD' : 'KeyA'; }); if (k !== dn) { if (dn) await p.keyboard.up(dn); if (k) await p.keyboard.down(k); dn = k; } if (!k) break; await ev(() => __U.tick(2)); } if (dn) await p.keyboard.up(dn); if (walked === 1) await shot('5-攔網-4-自己走過去'); }
     r = await ev(r0 => __U.run(() => BCUE.label === '攔！' || BCUE.label === '快攔！' || MATCH.tut.rep !== r0, 300), rep); if (!(await ev(() => BCUE.on))) continue;
     if (!blkShot) await shot('5-攔網-2-攔');
     await p.keyboard.down('KeyE'); await ev(() => __U.tick(1)); await p.keyboard.up('KeyE'); blkJump++;
     await ev(() => __U.tick(12)); if (!blkShot) { await shot('5-攔網-3-起跳後'); blkShot = 1; }
     await ev(r0 => __U.run(() => MATCH.tut.rep !== r0 || MATCH.tut.k !== 'block', 400), rep);
+    { const c = await ev(() => { const o = document.querySelector('.tuOk'), h = document.querySelector('.tuHint'); return !!o && !!h && !o.hidden && !h.hidden; }); if (c) blkClash++; }
     if (await ev(() => MATCH.tut.k === 'block' && MATCH.tut.why === 'side')) sideHint = await ev(() => { const e = document.querySelector('.tuHint'); return e && !e.hidden ? e.textContent : ''; }) || sideHint;
   }
   const blk = await ev(() => ({ good: MATCH.tut.goodLast, t: WORLD.time, sk: WORLD.players.every(p => !(p.sk > 0)) }));
   await ev(() => __U.tick(1)); t = await tut();
-  ok(t.i === 5 && t.k === 'mini' && t.card, `照攔網提示按 → 過關：${blkTry} 球裡跳了 ${blkJump} 次，${blk.good >= 3 ? '碰到球不到 2 次，靠「時機剛好 3 次」保底過關' : '真的碰到球 2 次'}（時機對但沒碰到 ${blk.good} 次），花了 ${(blk.t - blkT0).toFixed(0)} 秒遊戲時間；進第 6 關（迷你賽）`);
+  ok(t.i === 5 && t.k === 'mini' && t.card, `照攔網提示按 → 過關：${blkTry} 球裡跳了 ${blkJump} 次，（其中 ${blk.good} 次是時機剛好但沒碰到球，一樣算過；自己走過去 ${walked} 球），花了 ${(blk.t - blkT0).toFixed(0)} 秒遊戲時間；進第 6 關（迷你賽）`);
+  ok(walked > 0, '第二球換自己走到攻擊的人面前'); ok(!blkClash, '攔網：「過關」和失敗提示沒有同時出現');
   if (sideHint) ok(/時機對了/.test(sideHint), `時機對但沒碰到球 → 不算做對，提示「${sideHint}」`);
   ok(blk.sk, '前五關沒有人集氣（不會自動發動技能、不跳技能演出）');
   ok(/Q/.test(await ev(() => document.querySelector('.tuCard').textContent)), '迷你賽的卡片有寫技能怎麼放（量表滿了按 Q）');
@@ -220,30 +233,48 @@ async function closeCard(P, how) { await P.p.waitForTimeout(650); if (how === 'c
   console.log(`  整段教學（腳本玩家，含故意做錯兩次）：${total.toFixed(0)} 秒遊戲時間`);
   await p.click('.tuFin [data-to=menu]'); await p.waitForTimeout(300);
   ok(await ev(() => !document.getElementById('vMenu').hidden && WORLD.state === 'menu' && !MATCH.tut && !document.getElementById('tut') && !PRES.paused), '按「回主選單」→ 回到主選單，教學畫面收掉');
-  ok(!(await vis(p, '#mTut')) && await vis(p, '#mTutMini'), '主選單的大按鈕不見了，次要按鈕那排多了「重看教學」');
+  await p.click('#mMore'); await p.waitForTimeout(300); ok(!(await vis(p, '#mTut')) && await vis(p, '#mTutMini'), '主選單的大按鈕不見了，「更多」裡多了「重看教學」');
   await p.screenshot({ path: path.join(OUT, '8-主選單-做過之後.png') });
   await p.reload(); await p.waitForFunction(() => typeof WORLD === 'object' && document.getElementById('mTutMini'), null, { timeout: 120000 }); await p.waitForTimeout(800);
-  ok(!(await vis(p, '#mTut')) && await vis(p, '#mTutMini'), '重新整理之後還是記得做過');
+  await p.click('#mMore'); await p.waitForTimeout(300); ok(!(await vis(p, '#mTut')) && await vis(p, '#mTutMini'), '重新整理之後還是記得做過');
   await p.evaluate(() => { window.__manual = 1; }); await p.click('#mTutMini');
   ok(await p.evaluate(() => !!MATCH.tut && TUU.card && MATCH.tut.i === 0), '「重看教學」可以再進一次'); await p.evaluate(() => tutSkip());
   await P.ctx.close();
 }
 
 // ───────────── 4：中途跳過 ─────────────
-{
+if (part(4)) {
   const P = await open({ viewport: { width: 1280, height: 720 } }), { p, ev, shot, tut } = P;
   await ev(() => { window.__manual = 1; }); await p.click('#mTut'); await closeCard(P, 'key'); await ev(() => __U.tick(90));
   ok(await ev(() => inMatch() && !!MATCH.tut), '第二個全新瀏覽器：進教學、開始第一關');
+  { const r = await ev(() => { hint(fillHint(TUT[0].lv[0].tip, 'spike')); const h = document.querySelector('.tuHint'), a = h.querySelector('i').getBoundingClientRect(), b = h.querySelector('span').getBoundingClientRect(), c = getComputedStyle(h); return { d: c.display, w: c.flexWrap, dir: c.flexDirection, a: [a.left, a.top, a.width, a.height].map(Math.round), b: [b.left, b.top, b.width, b.height].map(Math.round) }; }); await shot('9-兩行提示'); ok(r.a[0] + r.a[2] <= r.b[0] + 1 && r.a[1] < r.b[1] + r.b[3], `兩行的提示：頭像在左、字在右（${JSON.stringify(r)}）`); }
   await p.keyboard.press('Escape'); await ev(() => __U.tick(1));
   ok(await ev(() => PRES.paused && !document.getElementById('vPause').hidden) && await vis(p, '.tuSkip'), '按 Esc → 暫停選單，「跳過教學」還在');
   await shot('9-暫停時的跳過按鈕');
   await p.click('.tuSkip'); await p.waitForTimeout(300);
   ok(await ev(() => !document.getElementById('vMenu').hidden && document.getElementById('vPause').hidden && WORLD.state === 'menu' && !MATCH.tut && !document.getElementById('tut') && !PRES.paused && MATCH.mode === 'free'), '按「跳過教學」→ 回主選單，教學畫面收掉、沒有停在暫停');
   ok(await vis(p, '#mTut') && await ev(() => localStorage.getItem('vb-tut') === null), '跳過不算做過：大按鈕還在');
+  // 第 3 關中途關掉網頁 → 大按鈕還在、從第 3 關接著學
+  await p.click('#mTut'); await closeCard(P, 'key'); await ev(() => { tutGo(2); HOOKS.drawHUD(); }); await closeCard(P, 'key'); await ev(() => __U.tick(30)); await p.keyboard.press('Escape'); await ev(() => __U.tick(1));   // 比賽中滑鼠鎖著，先按 Esc 才點得到
+  await p.click('.tuSkip'); await p.waitForTimeout(300);
+  ok(await vis(p, '#mTut') && /接著學：接球/.test(await p.textContent('#mTut')), `第 3 關離開 → 大按鈕還在：「${(await p.textContent('#mTut')).trim()}」`); await p.screenshot({ path: path.join(OUT, '9-主選單-接著學.png') });
+  await p.click('#mTut'); await ev(() => HOOKS.drawHUD()); ok((await tut()).k === 'recv' && (await tut()).card, '再按一次 → 從第 3 關接著學，不用重來'); await p.click('.tuSkip'); await p.waitForTimeout(300);
+  // 大招橫幅的暖身（先把技能名的字排版好）：畫面上不能看得到
+  { const op = await ev(async () => { cutinWarm('強力扣球精準扣球破牆扣球'); const L = [...document.querySelectorAll('.cutin')]; let m = 0, n = 0; const t0 = performance.now(); while (performance.now() - t0 < 520) { for (const e of L) if (e.isConnected) { m = Math.max(m, +getComputedStyle(e).opacity); n++; } await new Promise(r => setTimeout(r, 15)); } return { m, n, k: L.length }; });
+    ok(op.k === 2 && op.n > 4 && op.m <= .02, `大招橫幅暖身時看不見（兩條、量了 ${op.n} 次，最不透明 ${op.m}）`); }
   // 接著打一場快速比賽
   await p.click('#mStart'); await p.waitForTimeout(400); await p.click('#pGo'); await p.waitForTimeout(600);
   await ev(() => { PRES.paused = false; for (let i = 0; i < 240; i++) { snap(); update(STEP); } HOOKS.drawHUD(); });
   ok(await ev(() => inMatch() && !!WORLD.human && MATCH.mode === 'free' && !MATCH.tut && !document.getElementById('tut') && WORLD.players.length >= 8), '跳過之後開快速比賽正常（推進 240 格沒有出錯）');
+  ok(await ev(() => firstGame()), '還沒打完過一場 → 任務和要球說明先不顯示'); await shot('10-第一場比賽'); { const T0b = await ev(() => { const a = document.createElement('div'); a.id = 'tut'; a.innerHTML = '<div class="tuSide"><div class="tuKeysBox">' + keysHTML(TUT[5], false) + '</div></div>'; document.body.appendChild(a); const r = a.querySelector('.tuKeys').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }); await p.screenshot({ path: path.join(OUT, '6-迷你賽-按鍵縮小.png') }); await ev(() => document.getElementById('tut').remove()); ok(T0b[1] <= 170, `迷你賽的按鍵說明縮小：${T0b.join('×')}`); }
+  { // 每一種得分原因都寫得出一句話，而且分得出是哪一邊
+    const L = await ev(() => { const me = WORLD.ME, h = WORLD.human, m = WORLD.players.find(p => p.team === me && p !== h), o = WORLD.players.find(p => p.team !== me), R = [], W = ['', '掛網！', '出界！', '連擊犯規', '四次擊球', '攻擊發球犯規', '後排攻擊犯規', '發球打到隊友', '後排球員攔網犯規', '攔網觸網！', '從標竿外過網', '紅隊站位重疊犯規'];
+      for (const w of [me, 1 - me]) for (const y of W) for (const k of ['srv', 'atk', 'blk', 'oth']) for (const by of [h, m, o]) { const F = { w, why: y, k, tip: false, by: by.id, bt: by.team, tch: 1, pk: 'kill', pp: (w === me ? h : o).id, pt: w }, r = pointLine(F, me, h); R.push([r.tx, r.res]); }
+      R.push(['*' + pointLine({ w: 1 - me, why: '', k: 'oth', by: m.id, bt: me, tch: 2, hit: h.id, hj: false }, me, h).tx, '對手得分']); return R; });
+    const U = [...new Set(L.map(x => x[0] + '｜' + x[1]))]; ok(U.every(x => x.length > 6 && !/undefined|null|NaN|！｜/.test(x)), `得分原因 ${U.length} 種句子都有字`); for (const x of U) console.log('    ' + x); }
+  { // 實際讓對手扣球落在場內、讓隊友出界，各拍一張
+    for (const [n, f] of [['11-失分-落在旁邊', () => { const h = WORLD.human, o = WORLD.players.find(p => p.team !== WORLD.ME); WORLD.state = 'play'; Object.assign(WORLD.ball, { hitK: 'atk', lastTeam: o.team, lastP: o, touches: 0, prevHit: null, tip: false }); WORLD.lastLand = { x: h.x + .6, z: h.z + .5 }; HOOKS.point(1 - WORLD.ME); }], ['12-得分-對手出界', () => { const o = WORLD.players.find(p => p.team !== WORLD.ME); WORLD.state = 'play'; Object.assign(WORLD.ball, { hitK: 'atk', lastTeam: o.team, lastP: o, touches: 0, prevHit: null, tip: false }); HOOKS.point(WORLD.ME, '出界！'); }]]) { await ev(f); await ev(() => __U.tick(6)); await shot(n); } }
+  ok(await ev(() => { endMatch(); return !firstGame(); }), '打完一場 → 任務和要球說明出現'); await ev(() => { toMenu('vMenu'); document.getElementById('mStart').click(); }); await p.waitForTimeout(300); await p.click('#pGo'); await p.waitForTimeout(500); await ev(() => { PRES.paused = false; for (let i = 0; i < 240; i++) { snap(); update(STEP); } HOOKS.drawHUD(); }); await shot('13-第二場比賽');
   // 結算頁的「去配點」：沒有沒配的點就不出現；有的話顯示點數，按了到「我的球隊」的那一頁
   { const r = await ev(() => { if (document.pointerLockElement) document.exitPointerLock(); PRES.paused = false; toMenu('vMenu'); const pf = profCur(), b = document.getElementById('bPts'); pf.spp = 0; for (const k in pf.mates) pf.mates[k].spp = 0; const base = ptsLeft(pf).n; ptsBtn(); const h0 = b.hidden; pf.spp = 3; ptsBtn(); show('vOver'); return { base, h0, h1: b.hidden, tx: b.textContent, n: ptsLeft(pf).n }; });
     ok(r.h0 === !(r.base > 0) && !r.h1 && r.tx.includes('+' + r.n) && r.n === r.base + 3, `結算頁：沒配的點 ${r.base} 點時按鈕${r.h0 ? '不出現' : '出現'}；多 3 點專精點 → 出現「${r.tx}」`);
@@ -259,7 +290,7 @@ async function closeCard(P, how) { await P.p.waitForTimeout(650); if (how === 'c
 }
 
 // ───────────── 5：手機橫向 844×390（觸控）─────────────
-{
+if (part(5)) {
   const P = await open({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), { p, ev, shot, tut } = P;
   ok(await ev(() => document.documentElement.scrollWidth <= innerWidth + 1), '手機橫向：主選單沒有水平捲動');
   await ev(() => document.getElementById('mTut').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300);

@@ -16,7 +16,7 @@ const SV = await serve([ROOT]);
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const T0 = Date.now(); let fail = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + '[' + ((Date.now() - T0) / 1000).toFixed(0) + 's] ' + m); if (!c) fail++; };
 const errs = [];
-const BTN = ['mStart', 'mTour', 'mStage', 'mNet', 'mTrain', 'mTree', 'mSettings', 'mHelp', 'mSkin', 'mMocap'];
+const BTN = ['mStart', 'mTour', 'mStage', 'mNet', 'mTrain', 'mTree', 'mSettings', 'mTeam', 'mRoster', 'mMore'];
 const SIZES = [
   ['pc1280', { viewport: { width: 1280, height: 720 } }, 'side'],
   ['pc1920', { viewport: { width: 1920, height: 1080 } }, 'side'],
@@ -37,15 +37,15 @@ async function open(ctxOpt, { noimg, reduce } = {}) {
 // 主選單現況：立繪在不在、框在哪、每個按鈕中心點點到的是不是它自己、有沒有水平捲動
 const look = page => page.evaluate(BTN => {
   const r = e => { if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
-  const el = document.getElementById('lbArt'), img = el && el.querySelector('img'), tag = el && el.querySelector('.lbTag');
+  const el = document.getElementById('lbArt'), img = el && el.querySelector('.lbFig canvas, .lbFig img'), tag = el && el.querySelector('.lbTag');
   const btn = BTN.map(id => { const b = document.getElementById(id), q = b.getBoundingClientRect(); b.scrollIntoView({ block: 'nearest' }); const c = b.getBoundingClientRect();
     const pts = [[.5, .5], [.12, .5], [.88, .5]].map(([fx, fy]) => { const t = document.elementFromPoint(c.left + c.width * fx, c.top + c.height * fy); return !!t && (t === b || b.contains(t)); });
     return { id, hit: pts.every(Boolean), rect: r(b), h: q.height, w: q.width }; });
   document.getElementById('vMenu').scrollTop = 0;
   const menu = document.getElementById('vMenu'), wrap = menu.querySelector('.wrap');
-  return { art: !!el, n: document.querySelectorAll('#lbArt').length, loaded: !!img && img.complete && img.naturalWidth > 0, fig: r(el && el.querySelector('.lbFig')), tag: r(tag), tagText: tag ? tag.innerText : '',
+  return { art: !!el, n: document.querySelectorAll('#lbArt').length, loaded: !!img && (img._lva ? (LVA.tex.get(img.dataset.id) || {}).st > 0 : img.complete && img.naturalWidth > 0), fig: r(el && el.querySelector('.lbFig')), tag: r(tag), tagText: tag ? tag.innerText : '',
     tagShown: !!tag && getComputedStyle(tag).display !== 'none', pe: el ? getComputedStyle(el).pointerEvents : '', z: el && wrap ? [getComputedStyle(el).zIndex, getComputedStyle(wrap).zIndex] : null,
-    anim: img ? getComputedStyle(img).animationName + '/' + getComputedStyle(el.querySelector('.lbFig')).animationName : '', btn, vw: innerWidth, vh: innerHeight,
+    live: !!(img && img._lva), anim: img ? getComputedStyle(img).animationName + '/' + getComputedStyle(el.querySelector('.lbFig')).animationName : '', btn, vw: innerWidth, vh: innerHeight,
     hscroll: document.documentElement.scrollWidth > innerWidth + 1 || menu.scrollWidth > menu.clientWidth + 1, focus: document.activeElement && document.activeElement.id,
     logo: r(menu.querySelector('.logo')), nav: r(menu.querySelector('.menuNav')), mini: r(menu.querySelector('.menuMini')), S: S.lobbyArt, saved: JSON.parse(localStorage.getItem('fb-set') || '{}').lobbyArt };
 }, BTN);
@@ -68,7 +68,7 @@ for (const [name, opt, mode] of SIZES) {
   ok(s.btn.every(b => b.hit), `${name}：10 個按鈕都點得到` + (s.btn.every(b => b.hit) ? '' : '　被擋：' + s.btn.filter(b => !b.hit).map(b => b.id)));
   ok(!s.hscroll, `${name}：沒有水平捲動`);
   ok(s.focus === 'mStart', `${name}：鍵盤焦點照舊在「開始比賽」（${s.focus}）`);
-  ok(s.tagShown && /晴/.test(s.tagText) && /5/.test(s.tagText) && /主攻手/.test(s.tagText) && !/undefined|NaN|null/.test(s.tagText), `${name}：名牌「${s.tagText.replace(/\s+/g, ' ')}」`);
+  ok(s.tagShown && /晴/.test(s.tagText) && /5/.test(s.tagText) && /左攻手/.test(s.tagText) && !/undefined|NaN|null/.test(s.tagText), `${name}：名牌「${s.tagText.replace(/\s+/g, ' ')}」`);
   if (mode === 'side') {
     const bd = body(s.fig), over = s.btn.filter(b => hitX(bd, b.rect)).map(b => b.id);
     ok(!over.length && !hitX(bd, s.logo), `${name}：人沒有蓋到按鈕和標題` + (over.length ? '　重疊：' + over : ''));
@@ -79,9 +79,9 @@ for (const [name, opt, mode] of SIZES) {
   } else {
     ok(!hitX(s.tag, s.logo) && !s.btn.some(b => hitX(s.tag, b.rect)) && s.tag.r <= s.vw && s.tag.x >= 0, `${name}：名牌沒有蓋到按鈕和標題`);
   }
-  ok(/lbFloat/.test(s.anim) && /lbIn/.test(s.anim), `${name}：有進場和呼吸動畫（${s.anim}）`);
+  ok((/lbFloat/.test(s.anim) || s.live) && /lbIn/.test(s.anim), `${name}：有進場和呼吸動畫（${s.anim}）`);
   // 按鈕真的按得下去：設定、說明各開一次
-  if (opt.hasTouch) await page.tap('#mHelp'); else await page.click('#mHelp');   // 手機用手指點（用滑鼠點會讓遊戲切回電腦版的排版）
+  for (const id of ['#mMore', '#mHelp']) if (opt.hasTouch) await page.tap(id); else await page.click(id);   // 手機用手指點（用滑鼠點會讓遊戲切回電腦版的排版）
   ok(await page.evaluate(() => !document.getElementById('vHelp').hidden && document.getElementById('vMenu').hidden), `${name}：真的點「操作說明」→ 換頁`);
   await page.evaluate(() => toMenu('vMenu'));
   await shot(page, name + '-on');
@@ -95,7 +95,7 @@ for (const [name, opt, mode] of SIZES) {
   await shot(page, name + '-off');
   await page.reload(); await page.waitForFunction(() => typeof lobbyArtSync === 'function'); await page.waitForTimeout(1500);
   s = await look(page); ok(!s.art, `${name}：重新整理後還是關的`);
-  const pr2 = await setArt(page, 1); await page.waitForFunction(() => { const im = document.querySelector('#lbArt .lbFig img'); return !!im && im.complete && im.naturalWidth > 0; }, null, { timeout: 6000 }).catch(() => 0); await page.waitForTimeout(300); s = await look(page);   /* 立繪設計上最多等 1.8 秒才出現，電腦忙的時候固定等 0.6 秒會誤判 */
+  const pr2 = await setArt(page, 1); await page.waitForFunction(() => { const im = document.querySelector('#lbArt .lbFig canvas, #lbArt .lbFig img'); return !!im && (im._lva ? (LVA.tex.get(im.dataset.id) || {}).st > 0 : im.complete && im.naturalWidth > 0); }, null, { timeout: 6000 }).catch(() => 0); await page.waitForTimeout(300); s = await look(page);   /* 立繪設計上最多等 1.8 秒才出現，電腦忙的時候固定等 0.6 秒會誤判 */
   ok(s.art && s.loaded && s.n === 1 && pr2 === 'true,false', `${name}：再打開 → 立繪回來（這時才下載圖）`);
   // 進別頁再回主選單：還在、只有一份
   await page.evaluate(() => { show('vPrep'); toMenu('vMenu'); }); s = await look(page); ok(s.art && s.n === 1, `${name}：進出賽頁再回來，立繪還在而且只有一份`);

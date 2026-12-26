@@ -1,0 +1,39 @@
+// 用奇怪的訊息、壞封包、壞網址測伺服器會不會停掉（自己開 8872 埠，用 net/ 裡目前的版本）：node tests/node/server-fuzz.mjs　最後一行「停掉？ null」＝沒停
+import fs from "node:fs"; import { spawn } from 'node:child_process'; import net from 'node:net';
+fs.mkdirSync("out/srvtest",{recursive:true});for(const f of ["server.js","savedb.js"])fs.copyFileSync("net/"+f,"out/srvtest/"+f);const s=spawn(process.execPath,['server.js','8872'],{cwd:'out/srvtest',env:{...process.env,AWAY_MS:'4000'}});let err='',up=false,dead=null;s.stdout.on('data',d=>{if(/CAUGHT/.test(d))global.cc=(global.cc||0)+1;if(/已啟動/.test(d))up=true});s.stderr.on('data',d=>err+=d);s.on('exit',c=>dead=c);const w=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<100&&!up;i++)await w(100);
+const open=()=>new Promise(r=>{const x=new WebSocket('ws://127.0.0.1:8872/ws');x.L=[];x.onmessage=e=>x.L.push(e.data);x.onopen=()=>r(x);x.onclose=()=>x.C=1;x.onerror=()=>r(null)});
+const nest=n=>'{"t":"create","name":'+'['.repeat(n)+']'.repeat(n)+'}',long='字'.repeat(300000);
+const V=[null,0,-1,1e99,true,'',long,[],{}, {toString:1},{toString:null,valueOf:null},[[[1]]],{t:{}}],T=['create','join','rejoin','bye','away','peer+','peer-','lock','meta','diag','rtc','s','in','__proto__','toString',5,{},[],null,true];
+const M=[];for(const t of T){M.push({t});for(const v of V)M.push({t,name:v,code:v,to:v,v,team:v,seats:v,d:v,from:v});}
+const R=M.map(x=>JSON.stringify(x)).concat(['null','5','"x"','[]','[null]','{}','true',nest(1000),nest(200000),'{"t":"meta","seats":1e400}','{"__proto__":null,"t":"join","code":{"toUpperCase":1}}','']);
+let bad=[];const check=async(who,m)=>{await w(6);if(dead!==null){bad.push(who+' '+m.slice(0,120));return true}};
+const TO=()=>AbortSignal.timeout(4000);const run=async(who,mk)=>{for(const m of R){const x=await mk();if(!x){await w(100);if(dead!==null){bad.push(who+' 前一則後當掉');return}continue}x.t.send(m);if(await check(who,m))return;await w(2);x.end&&x.end();}};
+await run('未進房',async()=>{const c=await open();return c&&{t:c,end:()=>c.close()}});
+if(dead===null){const h0=[];await run('房主',async()=>{const h=await open();if(!h)return null;h.send('{"t":"create","name":"H"}');for(let i=0;i<40&&!h.L.length;i++)await w(3);return{t:h,end:()=>h.close()}});}
+if(dead===null){const h=await open();h.send('{"t":"create","name":"H"}');await w(100);const code=JSON.parse(h.L[0]).code;await run('成員',async()=>{const c=await open();if(!c)return null;c.send(JSON.stringify({t:'join',code,name:'a'}));for(let i=0;i<40&&!c.L.length;i++)await w(3);return{t:c,end:()=>c.close()}});
+ if(dead===null){console.log('房主連線還在',!h.C,'收到',h.L.length);}}
+// 斷線回座（rejoin）：每一條都要通過，最後一起印「回座 n/n」
+const RJ=[],rj=(c,m)=>{RJ.push(!!c);if(!c)console.log('✗ 回座：'+m);},J=x=>x.L.map(t=>JSON.parse(t)),say=(x,o)=>x.send(JSON.stringify(o));
+if(dead===null){const h=await open();say(h,{t:'create',name:'H'});await w(80);const code=J(h)[0].code,mem=async n=>{const c=await open();say(c,{t:'join',code,name:n});await w(80);return c;},
+  re=async(tok,cd=code)=>{const c=await open();say(c,{t:'rejoin',code:cd,tok});await w(80);return c;},okRe=(c,id)=>J(c).some(m=>m.t==='room'&&m.id===id&&m.re),no=c=>J(c).some(m=>m.t==='err')&&!J(c).some(m=>m.t==='room');
+  const a=await mem('A'),b=await mem('B'),A=J(a)[0],B=J(b)[0];rj(/^[0-9a-f]{32}$/.test(A.tok)&&A.tok!==B.tok,'每人一組不同的碼');rj(!J(h).some(m=>JSON.stringify(m).includes(A.tok)||JSON.stringify(m).includes(B.tok)),'碼沒有送給房主');rj(!J(b).some(m=>JSON.stringify(m).includes(A.tok)),'碼沒有送給別的成員');
+  say(h,{t:'lock',v:true});await w(40);a.close();await w(80);rj(J(h).some(m=>m.t==='peer-'&&m.id===A.id&&m.away),'房主收到「暫時離開」');
+  for(const t of [undefined,null,'',{},[],0,'0'.repeat(32),A.tok.slice(0,31),A.tok+'0',A.tok.toUpperCase()===A.tok?'x':A.tok.toUpperCase(),{length:32},[A.tok],String(A.id)])rj(no(await re(t)),'亂猜的碼要拒絕 '+JSON.stringify(t));
+  rj(no(await re(A.tok,'ZZZZ')),'別的房間代碼要拒絕');{const x=await open();say(x,{t:'join',code,name:'A'});await w(60);rj(no(x),'鎖住時用同名加入要拒絕');}
+  say(b,{t:'peer-',id:A.id,name:'A'});say(b,{t:'peer+',id:A.id,name:'B',re:1});say(b,{t:'rejoin',code,tok:'1'});await w(60);rj(!J(h).some(m=>m.from===B.id&&/peer|rejoin/.test(m.t)),'成員不能假裝伺服器說別人離線或回來');
+  const a2=await re(A.tok);rj(okRe(a2,A.id),'用自己的碼回到原本的編號');rj(J(h).some(m=>m.t==='peer+'&&m.id===A.id&&m.re),'房主收到「回來了」');say(h,{t:'s',to:A.id,x:1});say(a2,{t:'in',n:5});await w(60);rj(J(a2).some(m=>m.t==='s')&&J(h).some(m=>m.t==='in'&&m.from===A.id),'回來後兩個方向都收得到');
+  const a3=await re(A.tok);await w(60);rj(okRe(a3,A.id)&&a2.C,'舊連線還掛著時，同一組碼換成新的這條');rj(J(a2).some(m=>m.t==='closed'&&m.why==='taken'),'被換掉的那條收到「在別處打開」');rj(J(h).filter(m=>m.t==='peer-'&&m.id===A.id).length===1,'換線時不會多報一次離線');
+  say(b,{t:'bye'});await w(80);rj(J(h).some(m=>m.t==='peer-'&&m.id===B.id&&!m.away),'自己按離開：不保留');rj(no(await re(B.tok)),'自己離開後碼作廢');
+  {const d=await re(A.tok);d.close();await w(80);const n0=J(h).length;await w(4300);rj(J(h).slice(n0).some(m=>m.t==='peer-'&&m.id===A.id&&!m.away),'時間到了，房主收到真的離線');rj(no(await re(A.tok)),'時間到了碼作廢');}
+  {const c=await open();say(h,{t:'lock',v:false});await w(40);say(c,{t:'join',code,name:'C'});await w(80);const T=J(c)[0].tok;c.close();await w(80);rj(J(h).some(m=>m.t==='peer-'&&m.id===J(c)[0].id&&!m.away)&&no(await re(T)),'還沒開賽時離開：不保留');}
+  a3.close();await w(50);h.close();await w(100);rj(no(await re(A.tok)),'房間關了要拒絕');
+  for(const [why,f] of [['left',x=>say(x,{t:'bye'})],['lost',x=>x.close()]]){const x=await open();say(x,{t:'create',name:'H2'});await w(60);const y=await open();say(y,{t:'join',code:J(x)[0].code,name:'Y'});await w(60);say(x,{t:'lock',v:true});f(x);await w(100);rj(J(y).some(m=>m.t==='closed'&&m.why===why)&&!J(y).some(m=>m.t==='bye'),'房主'+(why==='left'?'自己離開':'斷線')+'：成員收到原因');rj(no(await re(J(y)[0].tok,J(x)[0].code)),'房間關了不能回座');}
+  console.log('回座',RJ.filter(Boolean).length+'/'+RJ.length);}
+// 直接送壞的位元組、半截的連線、怪標頭
+const raw=async(n,b,hs=true)=>{await new Promise(r=>{const k=net.connect(8872,'127.0.0.1',()=>{if(hs)k.write('GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: abc\r\nSec-WebSocket-Version: 13\r\n\r\n');setTimeout(()=>{k.write(b);setTimeout(()=>{k.destroy();r()},60)},40)});k.on('error',()=>r())});if(dead!==null)bad.push('位元組 '+n);};
+if(dead===null)await raw('亂碼',Buffer.from([0x81,0xff,0xff,0xff,0xff,0xff,1,2,3,4]));if(dead===null)await raw('超長宣告',Buffer.from([0x81,0x7f,0,0,0,0x7f,0xff,0xff,0xff,0xff]));if(dead===null)await raw('接續沒開頭',Buffer.from([0x80,0x02,1,2]));if(dead===null)await raw('壞UTF8',Buffer.from([0x81,0x02,0xc3,0x28]));if(dead===null)await raw('ping帶大內容',Buffer.concat([Buffer.from([0x89,126,0xff,0xff]),Buffer.alloc(65535)]));
+if(dead===null)await raw('壞網址','GET http:// HTTP/1.1\r\nHost: x\r\n\r\n',false);if(dead===null)await raw('升級到壞網址','GET //%ff HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n',false);
+const rq=async(u,o)=>{try{const r=await fetch('http://127.0.0.1:8872'+u,{...o,signal:TO()});return r.status}catch(e){return e.cause?e.cause.code:e.message}};
+const st=[];if(dead===null)for(const u of ['/%','/%00','/a%00b','/skins','/skins/','/data/../server.js','/..%5cserver.js','/index.html/','/CON','/api/','/api/%','/api/__proto__'])st.push(u+' '+await rq(u));
+if(dead===null)for(const u of ['account/new','account/login','account/name','account/phone','account/link','save','file/x/y'])for(const b of ['null','5','[]','{}','{bad','{"id":{},"phone":{},"name":{},"key":[],"data":null,"token":1}','x'.repeat(3e6)]){st.push(u+' '+await rq('/api/'+u,{method:'POST',body:b,headers:{'content-type':'application/json',authorization:'Bearer x'}}));if(dead!==null){bad.push('api '+u+' '+b.slice(0,80));break}}
+await w(300);console.log(st.join('｜'));console.log('擋下的例外',global.cc,'試了',R.length*3,'則；停掉？',dead,bad.join('\n'),'\n'+err.replace(/.*Experimental.*\n|.*trace-warn.*\n/g,'').slice(0,1500));s.kill();setTimeout(()=>process.exit(),300);

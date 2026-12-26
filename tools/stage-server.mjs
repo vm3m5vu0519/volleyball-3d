@@ -21,7 +21,7 @@ fs.writeFileSync(path.join(O, 'index.html'), local(fs.readFileSync(need('dist/vo
 if (fs.existsSync(path.join(H, 'dist/studio.html'))) fs.writeFileSync(path.join(O, 'studio.html'), local(fs.readFileSync(path.join(H, 'dist/studio.html'), 'utf8')));
 fs.copyFileSync(need('net/server.js'), path.join(O, 'server.js'));
 fs.copyFileSync(need('net/savedb.js'), path.join(O, 'savedb.js'));
-for (const d of ['skins', 'pose', 'data']) if (fs.existsSync(path.join(H, d))) fs.cpSync(path.join(H, d), path.join(O, d), { recursive: true });
+for (const d of ['skins', 'sound', 'pose', 'data']) if (fs.existsSync(path.join(H, d))) fs.cpSync(path.join(H, d), path.join(O, d), { recursive: true });
 
 // 伺服器專用的額外角色：server-skins/*.vrm（不進 git）→ out/play/skins/extra/，名稱和作者讀 VRM 檔裡的資料
 { const SD = path.join(H, 'server-skins'), XD = path.join(O, 'skins', 'extra'), list = [];

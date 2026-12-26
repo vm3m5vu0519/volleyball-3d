@@ -128,20 +128,23 @@ src/
     snapshot.js      依 core/schema 打包 World（差分、量化）
   view/              ── 3D 畫面，只讀 World ──
     renderer.js      WebGL、後製、畫質設定 applyGfx（原 g4 開頭、g11 fxSetup）
-    arena.js         場館、球網擺動、觀眾、大螢幕（原 g4 場景、g11）
+    arena.js         場館：平塗的牆和天花板（不吃燈光）、地板木紋＋算出來的反光。素面、沒有觀眾（使用者指定）
     ball.js          球、拖尾、落點指示（原 g4 ballMesh/ribbon）
     character/
       rig.js         骨架建立、重定向、找骨頭（原 g4 buildRig/retarget）
-      animator.js    姿勢、步態、腳步鎖定、關節限制（原 g4 poseRig/GAIT/footLock）
+      animator.js    每格擺好一個球員：位置、面向、在做什麼 → bodyMotion → contact → 頭髮衣服（poseRig）
+      bodyMotion.js  全身動作的唯一來源：選片段、混合、銜接、踩地、解骨架（片段在 data/bodyClips.js、關鍵姿勢在 data/bodyKeys.js）
       mocap.js       動作擷取片段播放（原 g6）
-      gesture.js     手勢收尾：在模型骨頭上解 IK，讓手到該到的地方（拍手）。retarget、contactIK 之後呼叫，只影響畫面
       vrm.js         VRM 載入、搖擺骨、約束（原 g8 parseSkin、g9）
       dress.js       依 appearance 套皮、配件、號碼布（原 g8 acc*）
+      lod.js         比賽遠處換省面版、影子併塊、畫面外的人不畫（2026-12-26）
+      jersey.js      範例角色的便服改成球衣短褲（替身、對手用）
+      tails.js       替身加雙馬尾（小桃）
     fx/
-      particles.js   打擊、接球、攔網、落地特效（原 g12）
+      particles.js   打擊、接球、攔網、落地特效（原 g12）。面片併成地上、空中兩個網格；壽命和光圈數量上限在 FXLIM
       skillFx.js     技能光暈、身上特效（原 g15 skillAura/skillFx）
-      marks.js       落地痕跡（原 g11 landMark）
-    camera.js        鏡頭模式、轉播鏡頭、震動（原 g5 updateCamera）
+      marks.js       落地痕跡（原 g11 landMark）、得分半場亮框、賽點邊框、贏球彩帶（得分從狀態變化看出來，連線成員端也有）
+    camera.js        鏡頭模式、轉播鏡頭、震動、贏球鏡頭 winCam（原 g5 updateCamera）
     hud.js           2D HUD canvas、準星、提示、攔網牆疊圖（原 g5 drawHUD、g15 draw*）
   audio/
     synth.js         合成音效 SFX（原 g1）
@@ -272,6 +275,15 @@ Intent = {
 | `host.js` | 每格把遠端 Intent 交給 sim；每 1/30 秒送快照＋事件 | 不畫畫面 |
 | `client.js` | 每 1/30 秒送 Intent；快照緩衝、內插、追趕 | 不跑 sim（第一版） |
 | `snapshot.js` | 依 `core/schema.js` 的欄位表打包 World：差分、量化、事件 | |
+
+#### 斷線、切到別的分頁（2026-12-26）
+- `net/rejoin.js`：成員斷線重連、房主端的電腦代打與交還；`ui/netNote.js`：上方小提示條。
+- 新訊息：`room` 多帶 `tok`（只給本人）；成員→伺服器 `rejoin {code,tok}`、`bye`（自己離開，不保留位子）；伺服器→房主 `peer- {away:1}`（位子保留 60 秒）、`peer+ {re:1}`（回來了）；成員→房主 `away {v}`（切到別的分頁）；`start` 多帶 `mid`（第幾場），`back:1` 是補給回來的人。成員送來的 `peer+`、`peer-` 等伺服器專用訊息一律丟掉，不轉給房主。
+- 伺服器→成員 `closed {why}`：`left` 房主自己離開、`lost` 房主斷線、`taken` 同一個位子在別處打開；`rejoin.js netEnd` 開說明頁 `vNetEnd`。回座碼的存取是 `seatKeep`／`seatForget`／`seatBoot`（重新整理後自動回去）。
+- `p.away`＝暫時由電腦代打：`human` 變 false，但 `owner` 和座位都留著。只在連線時用到，不進快照。
+- `app/loop.js`：推進一格的 `simFrame` 由畫面更新和背景執行緒的計時共用；背景計時只有房主開賽後才開，畫面停超過 0.15 秒才接手。
+- `client.js predictMe`：自己的位置換來源（本機預測／房主畫面）時，差距用約 0.25 秒補完（最多 0.4 秒），往前跑時盡量不倒退。模擬連線算過，瀏覽器裡還沒證實有變好。
+- 測試：`node tests/node/server-fuzz.mjs`（回座、冒用、壞訊息）、`node tests/node/player-qa.mjs net`（切走、斷線、接回）。
 
 ### 7.2 訊息（之後的 protocol v2 草案；這次重構維持現有訊息格式不變）
 
@@ -463,7 +475,8 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 - `src/ui/stage.js`：展示台頁（`vStage`）。跟出賽頁（`ui/prep.js`）共用 `ui/preview.js` 的 3D 舞台畫布（`#pvBox`，切頁時搬到那一頁的 `#pHold`／`#sHold`）；四格頭像用 `slotsHTML`。
 - 對手每場隨機：`sim/rules/rally.js` 開賽抽 `WORLD.look`、呼叫 `sim/modes/roster.js` 的 `oppVary`（能力）；外觀由 `view/character/skins.js` 的 `oppLook` 照 `WORLD.look` 挑。
 - `src/view/character/toon.js`：自訂角色的動漫風著色和描邊（`animeMat`、`animeOutline`、`toonKind`），只被 `view/character/rig.js` 的 `attachGLB` 呼叫。
-- `src/view/fx/impact.js`：扣球擊中和大絕覺醒的演出（`spikeFx`、`awakeFx`、`awakeAura`、`awakeUse`）；被 `view/fx/particles.js`（`FX2.spikeFx`）和 `view/fx/skillFx.js` 呼叫。
+- `src/view/fx/impact.js`：扣球擊中和大絕覺醒的演出（`spikeFx`、`awakeFx`、`awakeAura`、`awakeUse`）；被 `view/fx/particles.js`（`FX2.spikeFx`）和 `view/fx/skillFx.js` 呼叫。扣球分三級（`spikeTier`／`hitPower`：0 輕吊、1 一般扣、2 重扣），圈、刀光、片數、震動、鏡頭推進（`PRES.hitPow`）、拖尾粗細一起跟著變；接球、托球、飛撲的固定顏色在 `ACTC`。只影響畫面，不進 `sim`。
+- `src/view/netMesh.js` 的 `netFadeMat`／`netFade`：球在網子後面時，球旁邊一小圈的白網帶、網線變淡；`renderer.js` 建網子時套上，`render.js` 每格更新。
 
 ## 多人連線長時間測試（2026-12-01）
 
@@ -522,3 +535,38 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 
 - `sim/skills/cards.js`：2026-12-05 新增的 10 張技能卡對球場計算的所有影響（照 §13 的規定獨立成模組）。卡片定義和數字在 `data/skilltree.js`（`TSK` 最後 10 筆、`NC`）。每個函式對沒帶卡的球員都回傳「不改變」的值（×1、+0、null），不抽亂數、不寫新欄位；只在帶了卡的球員身上才有 `p.trans`、`p.stk`、`p.venge`。呼叫點列在檔案開頭。
 - `model/cardReco.js`：選卡畫面的位置適合度、推薦分數、推薦理由、搜尋文字、位置推薦組合（純資料，`ui/profile.js` 用）。
+
+## 16. 介面共用圖示、隊友讓位、手臂避開身體（2026-12-25）
+
+- `src/ui/icons.js`：`icon(代號)` 回傳 24×24 單色圖示、`STAT_COL` 是六項能力的顏色。能力、技能、生涯、結算、訓練共用，不要各自再畫一套。
+- `sim/player/motor.js` 的 `keepApart()` 在 `sim/step.js` 所有球員移動完之後呼叫一次。會改變比賽過程，所以跟舊版逐格比對（`compare`）從第 1 格就不同是正常的。
+- `view/character/clear.js` 的 `armClear()` 在 `poseRig` 最後、搖擺骨之前呼叫，只影響畫面。
+
+## 17. 介面共用樣式、第一次進來的入口（2026-12-26）
+
+- `src/shell.html` 的 `/*LAYER*/ … /*LAYEREND*/` 是所有頁面共用的樣式層，放在最後，會蓋過前面各頁的舊樣式。字級 `--fs-1..5`、間距 `--sp-1..5`、圓角 `--rd-1..3`、手指點得到的高度 `--tap`、動態時間 `--mo` 都從這裡拿，新畫面不要自己再定一套。字最小 12 像素。
+- 主選單：每個時候只有一顆大按鈕（沒做過教學是教學，做過是快速比賽）。上傳模型、動作擷取、操作說明、只看角色、素材授權收在 `#menuMore`（按 `#mMore` 打開）；**測試要先點 `#mMore` 才點得到裡面的按鈕**。
+- 設定「介面動畫」＝`S.uiAnim`（沒存過就當開），關掉時 `body[data-anim="0"]`，選單動態和轉場都不播。
+- `src/ui/tacArt.js`：戰術選項的半場小圖。
+- 出賽頁：「4 人制／6 人制」和「紅隊／藍隊」直接放在頁面上（`#pTeam`、`#pSide`），不收起來。能力點和專精點分開顯示，不要加總成一個數字。
+- 開場動畫（`ui/lobbyArt.js`）：點一下跳過時，手指下面是選單按鈕就直接按下那顆；圖還沒載完玩家就已經在操作的話不播。
+- 贏球（`view/hud.js` 的 `finale()`／`drawFinale()`）：整場或一局的最後一球打完那幾秒，畫面只留比分牌和大標題（勝利！／惜敗／拿下這一局！／這一局先讓出），其他提示都不畫；`body[data-fin="1"]` 讓手機按鍵、對手陣容用樣式收掉。賽點、局點（`matchPointTeam()`）只動比分牌：放大、加金框、分數下面掛「賽點」，不在人頭上寫字。
+- 出賽頁、展示台：角色模型還沒載好時，舞台上放這個角色自己的立繪（`#pvArt`，`ui/preview.js` 的 `pvHold`），不顯示別人或素色人偶；最多等 40 秒。
+- 連線頁：「開房間」和「輸入房號」兩張大卡都在第一個畫面，房間清單空白時寫下一步要做什麼。
+- 配點：`AL_PS`（`ui/profile.js`）是一鍵配點的五組，每組加起來 18 點、每項最多 6 點，跟自己一點一點按的結果一樣；隊友的「幫他加好」把剩下的點加在他最強的能力上。
+- 開賽演出一次只出現一種：王牌登場（`ui/entrance.js`，播的時候 `body.entOn` 藏起比分和按鍵）→ 我方先發 2.7 秒（`teamIntro`）→ 對手陣容 3.3 秒（`oppIntro`）；點一下就換下一種，那一下照樣會操作到。
+- 比賽中的訊息只有一個位置：`view/hud.js` 的 `msgPill`（`MSG_Y`，比分牌和賽點牌正下方，字不小於 15）。得分、提示、6 人制站位說明（換位置後 4 秒）都走這裡，一次一則；要加新訊息用 `say()`，不要另外找地方畫。
+- 開場動畫整段最多 3.4 秒，圖等 1.5 秒沒到齊就用已經到的；`tests/node/ui-match.mjs` 檢查這三件事。
+- `tests/node/ui-first.mjs`：手機橫向第一次進來的流程（動畫中點按鈕、主要按鈕在第一眼、加減鍵 44×44、對手陣容不壓搖桿、教學按鍵）。
+- `tests/node/ui-pages.mjs`：每頁電腦和手機橫向各拍一張，順便量有沒有超出畫面、按鈕互蓋、主要按鈕在不在第一個畫面。
+
+## 18. 聲音（2026-12-26，還沒有人用耳朵聽過，數字挑的）
+
+- `src/audio/synth.js`：即時合成的擊球、哨音、歡呼（`crowdRender` 用離線算圖做一群人的聲音）。`SFX.*` 觸發點沒有傳力道，自己看球速（`forceOf`）。
+- `src/audio/bank.js`：`sound/*.mp3` 的下載、介面音效 `uiSnd(名稱)`、整頁按鈕聲（在最外層聽點擊，按鈕不用自己加）。抓不到檔案就安靜略過。
+- `src/audio/music.js`：`musicTick()` 每格看現在的頁面和比分決定放哪一首（`musicWant`）、壓低多少（`duckOf`）；切到背景分頁整個停住。音量：`S.sound` 總靜音、`S.musVol`／`S.sfxVol` 0～100（沒設過是 60／80，不寫進存檔）。
+- 音樂接在總線最後的軟性限幅（`MASTER.mix`），不經過壓縮器。
+- 每種擊球的音量在 `synth.js` 的 `HIT_LV`（最輕、最重），順序：重扣 > 攔死 > 重落地 > 重墊 > 托球，重扣至少比重墊大 3 dB；調了要跑 `audio.mjs`。比賽音樂的底在 `music.js` 的 `MUS_BASE`。
+- 回到前景時沒有恢復出聲：`musicTick` 每 1.5 秒再試，手指碰一下或按鍵也會再試。
+- 伺服器送聲音檔（MIME、304、分段讀取）的檢查：`node tests/node/sound-server.mjs`（不開瀏覽器）。
+- 素材用 `tools/build-sound.mjs` 做，出處在 `sound/CREDITS.md`。檢查：`node tests/node/audio.mjs`。

@@ -18,7 +18,7 @@ import { awakeAura, awakeFx, awakeUse } from './impact.js';
 let vSeed=12345;const vr=()=>{vSeed=(vSeed*1664525+1013904223)>>>0;return vSeed/4294967296;};
 const WAS=new WeakMap();
 function sparks(x,y,z,col,n,sp,up=1){for(let i=0;i<n;i++){const a=vr()*Math.PI*2,e=vr()*1.2-.2,v=sp*(.4+vr()*.8);
-  fxSpawn({tex:'glow',col,x,y,z,vx:Math.cos(a)*Math.cos(e)*v,vy:Math.sin(e)*v*up+1,vz:Math.sin(a)*Math.cos(e)*v,g:9,drag:2.2,s0:.09+vr()*.06,s1:.02,life:.35+vr()*.3});}}
+  fxSpawn({tex:'dot',col,x,y,z,vx:Math.cos(a)*Math.cos(e)*v,vy:Math.sin(e)*v*up+1,vz:Math.sin(a)*Math.cos(e)*v,g:9,drag:2.2,s0:.09+vr()*.06,s1:.02,life:.35+vr()*.3});}}
 
 // 扣球技能打出去那一刻（sim/actions/attack.js 呼叫）
 export function skillFx(p,SK){if(!SK)return;const S2=TS[SK]||skOf(p);if(!S2)return;
@@ -28,7 +28,7 @@ export function skillFx(p,SK){if(!SK)return;const S2=TS[SK]||skOf(p);if(!S2)retu
 // 球的尾巴：技能用掉之後球拖著技能顏色的光（強力＝火焰、精準＝雷射、發球＝彗星、舉球＝金粉）
 export const SKB={t:0,k:null,col:'#fff'};
 const STYLE={pierce:{t:1.1,n:4,s:.6,col2:'#ffffff'},curve:{t:1.2,n:3,s:.35,col2:'#ffffff'},power:{t:1.1,n:4,s:.55,col2:'#ffdd55'},precise:{t:1,n:3,s:.3,col2:'#ffffff'},ace:{t:1.2,n:4,s:.5,col2:'#ffd0d0'},toss:{t:1.2,n:2,s:.28,col2:'#fff4b0'}};
-function ballTrail(dt){if(SKB.t<=0)return;SKB.t-=dt;const st=STYLE[SKB.k];if(!st)return;const b=WORLD.ball,bx=lerp(b.ox??b.x,b.x,PRES.ALPHA),by=lerp(b.oy??b.y,b.y,PRES.ALPHA),bz=lerp(b.oz??b.z,b.z,PRES.ALPHA),f=Math.min(1,SKB.t*2);
+function ballTrail(dt){if(SKB.t<=0)return;SKB.t-=dt;SKB.a=(SKB.a||0)+dt;if(SKB.a<1/61)return;SKB.a=Math.min(SKB.a-1/60,1/60);/* 每秒固定噴 60 次，不跟著螢幕更新率變多 */const st=STYLE[SKB.k];if(!st)return;const b=WORLD.ball,bx=lerp(b.ox??b.x,b.x,PRES.ALPHA),by=lerp(b.oy??b.y,b.y,PRES.ALPHA),bz=lerp(b.oz??b.z,b.z,PRES.ALPHA),f=Math.min(1,SKB.t*2);
   for(let i=0;i<st.n;i++)fxSpawn({tex:'glow',col:i%2?st.col2:SKB.col,x:bx+(vr()-.5)*.12,y:by+(vr()-.5)*.12,z:bz+(vr()-.5)*.12,vx:(vr()-.5)*.6,vy:SKB.k==='power'?.8+vr():(vr()-.5)*.4,vz:(vr()-.5)*.6,drag:2,s0:st.s*(.7+vr()*.5)*f,s1:.04,life:.28+vr()*.2,a:.95});
   if(SKB.k==='toss'&&vr()<.5)fxSpawn({tex:'star',col:'#fff1a0',x:bx+(vr()-.5)*.4,y:by+(vr()-.5)*.4,z:bz+(vr()-.5)*.4,s0:.05,s1:.22,life:.35,fade:'in-out',rot:vr()*6,spin:3});}
 

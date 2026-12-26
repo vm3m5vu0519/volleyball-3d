@@ -7,6 +7,7 @@ import { INP, clearHits, cursorG, hitK } from '../input/devices.js';
 import { ACTS } from '../input/keys.js';
 import { mouseRecent } from '../input/spin.js';
 import { S, saveS } from '../model/settings.js';
+import { netQuiet } from './rejoin.js';
 import { NET } from './session.js';
 import { NET_BUF, NET_DT, deser } from './snapshot.js';
 import { netSend } from './transport.js';
@@ -46,19 +47,36 @@ const RAWK=['x','z','ox','oz','vx','vz','yaw','oyaw'];
 function stepMe(s,r,dt,me,A){const sp=(A.sp||spd(me))*(r.rd?.62:1)*(A.loadT>0?.3:1)*(A.landT>0?.45:1),k=Math.min(1,dt*24);s.vx+=(r.mx*sp-s.vx)*k;s.vz+=(r.mz*sp-s.vz)*k;s.x+=s.vx*dt;s.z+=s.vz*dt;
   const lim=M.half+M.gx-1,sg=sd(me.team),zl=M.wid+M.gz-1; /* 跟房主（sim/player/motor.js）同一個範圍 */s.x=sg<0?clamp(s.x,-lim,-.3):clamp(s.x,.3,lim);s.z=clamp(s.z,-zl,zl);
   if(A.state==='serve'&&A.srv===WORLD.players.indexOf(me)&&!A.toss)s.x=sg<0?Math.min(s.x,-(M.half+.4)):Math.max(s.x,M.half+.4);}
+// 畫面上的自己有兩個來源：本機預測（走動時，比房主的畫面早 0.1～0.2 秒）和房主的畫面（跳、撲、發球拋球之後、自動跨步）。
+//   換來源、或預測差太多直接對齊時，位置會差幾十公分到一公尺。以前用 0.125 秒混過去，跑動中起跳會往後彈（2026-12-26 用模擬連線算出來的：單程 60 毫秒時一格倒退最多 6 公分）。
+//   現在換的那一刻把「畫面上的位置 − 新來源的位置」記下來，用 OF_T 秒等速補完；一開始蹲（loadT）就換，離地前大致補完。差超過 OF_MAX 才直接過去（發球前回到站位）；來回球中人不會瞬間換地方，差再多也用補的。
+const RP_MAX=.4,OF_T=.25,OF_END=.4,OF_MAX=2.2;
 export function predictMe(d){const me=WORLD.human,A=NET.au,R=NET.raw;if(!me||!R)return;
-  const free=!!A&&A.x!==undefined&&A.ack!==undefined&&A.y===0&&!(A.stun>0)&&!(A.dive>0)&&!(A.rec>0)&&!(A.lungeT>0)&&(A.state==='play'||A.state==='serve')&&!NET.frozen&&S.netPredict!==false;
-  NET.pw=clamp((NET.pw||0)+(free?1:-1)*d*8,0,1);const H=NET.hist,cur=H[H.length-1];
+  const free=!!A&&WORLD.state!=='point'&&A.x!==undefined&&A.ack!==undefined&&A.y===0&&!(A.stun>0)&&!(A.dive>0)&&!(A.rec>0)&&!(A.lungeT>0)&&!(A.loadT>0)&&(A.state==='play'||A.state==='serve'&&!(A.toss&&A.srv===WORLD.players.indexOf(me)))&&me.human!==false&&!NET.frozen&&!NET.quiet&&S.netPredict!==false;
+  const H=NET.hist,cur=H[H.length-1];let cut=false;
   if(free&&cur){const rate=A.rate===undefined?.85:A.rate;while(H.length&&H[0].n<A.ack)H.shift();
+    // 房主卡住半秒時，那段時間他並沒有在算：最多只往前推 RP_MAX 秒，不然自己會先衝出去兩三公尺再被拉回來（2026-12-26 實測）
+    {let T=0,i=H.length;while(i>0&&T<RP_MAX)T+=H[--i].d;if(i>0){H.splice(0,i);}}
     const s={x:A.x,z:A.z,vx:A.vx||0,vz:A.vz||0};let skip=Math.max(0,A.age||0)/1000;
     for(const r of H){let t=r.d;if(r.n===A.ack){if(skip>=t){skip-=t;continue;}t-=skip;skip=0;}stepMe(s,r,t*rate,me,A);}
-    const P=NET.pd;if(!P)NET.pd=s;else{stepMe(P,cur,d*rate,me,A);const ex=s.x-P.x,ez=s.z-P.z,pe=Math.hypot(ex,ez);NET.perrMax=Math.max(NET.perrMax||0,pe);NET.perrSum=(NET.perrSum||0)+pe;NET.perrN=(NET.perrN||0)+1;NET.dpS=(NET.dpS||0)+pe;NET.dpN=(NET.dpN||0)+1;NET.dpM=Math.max(NET.dpM||0,pe); /* 給伺服器紀錄用（diag.js） */ /* 量測用：本機預測跟房主差多少（tests/node/net-soak.mjs） */if(pe>1.5){NET.pd=s;NET.psnap=(NET.psnap||0)+1;NET.dpK=(NET.dpK||0)+1;}else{const k=Math.min(1,d*10);P.x+=ex*k;P.z+=ez*k;P.vx+=(s.vx-P.vx)*k;P.vz+=(s.vz-P.vz)*k;}}}
-  const P=NET.pd,w=NET.pw*NET.pw*(3-2*NET.pw),a=PRES.ALPHA,by=angLerp(R.oyaw??R.yaw,R.yaw,a);
-  if(!P||w<=0){NET.py=by;if(!free)NET.pd=null;return;}
-  me.x=me.ox=lerp(lerp(R.ox,R.x,a),P.x,w);me.z=me.oz=lerp(lerp(R.oz,R.z,a),P.z,w);me.vx=lerp(R.vx,P.vx,w);me.vz=lerp(R.vz,P.vz,w);
+    const P=NET.pd;if(!P)NET.pd=s;else{stepMe(P,cur,d*rate,me,A);const ex=s.x-P.x,ez=s.z-P.z,pe=Math.hypot(ex,ez);NET.perrMax=Math.max(NET.perrMax||0,pe);NET.perrSum=(NET.perrSum||0)+pe;NET.perrN=(NET.perrN||0)+1;NET.dpS=(NET.dpS||0)+pe;NET.dpN=(NET.dpN||0)+1;NET.dpM=Math.max(NET.dpM||0,pe); /* 給伺服器紀錄用（diag.js） */ /* 量測用：本機預測跟房主差多少（tests/node/net-soak.mjs） */if(pe>1.5){NET.pd=s;cut=true;NET.psnap=(NET.psnap||0)+1;NET.dpK=(NET.dpK||0)+1;}else{const k=1-Math.exp(-d*12);P.x+=ex*k;P.z+=ez*k;P.vx+=(s.vx-P.vx)*k;P.vz+=(s.vz-P.vz)*k;}}}
+  else NET.pd=null;
+  const P=NET.pd,a=PRES.ALPHA,by=angLerp(R.oyaw??R.yaw,R.yaw,a),bx=P?P.x:lerp(R.ox,R.x,a),bz=P?P.z:lerp(R.oz,R.z,a),vx=P?P.vx:R.vx,vz=P?P.vz:R.vz;
+  const src=P?1:0,O=NET.of||(NET.of={x:0,z:0,t:0,n:0}),L=NET.sh,same=L&&!cut&&src===NET.psrc;
+  if(L&&!same){const ox=L.x+(vx||0)*d-bx,oz=L.z+(vz||0)*d-bz;if(Math.hypot(ox,oz)<(WORLD.state==='play'&&NET.pst==='play'?8:OF_MAX)){O.x=ox;O.z=oz;O.t=OF_T;O.n=0;}else O.x=O.z=0;}
+  let k=Math.hypot(O.x,O.z);
+  if(k>0){let st=k*Math.min(1,d/Math.max(O.t,d));
+    // 畫面比房主早、而且正在往前跑：補的速度不超過跑的速度，看起來是蹲下去停一下，不會倒退（最多拖到 OF_END 秒）
+    if(same&&O.n<OF_END){const f=((bx-L.bx)*O.x+(bz-L.bz)*O.z)/k;if(f>d)st=Math.min(st,f);}
+    O.t=Math.max(.09,O.t-d);O.n+=d;const q=st>=k-.004?0:(k-st)/k;O.x*=q;O.z*=q;k*=q;}
+  NET.psrc=src;NET.pst=WORLD.state;const x=bx+O.x,z=bz+O.z;NET.sh={x,z,bx,bz};
+  if(!P&&k<=0){NET.py=by;return;}   // 房主的畫面、也補完了：照原本的前後兩張內插
+  me.x=me.ox=x;me.z=me.oz=z;me.vx=vx;me.vz=vz;
   // 面向：在地上跑的時候朝移動方向（跟房主同一條規則）；擺接球姿勢、停下來時照房主的
-  const run=free&&cur&&!cur.rd&&Math.hypot(P.vx,P.vz)>.5;NET.py=angLerp(NET.py??by,run?Math.atan2(P.vx,P.vz):by,Math.min(1,d*16));me.yaw=me.oyaw=NET.py;}
-export function netClientFrame(d){
+  const run=P&&cur&&!cur.rd&&Math.hypot(P.vx,P.vz)>.5;NET.py=angLerp(NET.py??by,run?Math.atan2(P.vx,P.vz):by,Math.min(1,d*(P?16:24)));me.yaw=me.oyaw=NET.py;}
+// 收到一張快照。平常排進佇列等畫面時間到了再套用；自己這邊切到別的分頁時畫面不更新，佇列會一直長，超過 2 秒的先套掉（音效、特效不播），回來就直接接上
+export function netPush(m){NET.q.push(m);while(NET.q.length>120&&m.ht!==undefined){const x=NET.q.shift();x.ev=[];NET.pht=NET.aht;NET.aht=x.ht;if(WORLD.players.length){const h=WORLD.human;if(h&&NET.raw&&NET.raw.p===h)for(const k of RAWK)h[k]=NET.raw[k];netApply(x);if(h){const R=NET.raw={p:h};for(const k of RAWK)R[k]=h[k];}}}}
+export function netClientFrame(d){NET.quiet=netQuiet();
   // 把自己的按鍵整理好送給房主（按住的動作＋這段時間按下去的動作）
   const H=[],skip=new Set(['cam','pause']);for(const a of ACTS){if(skip.has(a))continue;if(INP.A(a))H.push(a);if(INP.T(a))NET.trig.add(a);}if(hitK['m:0'])NET.trig.add('_sl');
   if(INP.T('cam')){S.cam=((S.cam|0)+1)%CAMN.length;saveS();syncSeg();say('鏡頭：'+CAMN[S.cam],'#c9bde0');}
@@ -77,7 +95,7 @@ export function netClientFrame(d){
   if(q.length&&q[0].ht===undefined){NET.acc+=d;while(q.length&&NET.acc>=NET_DT){netApply(q.shift());NET.acc=Math.max(0,NET.acc-NET_DT);}if(!q.length)NET.acc=Math.min(NET.acc,NET_DT);PRES.ALPHA=clamp(NET.acc/NET_DT,0,1);} // 舊版房主（沒有 ht）
   else if(q.length||NET.aht!==undefined){const newest=q.length?q[q.length-1].ht:NET.aht,want=newest-(NET.buf||NET_BUF);
     if(NET.rt===undefined||!(Math.abs(want-NET.rt)<=450))NET.rt=want;else NET.rt+=d*1000*(1+clamp((want-NET.rt)/250,-.15,.15));
-    let n=0;while(q.length&&(NET.aht===undefined||NET.rt>=NET.aht)&&n++<30){const m=q.shift();NET.pht=NET.aht;NET.aht=m.ht;netApply(m);}
+    let n=0;while(q.length&&(NET.aht===undefined||NET.rt>=NET.aht)&&n++<30){const m=q.shift();if(q.length>30&&m.ev)m.ev=[];/* 落後半秒以上（剛切回分頁）：狀態照套，舊的音效和特效不播 */NET.pht=NET.aht;NET.aht=m.ht;netApply(m);}
     PRES.ALPHA=NET.pht!==undefined&&NET.aht>NET.pht?clamp((NET.rt-NET.pht)/(NET.aht-NET.pht),0,1):1;}
   if(me){const R=NET.raw={p:me};for(const k of RAWK)R[k]=me[k];predictMe(d);}
   for(const q of PRES.parts){q.x+=q.vx*d;q.y+=q.vy*d;q.z+=q.vz*d;q.vy-=9*d;q.t-=d;}PRES.parts=PRES.parts.filter(q=>q.t>0&&q.y>-.2);

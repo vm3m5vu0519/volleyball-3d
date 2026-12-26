@@ -1,5 +1,7 @@
 // 多人連線大廳畫面
+import { resSnd } from '../audio/bank.js';
 import { $ } from '../core/dom.js';
+import { artById, chibiUrl } from '../data/lobbyArt.js';
 import { load } from '../core/storage.js';
 import { CHARS } from '../data/characters.js';
 import { COL } from '../data/court.js';
@@ -8,17 +10,18 @@ import { prep } from '../model/lineup.js';
 import { netWrapFx } from '../net/host.js';
 import { NET, netAiCan, netAiCh, netCaptain, netInitSlots, netLeave, netLobby, netN, netSeat, netSkin, netSkinOk, netStart, slotRoles } from '../net/session.js';
 import { SKINS } from '../view/character/skins.js';
+import { seatOver } from '../net/rejoin.js';
 import { netConnect, netDefaultURL, netRooms, netSend } from '../net/transport.js';
 import { WORLD } from '../sim/world.js';
 import { profCur, profNet } from '../model/profile.js';
 import { settleProf } from '../sim/modes/stats.js';
 import { profHTML, putStats } from './results.js';
-import { show } from './screens.js';
+import { show, toMenu } from './screens.js';
 import { press } from './settings.js';
 
 export function netStatus(s,bad){const e=$('nStat');if(e){e.textContent=s;e.style.color=bad?'#ff8a7a':'var(--dim)';}}
-export function netOver(){putStats(true);if(document.pointerLockElement)document.exitPointerLock();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];
-  $('resG').innerHTML=profHTML(settleProf(win)); // 自己的熟練度自己記（自己的球員數據跟著快照同步過來）
+export function netOver(){seatOver();putStats(true);if(document.pointerLockElement)document.exitPointerLock();const win=WORLD.score[WORLD.ME]>WORLD.score[1-WORLD.ME];
+  {const GR=settleProf(win);$('resG').innerHTML=profHTML(GR);resSnd(GR);} // 自己的熟練度自己記（自己的球員數據跟著快照同步過來）
   $('resT').textContent=win?'勝利！':'落敗…';$('resS').textContent=`${WORLD.score[0]} - ${WORLD.score[1]}`;$('resN').textContent=NET.host?'可以再來一場，或回到房間換位置':'等房主決定再來一場或回房間';
   $('bAgain').hidden=!NET.host;$('bNext').hidden=true;$('bMenu').textContent='回到房間';show('vOver');}
 export function renderNet(){const conn=$('nConn'),room=$('nRoom');if(!conn)return;conn.hidden=NET.on;room.hidden=!NET.on;
@@ -53,10 +56,11 @@ export function renderNet(){const conn=$('nConn'),room=$('nRoom');if(!conn)retur
 // 房間列表：在大廳（還沒進房間）時每 3 秒問一次伺服器；點「加入」直接進去
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let RT=0,RBUSY=false;
-export function roomsHTML(L){if(!L)return'<p class="sub nrEmpty">連不上伺服器，看不到房間列表。確認是從伺服器的網址打開遊戲。</p>';
-  if(!L.length)return'<p class="sub nrEmpty">現在沒有人開房間。按上面的「建立房間」開一間，其他人打開遊戲就會在這裡看到。</p>';
+const nrNone=(who,t,d)=>`<div class="nrEmpty"><i style="background-image:url(${chibiUrl(artById(who))})"></i><div><b>${t}</b><span>${d}</span></div></div>`;
+export function roomsHTML(L){if(!L)return nrNone('ran','還看不到別人的房間','這個頁面沒有連到伺服器。跟開伺服器的朋友要網址，用那個網址打開遊戲就會連上。');
+  if(!L.length)return nrNone('momo','現在沒有人開房間','按「開房間」開一間，朋友打開遊戲就會在這裡看到。');
   return L.slice().sort((a,b)=>(a.playing-b.playing)||(b.at-a.at)).map(r=>{const full=r.n>=r.max,st=r.playing?'比賽中':full?'滿了':'等人加入';
-    return`<div class="nrRow${r.playing||full?' off':''}"><div class="nrN"><b>${esc(r.name||'房主')} 的房間</b><small>${r.team} 人制・${r.n} ／ ${r.max} 人・代碼 ${esc(r.code)}</small></div><span class="nrS">${st}</span><button class="mb" data-nrjoin="${esc(r.code)}" ${r.playing||full?'disabled':''}>加入</button></div>`;}).join('');}
+    return`<div class="nrRow${r.playing||full?' off':''}"><div class="nrN"><b>${esc(r.name||'房主')} 的房間</b><small>${r.team} 人制・${r.n} ／ ${r.max} 人・房號 ${esc(r.code)}</small></div><span class="nrS">${st}</span><button class="mb" data-nrjoin="${esc(r.code)}" ${r.playing||full?'disabled':''}>加入</button></div>`;}).join('');}
 async function roomsTick(now){const box=$('nRooms');if(!box)return;clearTimeout(RT);if($('vNet').hidden||NET.on)return;
   if(!RBUSY){RBUSY=true;const L=await netRooms();RBUSY=false;if(!$('vNet').hidden&&!NET.on){const h=roomsHTML(L);if(box.dataset.h!==h){box.dataset.h=h;box.innerHTML=h;}}}
   RT=setTimeout(roomsTick,3000);}
@@ -64,14 +68,16 @@ async function roomsTick(now){const box=$('nRooms');if(!box)return;clearTimeout(
 export function init_ui_lobby(){
 (function netUI(){if(!$('vNet'))return;
   $('mNet').onclick=()=>{show('vNet');renderNet();};
+  document.querySelectorAll('#vNet [data-chi]').forEach(e=>e.style.backgroundImage=`url(${chibiUrl(artById(e.dataset.chi))})`);
+  $('nCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('nJoin').click();});
   $('nCreate').onclick=()=>netConnect(true);$('nJoin').onclick=()=>netConnect(false);
   $('nRooms').onclick=e=>{const b=e.target.closest('[data-nrjoin]');if(b&&!b.disabled)netConnect(false,b.dataset.nrjoin);};
   $('nRefresh').onclick=()=>roomsTick(true);$('nLeave').onclick=netLeave;
-  $('nGo').onclick=netStart;
+  $('nGo').onclick=netStart;$('neRooms').onclick=()=>{toMenu('vNet');renderNet();};
   $('nWin').onclick=e=>{const b=e.target.closest('button');if(!b)return;NET.win=+b.dataset.v;netLobby();};
   $('nDiff').onclick=e=>{const b=e.target.closest('button');if(!b)return;NET.diff=b.dataset.v;netLobby();};
   if($('nTeam'))$('nTeam').onclick=e=>{const b=e.target.closest('button');if(!b||+b.dataset.v===netN())return;NET.team=+b.dataset.v;netInitSlots();netLobby();};
-  $('nCopy').onclick=()=>{const t=`${$('nLink').textContent} 房間代碼 ${NET.code}`;try{navigator.clipboard.writeText(t).then(()=>netStatus('已複製'),()=>{});}catch(e){}};
+  $('nCopy').onclick=()=>{const t=`${$('nLink').textContent} 房號 ${NET.code}`;try{navigator.clipboard.writeText(t).then(()=>netStatus('已複製'),()=>{});}catch(e){}};
   netWrapFx();})();
 
 }

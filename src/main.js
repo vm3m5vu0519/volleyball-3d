@@ -13,6 +13,8 @@ import { init_model_loadout } from './model/loadout.js';
 import { init_model_settings } from './model/settings.js';
 import { init_net_session } from './net/session.js';
 import { init_net_snapshot } from './net/snapshot.js';
+import { init_net_rejoin } from './net/rejoin.js';
+import { init_net_transport } from './net/transport.js';
 import { init_sim_ball_collide } from './sim/ball/collide.js';
 import { init_sim_modes_match } from './sim/modes/match.js';
 import { init_sim_skills_runtime } from './sim/skills/runtime.js';
@@ -38,7 +40,6 @@ import { init_ui_profile } from './ui/profile.js';
 import { init_view_ball, init_view_ball_2, init_view_ball_3 } from './view/ball.js';
 import { init_view_camera } from './view/camera.js';
 import { init_view_character_accessories, init_view_character_accessories_2 } from './view/character/accessories.js';
-import { init_view_character_animator } from './view/character/animator.js';
 import { init_view_character_mocap } from './view/character/mocap.js';
 import { init_view_character_rig } from './view/character/rig.js';
 import { init_view_character_skeleton } from './view/character/skeleton.js';
@@ -60,6 +61,8 @@ import { init_view_ribbon } from './view/ribbon.js';
 import { init_view_scratch } from './view/scratch.js';
 import { init_view_tell } from './view/tell.js';
 import { init_view_trajectory } from './view/trajectory.js';
+import { init_audio_bank } from './audio/bank.js';
+import { init_audio_music } from './audio/music.js';
 
 init_app_debug();
 init_model_settings();
@@ -79,7 +82,6 @@ init_view_particles();
 init_view_scratch();
 init_view_character_skeleton();
 init_view_character_rig();
-init_view_character_animator();
 init_view_character_mocap();
 init_ui_mocapTool();
 init_model_lineup_2();
@@ -108,6 +110,8 @@ init_sim_modes_match();
 init_ui_prep();
 init_ui_stage();
 init_net_session();
+init_net_transport();
+init_net_rejoin();
 init_net_snapshot();
 init_ui_lobby();
 init_view_camera();
@@ -129,3 +133,5 @@ init_ui_story();       // 劇情試播（網址帶 #story=…）
 init_ui_modeArt();     // 模式主題（暫時版）
 init_ui_lobbyArt();   // 大廳立繪（暫時版）：放最後，不影響前面各段的執行順序
 init_ui_tutorial();   // 首次遊玩教學（暫時版）：主選單的入口按鈕
+init_audio_bank();   // 按鈕聲（bank.js）
+init_audio_music();  // 音樂：切到背景分頁停住

@@ -10,6 +10,9 @@ import { chooseSetter, laneFor, magicSetter } from '../actions/set.js';
 import { isFastT, isQ } from '../../data/sets.js';
 import { aiPlan, planAim, softShot } from './planner.js';
 import { defPlan } from './defense.js';
+import { coverBy, isCover } from './cover.js';
+import { tipBlind, tipDrag, tipMem } from './tipRead.js';
+import { SMARTR, SPACE, TIPR } from '../../data/balance.js';
 import { RSTAT2, biteBlock, habGuess, freeRead, shoulderZ, tendCross, tendOf } from './react.js';
 import { predict, stepB } from '../ball/physics.js';
 import { talk } from '../feedback.js';
@@ -37,11 +40,19 @@ export const TSTAT={decoy:0,kill:0};   // 測試用：各怪招決定要用的�
 //   其他只是補位、換站位的人：目標一次跳超過 LAG.jump 公尺才算「換了新位置」，各自晚 LAG.min～LAG.max 秒才起步（每個人、每一球不一樣，不用亂數、不影響其他隨機結果）；
 //   小幅度的微調照樣每一格跟著，移動才連續。
 export const LAG={jump:.7,min:.05,max:.3};
-function settle(t){const B=WORLD.ball,now=WORLD.time,play=WORLD.state==='play'&&!!B,T=team(t);
+// 補位的人挑不同的點：想去的地方離玩家（看他 SPACE.lead 秒後的位置）、離要打球的人或排在前面的隊友太近，就往旁邊挪
+function spread(T,U){for(let i=0;i<T.length;i++){const p=T[i];if(p.human||p.tx===undefined||U[i]||p===WORLD.server)continue;
+  for(let j=0;j<T.length;j++){const q=T[j];if(q===p||!q.human&&!U[j]&&j>i||!q.human&&q.tx===undefined)continue;
+    const qx=q.human?q.x+(q.vx||0)*SPACE.lead:q.tx,qz=q.human?q.z+(q.vz||0)*SPACE.lead:q.tz;let dx=p.tx-qx,dz=p.tz-qz,d=Math.hypot(dx,dz);if(d>=SPACE.gap)continue;
+    if(d<.05){dx=p.x-qx;dz=p.z-qz;d=Math.hypot(dx,dz);if(d<.05){dx=0;dz=i%2?1:-1;d=1;}}
+    const m=SPACE.gap-Math.min(SPACE.gap,Math.hypot(p.tx-qx,p.tz-qz));p.tx+=dx/d*m;p.tz+=dz/d*m;if(Math.abs(p.tx)<.4||Math.sign(p.tx)!==sd(p.team))p.tx=sd(p.team)*.4;}}}
+function settle(t){const U=[];settle0(t,U);if(WORLD.state==='play')spread(team(t),U);}
+function settle0(t,U){const B=WORLD.ball,now=WORLD.time,play=WORLD.state==='play'&&!!B,T=team(t);
   for(let i=0;i<T.length;i++){const p=T[i];if(p.human||p.tx===undefined)continue;const dx=p.tx,dz=p.tz;
     if(WORLD.state==='serve'&&p===WORLD.server){p.gx=dx;p.gz=dz;p.gT=0;continue;}   /* 發球員不延遲：站位和助跑終點只設一次，被延遲蓋掉就會走進場內發球（2026-12-05 修） */
     const urgent=play&&(B.call[t]===p||B.setter===p||B.quickMB===p||B.setInfo&&B.setInfo.hitter===p||p.approach||p.mark&&p.mark.s===B.serial||p.dgS===B.serial||p.y>0||p.dive>0||p.jumpAt>0
-      ||B.lastTeam!==t&&B.lastTeam!==null&&B.touches>=1&&Math.abs(p.x)<2.4||B.dcy&&B.dcy.p===p||B.nk&&B.nk.p[t]===p);
+      ||B.lastTeam!==t&&B.lastTeam!==null&&B.touches>=1&&Math.abs(p.x)<2.4||B.dcy&&B.dcy.p===p||B.nk&&B.nk.p[t]===p||isCover(p)||tipBlind(p));
+    U[i]=!!urgent;
     if(p.gx===undefined||urgent){p.gx=dx;p.gz=dz;p.gT=0;continue;}
     if(p.gT>0){if(now>=p.gT){p.gx=dx;p.gz=dz;p.gT=0;}}
     else if(Math.hypot(dx-p.gx,dz-p.gz)>LAG.jump)p.gT=now+(LAG.min+((i*7+t*3+(B?B.serial:0)*13)%10)/9*(LAG.max-LAG.min))*(play&&(B.atk||B.tip)&&B.lastTeam!==t?.4:1);   /* 對方扣球、吊球過來：補位的人也要快一點（延遲打四折） */
@@ -83,7 +94,7 @@ function brain0(t){
       // 讀人（ai/react.js）：這位攻手老是打同一條球路 → 攔網往那條球路收；攻手起跳後看他身體朝哪邊再靠過去（攔網能力越好跟得越多）
       //   球快到了攻手還沒跳 → 不是重扣，攔網不跳、退一步，後面的人往前收；一傳時就有人提早起跳 → 有時跟著跳
       const TD=oT===2?tendOf(hh):null,fool=hh&&leftyFools(hh,t),sh0=oT===2&&hh&&hh.y>.25?shoulderZ(hh):null,sh=sh0!==null&&fool?2*hh.z-sh0:sh0,free=oT===2&&freeRead(t,hh); // 左撇子：身體朝向反過來，看肩膀會往反方向靠
-      if(TD)cz+=(tendCross(hh,TD)-cz)*TD.c*.45;
+      if(TD)cz+=(tendCross(hh,TD)-cz)*TD.c*(ai.length&&D(ai[0]).smart?SMARTR.tend:.45);
       const th=oT===1?(biteBlock(t,front,null,true),null):oT===2?biteBlock(t,front,hh):null,dz=th?th.z:hz,TDd=th?tendOf(th):TD; /* th：不是被舉球的人起跳、後排認定是他要打 → 防守改以他為中心 */
       front.forEach((b,i)=>{if(b.human)return;if(b.mark&&b.mark.s===WORLD.ball.serial){go(b,.5,clamp(b.mark.q.z,-M.wid+.4,M.wid-.4));return;} /* 被別人的起跳騙走／去盯會搶球的人（ai/react.js biteBlock） */const e=b0read.e[b.id]??(b0read.e[b.id]=(rnd()-.5)*aiBlockReadErr(b)*(hasT(b,'reader')?.25:fool?2.4:1)); /* 讀心：幾乎不會猜錯邊 */
         const bz=sh===null?cz:cz+(sh-cz)*clamp(.15+b.st.blk*.05,0,.65);
@@ -93,9 +104,9 @@ function brain0(t){
           if(rnd()<D(b).blk*aiBlockJumpMul(b)*(psOf(b).blk||1)*blkMul(b)*brkSkip(hh)){ /* 場上解鎖：對方攻手有「破牆」時少跳，留在地上防守 */const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*aiBlockTimingSpread(b)/D(b).read);}}});
       // 沒攔網的人分區防守（ai/defense.js）：照攔網擋住哪裡、攻手習慣、玩家站哪裡，每一格重算
       const B=WORLD.ball;if(!B.defz||B.defz.s!==B.serial)B.defz={s:B.serial,m:[null,null]};
-      const DP=defPlan(t,dz,front.filter(b=>!b.human||Math.abs(b.x)<1.6),mine.filter(p=>!front.includes(p)),{TD:TDd,free:free&&!th,guess:oT===2&&!free?habGuess(th||hh,t):null,memo:B.defz.m[t],tac:WORLD.tac&&WORLD.tac[t].def});
+      const DP=defPlan(t,dz,front.filter(b=>!b.human||Math.abs(b.x)<1.6),mine.filter(p=>!front.includes(p)),{TD:TDd,free:free&&!th,guess:oT===2&&!free?habGuess(th||hh,t):null,memo:B.defz.m[t],tac:WORLD.tac&&WORLD.tac[t].def,tipM:tipMem(th||hh)});
       B.defz.m[t]=DP.map(x=>x.k);DP.forEach(x=>go(x.p,x.d,x.z));}
-    else ai.forEach(p=>{const s=spot(p,'r');go(p,s.d,s.z);});
+    else ai.forEach(p=>{if(tipBlind(p)){go(p,Math.abs(p.x),p.z);return;} /* 還沒看出是吊球：站在原地 */const s=spot(p,'r');go(p,s.d,s.z);});
     // 會出界的球：判斷要不要放掉（偶爾判斷錯）
     const L=predict(BUMPY),L0=predict(0);
     const mineTouched=WORLD.ball.blockTouch&&WORLD.ball.lastTeam===t; // 自己攔網碰到的球（打手出界）：出界算自己的，一定要追
@@ -105,7 +116,7 @@ function brain0(t){
     // 反應時間：球剛碰到攔網（方向突然改變，兩隊都要反應約 0.24 秒）、對方剛扣球出手（4 人制約 0.07～0.15 秒、6 人制約 0.18～0.3 秒）時，AI 還不會重新判斷、起步或飛撲
     const react=WORLD.time<(WORLD.ball.reactT||0)&&(WORLD.ball.blockTouch||WORLD.ball.lastTeam!==t);
     if(!react&&!letGo&&L&&Math.sign(L.x)===sdt&&WORLD.ball.lastTeam!==null&&Math.abs(L.x)<M.half+3.5+far&&Math.abs(L.z)<M.wid+3+far){
-      const cand=mine.filter(p=>p.stun<=0&&p.rec<=0&&p.y<.3&&!(netSave&&p===WORLD.ball.lastP&&!WORLD.ball.blockTouch));
+      const cand=mine.filter(p=>p.stun<=0&&p.rec<=0&&p.y<.3&&!tipBlind(p)&&!(netSave&&p===WORLD.ball.lastP&&!WORLD.ball.blockTouch));
       // 誰去接：先看誰來得及（跑到落點的時間＋還在空中的時間）。舉球員盡量留給第二球，但只有別人來得及時才讓；都來不及就派最快到的
       const arr=p=>Math.hypot(p.x-L.x,p.z-L.z)/spd(p)+(p.y>0?Math.max(0,(p.vy+Math.sqrt(p.vy*p.vy+2*PG*p.y))/PG):0)+(p.human?HUM_YIELD:0);
       const cost=p=>arr(p)+(p.role==='set'&&cand.some(q=>q!==p&&q.role!=='set'&&arr(q)<L.t-.05)?.9:0);
@@ -119,7 +130,7 @@ function brain0(t){
           {const g=WORLD.ball.atk&&WORLD.ball.habL&&WORLD.ball.habL[t];if(g&&(Math.hypot(Math.abs(L.x)-g.d,L.z-g.z)<1.7||g.g2&&Math.hypot(Math.abs(L.x)-g.g2.d,L.z-g.g2.z)<1.7)){RSTAT2.guessHit++;talk(ch,['讀到了！','就知道！','又打這裡！']);}} /* 猜中落點（ai/react.js habGuess）：喊出來讓對手知道被看穿了 */
           talk(ch,LINES.call);WORLD.ball.callN=WORLD.ball.serial;}
           const dd=Math.hypot(L.x-ch.x,L.z-ch.z);
-          if(dd/spd(ch)>L.t+.04&&L.t<.7&&ch.dive<=0&&ch.y===0&&ch.rec<=0&&dd<aiDiveRange(ch)-(is6()?DEF6.dive:0)&&dd>.7)startDive(ch,L,Math.min(diveSpeedCap(ch),(dd-.8)/Math.max(.15,L.t-.05)));}}}
+          if(dd/spd(ch)>L.t+.04&&L.t<.7&&ch.dive<=0&&ch.y===0&&ch.rec<=0&&dd<(aiDiveRange(ch)-(is6()?DEF6.dive:0))*tipDrag(ch,TIPR.dive)&&dd>.7)startDive(ch,L,Math.min(diveSpeedCap(ch)*tipDrag(ch,TIPR.dive),(dd-.8)/Math.max(.15,L.t-.05)));}}}
     // 閃球：不是自己要接的來球（別人喊了、判斷會出界放掉）照球路會打到身體 → 往球路的側邊讓開。來不及反應的快球還是會被打到（算碰球）
     if(!react&&WORLD.ball.lastTeam!==null&&!onTheirSide){const B=WORLD.ball,b={x:B.x,y:B.y,z:B.z,vx:B.vx,vy:B.vy,vz:B.vz,spS:B.spS||0,spT:B.spT||0,spX:B.spX||0},who=WORLD.ball.call[t];
       const cand=ai.filter(p=>p!==who&&p.y===0&&p.dive<=0&&p.stun<=0&&p.rec<=0&&!p.dodged);
@@ -165,6 +176,9 @@ function brain0(t){
           const dist=Math.hypot(h.x-sdt*sx,h.z-Lh.z);
           if(dist<(WORLD.ball.setInfo&&isFastT(WORLD.ball.setInfo.type)?1.1:.7)&&lead<=.04&&lead>-.2){doJump(h,true,.7);planAtk(h);}}}}
     else ai.forEach(p=>{const s=spot(p,'r');go(p,s.d,s.z);});
+    // 該打的人沒動、來不及 → 旁邊的隊友去救（ai/cover.js）
+    {const c=coverBy(t),B=WORLD.ball;if(!c)B.cov=null;else{const {p,L}=c;B.cov={s:B.serial,p};p.approach=false;go(p,Math.abs(L.x)+.3,L.z);const dd=Math.hypot(L.x-p.x,L.z-p.z);
+      if(dd/spd(p)>L.t+.04&&L.t<.6&&dd<aiDiveRange(p)-(is6()?DEF6.dive:0)&&dd>.7)startDive(p,L,Math.min(diveSpeedCap(p),(dd-.8)/Math.max(.15,L.t-.05)));}}
   }}
 // AI 攻手起跳時就決定要打哪裡（身體會轉向那邊，玩家可以預判）
 // 第一球輪到誰：玩家那一位要多 HUM_YIELD 秒才算他的（以前是少 0.2 秒＝球在他跟隊友中間都算他的）

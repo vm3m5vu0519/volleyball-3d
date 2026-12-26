@@ -8,6 +8,7 @@ import { HOOKS } from '../../sim/hooks.js';
 import { PRES } from '../../sim/pres.js';
 import { WORLD } from '../../sim/world.js';
 import { TH, cam } from '../renderer.js';
+import { hitPower, spikeTier } from './impact.js';
 import { FX2, FXT, _ctex, fxSpawn } from './particles.js';
 
 let seed=24680;const vr=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
@@ -63,7 +64,7 @@ let _r,_u;const PEND=[];
 function put(o,x,y,z){if(o.flat){fxSpawn({tex:o.tex,col:o.col,flat:true,x:x+(o.gx||0),y:.035,z:z+(o.gz||0),s0:o.s0,s1:o.s1,life:o.life,a:o.a,rot:o.rot,spin:o.spin,fade:o.fade});return;}
   const u=o.u||0,v=o.v||0,vu=o.vu||0,vv=o.vv||0;
   fxSpawn({tex:o.tex,col:o.col,x:x+(o.gx||0)+_r.x*u+_u.x*v,y:y+_r.y*u+_u.y*v,z:z+(o.gz||0)+_r.z*u+_u.z*v,vx:_r.x*vu+_u.x*vv,vy:_r.y*vu+_u.y*vv,vz:_r.z*vu+_u.z*vv,g:o.g,drag:o.drag,s0:o.s0,s1:o.s1,life:o.life,a:o.a,rot:o.rot,spin:o.spin,fade:o.fade,depth:false});}
-export function play(L,x,y,z){_r.set(1,0,0).applyQuaternion(cam.quaternion);_u.set(0,1,0).applyQuaternion(cam.quaternion);for(const o of L){if(o.d>0)PEND.push({o,x,y,z,t:o.d});else put(o,x,y,z);}}
+export function play(L,x,y,z){_r.set(1,0,0).applyQuaternion(cam.quaternion);_u.set(0,1,0).applyQuaternion(cam.quaternion);for(const o of L){if(o.d>0)PEND.push({o,x,y,z,t:o.tex==='sigil'?o.d:Math.min(o.d,.06)});else put(o,x,y,z);}}
 // 球的拖尾顏色（view/render.js）：扣球的人有選尾跡就用他的主色
 export function fxTrailCol(){const b=WORLD.ball,f=b&&b.atk&&b.attacker&&b.attacker.fx;return f&&f.trail?f.c1:null;}
 let trT=0;
@@ -76,13 +77,13 @@ function frame(dt){if(PEND.length){_r.set(1,0,0).applyQuaternion(cam.quaternion)
 // ---------- 編輯器的預覽：2D 畫布，重複播「扣球 → 球飛 → 落地」 ----------
 const TINT=new Map();
 function tint(tex,col){const k=tex+col;let c=TINT.get(k);if(c)return c;const src=FXT[tex].image;c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.drawImage(src,0,0,128,128);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,128,128);if(TINT.size>160)TINT.clear();TINT.set(k,c);return c;}
-const PV=new WeakMap();let pvOn=false,pvLast=0;
+const cusPV=new WeakMap();let pvOn=false,pvLast=0;
 const clampT=t=>t<0?0:t>1?1:t;
 // get()＝現在的設定（normFx 過的）；畫布從畫面上拿掉就自動停
-export function fxPreview(cv,get){PV.set(cv,{get,T:0,L:[],hit:0,land:0,tr:0});cv.dataset.fxlive='1';if(!pvOn){pvOn=true;pvLast=performance.now();requestAnimationFrame(pvTick);}}
+export function fxPreview(cv,get){cusPV.set(cv,{get,T:0,L:[],hit:0,land:0,tr:0});cv.dataset.fxlive='1';if(!pvOn){pvOn=true;pvLast=performance.now();requestAnimationFrame(pvTick);}}
 function pvAdd(st,L,x,y){for(const o of L)st.L.push({o,x,y,t:-(o.d||0),u:o.u||0,v:o.v||0,vu:o.vu||0,vv:o.vv||0,rot:o.rot||0});}
 function pvTick(now){const dt=Math.min(.05,(now-pvLast)/1000);pvLast=now;const all=document.querySelectorAll('canvas[data-fxlive]');if(!all.length){pvOn=false;return;}
-  for(const cv of all){const st=PV.get(cv);if(!st||!cv.offsetParent||!FXT)continue;const f=st.get();if(!f)continue;const g=cv.getContext('2d'),Wd=cv.width,H=cv.height,SC=Wd/7.2,gy=H-SC*.55,Ax=1.5,Ay=2.75,Bx=5.4,T0=.35,T1=.75,k=f.amt||1;
+  for(const cv of all){const st=cusPV.get(cv);if(!st||!cv.offsetParent||!FXT)continue;const f=st.get();if(!f)continue;const g=cv.getContext('2d'),Wd=cv.width,H=cv.height,SC=Wd/7.2,gy=H-SC*.55,Ax=1.5,Ay=2.75,Bx=5.4,T0=.35,T1=.75,k=f.amt||1;
     st.T+=dt;if(st.T>2.1){st.T=0;st.hit=st.land=0;}
     const fl=clampT((st.T-T0)/(T1-T0)),bx=st.T<T0?Ax:lerp(Ax,Bx,fl),by=st.T<T0?Ay:lerp(Ay,.12,fl*fl*.4+fl*.6),fly=st.T>=T0&&st.T<T1;
     if(!st.hit&&st.T>=T0){st.hit=1;if(f.spk)pvAdd(st,fxSpec('spk',f.spk,f.c1,f.c2,k,Math.random),Ax,Ay);else pvAdd(st,[{tex:'star',col:'#ffd23f',s0:.6,s1:2.2,life:.22,spin:3},{tex:'ring',col:'#ffd23f',s0:.2,s1:3,life:.3}],Ax,Ay);}
@@ -92,7 +93,7 @@ function pvTick(now){const dt=Math.min(.05,(now-pvLast)/1000);pvLast=now;const a
     for(let i=st.L.length-1;i>=0;i--){const p=st.L[i],o=p.o;p.t+=dt;if(p.t<0)continue;const life=o.life||.4,q=p.t/life;if(q>=1){st.L.splice(i,1);continue;}
       p.vv-=(o.g||0)*dt;if(o.drag){const d=Math.exp(-o.drag*dt);p.vu*=d;p.vv*=d;}p.u+=p.vu*dt;p.v+=p.vv*dt;p.rot+=(o.spin||0)*dt;
       const e=1-Math.pow(1-q,3),s0=o.s0||.3,s=(s0+((o.s1??s0)-s0)*e)*SC,al=(o.a??1)*(o.fade==='in-out'?Math.sin(q*Math.PI):o.fade==='late'?(q<.5?1:1-(q-.5)*2):1-q);
-      g.save();g.globalAlpha=Math.max(0,Math.min(1,al));g.globalCompositeOperation='lighter';
+      g.save();g.globalAlpha=Math.max(0,Math.min(1,al));g.globalCompositeOperation=/glow|flame|bolt/.test(o.tex)?'lighter':'source-over';
       if(o.flat){g.translate((p.x+(o.gx||0))*SC,gy+3);g.scale(1,.3);g.rotate(-p.rot);}else{g.translate((p.x+(o.gx||0)+p.u)*SC,gy-(p.y+p.v)*SC+(o.gz||0)*SC*.3);g.rotate(-p.rot);}
       g.drawImage(tint(o.tex,o.col||W),-s/2,-s/2,s,s);g.restore();}
     if(st.T<T1){g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='#fff';g.beginPath();g.arc(bx*SC,gy-by*SC,SC*.11,0,TAU);g.fill();}}
@@ -130,9 +131,9 @@ export function init_view_fx_custom(){_r=new TH.Vector3();_u=new TH.Vector3();
       g.lineWidth=3;g.beginPath();for(let i=0;i<=6;i++){const a=i/6*TAU;g[i?'lineTo':'moveTo'](Math.cos(a)*n*.14,Math.sin(a)*n*.14);}g.stroke();})});
   // 扣球擊中（跳飄發球也走這裡）
   {const _h=HOOKS.hitFx;HOOKS.hitFx=function(p,act,q){const f=p&&p.fx;if(act!=='spike'||!f||!f.spk||(S.gfx<1&&!p.human))return _h.apply(this,arguments);
-    try{const b=WORLD.ball,pf=q>.82;play(fxSpec('spk',f.spk,f.c1,f.c2,f.amt*(pf?1.2:.95),vr),b.x,b.y,b.z);if(p.human){FX2.imp=pf?1:.6;FX2.ca=pf?1:.55;FX2.lines=pf?.45:.3;FX2.lineCol=f.c2;}else if(pf)FX2.ca=.35;}catch(e){return _h.apply(this,arguments);}};}
+    try{const b=WORLD.ball;play(fxSpec('spk',f.spk,f.c1,f.c2,f.amt*[0,.8,1.35][(hitPower(p,spikeTier(q)),FX2.tier)],vr),b.x,b.y,b.z);if(p.human&&FX2.tier===2){FX2.imp=.3;FX2.ca=.45;FX2.lines=.2;FX2.lineCol=f.c2;}}catch(e){return _h.apply(this,arguments);}};}
   // 落地：扣球直接落地才用個人的
   {const _l=HOOKS.landFx;HOOKS.landFx=function(x,z,v,heavy){const b=WORLD.ball,f=heavy&&b&&b.atk&&b.attacker&&b.attacker.fx;if(!f||!f.land||S.gfx<1)return _l.apply(this,arguments);
-    try{play(fxSpec('land',f.land,f.c1,f.c2,f.amt,vr),x,.05,z);FX2.imp=Math.max(FX2.imp,.45);FX2.ca=Math.max(FX2.ca,.5);}catch(e){return _l.apply(this,arguments);}};}
+    try{play(fxSpec('land',f.land,f.c1,f.c2,f.amt,vr),x,.05,z);}catch(e){return _l.apply(this,arguments);}};}
   {const _f=HOOKS.fx2Frame;HOOKS.fx2Frame=function(dt){_f.apply(this,arguments);try{frame(dt);}catch(e){}};}
 }

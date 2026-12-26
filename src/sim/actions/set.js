@@ -1,5 +1,7 @@
 // 舉球：選攻手、球種、舉球流程
+import { INTENT } from '../intent.js';
 import { clamp, rnd } from '../../core/math.js';
+import { RAGE, SETR } from '../../data/balance.js';
 import { G, HANDUP, M, OVERY } from '../../data/court.js';
 import { pr, skM, skRk } from '../../model/loadout.js';
 import { pfx } from '../modes/stats.js';
@@ -8,6 +10,7 @@ import { doOver, doTip } from './attack.js';
 import { REQ_N } from './request.js';
 import { ROLE_TYPES, SET_N, SET_Z, isFastT, isQ, tempoT, typeFor } from '../../data/sets.js';
 import { RSTAT2 } from '../ai/react.js';
+import { tipForget } from '../ai/tipRead.js';
 import { lobTo, predict, sendTo } from '../ball/physics.js';
 import { say, sayTo, sigFx, talk } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
@@ -67,8 +70,12 @@ export function pickHitter(t,cands,pq){const opp=team(1-t),front=z=>opp.filter(o
   const TO=WORLD.tac&&WORLD.tac[t].off;if(TO&&TO!=='bal'){const top=cands.some(c=>c.ace)?null:cands.reduce((m,c)=>c.st.pow>m.st.pow?c:m,cands[0]),late=Math.max(WORLD.score[0],WORLD.score[1])>=20;
     w.forEach(x=>{const c=x.c;if(TO==='ace'&&(c.ace||c===top))x.w*=late?3:2;else if(TO==='quick'&&c.role==='mb'&&!backRow(c)&&pq>.5)x.w*=2.2;else if(TO==='wide')x.w*=c.role==='mb'?.45:1.3;});}
   w.forEach(x=>{x.w*=wantMul(x.c);if((hasT(x.c,'shadow')||hasT(x.c,'mirror'))&&!backRow(x.c))x.w*=1.8;}); // 影子王牌：舉球員多把球給他（整隊配合他） // 手感發燙的多給、縮手的少給；愛現的關鍵分要球（ai/mood.js）
-  w.forEach(x=>{if(setMemo[t].includes(x.c.id))x.w*=TO==='ace'&&x.c.ace?.7:.35;}); // 避免一直托給同一個人（v7：記住前兩次）
+  w.forEach(x=>{if(setMemo[t].includes(x.c.id))x.w*=(TO==='ace'&&x.c.ace?.7:.35)*(WORLD.rage&&WORLD.rage[t]>0?RAGE.swap:1);}); // 避免一直托給同一個人（v7：記住前兩次）
   let r=rnd()*w.reduce((a,b)=>a+b.w,0);for(const x of w){r-=x.w;if(r<=0)return x.c;}return cands[0];}
+// 玩家沒被盯＝他那一邊網前最多一個人
+const humOpen=c=>team(1-c.team).filter(o=>o.stun<=0&&Math.abs(o.x)<2.2&&Math.abs(o.z-spot(c,'a').z)<1.6).length<=1;
+// 暗號先選玩家的機率：沒被盯多給一點；連續好幾球沒給他就給（data/balance.js SETR）
+const humWant=c=>(c.setDry||0)>=SETR.dry?1:SETR.base+(humOpen(c)?SETR.open:0);
 // AI 舉球員選球路：中間手一傳好打快攻家族（A快 55%、B快 27%、背快 18%）；左右攻一傳好時 25% 平快、15% 半快
 export function aiType(h,pq){if(backRow(h))return'high';const r=rnd();
   if(hasT(h,'quick')){if(h.role==='mb'){if(pq>.4)return r<.5?'quick':r<.8?'bq':'bkq';}else if(pq>.45)return r<.55?'fast':r<.85?'half':'high';} // 神速：一傳普通也打快的
@@ -84,8 +91,8 @@ export function planSet(t){const pq0=WORLD.ball.passQ??.7,pq=magicSetter(t)?Math
   for(const x of all)if(x.human&&!cands.includes(x)&&(calling(x)||x===WORLD.ball.lastP))sayTo(x,'你來不及就位，這球給別人','#a9b0cc');
   const callers=cands.filter(calling);
   if(callers.length)h=callers.length===1?callers[0]:pickHitter(t,callers,pq);
-  else{const hs=cands.filter(x=>x.human); // 沒人叫球：有玩家攻手時 35% 先托給玩家（好幾位就照平常判斷挑，不偏名單第一位）
-    if(hs.length&&(rnd()<.35||MATCH.drill==='spike'&&MATCH.mode==='train'))h=hs.length===1?hs[0]:pickHitter(t,hs,pq);}
+  else{const hs=cands.filter(x=>x.human); // 沒人叫球：有玩家攻手時 先托給玩家的機率 humWant（好幾位就照平常判斷挑，不偏名單第一位）
+    if(hs.length&&(rnd()<Math.max(...hs.map(humWant))||MATCH.drill==='spike'&&MATCH.mode==='train'))h=hs.length===1?hs[0]:pickHitter(t,hs,pq);}
   if(!h)h=pickHitter(t,cands,pq);
   let type=aiType(h,pq);
   const req=h.human&&h.reqType&&h.reqType!=='auto'&&!backRow(h);
@@ -111,7 +118,7 @@ export function setPhase(p){return WORLD.state==='play'&&WORLD.ball&&WORLD.ball.
 // 玩家舉球的目標：鏡頭（準星）方向最接近的攻手；中間快攻在空中時直接托快攻
 export function setTarget(p){const cands=team(p.team).filter(x=>x!==p&&x.stun<=0);if(!cands.length)return null;
   if(p.setPick&&p.setPick.s===WORLD.ball.passSer){const c=cands.find(x=>x.role===p.setPick.r);if(c)return c;}
-  const d=IO.cam.getWorldDirection(new IO.TH.Vector3());d.y=0;if(d.lengthSq()<1e-6)return cands[0];d.normalize();
+  const it=INTENT.cur,rm=it&&it!==INTENT.local&&it.fwd,d=rm?new IO.TH.Vector3(it.fwd.x,0,it.fwd.z):IO.cam.getWorldDirection(new IO.TH.Vector3());d.y=0;   /* 連線的其他玩家：用他自己的鏡頭方向，不是房主的 */if(d.lengthSq()<1e-6)return cands[0];d.normalize();
   let best=null,bs=-9;for(const c of cands){const a=spot(c,'a'),tx=c.y>.25?c.x:sd(c.team)*a.d,tz=c.y>.25?c.z:a.z,dx=tx-p.x,dz=tz-p.z,l=Math.hypot(dx,dz)||1,s=(dx*d.x+dz*d.z)/l;if(s>bs){bs=s;best=c;}}
   return best;}
 // 托給已經起跳的快攻手：球多久到手上。AI 照舊（最高點後 0.12 秒、至少 0.42 秒；AI 空中擊球不算晚打）
@@ -131,7 +138,7 @@ export function doSet(p,q,z){
       const e=(1-q)*.5;sendTo(airX(h,tt,fx,(rnd()-.5)*e),hy,h.z+h.vz*tt+fz*.3+(rnd()-.5)*e,tt);{const tq=typeFor(h.role,p.setType);finishSet(p,h,isQ(tq)?tq:'quick');}return;}
     let type=setTypeFor(p,h);const wantT=p.setType||'auto';if(SKs){if(wantT!=='auto')type=typeFor(h.role,wantT);else if(type==='safe')type='high';}
     if(bump&&!SKs&&tempoT(type)){type='high';if(wantT!=='auto')sayTo(p,'低手舉球，改托高球','#a9b0cc');}
-    if(!SKs&&wantT!=='auto'&&type==='safe'&&wantT!=='safe')sayTo(p,'一傳不好，改托修正高球','#a9b0cc');
+    if(!SKs&&wantT!=='auto'&&type==='safe'&&wantT!=='safe')sayTo(p,'一傳沒接好，改舉又高又慢的球','#a9b0cc');
     // 各攻擊方式：高球＝高、攻手助跑完整；平快＝低平快、攔網來不及，準度要求高；快攻＝托在舉球手身邊、攻手第一時間打
     const mz=zm(t),side=mz*(h.role==='oh'?-3.4:h.role==='op'?3.4:clamp(spot(h,'a').z*mz,-2,2)); /* side 是場地座標（藍隊鏡射） */
     let lane=type==='quick'?{d:.7,z:h.role==='mb'?mz*clamp(spot(h,'a').z*mz,-1,1.2):clamp(p.z+Math.sign(side-p.z||1)*1.3,-M.wid+.6,M.wid-.6)}:
@@ -149,7 +156,7 @@ export function doSet(p,q,z){
   let h=null,type='high';
   if(!p.human){const callers=cands.filter(calling);
     if(callers.length){if(!(planOK&&calling(P.h)))h=callers.length===1?callers[0]:pickHitter(t,callers,WORLD.ball.passQ??.7);}
-    else for(const hu of cands){if(!hu.human||planOK&&P.h===hu)continue;if(hu.run>.35&&hu.y===0&&!(planOK&&P.h.human)){h=hu;break;}}}
+    else for(const hu of cands){if(!hu.human||planOK&&P.h===hu)continue;if(hu.run>.35&&hu.y===0&&!(planOK&&P.h.human)&&rnd()<((hu.setDry||0)>=SETR.dry?1:humOpen(hu)?SETR.runOpen:SETR.run)){h=hu;break;}}}
   // 看攔網改舉（AI 舉球員）：暗號要托的攻手面前，對方攔網已經跳起來等（跟著快攻提早跳）或提早站到邊線攻手前面，
   //   而別的攻手面前沒人 → 有時臨時改托高球給別人（舉球能力越好越常看到）。原本要托給玩家的球不改，也不會突然改托給玩家
   if(!p.human&&!h&&planOK&&!P.h.human&&!SKs&&!bump){const opp=team(1-t).filter(o=>o.stun<=0&&Math.abs(o.x)<2.2),lz=c=>laneFor(c,'high').z,
@@ -174,7 +181,7 @@ export function doSet(p,q,z){
   const req=h.human&&h.reqType&&h.reqType!=='auto'&&!backRow(h);
   if(req){const w=typeFor(h.role,h.reqType),pq=WORLD.ball.passQ;type=pq>=.3||SKs?w:'safe';
     if(bump&&tempoT(type))type='high';
-    if(type!==w)sayTo(h,`一傳不夠好，${REQ_N[w]}改成${SET_N[type]}`,'#a9b0cc');} // 只有要球的人看得到
+    if(type!==w)sayTo(h,`一傳沒接好，舉不出${REQ_N[w]}，改成${SET_N[type]}`,'#a9b0cc');} // 只有要球的人看得到
   if(bump&&tempoT(type))type='high'; // 低手舉不出快攻、平快
   if(!bump&&p.role==='set'&&p.ch.id==='s2'&&rnd()<.12&&WORLD.ball.passQ>.6&&!h.human){doTip(p,.8);return;}
   const laneOf=type=>laneFor(h,type);
@@ -192,12 +199,12 @@ export function doSet(p,q,z){
   if(type==='fast')err*=1.35;else if(type==='half')err*=1.2;else if(type==='bq'||type==='bkq')err*=1.15;err*=ncSetErr(p); /* 新卡：修正舉球（沒帶＝×1） */
   lobTo(sdt*Math.max(.45,lane.d+shp.d+(rnd()-.5)*err),hitY,lane.z+(rnd()-.5)*err*1.6,apex);
   finishSet(p,h,type,bump);}
-export function finishSet(p,h,type,bump){WORLD.ball.setInfo={hitter:h,type,bump:!!bump};linkSet(p,h); /* 場上解鎖：舉球員有「超快攻連動」就用在這一球（sim/feats/effects.js） */
+export function finishSet(p,h,type,bump){for(const q of team(p.team))if(q.human&&q!==p)q.setDry=q===h?0:(q.setDry||0)+1; /* 連續幾球沒舉給這位玩家 */tipForget(p); /* 正常舉球：對手對他二次吊球的戒心降下來（ai/tipRead.js） */WORLD.ball.setInfo={hitter:h,type,bump:!!bump,jn:h&&h.jumpN||0};linkSet(p,h); /* 場上解鎖：舉球員有「超快攻連動」就用在這一球（sim/feats/effects.js） */
   // 讀舉球（對策技能）：對方舉球一出手就告訴帶這個技能的玩家托給誰
   if(h)for(const o of team(1-p.team))if(o.human&&pr(o,'c_setread'))sayTo(o,`對方舉給 ${h.ch.name}・${SET_N[type]||type}`,'#c89bff');if(p._skToss){WORLD.ball.setInfo.boost=p._skToss;p._skToss=0;WORLD.ball.trailC='#ffd23f';HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',22,4);say('神準舉球！','#ffd23f',true);}const CALL=SET_N;talk(p,(h.human?'給你・':'')+(bump?'低手・':'')+CALL[type]+'！');IO.SFX.set();}
 // 玩家畫面的舉球暗號（一傳在飛、還沒舉）：照暗號這球給你 → 球路和打點位置；給別人 → 給誰
 //   每台電腦只看自己操控的球員，連線時別人看不到給你的暗號
-export const CUE_TIP={quick:'A快：馬上衝到舉球員正前方，舉球前就起跳',bq:'B快：衝到舉球員前方約 2 公尺的黃圈，舉球前就起跳',bkq:'背快：繞到舉球員背後的黃圈，舉球前就起跳',half:'半快：往黃圈助跑，比平快早一點起跳（舉球出手前後）',fast:'平快：現在就往黃圈助跑，球一出手就起跳',high:'高球：先退到黃圈後面三公尺，球到最高點再助跑',safe:'修正球：球比較遠、比較高，看清楚再跳',back:'後排攻擊：在三公尺線後面起跳'};
+export const CUE_TIP={quick:'A快：馬上衝到舉球員正前方，舉球前就起跳',bq:'B快：衝到地上的圈（舉球員前方約 2 公尺），舉球前就起跳',bkq:'背快：繞到地上的圈（舉球員背後），舉球前就起跳',half:'半快：往地上的圈助跑，比平快早一點起跳（舉球出手前後）',fast:'平快：現在就往地上的圈助跑，球一出手就起跳',high:'高球：先往後退幾步，球飛到最高時再跑向地上的圈',safe:'慢高球：球又高又慢，看清楚再跳',back:'後排攻擊：在三公尺線後面起跳'};
 export const CUE_COL={quick:'#ff6464',bq:'#ff4f9a',bkq:'#ff7a3c',half:'#ffd84a',fast:'#ffb020',high:'#46c8ff',safe:'#b8bfd6',back:'#c08cff'};
 export function setCue(me){const b=WORLD.ball,P=b&&b.setPlan;if(!me||!me.human||WORLD.state!=='play'||!P||!P.h||b.touches!==1||b.lastTeam!==me.team||b.lastP===me&&P.h!==me||b.setter&&b.setter.human)return null;
   if(P.h!==me)return{other:P.h,type:P.type};const L=laneFor(me,P.type),k=backRow(me)?'back':P.type;return{type:P.type,k,x:sd(me.team)*L.d,z:L.z};}

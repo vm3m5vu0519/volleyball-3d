@@ -15,7 +15,7 @@ const errs = []; page.on('pageerror', e => errs.push(e.message));
 await page.goto(`http://127.0.0.1:${S.port}/test.html`); await page.waitForTimeout(2000);
 const XQ = `Object.keys(SKINS).filter(k=>/^b-x-/.test(k))`;
 for (let k = 0; k < 240; k++) { if (await page.evaluate(`BUILTIN.every(b=>SKINS[b.id]&&SKINS[b.id].gltf)&&${XQ}.length>0&&${XQ}.every(k=>SKINS[k].gltf||SKINS[k].fail)`)) break; await page.waitForTimeout(1000); }
-await page.click('#mSkin'); await page.waitForTimeout(500);
+await page.click('#mMore'); await page.click('#mSkin'); await page.waitForTimeout(500);
 // 拍的時刻（SKX.t 秒）：每個動作挑幾個有代表性的瞬間
 const SHOTS = [['stand', 1.0], ['run', 1.0], ['run', 1.15], ['ready', 1.0], ['spike', .35], ['spike', .75], ['spike', 1.0], ['spike', 1.3], ['spike', 1.7], ['bump', 1.0], ['bump', 1.6]];
 const ids = (await page.evaluate(`['__none','b-girl'].concat(${XQ})`)).filter(id => !only || only.includes(id));

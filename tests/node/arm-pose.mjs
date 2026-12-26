@@ -1,0 +1,34 @@
+// 手臂姿勢檢查：真的跑一場比賽（電腦對電腦，固定種子），看沒在碰球的時候手臂有沒有折太緊、手腕有沒有翹、手指有沒有捲太緊
+// 用法：node tests/node/arm-pose.mjs [種子] [秒數]　加 ROOT=<放 test.html 的資料夾> 可以比對別的版本；PSKIN=<外觀> 指定玩家那位的外觀
+//   加 SHOT=<圖檔名>：每種動作拍一格（正面、側面）存成 out/arm/<圖檔名>.jpg，時刻記在 out/arm/<MOM>.json；同一份時刻再跑一次別的版本，就是同一瞬間的前後對照
+//   加 CLIPS=1：不跑比賽，直接量每一段片段本身的手肘、手腕、手指（分辨問題是片段的還是我們混合出來的）
+// 數字：手肘＝上臂和前臂差幾度（0 是打直）；手腕＝前臂和手掌差幾度；手指＝0 打直、1 握起來。非碰球＝手沒有在找球、碰球後超過 0.35 秒、不在空中、不是飛撲
+import { chromium } from '@playwright/test'; import fs from 'node:fs'; import { serve } from './serve.mjs'; import { INIT } from './trace.mjs';
+const E = process.env, S = await serve([...(E.ROOT ? [E.ROOT] : []), process.cwd(), process.cwd() + '/newfiles']), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: E.SHOT ? { width: 1280, height: 720 } : { width: 320, height: 240 } }), errs = []; p.on('pageerror', e => errs.push(e.message));
+await p.addInitScript(INIT); await p.addInitScript('Object.defineProperty(window,"__skinOnlyUsed",{get:()=>false,set(){}})'); await p.goto(`http://127.0.0.1:${S.port}/test.html`); await p.waitForFunction(() => typeof TEMP_SKINS !== 'undefined' && TEMP_SKINS.filter(b => b.ch).every(b => SKINS[b.id]), null, { timeout: 90000 });
+await p.evaluate(s => { STP.off = true; MD.on = false; if (s) PF.skin = s; }, E.PSKIN || ''); await p.click('#mStart'); await p.waitForTimeout(500); if (await p.isVisible('#pGo')) await p.click('#pGo'); await p.waitForTimeout(1500); await p.evaluate('human.human=false');
+const mf = `out/arm/${E.MOM || E.SHOT}.json`, mom = E.SHOT && fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, 'utf8')) : null;
+const r = await p.evaluate(async ([seed, sec, shot, N, clips, mom, only]) => {
+  __seed(seed); const V = () => new THREE.Vector3(), A = V(), B1 = V(), C = V(), D = V(), ang = (a, b) => Math.acos(Math.max(-1, Math.min(1, a.dot(b) / (a.length() * b.length() || 1)))) * 57.3;
+  const arm = B => ['Left', 'Right'].map(s => { B[s + 'Arm'].getWorldPosition(A); B[s + 'ForeArm'].getWorldPosition(B1); B[s + 'Hand'].getWorldPosition(C); B[s + 'HandMiddle1'].getWorldPosition(D); D.sub(C); C.sub(B1); B1.sub(A); return [ang(B1, C), ang(C, D)]; });
+  if (clips) { const R = rigs.find(r => r.glb && r.glb.body), out = {}; for (const k in BODY_CLIPS) { const c = BODY_CLIPS[k], T = bodyDur(c), o = []; for (let t = 0; t <= T; t += .1) { bodyPlay(R, c, t); R.g.updateMatrixWorld(true); const q = sampleBody(c, t); o.push([t, ...arm(R.glb.B).flat(), q.L.curl, q.R.curl, q.L.fan, q.R.fan]); } out[k] = o; } return { clips: out }; }
+  const st = {}, res = [], seen = {}, W = 320, H = 420; let cv, g, n = 0; if (shot) { cv = document.createElement('canvas'); cv.width = W * 8; cv.height = H * Math.ceil(N / 4); g = cv.getContext('2d'); g.font = '15px sans-serif'; }
+  const todo = mom && new Set(mom.map(m => m[0]));
+  for (let f = 0; f < sec * 60 && (!shot || n < N); f++) {
+    if (hitstop > 0) hitstop -= 1 / 60; else { snap(); update(1 / 60); } __vt(1000 / 60); ALPHA = 1; if (shot) render(1 / 60); else players.forEach((q, j) => rigs[j] && poseRig(q, rigs[j], 1 / 60));
+    for (let j = 0; j < players.length; j++) { const q = players[j], R = rigs[j], G = R && R.glb; if (!G || !G.body || !G.B.LeftHandMiddle1 || G.body.st.w < .99) continue; const Y = G.body, k = Y.st.k, sp = Math.hypot(q.vx, q.vz), who = j === players.indexOf(human) ? '自家' : q.team === human.team ? '隊友' : '對手';
+      if (!shot) { R.g.updateMatrixWorld(true); const hit = R.ct && R.ct.w > .02 || q.hit && time - q.hit.t < .35 || q.y > 0 || q.dive > 0 || R.gup > 0 || q.loadT > 0 || toss(q); if (hit) continue; const a = arm(G.B), l = Y.st.last;
+        const key = k.replace(/[LR]$/, '') + (sp > 2 ? '跑' : sp > .4 ? '走' : ''); for (const K of ['*' + who, key]) { const o = st[K] || (st[K] = { n: 0, e: 0, w: 0, ea: 0, wa: 0, ca: 0, cm: 0, s: 0 }); ['L', 'R'].forEach((s, i) => { o.n++; if (a[i][0] > 135) o.e++; if (a[i][1] > 50) o.w++; o.ea += a[i][0]; o.wa += a[i][1]; o.ca += l[s].curl; if (a[i][0] < 15) o.s++; }); } continue; }
+      if (f % 5) continue; const key = k + (sp > 2 ? 'R' : sp > .4 ? 'w' : '') + '|' + state + (only ? '|' + who : '');
+      let id = n; if (mom) { id = mom.findIndex(m => m[0] === f && m[1] === j); if (id < 0) continue; } else { if (seen[key] || only && !new RegExp(only).test(key)) continue; if (n >= N) break; } seen[key] = 1; n++;
+      const vis = rigs.map(r => r.g.visible); rigs.forEach((r, i) => { r.g.visible = i === j; }); const v = new THREE.Vector3(0, 0, 1).applyQuaternion(R.g.quaternion), yw = Math.atan2(v.x, v.z), c = R.g.position;
+      [.25, 1.35].forEach((y, vi) => { cam.fov = 32; cam.aspect = 1280 / 720; cam.position.set(c.x + Math.sin(yw + y) * 3.4, c.y + 1.15, c.z + Math.cos(yw + y) * 3.4); cam.lookAt(c.x, c.y + 1, c.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); ballSeeThrough(false); /* 拿球時球本來會半透明、畫在最上面，拍照關掉才看得到手 */ fxRender(1 / 60); const s = renderer.domElement, sh = s.height, sw = sh * W / H, x = (id * 2 + vi) % 8 * W, yy = Math.floor((id * 2 + vi) / 8) * H; g.drawImage(s, (s.width - sw) / 2, 0, sw, sh, x, yy, W, H); g.fillStyle = '#fff'; g.fillRect(x, yy, W, 18); g.fillStyle = '#000'; g.fillText(`${id} ${key} ${q.skinId || ''}`, x + 3, yy + 14); });
+      const a = arm(G.B), l = Y.st.last; res.push([f, j, id, key, q.skinId || '', ...a.flat().map(Math.round), +l.L.curl.toFixed(2), +l.R.curl.toFixed(2)]); rigs.forEach((r, i) => { r.g.visible = vis[i]; }); }
+  }
+  function toss(q) { return state === 'serve' && server === q && ball.toss; }
+  return { st, res, img: cv && cv.toDataURL('image/jpeg', .9) };
+}, [+(process.argv[2] || 8), +(process.argv[3] || 40), !!E.SHOT, +(E.N || 32), !!E.CLIPS, mom, E.ONLY || '']);
+if (r.clips) { console.log('片段　時間:手肘左/右 手腕左/右 手指左/右'); for (const k in r.clips) console.log(k.padEnd(8), r.clips[k].map(o => `${o[0].toFixed(1)}:${o[1].toFixed(0)}/${o[3].toFixed(0)} ${o[2].toFixed(0)}/${o[4].toFixed(0)} ${o[5].toFixed(1)}/${o[6].toFixed(1)}`).join('｜')); }
+else if (E.SHOT) { fs.mkdirSync('out/arm', { recursive: true }); fs.writeFileSync(`out/arm/${E.SHOT}.jpg`, Buffer.from(r.img.split(',')[1], 'base64')); if (!mom) fs.writeFileSync(mf, JSON.stringify(r.res.map(x => x.slice(0, 4)))); r.res.forEach(x => console.log(`${x[2]} ${x[3]} ${x[4]}　手肘 ${x[5]}/${x[7]}　手腕 ${x[6]}/${x[8]}　手指 ${x[9]}/${x[10]}`)); }
+else { console.log('　　　　　　手×格數　手肘>135　手腕>50　手肘幾乎打直　平均手肘　平均手腕　平均手指'); for (const k of Object.keys(r.st).sort((a, b) => r.st[b].n - r.st[a].n)) { const o = r.st[k], q = x => `${x}（${(x / o.n * 100).toFixed(1)}%）`; console.log(`${k.padEnd(10)}${o.n}　${q(o.e)}　${q(o.w)}　${q(o.s)}　${(o.ea / o.n).toFixed(0)}　${(o.wa / o.n).toFixed(0)}　${(o.ca / o.n).toFixed(2)}`); } }
+console.log(errs.length ? '錯誤 ' + errs[0] : '沒有頁面錯誤'); await b.close(); process.exit(0);

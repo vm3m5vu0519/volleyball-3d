@@ -1,5 +1,6 @@
 // 行為比對：重構前（基準 commit 的 dist）vs 現在的工作目錄，逐格比對遊戲狀態與畫面像素。
 // 用法：node tests/node/compare.mjs [情境…] [--base <git ref>] [--self]
+//   --base-html <檔案>  基準改用這份 test.html
 //   --self  兩邊都用現在的版本（檢查比對器本身是否穩定）
 // 不一致時會印出第一個不一樣的格數和欄位差異，結束碼 1。
 import fs from 'node:fs';
@@ -15,6 +16,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const argv = process.argv.slice(2);
 const opt = k => { const i = argv.indexOf(k); return i < 0 ? null : argv.splice(i, 2)[1]; };
 const BASE = opt('--base') || '835f1f8';
+const BASEF = opt('--base-html');   // 直接給一份基準網頁（建置出來的 test.html），不從 git 拿：多人同時改、還沒 commit 時用
 const SELF = argv.includes('--self') ? (argv.splice(argv.indexOf('--self'), 1), true) : false;
 const names = argv.length ? argv : ['ui', 'net', ...Object.keys(SCENARIOS)];
 
@@ -24,7 +26,7 @@ const toTest = html => html
 
 // 基準版：從 git 取出當時的 dist，轉成 test.html，放在暫存資料夾（其餘檔案從專案根目錄找）
 const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vb-base-'));
-const baseHtml = SELF ? fs.readFileSync(path.join(ROOT, 'test.html'), 'utf8')
+const baseHtml = BASEF ? fs.readFileSync(BASEF, 'utf8') : SELF ? fs.readFileSync(path.join(ROOT, 'test.html'), 'utf8')
   : toTest(execFileSync('git', ['show', `${BASE}:dist/volleyball-3d.html`], { cwd: ROOT, maxBuffer: 1 << 28 }).toString('utf8'));
 fs.writeFileSync(path.join(baseDir, 'test.html'), baseHtml);
 

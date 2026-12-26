@@ -1,0 +1,118 @@
+import { table, range, section, Y, lerp, clamp, smooth } from './geo.js'
+import { torsoUV, shoeUV } from './paint.js'
+import { along } from './rig.js'
+import { at, FINGERS, fingerAxis } from './hand.js'
+// Measured from the turnaround sheet: [row, half width, front, back]
+export const torso = table([
+  [156, 15.5, 11, 21], [166, 16, 11, 24], [170, 25, 13, 27], [174, 37, 16, 29], [178, 45, 19, 31], [186, 49, 24, 33], [196, 49.5, 31, 34], [206, 49, 40, 35.5], [216, 49.5, 48, 35.5], [226, 50, 54, 33], [236, 50, 55, 30], [246, 47.5, 51.5, 28],
+  [256, 44.5, 48, 27.5], [266, 42, 46, 28], [278, 40.5, 45, 28.5], [290, 42, 45, 28.5], [300, 46, 46, 27], [310, 49.5, 47, 26.5], [320, 55, 47, 30], [330, 57.5, 47, 34], [340, 61.5, 44, 39], [350, 65, 43, 42.5], [360, 67.5, 41, 44.5], [370, 69.5, 39.5, 44.5], [380, 69, 38, 41], [388, 63, 35, 36], [394, 50, 27, 29]])
+// [row, centre x, half width, centre z, half depth]
+export const leg = table([[378, 35, 33.5, 1, 38], [392, 36, 33, 2, 36], [410, 36, 32.5, 2.5, 34.5], [430, 35, 30, 3, 32.5], [450, 34.5, 27, 3, 29.5], [470, 34, 23.5, 2, 26.5], [490, 33.5, 20.8, 1.5, 23], [510, 32.5, 19, 1.5, 21.5], [530, 33, 18.8, -.5, 21.5], [550, 35.5, 18.8, -7, 21.5], [570, 37, 20, -12.5, 21], [590, 37.5, 20.3, -14, 20.5], [610, 37.5, 17.6, -13.5, 18], [630, 37.5, 14.4, -13, 15.6], [650, 36.5, 11.8, -12.5, 14], [670, 35.5, 10.8, -11.5, 13], [692, 35, 11, -11, 13]])
+// arm centre line: [row, x, z, radius across, radius deep]
+export const arm = table([[180, 42, -9, 8, 10], [187, 48, -9, 13, 15], [197, 54, -9, 15.2, 17], [212, 61, -9.5, 15, 17], [230, 70, -11, 14, 16.5], [250, 80.5, -14, 13, 14.5], [270, 92, -16, 12.6, 13], [290, 104, -15.5, 12.8, 13], [310, 116, -12, 11.8, 12.4], [330, 129.5, -7, 9.8, 11], [345, 139.5, -4, 8.4, 9.8], [358, 147.5, -1, 8, 10]])
+export const torsoSkin = along([[142, 'head'], [156, 'neck2'], [168, 'neck'], [184, 'chest2'], [216, 'chest2'], [242, 'chest'], [260, 'chest'], [282, 'spine2'], [300, 'spine2'], [320, 'spine'], [332, 'spine'], [352, 'hips']])
+export const armSkin = along([[176, 'chest2'], [184, 'clavicleL'], [193, 'shoulderL'], [206, 'upperArmL'], [232, 'upTwL'], [262, 'upTwL'], [279, 'elbowL'], [296, 'lowerArmL'], [308, 'foTw1L'], [330, 'foTw2L'], [342, 'foTw2L'], [360, 'handL']])
+export const legSkin = along([[386, 'hips'], [406, 'hipL'], [432, 'upperLegL'], [508, 'upperLegL'], [531, 'kneeL'], [554, 'lowerLegL'], [668, 'lowerLegL'], [682, 'ankleL'], [694, 'footL']])
+const sole = z => { const k = smooth(16, 40, z); return [['footL', 1 - k], ['toeL', k]] }
+export function armPoint(row, u, grow = 0, deep = grow) {
+  const [x, z, rx, rz] = arm(row), x0 = arm(row - 3)[0], x1 = arm(row + 3)[0]; let dx = x1 - x0, dy = -6, l = Math.hypot(dx, dy); if (row < 196) { dx = .52; dy = -.85; l = 1 } dx /= l; dy /= l
+  const a = u * Math.PI * 2, s = Math.sin(a) * (rx + grow), c = Math.cos(a) * (rz + deep); return [x - dy * s, Y(row) + dx * s, z + c]
+}
+export const legPoint = (row, u, grow = 0) => { const [cx, w, cz, d] = leg(row), a = u * Math.PI * 2; return [cx + (w + grow) * Math.sin(a), Y(row), cz + (d + grow) * Math.cos(a)] }
+const both = f => { f(false); f(true) }
+export function skin(b) {
+  b.tag('base')
+  both(mirror => {
+    b.loft({ ts: [180, 183, 187, 192, ...range(197, 350, 6)], nA: 26, mirror, caps: [true, false], bands: [[0, 'skin']], skin: armSkin, line: r => smooth(196, 218, r), point: (r, u) => armPoint(r, u) })
+    b.loft({ ts: range(384, 690, 6), nA: 34, mirror, bands: [[0, 'skin']], skin: legSkin, shade: r => .8 * (1 - smooth(399, 404, r)), point: (r, u) => legPoint(r, u) })
+  })
+}
+export function hands(b) {
+  const palm = table([[-9, 7, 8.6, 0], [0, 6, 8.6, .3], [8, 5.6, 10, .8], [18, 5.4, 12, 1.2], [27, 4.6, 11.8, 1], [33, 3.4, 11, .6]])
+  both(mirror => {
+    const hand = (palmMat, bandsOf) => {
+    b.loft({ ts: range(-9, 33, 3.5), nA: 18, mirror, caps: [false, true], bands: [[-99, palmMat]], line: .8, skin: t => { const k = smooth(-9, 3, t); return [['foTw2L', 1 - k], ['handL', k]] }, point: (t, u) => { const [th, w, s] = palm(t), a = u * Math.PI * 2; return at(t, Math.sin(a) * th, Math.cos(a) * w + s) } })
+    FINGERS.forEach((F, i) => { const n = j => `f${i}${'abc'[j]}L`, [j0, j1, j2] = F.joints, W = along([[j0 - .12, 'handL'], [j0 + .10, n(0)], [j1 - .09, n(0)], [j1 + .07, n(1)], [j2 - .08, n(1)], [j2 + .06, n(2)]])
+      b.loft({ ts: range(0, 1, .05), nA: 12, mirror, caps: [false, true], bands: bandsOf(F, i), line: .55, skin: W, point: (s, u) => { const a = u * Math.PI * 2, k = F.thumb ? lerp(1, .6, s) : (s < .33 ? 1.14 : 1) * (1 - .24 * s) * (1 + .05 * Math.exp(-(((s - j1) / .06) ** 2)) + .05 * Math.exp(-(((s - j2) / .05) ** 2))), e = F.r * k * Math.sqrt(1 - clamp((s - .84) / .16) ** 2 * .88), [t, x, y] = fingerAxis(F, s); return at(t, x + Math.sin(a) * e, y + Math.cos(a) * e) } })
+      if (!F.thumb || true) { const [t, x, y] = fingerAxis(F, .93), r = F.r * .62; b.loft({ ts: [0, .5, 1], nA: 10, mirror, bands: [[-1, 'nail']], line: .25, skin: () => [[n(2), 1]], point: (q, u) => { const a = u * Math.PI * 2, k = 1 - q; return at(t + Math.cos(a) * r * 1.25 * k, x + r * 1.02 - .5 * k * k * Math.abs(Math.sin(a)) - .25 * k, y + Math.sin(a) * r * k) } }) } })
+    }
+    b.tag('hand'); hand('skin', () => [[-9, 'skin']])
+    b.tag('gloves'); hand('black', (F, i) => [[-9, 'black'], [F.thumb ? .42 : .34, 'skin']])
+    // wrist strap
+    b.tag('wrist')
+    b.loft({ ts: range(332, 349, 3), nA: 22, mirror, caps: [true, true], bands: [[0, 'black']], line: .8, skin: armSkin, point: (r, u) => armPoint(r, u, 2.6 + (r > 334 && r < 347 ? .8 : 0)) })
+    b.loft({ ts: range(337, 344, 2), nA: 8, closed: false, mirror, bands: [[0, 'pad']], line: .4, skin: armSkin, point: (r, u) => armPoint(r, .16 + u * .2, 4.4) })
+  })
+}
+// The neck itself: from the base of the skull and the underside of the jaw down into the collar: [row, half width, front, back]
+const neckShape = table([[114, 13.4, 2, 19], [124, 14, 4.5, 20.5], [134, 14.2, 7.2, 20.6], [143, 14.1, 9, 20], [152, 14.2, 9.8, 20], [162, 14.8, 10.2, 21.2], [176, 17, 11, 24]])
+const neckPoint = (r, u, g = 0) => { const [w, f, k] = neckShape(r), a = u * 360 > 180 ? 360 - u * 360 : u * 360, cord = .75 * Math.exp(-(((a - lerp(66, 20, clamp((r - 126) / 36))) / 9) ** 2)) + .6 * Math.exp(-((a / 8) ** 2) - ((r - 146) / 5) ** 2), [x, z] = section(u, w + cord + g, f + cord + g, k + g, 2.05); return [x, Y(r), z] }
+export function neck(b) {
+  b.tag('base')
+  b.loft({ ts: range(114, 176, 2), nA: 44, bands: [[0, 'throat']], line: r => smooth(128, 140, r), skin: torsoSkin, shade: (r, u) => { const c = Math.cos(u * Math.PI * 2); return 1.5 * smooth(151 + 2 * c, 148 + 2 * c, r) }, point: neckPoint })
+  both(mirror => { // the long neck muscle from behind the ear to the pit of the throat
+    b.strand({ id: 0, mat: 'fold', mirror, nA: 5, line: 0, calm: .9, skin: q => torsoSkin(q.row), pts: range(0, 1, .08).map(t => { const r = lerp(134, 163, t), u = lerp(58, 20, t ** .9) / 360, p = neckPoint(r, u, .12); return { p, n: [p[0], 0, p[2] + 6], w: .42 * Math.sin(Math.PI * lerp(.06, .94, t)), th: .14, row: r } }) }) })
+  b.tag('top')
+  // turned-over edge of the collar: thickness, lining, and one row of stitching
+  const edge = (t, u) => { const [g, r] = table([[0, .3, 158], [.25, .75, 155], [.45, .35, 153.1], [.6, -.9, 152.7], [.75, -1.9, 154.4], [1, -2.2, 168]])(t), [x, z] = section(u, 16.8 + g, 12.5 + g, 23 + g); return [x, Y(r), z] }
+  b.loft({ ts: range(0, 1, .05), nA: 44, flip: true, bands: [[-1, 'black']], line: t => t < .7 ? 1 : 0, shade: t => t > .72 ? 2 : 0, skin: (t, u, p) => torsoSkin(746 - p[1]), point: edge })
+  b.loft({ ts: [0, .5, 1], nA: 44, bands: [[-1, 'seam']], line: 0, skin: () => torsoSkin(160), point: (t, u) => { const [x, z] = section(u, 17, 12.7, 23.2); return [x, Y(159.8 + t * .7), z] } })
+}
+// 素體：衣服底下的身體，穿著貼身衣物。衣服穿上時這幾塊會收起來（geo.js 的 COVER）
+const footTable = table([[-31, 5, 14], [-28, 8.5, 34], [-23, 10.4, 54], [-14, 11.4, 64], [-4, 11.8, 65], [3, 12.2, 58], [10, 12.8, 47], [20, 14, 34], [32, 15.4, 24], [43, 15, 17.5], [51, 12, 13], [57, 5.5, 8]])
+export function under(b) {
+  b.loft({ ts: range(168, 394, 4), nA: 72, tags: [[0, 'under.top'], [332, 'under.hip']], caps: [false, true], bands: [[0, 'skin'], [203, 'under'], [288, 'skin'], [345, 'under']], skin: torsoSkin, point: (r, u) => { const [w, f, k] = torso(r), [x, z] = section(u, w - .5, f - .5, k - .5, 2.2); return [x, Y(r), z] } })
+  b.tag('under.top'); b.loft({ ts: range(160, 180, 2), nA: 44, bands: [[0, 'skin']], line: 0, skin: r => torsoSkin(r), point: (r, u) => { const k = smooth(163, 180, r), [x, z] = section(u, lerp(15, 37, k * k), lerp(10.5, 18.5, k), lerp(21.5, 30.5, k)); return [x, Y(r), z] } })
+  both(mirror => {
+    b.tag('under.hip'); b.loft({ ts: range(372, 407, 5), nA: 34, mirror, bands: [[0, 'under']], skin: legSkin, point: (r, u) => legPoint(r, u, .9) })
+    b.tag('foot'); b.loft({ ts: range(-31, 57, 4), nA: 24, mirror, caps: [true, true], bands: [[-99, 'white']], skin: (z, u, p) => { const k = smooth(48, 66, p[1]); return [...sole(z).map(([n, w]) => [n, w * (1 - k)]), ['ankleL', k]] }, point: (z, u) => { const [w, h] = footTable(z), a = u * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); return [36 + w * Math.sign(s) * Math.abs(s) ** .8 + Math.max(0, z) * .05, .8 + (h - .8) * (.5 + .5 * Math.sign(c) * Math.abs(c) ** .75), z] } })
+  })
+}
+export function outfit(b) {
+  under(b)
+  // sports top and shorts: one painted surface
+  b.loft({ ts: range(168, 394, 4), nA: 72, tags: [[0, 'top'], [332, 'shorts']], closed: false, caps: [false, true], bands: [[0, 'paint']], skin: torsoSkin, extra: (r, u) => torsoUV(r, u), point: (r, u) => { const [w, f, k] = torso(r), g = r > 332 ? 1.2 : 0, [x, z] = section(u, w + g, f + g, k + g, 2.2); return [x, Y(r), z] } })
+  b.tag('top')
+  b.loft({ ts: range(154, 176, 3), nA: 34, bands: [[0, 'black']], skin: r => torsoSkin(r), shade: r => .35 * (1 - smooth(160, 168, r)), point: (r, u) => { const k = smooth(164, 176, r), [x, z] = section(u, lerp(16.8, 30, k * k), lerp(12.5, 16, k), lerp(23, 30, k)); return [x, Y(r) + (r < 156 ? 1 : 0), z] } })
+  // belt with orange loops and a buckle
+  b.tag('belt')
+  const belt = (r, u, g) => { const [w, f, k] = torso(323), [x, z] = section(u, w + 3 + g, f + 2.6 + g, k + 3 + g, 2.3); return [x, Y(r) - 3 * Math.cos(u * Math.PI * 2) + (r - 322) * -.02, z] }
+  b.loft({ ts: range(313, 332, 3), nA: 60, caps: [false, false], bands: [[0, 'black']], skin: torsoSkin, point: (r, u) => belt(r, u, 0) })
+  for (const c of [.088, -.088, .232, -.232, .41, -.41]) b.loft({ ts: range(311, 334, 4), nA: 5, closed: false, bands: [[0, 'orange']], line: .6, skin: torsoSkin, point: (r, u) => belt(r, c + (u - .5) * .034, 1.3) })
+  b.loft({ ts: range(312, 334, 3), nA: 10, closed: false, bands: [[0, 'metal']], line: .8, skin: torsoSkin, point: (r, u) => belt(r, (u - .5) * .082, 2.6) })
+  b.loft({ ts: range(315, 331, 3), nA: 6, closed: false, bands: [[0, 'black']], line: .3, skin: torsoSkin, point: (r, u) => belt(r, -.018 + (u - .5) * .026, 3.2) }); b.loft({ ts: range(315, 331, 3), nA: 6, closed: false, bands: [[0, 'black']], line: .3, skin: torsoSkin, point: (r, u) => belt(r, .019 + (u - .5) * .03, 3.2) })
+  both(mirror => {
+    // short legs of the shorts with orange piping
+    const hem = u => 397 + 3 * Math.cos((u - .75) * Math.PI * 2)
+    b.tag('shorts')
+    b.loft({ ts: range(0, 1, .1), nA: 34, mirror, bands: [[-1, 'black'], [.82, 'orange']], skin: (t, u) => legSkin(lerp(372, hem(u), t)), point: (t, u) => { const r = lerp(372, hem(u), t); return legPoint(r, u, 2.4 + .8 * t) } })
+    const side = r => r < 384 ? (() => { const [w, f, k] = torso(r), [x, z] = section(.245, w + 1.8, f + 1.8, k + 1.8, 2.2); return [x, Y(r), z] })() : legPoint(r, .25, 3.4)
+    b.strand({ id: 0, mat: 'orange', mirror, nA: 6, line: .7, calm: .8, skin: q => q.row < 384 ? torsoSkin(q.row) : legSkin(q.row), pts: range(334, 398, 5).map(r => ({ p: side(r), n: [1, 0, .15], w: 2.6, th: .7, row: r })) })
+    const pocket = [[.112, 334], [.118, 339], [.135, 343.5], [.162, 346.5], [.205, 348.5]].map(([u, r]) => { const [w, f, k] = torso(r), [x, z] = section(u, w + 1.6, f + 1.6, k + 1.6, 2.2); return { p: [x, Y(r), z], n: [.6, 0, .8], w: 1.3, th: .7, row: r } })
+    b.strand({ id: 0, mat: 'orange', mirror, nA: 6, line: .4, calm: .8, skin: q => torsoSkin(q.row), pts: pocket })
+    // knee pads: sleeve, orange edge, moulded shield
+    b.tag('knee')
+    b.loft({ ts: range(496, 566, 4), nA: 34, mirror, bands: [[0, 'black'], [560, 'orange']], skin: legSkin, point: (r, u) => legPoint(r, u, 1.9 + .5 * Math.sin(r * .5 + 3 * Math.sin(u * 6.28)) * smooth(.25, .5, Math.abs(u - .5) < .3 ? .5 : 0)) })
+    const shield = (t, u, k) => { const a = u * Math.PI * 2, r = 530 - 21 * k * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .55 * (1 - t), x = 15 * k * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** .6 * (1 - t) * (1 - .12 * (r - 530) / 21), [cx, w, cz, d] = leg(r), q = Math.sqrt(1 - Math.min(.9, Math.abs(x) / (w + 4)) ** 2); return [cx + x, Y(r), cz + (d + 1.5 + (k === 1 ? 5 : 6.6) * Math.min(1, t * 5)) * q] }
+    for (const [k, m] of [[1, 'black'], [.72, 'pad']]) b.loft({ ts: [0, .1, .2, .45, .75, 1], nA: 24, mirror, bands: [[-1, m]], line: .7, skin: () => [['kneeL', 1]], point: (t, u) => shield(t, u, k) })
+    b.tag('shoes'); shoe(b, mirror)
+  })
+  // thigh strap, her left leg only
+  b.tag('strap')
+  const strap = (r, u, g) => { const p = legPoint(r, u, 1.6 + g); p[1] += 2.5 * Math.sin(u * Math.PI * 2); return p }
+  b.loft({ ts: range(437, 450, 3), nA: 34, bands: [[0, 'black']], skin: legSkin, point: (r, u) => strap(r, u, 0) }); b.loft({ ts: range(436, 451, 3), nA: 8, closed: false, bands: [[0, 'orange']], line: .7, skin: legSkin, point: (r, u) => strap(r, .07 + .1 * u, 1) })
+}
+// Sneaker, from the enlarged side view: [z, half width, height of the upper]
+const last = table([[-37, 9, 34], [-34, 12.5, 50], [-28, 14.5, 56], [-18, 15.5, 54], [-7, 15.8, 52], [0, 16, 56], [7, 16.4, 60], [13, 16.8, 55], [20, 17.6, 47], [31, 19.6, 35], [44, 19.8, 28.5], [53, 16.5, 24.5], [58, 12.5, 20], [61, 8, 15]])
+function shoe(b, mirror) {
+  const pt = (z, u) => { const [w, h] = last(z), a = u * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), y = 7 + (h - 7) * (.5 + .5 * Math.sign(c) * Math.abs(c) ** .7), k = clamp((y - 12) / 46), n = Math.sign(s) * Math.abs(s) ** .62; return [37.5 + w * n * (1 - .34 * k * smooth(-40, -20, z)) + Math.max(0, z) * .06, y, z] }
+  b.loft({ ts: range(-37, 61, 3.2), nA: 30, mirror, caps: [true, true], bands: [[-99, 'paint']], skin: sole, extra: (z, u) => shoeUV(z, pt(z, u)[1]), point: pt })
+  const base = (z, u, h0, h1, g) => { const [w] = last(clamp(z, -37, 61)), a = u * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), toe = 5 * smooth(38, 64, z) ** 2; return [37.5 + (w + g) * Math.sign(s) * Math.abs(s) ** .5 + Math.max(0, z) * .06, lerp(h0, h1, .5 + .5 * Math.sign(c) * Math.abs(c) ** .35) + toe, z * 1.03] }
+  b.loft({ ts: range(-37, 61, 4), nA: 22, mirror, caps: [true, true], bands: [[-99, 'white']], line: .8, skin: sole, point: (z, u) => base(z, u, 3, 13 + 2 * smooth(0, -30, z), 2.4) })
+  b.loft({ ts: range(-37, 61, 4), nA: 18, mirror, caps: [true, true], bands: [[-99, 'black']], line: .8, skin: sole, point: (z, u) => base(z, u, .3, 4.6, 2.8) })
+  const top = z => last(z)[1] + .6, S = pts => b.strand({ id: 0, mat: 'orange', mirror, nA: 6, line: .5, calm: .3, skin: q => sole(q.p[2]), pts: pts.map(([x, z, up = 0, w = 1.7]) => ({ p: [38.5 + x + z * .04, top(z) - Math.abs(x) * .22 + up, z], n: [0, .8, .6], w, th: 1.1, row: 0 })) })
+  for (const z of [16, 22, 28, 34]) for (const s of [1, -1]) S([[-8 * s, z - 2], [-4 * s, z], [0, z + 1.5, .8], [4 * s, z + 3], [8 * s, z + 4]])
+  for (const s of [1, -1]) { S([[0, 13, 1.5, 1.4], [5 * s, 12, 4, 1.8], [10 * s, 13, 3, 1.8], [11 * s, 17, 0, 1.6], [6 * s, 17, 1, 1.4], [0, 14, 1.8, 1.2]]); S([[0, 14, 2, 1.4], [4 * s, 19, 2, 1.4], [8 * s, 25, 1.5, 1.4], [10 * s, 30, 1, 1.2]]) }
+  b.loft({ ts: range(0, 1, .2), nA: 10, mirror, caps: [true, true], bands: [[-1, 'black']], line: .8, skin: () => [['footL', 1]], point: (t, u) => { const a = u * Math.PI * 2; return [37 + (8.5 - 1.5 * t) * Math.sin(a), 53 + 13 * t + 1.6 * Math.cos(a), 7 + 2 * t - 2 * Math.cos(a)] } }) // tongue
+  b.strand({ id: 0, mat: 'orange', mirror, nA: 6, line: .5, skin: () => [['footL', 1]], pts: [[52, -33], [60, -35.5], [63, -38.5], [58, -40], [48, -38.5]].map(([y, z]) => ({ p: [36.5, y, z], n: [0, 0, -1], w: 3, th: 1, row: 0 })) })
+}

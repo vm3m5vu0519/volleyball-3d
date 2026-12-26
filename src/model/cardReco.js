@@ -29,3 +29,20 @@ export function roleLoadout(role,cap){const d=defLoadout(role),by=(a,b)=>cardSco
   if(cap.act>1){const a=TSK.filter(s=>s.act&&s.id!==d.act&&cardFits(s,role)).sort(by)[0];if(a)lo.act2=a.id;}
   for(const s of TSK.filter(s=>!s.act&&cardFits(s,role)).sort(by)){if(lo.pas.length>=cap.pas)break;if(!lo.pas.includes(s.id))lo.pas.push(s.id);}
   return lo;}
+
+// 配好的套路（2026-12-25，暫時版）：每個位置三套，各有一個打法方向；玩家一次換上整套，不用從四十幾張裡自己挑
+//   act 依序是第 1、第 2 張主動卡（只開一格就只帶第 1 張）；pas 照重要順序，格子不夠就少帶後面的
+export const KITS={
+  oh:[{id:'gun',name:'重砲',tip:'一有機會就硬打',col:'#ff9a3c',act:['power','pierce'],pas:['a_pow','a_tool','p_streak','a_trans']},
+      {id:'art',name:'巧打',tip:'看空檔打、吊、繞過攔網',col:'#5ad1ff',act:['precise','feint'],pas:['a_aim','a_tool','a_trans','d_pass']},
+      {id:'all',name:'攻守全能',tip:'自己接、自己扣',col:'#3ee0a0',act:['eye','power'],pas:['d_pass','a_trans','d_float','a_pow']}],
+  op:[{id:'gun',name:'重砲',tip:'前後排都硬打',col:'#ff9a3c',act:['power','pipe'],pas:['a_pow','a_tool','p_streak','a_trans']},
+      {id:'art',name:'巧打',tip:'繞過攔網、打邊角',col:'#5ad1ff',act:['curve','feint'],pas:['a_aim','a_tool','b_reach','p_clutch']},
+      {id:'net',name:'網前壓制',tip:'攔網和扣球一起來',col:'#7af0c0',act:['wall','power'],pas:['b_reach','b_str','a_pow','b_venge']}],
+  mb:[{id:'net',name:'銅牆',tip:'專心攔網得分',col:'#7af0c0',act:['wall','kill'],pas:['b_reach','b_str','b_soft','b_venge']},
+      {id:'gun',name:'快攻手',tip:'攔完馬上打快攻',col:'#ff9a3c',act:['power','wall'],pas:['a_pow','b_reach','a_tool','b_str']},
+      {id:'soft',name:'撐球反擊',tip:'把球攔高給隊友打',col:'#9ad8ff',act:['softblk','wall'],pas:['b_reach','b_soft','c_high','b_str']}],
+  set:[{id:'brain',name:'司令塔',tip:'每顆都舉到位',col:'#ffd23f',act:['toss','allout'],pas:['s_toss','s_quick','s_fix','c_setread']},
+      {id:'serve',name:'發球手',tip:'用發球破壞對方一傳',col:'#ff6b6b',act:['ace','toss'],pas:['s_serve','s_scout','c_seam','s_toss']},
+      {id:'lead',name:'隊長',tip:'讓隊友一直有技能放',col:'#ffb86b',act:['cheer','timeout'],pas:['c_lead','s_toss','d_charge','d_dive']}]};
+export const kitsOf=(role,cap)=>(KITS[role]||KITS.oh).map(k=>{const lo={act:k.act[0],pas:k.pas.slice(0,cap.pas)};if(cap.act>1&&k.act[1])lo.act2=k.act[1];return{...k,lo};});

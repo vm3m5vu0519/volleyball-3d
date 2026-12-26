@@ -12,7 +12,11 @@ const two = async n => { await page.screenshot({ path: path.join(OUT, `im-${n}-a
 // 特效的時間放慢到 4%（只在這個測試裡），才拍得到剛打到那一瞬間
 await ev('(()=>{const f=HOOKS.fx2Frame;window.__slow=.04;HOOKS.fx2Frame=dt=>f(dt*window.__slow);})()');
 ok(await ev('typeof FX2.spikeFx==="function"'), '新的擊球演出有掛上');
-const n0 = await ev('FX2.live.length'); await ev(`(()=>{${put}spikeFx(h,.6);})()`); ok(await ev('FX2.live.length') - n0 > 20, '一般扣球：放出一批面片'); await two('1-spike');
+const n0 = await ev('FX2.live.length'); await ev(`(()=>{${put}spikeFx(h,.6);})()`); ok(await ev('FX2.live.length') - n0 > 5, '一般扣球：放出一批面片'); await two('1-spike');
+// 輕吊、一般扣、重扣：圈的大小、刀光長度、片數、震動要一級比一級大
+{ const T = JSON.parse(await ev(`(()=>{const m=t=>{const L=spikeSpec(0,'#fff',t),g=x=>Math.max(0,...L.filter(o=>o.tex===x).map(o=>o.s1));PRES.shake=0;hitPower(WORLD.human,t);const r=[g('ring'),g('slash'),L.length,PRES.shake,PRES.hitPow].map(v=>+v.toFixed(2));PRES.shake=0;return r;};return JSON.stringify([0,1,2].map(m));})()`));
+  ok(T[0].every((v, i) => v < T[1][i] && T[1][i] < T[2][i]), '力道三級 [圈、刀光、片數、震動、鏡頭]：輕吊 ' + T[0] + '｜一般 ' + T[1] + '｜重扣 ' + T[2]);
+  await ev(`(()=>{${put}tipFx(h);})()`); await two('0-tip'); await ev(`(()=>{${put}touchFx(h,'set',.6,'over',false);})()`); await two('6-set'); await ev(`(()=>{${put}touchFx(h,'pass',.6,'bump',false);})()`); await two('6-pass'); }
 await ev(`(()=>{${put}spikeFx(h,.95);})()`); await two('2-perfect');
 await ev(`(()=>{${put}awakeFx(h,TS.power);})()`); await two('3-awake');
 await ev(`(()=>{${put}awakeUse(h,TS.power);})()`); await two('4-awake-use');

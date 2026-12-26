@@ -16,7 +16,7 @@ const ONLY = process.argv[5] ? process.argv[5].split(',') : null;   // 只拍這
 fs.mkdirSync(OUT, { recursive: true });
 
 // 動作：名稱 → [影格數, 每幾格拍一張, 要拍幾次]
-const WANT = { jump: [24, 3, 3], bump: [10, 2, 2], over: [10, 2, 1], dive: [20, 3, 1], serve: [24, 3, 2], run: [16, 2, 1], ready: [8, 4, 1], point: [16, 8, 2], spike: [40, 1, 2] };   // spike＝扣球逐格（起跳離地後每一格都拍）
+const WANT = { jump: [24, 3, 3], bump: [10, 2, 2], over: [10, 2, 1], dive: [20, 3, 1], serve: [24, 3, 2], run: [16, 2, 1], ready: [8, 4, 1], point: [16, 8, 2], spike: [40, 1, 2], block: [16, 3, 1], lose: [16, 7, 1], stun: [24, 4, 1] };   // spike＝扣球逐格（起跳離地後每一格都拍）
 if (ONLY) for (const k in WANT) if (!ONLY.includes(k)) delete WANT[k];
 
 const DRIVER = `async (o)=>{
@@ -24,6 +24,7 @@ const DRIVER = `async (o)=>{
   const tagOf=p=>p.stun>0?'stun':p.dive>0?'dive':p.rec>0?'getup':p.swing>0?p.pose:p.loadT>0?'load':p.landT>0?'land':p.y>0?'air':p.ready?'ready':Math.hypot(p.vx,p.vz)>.12?'run':'idle';
   const trig=p=>{const sp=Math.hypot(p.vx,p.vz),po=p.swing>0?p.pose:'';
     if(o.want.spike&&left.spike>0&&p.y>.3&&p.vy<2.6&&ball&&ball.setInfo&&ball.setInfo.hitter===p)return 'spike';
+    if(o.want.block&&left.block>0&&p.y>.02&&p.vy>2&&Math.abs(p.x)<1.4&&state==='play'&&ball&&ball.lastTeam!==p.team&&Math.sign(ball.x)!==sd(p.team))return 'block';if(o.want.stun&&p.stun>0)return 'stun';if(o.want.lose&&state==='point'&&stT>.3&&stT<.4&&p.team!==window.ptWin&&p.y<=0&&p.dive<=0&&p.rec<=0)return 'lose';
     if(p.loadT>0&&p.y<=0)return 'jump';if(p.dive>0)return 'dive';if(po==='bump'||po==='dig')return 'bump';if(po==='over')return 'over';
     if(state==='serve'&&server===p&&ball&&ball.toss)return 'serve';if(state==='point'&&stT>.4&&stT<.55&&p.team===window.ptWin&&p.y<=0&&p.dive<=0&&p.rec<=0)return 'point';/* 得分慶祝：等撲球、落地這些收完才開始拍，只拍贏的那一隊 */
     if(p.y<=0&&sp>3.2&&state==='play')return 'run';if(p.ready&&p.y<=0&&sp<.3&&state==='play')return 'ready';return null;};
@@ -49,7 +50,7 @@ const DRIVER = `async (o)=>{
 }`;
 
 const S = await serve([ROOT]);
-const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ args: [...(process.env.GPU ? ['--use-gl=angle', '--use-angle=d3d11'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 560, height: 560 } });
 const errs = []; page.on('pageerror', e => errs.push(e.message));
 await page.addInitScript(INIT);
@@ -62,6 +63,8 @@ for (let k = 0; k < 90; k++) {
 await page.evaluate('S.gfx=1;applyGfx()');
 await page.click('#mStart'); await page.click('#pGo'); await page.waitForTimeout(300);
 await page.evaluate('human.human=false');
+// 環境變數 SKIN＝角色代號：我方全部換成這個角色再拍（例：SKIN=b-t-haru）
+if (process.env.SKIN) await page.evaluate(async id => { if (!SKINS[id] || !SKINS[id].gltf) { const b = [...BUILTIN, ...TEMP_SKINS].find(x => x.id === id); SKINS[id] = Object.assign(await loadOne(b), { builtin: 1, flatHair: b.flatHair, tall: b.tall }); } for (const p of players) if (p.team === 0) { p.skinId = id; p.noSkin = false; } rebuildRigs(); }, process.env.SKIN);
 const r = await page.evaluate(`(${DRIVER})(${JSON.stringify({ want: WANT, ang: ANG, seed: SEED, steps: 60 * 60 * 6 })})`);
 for (const k in r.out) fs.writeFileSync(path.join(OUT, k + '.jpg'), Buffer.from(r.out[k].split(',')[1], 'base64'));
 console.log('已拍：' + Object.keys(r.out).join('、'));

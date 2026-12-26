@@ -1,13 +1,16 @@
 // AI 進攻選擇、落點
 import { clamp, rnd } from '../../core/math.js';
+import { SMARTR } from '../../data/balance.js';
 import { M } from '../../data/court.js';
+import { D } from '../../data/difficulty.js';
 import { aiToolShotWeight, attackIQ } from '../../model/mechanics.js';
 import { aiMul } from '../../model/tune.js';
 import { aiAim } from '../actions/aim.js';
 import { blockRead } from '../actions/block.js';
 import { RSTAT2, openAt, openSpot } from './react.js';
 import { is6 } from '../rules/rotation.js';
-import { team } from '../world.js';
+import { tipMem } from './tipRead.js';
+import { WORLD, team } from '../world.js';
 import { hasT } from '../traits.js';
 import { psOf } from '../../data/playstyles.js';
 import { shotMul } from './mood.js';
@@ -42,8 +45,19 @@ export function aiPlan(p){const B=blockRead(p.team),t=p.team,cross=-Math.sign(p.
   if(sm&&w.seam)w.seam*=clamp(sm.w/4,.6,1.7);
   // 調整面板的進攻風格：積極＝多重扣、打手，消極＝多吊球、短球（預設倍率是 1，不改變原本的機率）
   const ag=aiMul(p,'atk',.4,1.8);if(ag!==1){w.power*=ag;w.tip/=ag;w.short/=ag;w.roll/=ag;}
+  if(D(p).smart)smartW(p,w); // 困難以上的對手：照攔網人數選
   if(learnOn(p)){w.tip*=LEARNED.atk.tip;w.roll*=LEARNED.atk.tip;}   // 電腦學我的打法：使用者不吊球
   let r=rnd()*Object.values(w).reduce((a,b)=>a+b,0);for(const k in w){r-=w[k];if(r<=0)return{k,B};}return{k:'power',B};}
+// 困難以上的對手怎麼選球路：兩人以上攔＝網前沒人守就吊、不然找打手；沒人攔＝全力扣，不吊。被對手記住在吊（tipRead.js 戒心）就少吊
+// 決定球路是在攻手起跳的時候，攔網的人通常還沒跳：站到網前、對著這個攻手就算
+const inBlk=(b,z)=>b.stun<=0&&Math.abs(b.x)<1.5&&Math.abs(b.z-z)<1.7;
+const blkN=(t,z)=>team(1-t).filter(b=>inBlk(b,z)).length;
+// 攔網手後面有沒有人守（正在攔網的人不算：他們要落地轉身才追得到）
+const backOpen=(t,z0,z)=>!team(1-t).some(b=>!inBlk(b,z0)&&Math.hypot(Math.abs(b.x)-2.6,b.z-z)<SMARTR.near);
+function smartW(p,w){const t=p.team,n=blkN(t,p.z),m=tipMem(p);
+  if(n>=2){if(backOpen(t,p.z,p.z*.6)){w.tip*=1+(SMARTR.tip-1)*(1-m);w.roll*=1+(SMARTR.tip-1)*.5*(1-m);}else w.tip*=.4;w.tool*=SMARTR.tool;}
+  else if(n===0){w.tip*=.2;w.roll*=.3;for(const k of ['power','line','cut'])w[k]*=SMARTR.open;}
+  if(m>.5){w.tip*=.3;w.roll*=.5;}}
 export function planAim(p,k,B){const t=p.team,cross=-Math.sign(p.z||1),side=Math.sign(p.z||1);
   if(learnOn(p)&&!softShot(k)&&k!=='tool'){const a=learnAtkAim(p);if(a)return a;}   // 電腦學我的打法：落點照使用者的遠近、直線斜線比例，挑空檔
   if(k==='short')return{d:2+rnd()*1.6,z:cross*(1.5+rnd()*2.5)};

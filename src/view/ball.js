@@ -3,7 +3,12 @@ import { rnd } from '../core/math.js';
 import { BR } from '../data/court.js';
 import { WORLD } from '../sim/world.js';
 import { OUTM, TH, ctex, scene } from './renderer.js';
-export let bTex, ballM, ballMesh, glow, _sq, _sa;
+export let bTex, ballM, ballMesh, glow, _sq, _sa, ballOut;
+// 特效出現時球畫在特效上面（特效不看深度，會蓋住球）；球在網子另一邊時先畫球、再畫網子，前後才不會看錯
+//   回傳 front，render.js 用它決定特效那一層要在球之前的哪一段畫：不管球在哪一邊，特效都在球下面
+export function ballOrder(cx){const front=ballMesh.position.x*cx>0||Math.abs(ballMesh.position.x)<.15;ballMesh.renderOrder=front?6.1:.6;ballMesh.children[0].renderOrder=front?6:.5;return front;}
+// 自己拿著球準備發球時，球在胸前被自己的背擋住 → 不看深度、畫在最上面，稍微透明（看得出是在身體前面）
+export function ballSeeThrough(on){if(ballM.depthTest===!on)return;ballM.depthTest=ballOut.depthTest=!on;ballM.opacity=on?.62:1;ballOut.opacity=on?.75:1;}
 
 // 球、影子、落點、拖影、粒子
 // 球：經典 18 片排球（6 個面、每面 3 條皮片，相鄰面的皮片方向互相垂直），皮片之間有縫線凹槽
@@ -37,8 +42,8 @@ bTex=ctex(1536,1024,(c,w,h)=>{const fw=w/3,fh=h/2;
     for(let k=1;k<3;k++){if(vert)seam(ox+k*fw/3,oy,ox+k*fw/3,oy+fh);else seam(ox,oy+k*fh/3,ox+fw,oy+k*fh/3);}
     seam(ox,oy,ox+fw,oy);seam(ox,oy+fh,ox+fw,oy+fh);seam(ox,oy,ox,oy+fh);seam(ox+fw,oy,ox+fw,oy+fh);}});
 bTex.anisotropy=8;
-ballM=new TH.MeshPhongMaterial({map:bTex,shininess:28,specular:new TH.Color('#3a3a3a'),emissive:new TH.Color('#000')});
-ballMesh=new TH.Mesh(ballGeo(BR*1.15,10),ballM);ballMesh.castShadow=false;   /* 2026-12-04 使用者：「球的陰影有兩個」→ 球正下方本來就有一個圓影（markers.js 的 blob，判斷落點用），中、高畫質時又多一個照燈光方向斜出去的真影子。只留正下方那個 */scene.add(ballMesh);{const o=new TH.Mesh(ballMesh.geometry,OUTM);o.scale.setScalar(1.06);ballMesh.add(o);}
+ballM=new TH.MeshPhongMaterial({map:bTex,shininess:28,specular:new TH.Color('#3a3a3a'),emissive:new TH.Color('#000'),transparent:true});
+ballMesh=new TH.Mesh(ballGeo(BR*1.15,10),ballM);ballMesh.castShadow=false;   /* 2026-12-04 使用者：「球的陰影有兩個」→ 球正下方本來就有一個圓影（markers.js 的 blob，判斷落點用），中、高畫質時又多一個照燈光方向斜出去的真影子。只留正下方那個 */scene.add(ballMesh);{const o=new TH.Mesh(ballMesh.geometry,ballOut=Object.assign(OUTM.clone(),{transparent:true}));o.scale.setScalar(1.08);ballMesh.add(o);}
 glow=new TH.Mesh(new TH.SphereGeometry(BR*2.4,16,12),new TH.MeshBasicMaterial({color:'#ff8a2a',transparent:true,opacity:.35,blending:TH.AdditiveBlending,depthWrite:false}));scene.add(glow);
 }
 

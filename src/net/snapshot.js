@@ -26,5 +26,5 @@ export function netSnap(){const P=[];
   const now=performance.now()-(NET.lagMs||0),ak={};for(const p of WORLD.players)if(p.rc&&p.rc.n!==undefined)ak[p.owner]=[p.rc.n,Math.round(now-p.rc.at),Math.round(spd(p)*1000)/1000]; /* 第三個：房主算出來這個人現在的跑速。能力值（st）不在快照裡，房主開賽時又會加王牌、技能樹的加成，成員自己算會不一樣，預測就一直被修正 */
   const ev=NET.ev;NET.ev=[];return{t:'s',ht:Math.round(now*10)/10,P,B,G,ev,ak};}
 
-export function init_net_snapshot(){NET_SKIP=new Set(['ch','st','ox','oy','oz','oyaw','holdP','hitS','rc','owner','pname','rolls','diveAim']);
+export function init_net_snapshot(){NET_SKIP=new Set(['ch','st','ox','oy','oz','oyaw','holdP','hitS','rc','owner','pname','rolls','diveAim','away','awayAt']);
 }

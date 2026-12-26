@@ -1,5 +1,5 @@
 // 鏡頭模式、轉播鏡頭、震動
-import { angDiff, clamp, lerp, rnd } from '../core/math.js';
+import { angDiff, clamp, lerp } from '../core/math.js';
 import { HANDUP, M } from '../data/court.js';
 import { CAMC, camLook } from '../input/camera.js';
 import { S } from '../model/settings.js';
@@ -57,14 +57,19 @@ function fpTrack(h,hx,hz,hy,dt){const m=fpMode(h),B=WORLD.ball,lv=S.fpTrack===un
     const tb=-Math.atan2(by-(cs.l+hy),Math.max(.4,d))+(FPT.on?.2:.12),w=!FPT.on&&h.y<=.05?clamp((3-Math.hypot(d,by-(cs.l+hy)))/3,0,.6):0;
     CAMC.camPitchT+=(clamp(tb+(.6-tb)*w,-1.3,.9)-CAMC.camPitchT)*k;}
   FPT.ly=CAMC.camYawT;FPT.lp=CAMC.camPitchT;}
+// 鏡頭震動：幾個不同頻率的正弦相加（連續的晃，不是每格亂跳），幅度跟以前每格亂跳的那版一樣大（取平方會讓球落地的小震動整個消失）。不用比賽的亂數
+let shkT=0;const SHK=[0,0,0];
+function shakeOff(dt,k){shkT+=dt;const n=Math.min(1,PRES.shake),a=n>0?n*k:0,t=shkT;SHK[0]=a*(Math.sin(t*47)+.5*Math.sin(t*83+1.3));SHK[1]=a*(Math.sin(t*53+2.1)+.5*Math.sin(t*91+.4));SHK[2]=a*.6*Math.sin(t*41+4);return SHK;}
 export const cs={d:4.4,l:.2,pt:0,f:62};export let blurPx=0;export let baseFov=70;
 // 王牌登場演出的鏡頭（PRES.intro＝{p, t}，ui/entrance.js 推進時間）：
 //   0～1.6 秒從遠處低角度推近到臉前（環繞約 40 度），稱號砸下來時震一下，之後很慢地繞、再貼近一點
 function introCam(dt){const I=PRES.intro,p=I.p,t=I.t,e=x=>1-Math.pow(1-clamp(x,0,1),3),a=e(t/1.6),b=clamp((t-1.6)/5,0,1);
   const ang=p.yaw+lerp(-.65,.12,a)+.28*b,dist=lerp(6.4,1.85,a)-.25*b,hy=lerp(.65,1.38,a),look=1.38+.04*Math.sin(t*1.3);
   camS.p.set(p.x+Math.sin(ang)*dist,hy,p.z+Math.cos(ang)*dist);camS.l.set(p.x,lerp(1.1,look,a),p.z);
-  const s=PRES.shake>0?PRES.shake*.12:0;cam.position.set(camS.p.x+(rnd()-.5)*s,camS.p.y+(rnd()-.5)*s,camS.p.z+(rnd()-.5)*s);if(PRES.shake>0)PRES.shake=Math.max(0,PRES.shake-dt*1.5);
+  const s=shakeOff(dt,.04);cam.position.set(camS.p.x+s[0],camS.p.y+s[1],camS.p.z+s[2]);if(PRES.shake>0)PRES.shake=Math.max(0,PRES.shake-dt*1.5);
   cam.lookAt(camS.l);const f=lerp(46,30,a)-2*b;if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix();}baseFov=f;camShot='intro';}
+// 贏球不再把鏡頭推到 3D 模型臉前（2026-12-26 使用者：近看只有立繪及格）；改成鏡頭停在原地，立繪站到畫面旁邊（ui/pointArt.js）
+let camPunch=0,_wv;
 export function updateCamera(dt){
   if(PRES.intro&&PRES.intro.p){introCam(dt);return;}
   camLook(dt);const mode=S.cam|0;if(mode!==3||!WORLD.human)FPT.on=false;let fov=60;const bx=WORLD.ball?lerp(WORLD.ball.ox,WORLD.ball.x,PRES.ALPHA):0;
@@ -96,10 +101,14 @@ export function updateCamera(dt){
       // 影片：鏡頭移到網柱旁邊、約 5 公尺高，斜斜往下看網前的球員
       const zs=Math.sign(L.z)||1;_P.set(L.x*.25+side*1.2*Math.sin(a),4.8,zs*(M.wid+4.2));_L.set(L.x*.55,.8,L.z*.35);
       const k=WORLD.stT<.7?1-Math.exp(-dt*9):1-Math.exp(-dt*2.5);camS.p.lerp(_P,k);pointLook.lerp(_L,k);camS.l.copy(pointLook);fov=62;}
-    else if(WORLD.state!=='point')pointLook.copy(camS.l);}
+    else if(WORLD.state!=='point')pointLook.copy(camS.l);
+    // 得分：鏡頭不動、不轉，只把視角慢慢收窄一點（落點在畫面中間附近才收，不會把球推出畫面）
+    if(ptCam){if(WORLD.lastLand){_wv=_wv||new TH.Vector3();_wv.set(WORLD.lastLand.x,.1,WORLD.lastLand.z).project(cam);if(_wv.z<1&&Math.abs(_wv.x)<.6&&Math.abs(_wv.y)<.6)fov-=6*clamp(WORLD.stT/.5,0,1);}}}
   // （原本鏡頭快速移動時用 CSS 模糊整個畫面，瀏覽器重繪很重、會造成卡頓，拿掉）
   if(PRES.camKick>0)PRES.camKick=Math.max(0,PRES.camKick-dt*.6);if(PRES.fovKick>0)PRES.fovKick=Math.max(0,PRES.fovKick-dt*30);
-  const s=PRES.shake>0?PRES.shake*.15:0;cam.position.set(camS.p.x+(rnd()-.5)*s,camS.p.y+(rnd()-.5)*s,camS.p.z+(rnd()-.5)*s);cam.position.y-=PRES.camKick*Math.sin(Math.min(1,PRES.camKick/.11)*Math.PI);
+  const s=shakeOff(dt,.05);cam.position.set(camS.p.x+s[0],camS.p.y+s[1],camS.p.z+s[2]);cam.position.y-=PRES.camKick*Math.sin(Math.min(1,PRES.camKick/.11)*Math.PI);
+  // 頓點：鏡頭往前頂一小步再彈回來，畫面不會整個靜止
+  camPunch+=((PRES.hitstop>0&&S.shake?1:0)-camPunch)*(1-Math.exp(-dt*(PRES.hitstop>0?22:9)));if(camPunch>.01){_wv=_wv||new TH.Vector3();_wv.subVectors(camS.l,camS.p).normalize();cam.position.addScaledVector(_wv,camPunch*.13*(WORLD.ball&&WORLD.ball.atk?PRES.hitPow||1:Math.min(1,PRES.hitPow||1)));}
   if(WORLD.human&&WORLD.state!=='menu'&&WORLD.state!=='over'){cam.position.x=clamp(cam.position.x,-M.half-M.gx+.5,M.half+M.gx-.5);cam.position.z=clamp(cam.position.z,-M.wid-M.gz+.5,M.wid+M.gz-.5);cam.position.y=Math.min(cam.position.y,10.6);}   // 比賽中鏡頭留在場館裡（牆 |x|=half+7、|z|=wid+6、天花板 11）
   cam.lookAt(camS.l);
   {const nr=mode===3&&WORLD.human&&WORLD.state!=='menu'&&WORLD.state!=='over'?.32:.1;if(cam.near!==nr){cam.near=nr;cam.updateProjectionMatrix();}}   // 第一人稱：貼在臉旁邊的肩膀、衣領不畫（不然會被切成一大塊擋住畫面），伸出去的手照畫

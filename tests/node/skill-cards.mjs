@@ -22,7 +22,7 @@ async function open(ctxOpt) {
   await page.goto(`http://127.0.0.1:${S.port}/test.html`);
   await page.waitForFunction(() => typeof openProfile === 'function' && document.getElementById('vMenu'), null, { timeout: 60000 });
   await page.waitForTimeout(1200);
-  await page.evaluate(() => openProfile({ tab: 'cards' }));
+  await page.evaluate(() => { window.__manual = true; openProfile({ tab: 'cards' }); }); // 先停背景 3D 再開頁：視窗很高時畫一格要十幾秒，會等到逾時
   await page.waitForSelector('.loBar');
   await page.evaluate(() => { window.__manual = true; }); // 背景的 3D 畫面停掉（app/loop.js）：沒有顯示卡時每畫一格要很久，每點一下都要等好幾秒
   return { ctx, page };
@@ -33,9 +33,9 @@ const wall = page => page.evaluate(() => [...document.querySelectorAll('#loCards
 const lo = page => page.evaluate(() => { const l = profLo(profCur()); return { act: l.act, act2: l.act2 || '', pas: l.pas.slice() }; });
 // 版面檢查：沒有 undefined／NaN；卡片頂端三段字（種類、編號、分支）左右不重疊；沒有水平捲動
 const layout = page => page.evaluate(() => { const bad = []; const txt = document.getElementById('pgCards').innerText; if (/undefined|NaN|\[object/.test(txt)) bad.push('文字裡有 undefined／NaN');
-  for (const c of document.querySelectorAll('#loCards .loCard')) { const r = [...c.querySelectorAll('.tcTop i')].map(i => { const g = document.createRange(); g.selectNodeContents(i); return g.getBoundingClientRect(); }), cr = c.getBoundingClientRect();
-    if (r[0].right > r[1].left + .5 || r[1].right > r[2].left + .5) bad.push(c.dataset.sk + ' 頂端的字重疊');
-    if (r[0].left < cr.left - .5 || r[2].right > cr.right + .5) bad.push(c.dataset.sk + ' 頂端的字超出卡片');
+  for (const c of document.querySelectorAll('#loCards .loCard')) { const r = [...c.querySelectorAll('.tcTop i')].filter(i => i.getClientRects().length && getComputedStyle(i).visibility !== 'hidden')/* 收起來的不算 */.map(i => { const g = document.createRange(); g.selectNodeContents(i); return g.getBoundingClientRect(); }), cr = c.getBoundingClientRect();
+    if (r.some((x, i) => i && r[i - 1].right > x.left + .5)) bad.push(c.dataset.sk + ' 頂端的字重疊');
+    if (r.length && (r[0].left < cr.left - .5 || r[r.length - 1].right > cr.right + .5)) bad.push(c.dataset.sk + ' 頂端的字超出卡片');
     const nm = c.querySelector('.tcNm'); if (nm.scrollWidth > nm.clientWidth + 1) bad.push(c.dataset.sk + ' 名字放不下'); }
   const pg = document.getElementById('vTree'); if (pg.scrollWidth > pg.clientWidth + 1) bad.push('整頁可以左右捲（' + pg.scrollWidth + ' > ' + pg.clientWidth + '）');
   return bad; });
@@ -45,7 +45,8 @@ const inView = (page, sel) => page.evaluate(sel => { const e = document.querySel
 { console.log('── 桌機 1280×900 ──');
   const { ctx, page } = await open({ viewport: { width: 1280, height: 900 } }), shot = shotOf(page, 'pc-');
   const N = await page.evaluate(() => TSK.length), role = await page.evaluate(() => ROLE[prep.role].name);
-  let W = await wall(page);
+  let W = await wall(page); ok(W.length === 10 && await page.isVisible('[data-loall]'), '一開始先列最推薦的 10 張，有「看全部」');
+  await page.click('[data-loall]'); W = await wall(page);
   ok(await page.locator('.loSlot').count() === 6 && await page.locator('.loSlot.lock').count() === 0, '上面 6 格（主動 2、被動 4），都開著');
   ok(W.length === N && (await page.textContent('#loCnt')).includes(`${N}／${N}`), `一開始全部 ${N} 張都在（${await page.textContent('#loCnt')}）`);
   ok(W.every(c => /主動|被動/.test(c.kind) && /^Lv \d$/.test(c.lv)) && W.filter(c => c.nw).length === 10, `每張卡都有 主動／被動、分支、等級；標「新」的 ${W.filter(c => c.nw).length} 張`);

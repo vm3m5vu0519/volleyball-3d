@@ -15,7 +15,7 @@ const errs = []; page.on('pageerror', e => errs.push(e.message));
 await page.goto(`http://127.0.0.1:${S.port}/test.html`); await page.waitForTimeout(2000);
 const XQ = `Object.keys(SKINS).filter(k=>/^b-x-/.test(k))`;
 for (let k = 0; k < 240; k++) { if (await page.evaluate(`BUILTIN.every(b=>SKINS[b.id]&&SKINS[b.id].gltf)&&${XQ}.every(k=>SKINS[k].gltf||SKINS[k].fail)`)) break; await page.waitForTimeout(1000); }
-await page.click('#mSkin'); await page.waitForTimeout(500);
+await page.click('#mMore'); await page.click('#mSkin'); await page.waitForTimeout(500);
 for (const id of only) {
   const r = await page.evaluate(async (id) => {
     const CELL = 360, cells = [], v = document.getElementById('skView');

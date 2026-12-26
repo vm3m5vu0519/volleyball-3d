@@ -1,6 +1,7 @@
 // 動作擷取片段：建立、取樣、播放、混合
 import { clamp } from '../../core/math.js';
 import { load, store } from '../../core/storage.js';
+import { bodyFromPoints } from './bodyMotion.js';
 import { RT } from './rig.js';
 import { HIPY, L1, L2 } from './skeleton.js';
 import { TH } from '../renderer.js';
@@ -34,7 +35,9 @@ export function buildClip(world,a,k,b,fps,slot,mirror){
     return pts;});
   // 輕微平滑（前後各一幀），去掉影片抖動
   const sm=out.map((pts,i)=>pts.map((p,j)=>{const A_=out[Math.max(0,i-1)][j],C_=out[Math.min(out.length-1,i+1)][j];return[(A_.x+2*p.x+C_.x)/4,(A_.y+2*p.y+C_.y)/4,(A_.z+2*p.z+C_.z)/4].map(v=>Math.round(v*1000));}));
-  return{slot,name:MSLOT[slot].n,fps,key:clamp(k-a,0,sm.length-1),f:sm,created:Date.now()};}
+  // 同一段再存一份全身格式（新骨架規格的角色用這份：多了手掌、腳掌、胸和頭的方向，見 bodyMotion.js）
+  const key=clamp(k-a,0,sm.length-1),body=bodyFromPoints(fr.map(f=>f.map(p=>{const v=V(p).applyMatrix4(m);return[v.x,v.y,v.z];})),key,fps,mirror);
+  return{slot,name:MSLOT[slot].n,fps,key,f:sm,body,created:Date.now()};}
 export function sampleClip(c,t,out=_mp){const x=clamp(t*c.fps,0,c.f.length-1),i=Math.floor(x),j=Math.min(c.f.length-1,i+1),u=x-i,A_=c.f[i],B_=c.f[j];
   for(let k=0;k<17;k++)out[k].set((A_[k][0]+(B_[k][0]-A_[k][0])*u)/1000,(A_[k][1]+(B_[k][1]-A_[k][1])*u)/1000,(A_[k][2]+(B_[k][2]-A_[k][2])*u)/1000);return out;}
 export const clipDur=c=>(c.f.length-1)/c.fps;export const clipKey=c=>c.key/c.fps;

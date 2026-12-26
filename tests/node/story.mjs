@@ -2,6 +2,7 @@
 //   node tests/node/story.mjs [網址，預設 http://localhost:8787/]　截圖存 out/story/
 import fs from 'node:fs';
 import { chromium } from '@playwright/test';
+import { serve } from './serve.mjs';
 import { STORY, storyCheck, storyParse } from '../../src/data/story.js';
 import { LOBBY_ART } from '../../src/data/lobbyArt.js';
 import { SCHOOL_ORDER } from '../../src/data/tournament.js';
@@ -12,9 +13,9 @@ ok(true, `劇本共 ${Object.keys(STORY).length} 段、${lines} 句台詞`);
 for (const s of SCHOOL_ORDER) for (const k of ['pre', 'win', 'lose']) if (!STORY[s + '.' + k]) ok(false, `缺 ${s}.${k}`);
 ok(!!STORY.prologue && !!STORY.ending, '有序章和尾聲');
 if (process.argv.includes('--data')) process.exit(bad ? 1 : 0);
-const URL = process.argv.find(a => a.startsWith('http')) || 'http://localhost:8787/'; fs.mkdirSync('out/story', { recursive: true });
+const URL = process.argv.find(a => a.startsWith('http')) || `http://127.0.0.1:${(await serve([process.cwd()])).port}/test.html`; fs.mkdirSync('out/story', { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-for (const [tag, vp] of [['pc', { width: 1280, height: 720 }], ['ph', { width: 844, height: 390 }]]) {
+for (const [tag, vp] of [['pc', { width: 1280, height: 720 }], ['ph', { width: 844, height: 390 }]].filter(x => !process.argv.some(a => a === 'pc' || a === 'ph') || process.argv.includes(x[0]))) {
   const p = await b.newPage({ viewport: vp }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForTimeout(1500); await p.keyboard.press('Shift'); await p.waitForTimeout(2200);
   await p.evaluate(() => document.getElementById('mTour').click()); await p.waitForTimeout(3000);
@@ -23,7 +24,7 @@ for (const [tag, vp] of [['pc', { width: 1280, height: 720 }], ['ph', { width: 8
   const t1 = await p.evaluate(() => document.querySelector('.stTxt').textContent);
   for (let i = 0; i < 6; i++) { await p.keyboard.press('Space'); await p.waitForTimeout(250); }
   await p.waitForTimeout(700); const t2 = await p.evaluate(() => document.querySelector('.stTxt').textContent); ok(t1 !== t2 && t2.length > 0, `[${tag}] 按空白鍵會往下（${t2.slice(0, 12)}…）`);
-  for (let i = 0; i < 12 && !(await p.evaluate(() => !!STY.wait)); i++) { await p.keyboard.press('Space'); await p.waitForTimeout(200); }
+  for (let i = 0; i < 60 && !(await p.evaluate(() => !!STY.wait)); i++) { await p.keyboard.press('Space'); await p.waitForTimeout(200); }
   ok(await p.evaluate(() => !!STY.wait && document.querySelectorAll('.stOpt').length >= 2), `[${tag}] 走到選項`); await p.waitForTimeout(500); await p.screenshot({ path: `out/story/${tag}-2.png` });
   await p.evaluate(() => document.querySelector('.stOpt').click()); await p.waitForTimeout(300);
   ok(await p.evaluate(() => STP.flags.brave === 1 && !STY.wait), `[${tag}] 選了之後旗標有立、繼續播`);

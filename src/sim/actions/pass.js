@@ -34,7 +34,7 @@ export function zoneOf(p){
   if(p.stun>0||p.rec>0)return null;
   const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),by=WORLD.ball.y-p.y,hd=Math.hypot(WORLD.ball.x-p.x,WORLD.ball.z-p.z);
   // 撲球：判定範圍和品質都下修；來球越快越難撲好（g2 touch 另外依球速再扣）
-  if(p.dive>0){if((p.diveT||0)-p.dive<.1)return null; /* 剛撲出去的前 0.1 秒手還沒伸出去，碰不到球（以前一撲出去、人還在 2 公尺外就算救到） */const r=diveReachMul(p)*(1+.06*pr(p,'d_dive'))*(skHas(p,'guard')?1+.35*skM(p,'guard'):1)*(skHas(p,'step')?1.15:1),d=Math.hypot(WORLD.ball.x-(p.x+fx*.9),WORLD.ball.z-(p.z+fz*.9));if(d<r&&WORLD.ball.y<.95){const v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz),B=WORLD.ball,dt=1/60,ny=B.y+B.vy*dt,
+  if(p.dive>0){if((p.diveT||0)-p.dive<.1)return null; /* 剛撲出去的前 0.1 秒手還沒伸出去，碰不到球（以前一撲出去、人還在 2 公尺外就算救到） */const r=diveReachMul(p)*(1+.06*pr(p,'d_dive'))*(skHas(p,'guard')?1+.35*skM(p,'guard'):1)*(skHas(p,'step')?1.25:skHas(p,'kipup')?1.15:1),d=Math.hypot(WORLD.ball.x-(p.x+fx*.9),WORLD.ball.z-(p.z+fz*.9));if(d<r&&WORLD.ball.y<.95){const v=Math.hypot(WORLD.ball.vx,WORLD.ball.vy,WORLD.ball.vz),B=WORLD.ball,dt=1/60,ny=B.y+B.vy*dt,
       d3=Math.hypot(d,B.y-p.y-.4),dn=Math.hypot(B.x+B.vx*dt-(p.x+p.vx*dt+fx*.9),B.z+B.vz*dt-(p.z+p.vz*dt+fz*.9),ny-p.y-.4);
       // closer：球還在往伸出去的手臂（身體前面 0.9 公尺、離地 0.4 公尺）靠近、而且下一格還不會落地
       return{k:'dig',q:clamp(1-d/r,0,1)*.6*clamp(1.25-v/30,.45,1)+.04,closer:dn<d3-.002&&ny>.3};}return null;}

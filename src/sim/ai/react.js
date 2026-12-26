@@ -4,6 +4,7 @@
 //   看起跳：球快到了攻手還站在地上＝打不了重扣，攔網不跳、防守往前收
 //   提早起跳：舉球前就有攻手起跳（快攻或假動作），網前的攔網手有時會跟著跳
 import { clamp, rnd } from '../../core/math.js';
+import { SMARTR } from '../../data/balance.js';
 import { D } from '../../data/difficulty.js';
 import { HANDUP, M, PG } from '../../data/court.js';
 import { aiBlockJumpMul, aiBlockTimingSpread } from '../../model/mechanics.js';
@@ -51,19 +52,20 @@ export function biteBlock(t,front,hh,pre){const B=WORLD.ball,o=1-t,S=B.serial,DT
 //   所以：老是打同一個地方 → 幾乎每球都有人等在那；兩三個地方輪流打 → 照比例猜，猜錯的那幾球才有空檔。
 export const HAB={decay:.88,pow:1.5,conf:.9,n0:1,nFull:5,p2:.25};
 export const habCell=(d,z)=>(d<3.6?0:d<6.2?1:2)*3+(z<-1.5?0:z>1.5?2:1);
-function habNote(p,d,z){const H=p.hab||(p.hab={n:0,c:[0,0,0,0,0,0,0,0,0],d:[],z:[]}),k=habCell(d,z);for(let i=0;i<9;i++)H.c[i]*=HAB.decay;H.c[k]+=1;
-  if(H.d[k]===undefined){H.d[k]=d;H.z[k]=z;}else{H.d[k]+=(d-H.d[k])*.5;H.z[k]+=(z-H.z[k])*.5;}H.n++;}
+function habNote(p,d,z,wt=1){const H=p.hab||(p.hab={n:0,c:[0,0,0,0,0,0,0,0,0],d:[],z:[]}),k=habCell(d,z);for(let i=0;i<9;i++)H.c[i]*=HAB.decay;H.c[k]+=wt;
+  if(H.d[k]===undefined){H.d[k]=d;H.z[k]=z;}else{H.d[k]+=(d-H.d[k])*.5;H.z[k]+=(z-H.z[k])*.5;}H.n+=wt;}
 // 每一格的機率（給測試和畫面看）
 export function habProb(h){const H=h&&h.hab;if(!H)return null;const w=H.c.map(c=>Math.pow(c,HAB.pow)),s=w.reduce((a,b)=>a+b,0)||1;return w.map(x=>x/s);}
 // t 隊這一球猜攻手 h 會打哪：回傳 {k 第幾格,d,z,p 這一格的機率} 或 null（不猜）。同一球同一位攻手只抽一次
 export function habGuess(h,t){const B=WORLD.ball,H=h&&h.hab;if(!B.habG||B.habG.s!==B.serial)B.habG={s:B.serial,h:[null,null],g:[null,null]};const G=B.habG;
   if(G.h[t]!==h){G.h[t]=h;G.g[t]=null;
-    if(H&&H.n>HAB.n0&&rnd()<clamp((H.n-HAB.n0)/(HAB.nFull-HAB.n0),0,1)*HAB.conf){const P=habProb(h);let r=rnd(),k=0;for(;k<8;k++){r-=P[k];if(r<=0)break;}if(H.d[k]!==undefined){G.g[t]={k,d:H.d[k],z:H.z[k],p:P[k]};RSTAT2.guess++;
+    const nF=team(t).some(q=>D(q).smart)?SMARTR.hab:HAB.nFull; /* 困難以上的對手很快就記住落點 */
+    if(H&&H.n>HAB.n0&&rnd()<clamp((H.n-HAB.n0)/(nF-HAB.n0),0,1)*HAB.conf){const P=habProb(h);let r=rnd(),k=0;for(;k<8;k++){r-=P[k];if(r<=0)break;}if(H.d[k]!==undefined){G.g[t]={k,d:H.d[k],z:H.z[k],p:P[k]};RSTAT2.guess++;
         // 第二個人：另外還有一格也常打（機率 HAB.p2 以上）→ 再派一個人守那一格
         let k2=-1;for(let i=0;i<9;i++)if(i!==k&&P[i]>=HAB.p2&&(k2<0||P[i]>P[k2]))k2=i;if(k2>=0&&H.d[k2]!==undefined)G.g[t].g2={k:k2,d:H.d[k2],z:H.z[k2],p:P[k2]};}}
     (B.habL||(B.habL=[null,null]))[t]=G.g[t];}
   return G.g[t];}
-export function noteAtk(p,d,z){jbSettle(p);habNote(p,d,z);const T=p.tend||(p.tend={n:0,d,z,sp:3});
+export function noteAtk(p,d,z,wt=1){jbSettle(p);habNote(p,d,z,wt); /* wt：吊球只算 TIPR.hab 球 */const T=p.tend||(p.tend={n:0,d,z,sp:3});
   if(T.n>0){T.sp+=(Math.hypot(d-T.d,z-T.z)-T.sp)*.35;T.d+=(d-T.d)*.35;T.z+=(z-T.z)*.35;}T.n++;}
 // 有把握的程度 c（0～1）：至少看過 3 球，而且落點集中（分散超過 2.5 公尺就當作沒有固定習慣）
 export function tendOf(h){const T=h&&h.tend;if(!T||T.n<3)return null;const c=clamp((T.n-2)/3,0,1)*clamp(1.15-T.sp/2.2,0,1);return c>.05?{c,d:T.d,z:T.z}:null;}

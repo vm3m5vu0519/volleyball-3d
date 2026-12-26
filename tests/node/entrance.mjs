@@ -1,7 +1,7 @@
 // 王牌登場演出的測試＋截圖（2026-12-05 擴充，暫時版；src/ui/entrance.js）
 //   設定三種（完整／只有字卡／關）各自的行為、同一所學校第二次降成字卡、跳過（鍵盤、滑鼠、觸控、手把）、
 //   一隊好幾位王牌依序播、十所學校每一位王牌的字卡文字（資料檔寫的那一組＋每場重抽的那一組）、沒有頁面錯誤。
-// 用法：npm run build && node tests/node/entrance.mjs   （截圖存到 out/entrance/：pc-* 桌機 1280、m-* 手機直 390、ml-* 手機橫 844）
+// 用法：npm run build && node tests/node/entrance.mjs [quick]（quick＝不等角色模型載完，省三分鐘）   （截圖存到 out/entrance/：pc-* 桌機 1280、m-* 手機直 390、ml-* 手機橫 844）
 // 沒有顯示卡，用軟體繪圖；大部分檢查把背景 3D 停掉（window.__manual），要拍 3D 畫面時才打開，並把時間定住（演出照 performance.now 算秒數）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +24,7 @@ async function open(ctxOpt, skins) {
   await page.goto(`http://127.0.0.1:${SV.port}/test.html`);
   await page.waitForFunction(() => typeof playEntrance === 'function' && typeof openSettings === 'function' && document.getElementById('vMenu'), null, { timeout: 90000 });
   await page.waitForTimeout(1200);
-  if (skins) for (let k = 0; k < 90; k++) { if (await page.evaluate('BUILTIN.every(b=>SKINS[b.id]&&SKINS[b.id].gltf)')) break; await page.waitForTimeout(1000); }
+  if (skins && !process.argv.includes('quick')) for (let k = 0; k < 90; k++) { if (await page.evaluate('BUILTIN.every(b=>SKINS[b.id]&&SKINS[b.id].gltf)')) break; await page.waitForTimeout(1000); }
   await page.evaluate(() => {
     window.__manual = true;   // 背景的 3D 畫面先停掉（app/loop.js）
     S.gfx = 0; try { applyGfx(); } catch (e) { } S.roster = 0;
@@ -37,7 +37,7 @@ async function open(ctxOpt, skins) {
     window.__T = {
       st() { const el = document.querySelector('#entr:not(.out)'), sk = el && el.querySelector('.enSkip,.enHint');
         return { on: entranceOn(), cls: el ? el.className : null, intro: entranceNow() ? entranceNow().name : null, introT: entranceNow() ? entranceNow().t : null, paused: PRES.paused, text: el ? el.innerText : '', skip: sk ? sk.textContent : '',
-          pause: !document.getElementById('vPause').hidden, opp: document.getElementById('oppIntro').classList.contains('on'), time: WORLD.time, n: document.querySelectorAll('#entr').length }; },
+          pause: !document.getElementById('vPause').hidden, opp: !!document.getElementById('teamIntro') || document.getElementById('oppIntro').classList.contains('on'), time: WORLD.time, n: document.querySelectorAll('#entr').length }; },
       prep(sch, ent, keep) { if (entranceOn()) endEntrance(true); PRES.paused = false; if (ent !== undefined) S.ent = ent; window.__keep = !!keep; MATCH.mode = 'tour'; MATCH.school = sch; show('vPrep'); },
       go(sch, ent, keep) { __T.prep(sch, ent, keep); document.getElementById('pGo').click(); return __T.st(); },
       forget() { const pf = profCur(); if (pf && pf.tour) { delete pf.tour.seen; pf.tour.tries = {}; } },
@@ -73,7 +73,7 @@ const nextSeg = async page => { await page.evaluate(() => { window.__fakeAt += 9
   const SCH = await page.evaluate(() => SCHOOL_ORDER.map(id => ({ id, name: SCHOOLS[id].name, n: SCHOOLS[id].stars.length })));
 
   // 設定畫面
-  await page.evaluate(() => { openSettings(); document.querySelector('.seg[data-k=ent]').scrollIntoView({ block: 'center' }); });
+  await page.evaluate(() => { openSettings(); setTab('show'); document.querySelector('.seg[data-k=ent]').scrollIntoView({ block: 'center' }); });
   const fresh = await page.evaluate(() => S.ent === undefined && !('ent' in (JSON.parse(localStorage.getItem('fb-set') || '{}'))));
   let seg = await page.evaluate(() => { const g = document.querySelector('.seg[data-k=ent]'); return { label: g.parentElement.querySelector('span').textContent, opts: [...g.querySelectorAll('.opt')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '✔' : '')) }; });
   ok(seg.label === '王牌登場演出' && seg.opts.join('|') === '完整✔|只有字卡|關', `設定頁有「${seg.label}」：${seg.opts.join('／')}（預設完整）`);
@@ -87,7 +87,7 @@ const nextSeg = async page => { await page.evaluate(() => { window.__fakeAt += 9
 
   // 關
   let s = await page.evaluate(() => { __T.forget(); return __T.go('qingshan', 0); });
-  ok(!s.on && s.n === 0 && !s.paused && s.opp, '設定「關」：完全不播（沒有演出畫面、模擬沒停、直接列對手陣容）');
+  ok(!s.on && s.n === 0 && !s.paused && s.opp, '設定「關」：完全不播（沒有演出畫面、模擬沒停、直接列先發和對手陣容）');
 
   // 只有字卡：兩位依序、時間
   s = await page.evaluate(() => { __T.forget(); __T.prep('qingshan', 2); return 0; }); await page.evaluate(() => document.getElementById('pGo').click()); const tc = Date.now(); s = await st(page);
@@ -98,8 +98,8 @@ const nextSeg = async page => { await page.evaluate(() => { window.__fakeAt += 9
   let r = await until(page, x => /2／2/.test(x.text), 4000); const t1 = Date.now() - tc;
   ok(r.ms >= 0 && t1 > 1700 && t1 < 2900, `第一張約 2 秒後換第二張（實際 ${(t1 / 1000).toFixed(2)} 秒）`);
   r = await until(page, x => !x.on, 4000); const t2 = Date.now() - tc;
-  ok(r.ms >= 0 && t2 > 3200 && t2 < 4600 && !r.s.paused && r.s.opp, `兩位王牌共約 3.5 秒後結束（實際 ${(t2 / 1000).toFixed(2)} 秒），模擬恢復、列出對手陣容`);
-  ok(pos.top >= 0 && pos.top < 40 && pos.bottom < 260 && Math.abs(pos.cx - 640) < 2 && pos.skR >= 0 && pos.skR < 30 && pos.skB >= 0 && pos.skB < 30, `字卡在畫面上方中間（top ${pos.top.toFixed(0)}、bottom ${pos.bottom.toFixed(0)}），「跳過」小字在卡片右下角`);
+  ok(r.ms >= 0 && t2 > 3200 && t2 < 4600 && !r.s.paused && r.s.opp, `兩位王牌共約 3.5 秒後結束（實際 ${(t2 / 1000).toFixed(2)} 秒），模擬恢復、開始列先發和對手陣容`);
+  ok(pos.top >= 0 && pos.top < 40 && pos.bottom < 260 && Math.abs(pos.cx - 640) < 2 && pos.skR >= 0 && pos.skR < 240 && pos.skB >= 0 && pos.skB < 30, `字卡在畫面上方中間（top ${pos.top.toFixed(0)}、bottom ${pos.bottom.toFixed(0)}），「跳過」小字在卡片下緣、對手半身圖的左邊`);
   await page.waitForTimeout(600); ok(await page.evaluate(() => !document.getElementById('entr')), '結束後演出畫面整個移掉');
 
   // 完整：第一次。影子 → 倒影（資料檔寫的那一組），真的照時間播
@@ -201,7 +201,7 @@ for (const [pre, vp] of [['m-', { width: 390, height: 844 }], ['ml-', { width: 8
   ok(!bad.length, '完整演出的字卡沒有超出畫面' + (bad.length ? '：' + [...new Set(bad)].join('；') : ''));
   await page.evaluate(() => { __T.forget(); __T.go('bailu', 2, true); }); bad = await fit(); await shot3d(page, pre + '字卡-1影子', 1); await nextSeg(page); bad = bad.concat(await fit()); await shot3d(page, pre + '字卡-2倒影', 1);
   ok(!bad.length, '小字卡沒有超出畫面' + (bad.length ? '：' + [...new Set(bad)].join('；') : ''));
-  await page.evaluate(() => { endEntrance(true); window.__fakeAt = null; PRES.paused = false; toMenu('vMenu'); openSettings(); document.querySelector('.seg[data-k=ent]').scrollIntoView({ block: 'center' }); });
+  await page.evaluate(() => { endEntrance(true); window.__fakeAt = null; PRES.paused = false; toMenu('vMenu'); openSettings(); setTab('show'); document.querySelector('.seg[data-k=ent]').scrollIntoView({ block: 'center' }); });
   await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, pre + '設定.png') });
   ok(await page.evaluate(() => { const g = document.querySelector('.seg[data-k=ent]').getBoundingClientRect(); return g.left >= 0 && g.right <= innerWidth + 1; }), '設定頁的「王牌登場演出」那一列沒有超出畫面');
   await ctx.close(); }
