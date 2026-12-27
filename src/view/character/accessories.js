@@ -4,10 +4,11 @@ import { clamp, lerp } from '../../core/math.js';
 import { load, store } from '../../core/storage.js';
 import { ACC_DEF, ACC_ITEMS } from '../../data/accessories.js';
 import { PRES } from '../../sim/pres.js';
-import { skRig } from '../../ui/skinEditor.js';
 import { rebuildRigs } from './rig.js';
 import { SKINS } from './skins.js';
 import { TH, gmS } from '../renderer.js';
+// 配件有變時要重畫角色的頁面自己登記
+let accTell=()=>{};export const onAcc=f=>{accTell=f;};
 export let ACC, GC, _aw, _ab;
 
 export function accOf(id){if(!ACC[id]){const d=ACC_DEF[id]||{knee:1},it={};for(const k in ACC_ITEMS)it[k]={on:!!d[k],c:ACC_ITEMS[k].c};ACC[id]={items:it,glb:[]};}
@@ -17,7 +18,7 @@ export const ACCG={};   // 匯入的 GLB：id → 解析好的場景
 export function accIdb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('vb-acc',1);r.onupgradeneeded=()=>r.result.createObjectStore('acc',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}catch(e){no(e);}});}
 export async function accLoadGlbs(){try{const db=await accIdb();const all=await new Promise((ok,no)=>{const q=db.transaction('acc').objectStore('acc').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>no(q.error);});
   for(const r of all)await new Promise(ok=>{try{new TH.GLTFLoader().parse(r.data.slice(0),'',g=>{ACCG[r.id]=g.scene;ok();},()=>ok());}catch(e){ok();}});}catch(e){}
-  if(Object.keys(ACCG).length){if(PRES.GLBSRC)rebuildRigs();if(!$('vSkin').hidden)skRig();}}
+  if(Object.keys(ACCG).length){if(PRES.GLBSRC)rebuildRigs();accTell();}}
 export function accMeasure(sk,m){if(sk._accPts)return sk._accPts;m.updateMatrixWorld(true);const inv=new TH.Matrix4().copy(m.matrixWorld).invert(),pts={},v=new TH.Vector3();
   m.traverse(o=>{if(!o.isSkinnedMesh||!o.visible)return;const g=o.geometry,P=g.attributes.position,SI=g.attributes.skinIndex,SW=g.attributes.skinWeight;if(!P||!SI)return;
     const bones=o.skeleton.bones,step=P.count>20000?3:2;
@@ -129,7 +130,7 @@ export function accBuild(sk,m,B,A){const pts=accMeasure(sk,m),out=[],mw=new TH.M
     o.traverse(q=>{if(q.isMesh&&q.material){const ms=Array.isArray(q.material)?q.material:[q.material];q.material=ms.map(mt=>new TH.MeshToonMaterial({color:mt.color?mt.color.clone():new TH.Color('#fff'),map:mt.map||null,gradientMap:gmS,transparent:!!mt.transparent,opacity:mt.opacity??1,side:mt.side??TH.FrontSide}));if(q.material.length===1)q.material=q.material[0];}});
     const P0=W(bone),off=it.p||[0,0,0];g.quaternion.setFromRotationMatrix(new TH.Matrix4().makeBasis(rt,up,fw));g.position.copy(P0).addScaledVector(rt,off[0]).addScaledVector(up,off[1]).addScaledVector(fw,off[2]);put(g,bone);}
   return out;}
-export let accT=0;export function accChanged(){accSave();skRig();clearTimeout(accT);accT=setTimeout(()=>{if(PRES.GLBSRC)rebuildRigs();},350);}
+export let accT=0;export function accChanged(){accSave();accTell();clearTimeout(accT);accT=setTimeout(()=>{if(PRES.GLBSRC)rebuildRigs();},350);}
 
 export function init_view_character_accessories(){
 ACC=load('v3d-acc',{});

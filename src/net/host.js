@@ -2,7 +2,7 @@
 import { SFX } from '../audio/synth.js';
 import { netAwayTick } from './rejoin.js';
 import { NET } from './session.js';
-import { NET_DT, netSnap, ser } from './snapshot.js';
+import { NET_DT, NET_FX, netSnap, ser } from './snapshot.js';
 import { netSend } from './transport.js';
 import { HOOKS } from '../sim/hooks.js';
 import { withIntent } from '../sim/intent.js';
@@ -18,12 +18,11 @@ export function remoteIntent(p){const rc=p.rc;if(!rc||p.away)return null;let it=
 export function eachRemote(fn){if(!NET.host)return;for(const p of WORLD.players)if(p.rc&&!p.away)withIntent(p,remoteIntent(p),fn);}
 // 每個模擬步驟結束：遠端玩家這段時間的「按下」用完了
 export function remoteConsume(){if(NET.host)for(const p of WORLD.players)if(p.rc)p.rc.trig.clear();}
-// 特效和音效是「事件」，房主發生時記下來，跟狀態一起送出，其他人收到再播一次
+// 特效和音效是「事件」，房主發生時記下來，跟狀態一起送出，其他人收到再播一次（名單在 snapshot.js 的 NET_FX；音效全部都送）
+//   只記最外層的那一個：得分音自己會再叫哨音，成員播得分音時也會再叫一次，兩個都送就會響兩次
+let evIn=0;
 export function netWrapFx(){
-  const wrap=(name,get,set)=>{const f=get();if(typeof f!=='function'||f.__net)return;const w=function(...a){if(NET.host&&NET.started)NET.ev.push([name,a.map(x=>ser(x,1))]);return f.apply(this,a);};w.__net=1;w.__orig=f;set(w);};
-  wrap('burst',()=>HOOKS.burst,v=>HOOKS.burst=v);
-  if(typeof HOOKS.hitFx==='function')wrap('hitFx',()=>HOOKS.hitFx,v=>HOOKS.hitFx=v);
-  if(typeof HOOKS.blockFx==='function')wrap('blockFx',()=>HOOKS.blockFx,v=>HOOKS.blockFx=v);
-  if(typeof HOOKS.landFx==='function')wrap('landFx',()=>HOOKS.landFx,v=>HOOKS.landFx=v);
+  const wrap=(name,get,set)=>{const f=get();if(typeof f!=='function'||f.__net)return;const w=function(...a){if(!NET.host||!NET.started)return f.apply(this,a);if(!evIn)NET.ev.push([name,a.map(x=>ser(x,1))]);evIn++;try{return f.apply(this,a);}finally{evIn--;}};w.__net=1;w.__orig=f;set(w);};
+  for(const k of NET_FX)wrap(k,()=>HOOKS[k],v=>HOOKS[k]=v);
   for(const k of Object.keys(SFX))if(typeof SFX[k]==='function')wrap('SFX.'+k,()=>SFX[k],v=>SFX[k]=v);}
 export function netHostFrame(d){if(!NET.host||!NET.started)return;netAwayTick();NET.sendT+=d;if(NET.sendT>=NET_DT-.003){NET.sendT=Math.min(NET.sendT-NET_DT,NET_DT);netSend(netSnap());}}

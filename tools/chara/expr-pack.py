@@ -1,7 +1,7 @@
 # 表情圖集（暫時版，2026-12-10）：照 MECH-CORDON 立繪工房的做法——所有表情從同一張立繪「只重畫臉那一塊」再貼回去。
 # 用法：%LOCALAPPDATA%\chara-local\venv-cut\Scripts\python.exe tools/chara/expr-pack.py <角色代號> [crop]
 #   crop：只把頭部裁出來放大成 1024 的 base.png（拿去給改圖模型改表情）
-#   不帶：把 art/originals/<id>/expr/ 裡改好的圖對齊、只留臉那一塊，排成圖集 skins/_temp/art/expr/<id>.webp，並印出要寫進 src/data/lobbyArt.js 的那一行
+#   不帶：把 art/originals/<id>/expr/ 裡改好的圖對齊、只留臉那一塊，排成圖集 skins/_temp/art/expr/<id>.webp，並印出要寫進 src/data/chars/<id>.js 的 art.expr
 # 設定 art/originals/<id>/expr/spec.json（座標都是 1024 那張頭部圖上的像素）：
 #   {"crop":[x,y,邊長]（頭部在遊戲立繪上的位置）, "cell":[x,y,w,h]（臉）, "eye":[x,y,w,h], "mouth":[x,y,w,h], "list":["neutral","angry",...]}
 # 檔名：<表情>.png（neutral 可以沒有，就是 base.png）、<表情>-e2.png（閉眼）、<表情>-m2.png（張嘴）；沒有的那一格用該表情的底圖

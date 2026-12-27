@@ -131,8 +131,8 @@ function outfitMesh(b) {
 }
 // 護膝：筒身、上下收邊，前面一塊六角形的灰色硬殼，下半嵌一片深色
 function knee(b, mirror) {
-  b.tag('knee'); const fit = (r, u, g) => legPoint(531 + (r - 531) * .88, u, 1.8 + g), front = u => smooth(.32, .12, Math.min(u, 1 - u))
-  const roll = table([[492, .2], [493.5, 1.7], [498, 2], [507, 1.9], [509, 1.7], [510.4, .9], [511.6, 1.5], [520, 1.4], [545, 1.4], [555, 1.4], [556.4, .9], [557.6, 1.7], [563, 2], [568.5, 1.9], [570, 1.4], [571, .2]])
+  b.tag('knee'); const fit = (r, u, g) => legPoint(531 + (r - 531) * .88, u, lerp(1.8, .2, smooth(540, 564, r)) + g), front = u => smooth(.32, .12, Math.min(u, 1 - u))
+  const roll = table([[492, .2], [493.5, 1.7], [498, 2], [507, 1.9], [509, 1.7], [510.4, .9], [511.6, 1.5], [520, 1.4], [545, 1.4], [555, 1.4], [556.4, .7], [557.6, 1.2], [563, 1.3], [568.5, 1.2], [570, .9], [571, .2]])
   b.loft({ ts: range(492, 571, 1.3), nA: 48, mirror, bands: [[0, 'black']], skin: legSkin, normalFrom: (p, n) => { const [cx, w, cz, d] = leg(746 - p[1]), q = [(Math.abs(p[0]) - cx) / w * (Math.sign(p[0]) || 1), n[1] * .3, (p[2] - cz) / d], l = Math.hypot(...q) || 1; return q.map(v => v / l) }, point: (r, u) => fit(r, u, roll(r)[0] + [[516, 1.2], [529, .9], [540, 1], [551, 1.2]].reduce((k, [c, h]) => k + h * Math.exp(-(((r - c - 1.8 * Math.sin(u * 6.283 + c)) / 2.6) ** 2)), 0) * (.5 - .4 * front(u)) * smooth(509, 514, r) * smooth(558, 553, r)) })
   for (const [r0, g] of [[492, -1.2], [571, -1.2]]) b.loft({ ts: [0, .5, 1], nA: 40, mirror, flip: r0 > 500, bands: [[-1, 'seam']], line: 0, skin: () => legSkin(r0), point: (t, u) => fit(r0 + (r0 > 500 ? -1 : 1) * 3 * t, u, lerp(.3, g, t)) })
   // 外側一條藍邊
@@ -146,7 +146,7 @@ function knee(b, mirror) {
   rim(hex, 1.06, 1.1, 'black', .1, 0, 1); rim(hex, .86, .5, 'shellHi', 3.75, -.18, .16); rim(hex, .5, .9, 'shellHi', 4.35, .05, .14, 13); rim(low, .9, .4, 'blackHi', 4.55, .62, .86, -4)
   const band = (r, u0, u1, w, g) => b.strand({ id: 0, mat: 'blackHi', mirror, nA: 5, line: 0, calm: .9, skin: () => legSkin(r), pts: range(0, 1, .05).map(t => { const u = lerp(u0, u1, t); return { p: fit(r, u, g), n: [Math.sin(u * 6.283), 0, Math.cos(u * 6.283)], w: Math.max(.04, w * Math.sin(Math.PI * lerp(.03, .97, t)) ** .6), th: .1, row: r } }) })
   for (const [r, u0, u1] of [[519, .3, .62], [527, .4, .7], [533, .32, .68], [540, .3, .58], [548, .42, .7]]) band(r, u0, u1, .42, 2.1)
-  band(499, -.03, .13, 1, 2.15); band(565, -.03, .11, .8, 2.15); band(507, -.2, .3, .2, 2.05); band(559.5, -.2, .3, .2, 2)
+  band(499, -.03, .13, 1, 2.15); band(565, -.03, .11, .8, 1.45); band(507, -.2, .3, .2, 2.05); band(559.5, -.2, .3, .2, 1.4)
 }
 // 腰帶：銀白織帶、黑色束帶和扣環、正面大插扣
 const beltAt = (u, h, g) => { const r = 315.5 + 1.2 * Math.cos(u * 6.2832) + h, [w, f, k] = torso(315.5 + h * .55), [x, z] = section(((u % 1) + 1) % 1, w + g, f + g, k + g, 2.2); return [x, Y(r), z] }

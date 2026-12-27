@@ -1,18 +1,17 @@
 // 接發球壓力測試：腳本玩家照真的輸入流程接對方 AI 的發球，刻意亂試站位偏差、接球姿勢（一直按著／晚按／點一下／不按）、面向，
 // 記下判定區品質 z.q、最後一傳品質、評分、舉球員托出的球路（看「接得很好卻被舉成修正球」是哪一步扣掉的）。
-//   node tests/node/fuzz/receive.mjs [--team 4|6] [--n 次數] [--seed 種子] [--only 條件JSON]
+//   node tests/node/fuzz/receive.mjs [--n 次數] [--seed 種子] [--only 條件JSON]
 import { createSim } from '../headless.mjs';
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
-const TEAM = +opt('--team', 4), NT = +opt('--n', 400), SEED = +opt('--seed', 3), ONLY = JSON.parse(opt('--only', '{}'));
-const sim = await createSim({ seed: SEED, teamSize: TEAM });
+const NT = +opt('--n', 400), SEED = +opt('--seed', 3), ONLY = JSON.parse(opt('--only', '{}'));
+const sim = await createSim({ seed: SEED });
 const { W, imp, HOOKS } = sim;
 const { INTENT } = await imp('sim/intent.js');
 const { predict } = await imp('sim/ball/physics.js');
 const { setupServe } = await imp('sim/rules/rally.js');
 const { BUMPY } = await imp('data/court.js');
 const { team, sd } = await imp('sim/world.js');
-const { backRow } = await imp('sim/rules/rotation.js');
 
 const bot = { keys: new Set(), trig: new Set(), yaw: 0, pitch: .3, fwd: { x: 1, z: 0 }, aim: { x: 0, z: 0, ok: false }, spin: 0,
   A: k => bot.keys.has(k), T: k => bot.trig.has(k), spinNow: () => [0, 0], spinBtn: () => 0, consume() { bot.trig.clear(); } };
@@ -22,12 +21,12 @@ const SPACE = { err: [0, .15, .3, .5, .8], ready: ['hold', 'late', 'tap', 'none'
 const pick = a => a[Math.floor(Math.random() * a.length)];
 let QL = null; HOOKS.qlog = (p, z, q, x) => { if (p.human && x.fresh) QL = { k: z.k, zq: +z.q.toFixed(2), q: +q.toFixed(2), v: +x.v.toFixed(1), srv: x.srvK }; };
 const rows = [];
-sim.newMatch({ teamSize: TEAM });
+sim.newMatch({  });
 for (let n = 0; n < NT; n++) {
   const cfg = { ...Object.fromEntries(Object.entries(SPACE).map(([k, v]) => [k, pick(v)])), ...ONLY };
   const ME = W.ME, O = 1 - ME;
   setupServe(O); for (const q of W.players) { q.human = false; q.stun = 0; }
-  const mine = team(ME), p = mine.filter(q => q.role !== 'set' && (TEAM === 4 || backRow(q)))[n % 2] || mine.find(q => q.role !== 'set');
+  const mine = team(ME), p = mine.filter(q => q.role !== 'set')[n % 2] || mine.find(q => q.role !== 'set');
   p.human = true; W.human = p; bot.keys.clear(); bot.trig.clear();
   const ea = Math.random() * Math.PI * 2, R = { cfg, role: p.role }; QL = null;
   for (let f = 0; f < 60 * 8; f++) {
@@ -51,7 +50,7 @@ for (let n = 0; n < NT; n++) {
   rows.push(R);
 }
 const me = rows.filter(r => r.pass?.by === 'me' && r.q);
-console.log(`== ${TEAM} 人制 ${NT} 球：自己接到 ${me.length}、隊友接 ${rows.filter(r => r.pass && r.pass.by !== 'me').length}、沒接到 ${rows.filter(r => !r.pass).length}`);
+console.log(`== ${NT} 球：自己接到 ${me.length}、隊友接 ${rows.filter(r => r.pass && r.pass.by !== 'me').length}、沒接到 ${rows.filter(r => !r.pass).length}`);
 const avg = (a, f) => a.length ? (a.reduce((s, r) => s + f(r), 0) / a.length) : NaN;
 const g = (f) => { const m = {}; for (const r of me) (m[f(r)] ||= []).push(r); return m; };
 const line = (k, a) => `  ${String(k).padEnd(10)} n=${String(a.length).padStart(3)}  判定 ${avg(a, r => r.q.zq).toFixed(2)} → 一傳 ${avg(a, r => r.q.q).toFixed(2)}  ` +

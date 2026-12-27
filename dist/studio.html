@@ -100,6 +100,769 @@ button:hover,label.btn:hover{border-color:var(--acc)}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 (() => {
+  // src/data/roles.js
+  var ROLES = ["oh", "mb", "op", "set"];
+  var ROLE = {
+    oh: { name: "左攻手", short: "左", desc: "左邊網前的主力攻手，舉球員最常托給你" },
+    mb: { name: "中間手", short: "中", desc: "網中央的快攻和攔網。舉球前先起跳，舉球員就會托快攻給你" },
+    op: { name: "右攻手", short: "右", desc: "右邊網前的攻手，也負責攔對方的左攻手" },
+    set: { name: "舉球員", short: "舉", desc: "負責第二球：準星對準要托給的攻手，按擊球鍵舉球；吊球鍵二次吊球" }
+  };
+
+  // src/data/chars/haru.js
+  var haru_default = {
+    id: "haru",
+    ch: "oh1",
+    role: "oh",
+    name: "晴",
+    en: "HARU",
+    no: 5,
+    color: "#ff7a1a",
+    // 場上
+    type: "重砲型",
+    st: { pow: 9, jmp: 7, spd: 6, rcv: 4, set: 3, blk: 5 },
+    note: "扣球最重",
+    ps: "power",
+    feats: { 1: ["w_kill", "w_recv", "w_long", "w_srvp", "w_spinL"], 2: ["m_grudge", "m_tool", "m_heavy", "m_back", "m_row"], 3: ["s_kill", "s_heavy", "s_row", "s_revenge"] },
+    // 模型載好之前、載不到模型時
+    hair: "#3a2418",
+    style: "spiky",
+    waitHair: "#f2f2f6",
+    skin: "b-o-girl3",
+    // 立繪
+    art: {
+      url: "skins/_temp/art/haru.webp",
+      w: 617,
+      h: 1600,
+      face: [0.56, 0.105, 0.25],
+      expr: { url: "skins/_temp/art/expr/haru.webp", box: [0.4485, 0.0772, 0.2431, 0.0891], list: ["neutral"] },
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    mini: { f: 1, hair: ["ahoge", "#fbfaf4", "#ff8a2a", "#ff8a2a"], eye: ["wide", "#ff7a1a"], brow: "up", mouth: "grin", brow2: "#8a6a5a", C: ["#2b2c38", "#ff7a1a"] },
+    // 台詞
+    quote: "最後一分？交給我，越關鍵我越想打。",
+    poke: ["欸，戳我幹嘛！要打球嗎？", "今天手感超好，托給我！"],
+    voice: [
+      "抓到了！你看海報超過三秒！",
+      "月底前湊不到四個人，就要廢社了啦！",
+      "欸！你會打排球嗎！",
+      "好！就這樣衝！",
+      "我是晴！最後一分都給我打！",
+      "目標，全國冠軍！現在就出發！",
+      "對面的{王牌}，{特質說明}！聽起來超強！",
+      "欸欸，記得喔！{對策}",
+      "最關鍵的那球，給我！",
+      "贏啦——！！再打一場！",
+      "我手還在發燙耶！你摸摸看！",
+      "……可惡！差一點點！",
+      "再一次！現在！不行嗎？那明天！",
+      "歡迎！鞋子借你，走，打球！",
+      "贏了————！！全國冠軍耶！！！",
+      "雪糕也算飽！再來一支！",
+      "社辦保住了！我可以每天最後一個走了！"
+    ],
+    // 劇情、生涯
+    rar: 3,
+    career: {
+      teach: "pow",
+      train: ["pow", "再三十球！陪我！"],
+      bond: "肚子餓了，走！",
+      tale: ["「欸，陪我收球。……有話想說。」", "「等我一下！我鞋帶、鞋帶鬆了！」"]
+    }
+  };
+
+  // src/data/chars/mio.js
+  var mio_default = {
+    id: "mio",
+    ch: "s1",
+    role: "set",
+    name: "澪",
+    en: "MIO",
+    no: 2,
+    color: "#3aa0ff",
+    // 場上
+    type: "精準型",
+    st: { pow: 3, jmp: 5, spd: 7, rcv: 5, set: 9, blk: 4 },
+    note: "托球最準",
+    ps: "safe",
+    feats: { 1: ["w_set", "w_var", "w_ast", "w_dig", "w_skyS", "w_drop"], 2: ["m_set", "m_ast", "m_var", "m_hunt"], 3: ["s_set", "s_ast", "s_long", "s_late"] },
+    // 模型載好之前、載不到模型時
+    hair: "#f07aa0",
+    style: "buns",
+    waitHair: "#26335f",
+    skin: "b-o-girl2",
+    // 立繪
+    art: {
+      url: "skins/_temp/art/mio.webp",
+      w: 577,
+      h: 1600,
+      face: [0.56, 0.11, 0.25],
+      expr: { url: "skins/_temp/art/expr/mio.webp", box: [0.3928, 0.0798, 0.286, 0.0727], list: ["neutral"] },
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    mini: { f: 1, hair: ["sleek", "#33508f", "#35bdf2"], eye: ["calm", "#3a80f0"], brow: "flat", mouth: "smile", C: ["#ffffff", "#3aa0ff"] },
+    // 台詞
+    quote: "先看完對面怎麼站，再決定球給誰。",
+    poke: ["……有事嗎。戰術板在那邊。", "你的習慣，我都記下來了。"],
+    voice: [
+      "……你站在那裡三秒了。進來吧，外面冷。",
+      "月底前湊不到四個人，就廢社。現在三個。",
+      "你會打排球嗎。會不會都可以，我記一下。",
+      "可以。我寫進戰術裡。",
+      "我是澪。球給誰，我決定。",
+      "目標是全國。機率很低，所以要算仔細。",
+      "{王牌}，{特質說明}。我查了三天。",
+      "{對策}",
+      "照計畫來。計畫壞了，就看我。",
+      "贏了。……嗯，比我算的好。",
+      "最後那球，我看到了。",
+      "輸了。原因我寫了兩頁。",
+      "明天再約一場。今天先睡。",
+      "背號我已經排好了。歡迎。",
+      "……記分板我看了三次。是真的。",
+      "社費剩三百四十元。吃到半飽。",
+      "冷氣有人來修了。球網的帳，也清了。"
+    ],
+    // 劇情、生涯
+    rar: 3,
+    career: {
+      teach: "set",
+      train: ["set", "托球，我幫你看。"],
+      bond: "……有空嗎。",
+      tale: ["「……今天，可以晚五分鐘走嗎。」", "「有一件事，我算了三年還沒算出來。」"]
+    }
+  };
+
+  // src/data/chars/ran.js
+  var ran_default = {
+    id: "ran",
+    ch: "mb3",
+    role: "mb",
+    name: "嵐",
+    en: "RAN",
+    no: 11,
+    color: "#3fe0a8",
+    // 場上
+    type: "平衡型",
+    st: { pow: 6, jmp: 7, spd: 7, rcv: 5, set: 4, blk: 7 },
+    note: "快攻和攔網都穩",
+    ps: "bal",
+    feats: { 1: ["w_blk", "w_dig", "w_quick", "w_recv", "w_drop"], 2: ["m_lock", "m_seen", "m_quick", "m_dig"], 3: ["s_stuff", "s_kill", "s_late", "s_long"] },
+    // 模型載好之前、載不到模型時
+    hair: "#7a3a7a",
+    style: "pony",
+    waitHair: "#23262c",
+    skin: "b-o-twist1",
+    // 立繪
+    art: {
+      url: "skins/_temp/art/ran.webp",
+      w: 583,
+      h: 1600,
+      face: [0.47, 0.13, 0.25],
+      expr: { url: "skins/_temp/art/expr/ran.webp", box: [0.3278, 0.1101, 0.2669, 0.071], list: ["neutral"] },
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    mini: { f: 1, hair: ["tail", "#22344a", "#3fe0a8", "#2fae88"], eye: ["wide", "#2fc890"], brow: "fierce", mouth: "shout", C: ["#23283a", "#3fe0a8"] },
+    // 台詞
+    quote: "網前這一步，我不會讓。",
+    poke: ["別鬧。……要對練的話可以。", "風向不錯，適合跳發。"],
+    voice: [
+      "喂。看那麼久，是要不要進來啦。",
+      "少一個人就廢社。……我、我沒有在擔心。",
+      "你會打嗎？不會也沒差，我勉強教你。",
+      "瘋子。……好啦，我配合你。",
+      "我是嵐。網前這一步，我不會讓。",
+      "要打就打到全國。不然多沒意思。",
+      "{王牌}，{特質說明}。別被嚇到啦。",
+      "只講一次。{對策}",
+      "跟緊我。……不是怕你走丟。",
+      "還、還可以啦。",
+      "笑什麼！我沒有笑！",
+      "……嘖。手被打開了。",
+      "下次。下次一定擋下來。",
+      "來了就來了。……毛巾在那邊。",
+      "……今天不是順路。我是專程來贏的。",
+      "我吃飽了。這串給你，不是特地留的。",
+      "我、我只是順路進來看看。"
+    ],
+    // 劇情、生涯
+    rar: 3,
+    career: {
+      teach: "blk",
+      train: ["blk", "缺一個人扣球。你。"],
+      bond: "剛好順路而已。",
+      tale: ["「你。留下來。……不是要罵你。」", "「門我來鎖。你先不要走。」"]
+    }
+  };
+
+  // src/data/chars/momo.js
+  var momo_default = {
+    id: "momo",
+    ch: "op3",
+    role: "op",
+    name: "小桃",
+    en: "MOMO",
+    no: 8,
+    color: "#ff5fb0",
+    // 場上
+    type: "防守型",
+    st: { pow: 5, jmp: 5, spd: 7, rcv: 9, set: 5, blk: 4 },
+    note: "一傳最穩",
+    ps: "safe",
+    feats: { 1: ["w_recv", "w_dig", "w_save", "w_long", "w_spinR", "w_drop"], 2: ["m_seen", "m_dig", "m_hunt", "m_grudge"], 3: ["s_dig", "s_rival", "s_long", "s_late"] },
+    // 模型載好之前、載不到模型時
+    hair: "#7a4a22",
+    style: "bowl",
+    waitHair: "#f7a8cc",
+    skin: "b-o-girl1",
+    // 立繪
+    art: {
+      url: "skins/_temp/art/momo.webp",
+      w: 784,
+      h: 1600,
+      face: [0.52, 0.13, 0.28],
+      expr: { url: "skins/_temp/art/expr/momo.webp", box: [0.454, 0.088, 0.2592, 0.1013], list: ["neutral"] },
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    mini: { f: 1, hair: ["twin", "#ffb8cc", "#ff5fb0"], eye: ["wide", "#ff4f9a"], brow: "up", mouth: "fang", x: ["tape"], C: ["#2b2c38", "#ff5fb0"] },
+    // 台詞
+    quote: "還沒落地！都還沒落地！",
+    poke: ["嘿嘿，抓不到我！", "地板是我的朋友！"],
+    voice: [
+      "接到你了！你是要加入的吧！",
+      "還差一個人！不然社團就要落地了！",
+      "你會打排球嗎！不會我教你撲！",
+      "交給我們！一顆都不會掉！",
+      "我是小桃！還沒落地的都是我的！",
+      "全國冠軍！我連錦旗都會接住！",
+      "對面有{王牌}！{特質說明}耶！嗚哇！",
+      "我記起來了喔！{對策}",
+      "不要怕！後面有我！",
+      "贏了贏了贏了——！！",
+      "你看，新的瘀青！像不像獎牌！",
+      "嗚……那顆我碰到了的……",
+      "再來！我膝蓋還可以！",
+      "歡迎！便當分你一半！",
+      "贏了————！！眼淚落地了，這個不算！",
+      "我做了三層便當！還有章魚燒！",
+      "社辦沒有掉下去！我們接住了！"
+    ],
+    // 劇情、生涯
+    rar: 2,
+    career: {
+      teach: "rcv",
+      train: ["rcv", "來丟球給我接！"],
+      bond: "便當做太多了！",
+      tale: ["「多的便當，還有一個……你要不要？」", "「我今天沒有吃完飯。你猜為什麼。」"]
+    }
+  };
+
+  // src/data/chars/jin.js
+  var jin_default = {
+    id: "jin",
+    ch: "op2",
+    role: "op",
+    name: "迅",
+    en: "JIN",
+    no: 1,
+    color: "#ff3b3b",
+    // 場上
+    type: "力量型",
+    st: { pow: 8, jmp: 6, spd: 5, rcv: 6, set: 3, blk: 7 },
+    note: "右邊重砲，也很會攔",
+    ps: "power",
+    feats: { 1: ["w_kill", "w_blk", "w_long", "w_srvp", "w_spinL", "w_drop"], 2: ["m_heavy", "m_tool", "m_lock", "m_grudge", "m_row"], 3: ["s_kill", "s_heavy", "s_stuff", "s_revenge"] },
+    // 模型載好之前、載不到模型時
+    hair: "#2a2a33",
+    style: "short",
+    waitHair: "#2b2730",
+    skin: "b-m-jin",
+    // 立繪
+    art: {
+      url: "skins/_temp/art/jin.webp",
+      w: 615,
+      h: 1600,
+      face: [0.5, 0.105, 0.25],
+      expr: { url: "skins/_temp/art/expr/jin.webp", box: [0.4203, 0.0663, 0.2226, 0.0722], list: ["neutral"] },
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    mini: { hair: ["spike", "#2c2836", "#e8303a", "#c0283a"], eye: ["fierce", "#ff3030"], brow: "fierce", mouth: "grin", C: ["#ffffff", "#ff3b3b"] },
+    // 台詞
+    quote: "後排也是我的起跳點。",
+    poke: ["哼，想偷學我的扣球？", "速度，才是正義。"],
+    voice: [
+      "喂！看海報的！你敢不敢打！",
+      "少一個人就廢社。可惡，我才不要！",
+      "會不會打？講大聲一點！",
+      "爽快！就這樣打！",
+      "我是迅。後排也是我的起跳點！",
+      "全國冠軍，沒別的！",
+      "{王牌}是吧，{特質說明}？我來會會他！",
+      "我也想硬撞啦，可是……{對策}",
+      "球全部給我！",
+      "打得好————！！",
+      "我扣的那球，你有聽到聲音吧！",
+      "可惡——！！撞不過去！",
+      "再打一場！現在！",
+      "哼，跟得上再說！……歡迎啦！",
+      "全國冠軍————！！喉嚨壞了也值得！",
+      "肉都給我！……好啦，分你。",
+      "這裡，我差點就回不來了。……沒事，眼睛癢！"
+    ],
+    // 劇情、生涯
+    rar: 3,
+    career: {
+      teach: "pow",
+      train: ["pow", "來比誰扣得大聲！"],
+      bond: "喂，走了！",
+      tale: ["「欸，陪我去買個東西。一下就好。」", "「我這件事只講一次。聽好。」"]
+    }
+  };
+
+  // src/data/chars/sora.js
+  var sora_default = {
+    id: "sora",
+    ch: "oh2",
+    role: "oh",
+    name: "空",
+    en: "SORA",
+    no: 9,
+    color: "#2f7dff",
+    // 場上
+    type: "高點型",
+    st: { pow: 7, jmp: 9, spd: 6, rcv: 4, set: 3, blk: 6 },
+    note: "跳得最高，能從攔網上面打",
+    ps: "angle",
+    feats: { 1: ["w_kill", "w_blk", "w_dig", "w_long", "w_spinL", "w_dropB"], 2: ["m_tool", "m_grudge", "m_row", "m_lock", "m_back"], 3: ["s_kill", "s_row", "s_stuff", "s_late"] },
+    // 模型載好之前、載不到模型時
+    hair: "#26324e",
+    style: "spiky",
+    waitHair: "#2747a8",
+    skin: "b-o-girl2",
+    // 立繪
+    art: {
+      url: "skins/_temp/art/sora.webp",
+      w: 755,
+      h: 1216,
+      face: [0.64, 0.11, 0.25],
+      expr: { url: "skins/_temp/art/expr/sora.webp", box: [0.5684, 0.0806, 0.1722, 0.0809], list: ["neutral"] },
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    mini: { hair: ["flip", "#4672c4", "#ff9a4a"], eye: ["wide", "#4a8af0"], brow: "high", mouth: "grin", C: ["#ffffff", "#2f7dff"] },
+    // 台詞
+    quote: "攔網再高，我也從上面打下去。",
+    poke: ["看我跳多高！", "天空沒有天花板啦！"],
+    voice: [
+      "你在看海報。我在看你。……要進來嗎？",
+      "再一個人，社團就能留下來。",
+      "你喜歡球在天上的時候嗎？",
+      "嗯。我在上面等你。",
+      "我是空。跳起來的時候，很安靜喔。",
+      "全國的體育館，天花板應該很高吧。",
+      "{王牌}。{特質說明}。……從上面看，會比較清楚。",
+      "慢慢來。{對策}",
+      "我先上去了。",
+      "贏了。剛剛那一下，好久好久。",
+      "你剛剛在下面張嘴巴。",
+      "……今天，跳得不夠高。",
+      "再跳一次。你幫我數。",
+      "歡迎。這裡的天空，分你一點。",
+      "全國的天花板……原來這麼近。",
+      "煙火比我跳得還高呢。",
+      "錦旗掛三公尺零五。我量過了。"
+    ],
+    // 劇情、生涯
+    rar: 2,
+    career: {
+      teach: "jmp",
+      train: ["jmp", "今天要摸到更高。"],
+      bond: "去屋頂吹風？",
+      tale: ["「屋頂的門今天沒鎖。要不要上去？」", "「你有沒有想過，天空其實很吵？」"]
+    }
+  };
+
+  // src/data/chars/nagi.js
+  var nagi_default = {
+    id: "nagi",
+    ch: "oh3",
+    role: "oh",
+    name: "凪",
+    en: "NAGI",
+    no: 6,
+    color: "#a6e22e",
+    // 場上
+    type: "全能型",
+    st: { pow: 7, jmp: 7, spd: 7, rcv: 6, set: 4, blk: 5 },
+    note: "接球也穩",
+    ps: "safe",
+    feats: { 1: ["w_recv", "w_dig", "w_kill", "w_save", "w_spinR", "w_drop"], 2: ["m_grudge", "m_seen", "m_hunt", "m_dig", "m_row"], 3: ["s_kill", "s_dig", "s_long", "s_late"] },
+    // 模型載好之前、載不到模型時
+    hair: "#4a3214",
+    style: "short",
+    waitHair: "#7a5642",
+    skin: "b-o-girl1",
+    // 立繪
+    art: {
+      url: "skins/_temp/art/nagi.webp",
+      w: 495,
+      h: 1216,
+      face: [0.52, 0.1, 0.25],
+      expr: { url: "skins/_temp/art/expr/nagi.webp", box: [0.4293, 0.0694, 0.242, 0.0746], list: ["neutral"] },
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    mini: { hair: ["bob", "#b88a68"], eye: ["calm", "#8ac020"], brow: "sad", mouth: "smile", C: ["#ffffff", "#a6e22e"] },
+    // 台詞
+    quote: "爛球給我，我來處理。",
+    poke: ["嗯？需要幫忙嗎。", "慢慢來，球不會跑掉。……會跑掉。"],
+    voice: [
+      "站著腳會痠喔。進來喝杯茶吧。",
+      "還差一個人呢。不然月底就要說再見了。",
+      "你會打排球嗎？不會也沒關係喔。",
+      "好呀。失手的話，我幫你收。",
+      "我是凪。爛球給我就好。",
+      "要不要一起去全國看看？",
+      "{王牌}呢，{特質說明}。聽起來有點辛苦。",
+      "不用急喔。{對策}",
+      "深呼吸。後面有我。",
+      "贏了呢。……呼，其實我手一直在抖。",
+      "大家都很努力喔。茶泡好了。",
+      "輸了呢。先把汗擦一擦吧。",
+      "休息一下，再贏回來。",
+      "歡迎。不燙了，喝吧。",
+      "全國冠軍呢。……先讓我坐一下。",
+      "慢慢吃，還有很多喔。",
+      "考試的事，明天再想吧。"
+    ],
+    // 劇情、生涯
+    rar: 2,
+    career: {
+      join: 2,
+      teach: "rcv",
+      train: ["rcv", "爛球，丟給我看看。"],
+      bond: "要不要喝茶？",
+      tale: ["「茶泡好了。不急著走吧？」", "「有些話，熱的時候說比較好。」"]
+    }
+  };
+
+  // src/data/chars/hikari.js
+  var hikari_default = {
+    id: "hikari",
+    ch: "mb2",
+    role: "mb",
+    name: "光",
+    en: "HIKARI",
+    no: 10,
+    color: "#ffd23f",
+    // 場上
+    type: "速攻型",
+    st: { pow: 6, jmp: 8, spd: 9, rcv: 3, set: 2, blk: 5 },
+    note: "起跳最快，快攻幾乎接不到",
+    ps: "tempo",
+    feats: { 1: ["w_quick", "w_kill", "w_blk", "w_run", "w_spinL"], 2: ["m_quick", "m_row", "m_tool", "m_lock", "m_grudge"], 3: ["s_row", "s_kill", "s_ace", "s_stuff"] },
+    // 模型載好之前、載不到模型時
+    hair: "#e8c040",
+    style: "spiky",
+    waitHair: "#f0cf86",
+    skin: "b-o-girl3",
+    // 立繪
+    art: {
+      url: "skins/_temp/art/hikari.webp",
+      w: 515,
+      h: 1216,
+      face: [0.5, 0.105, 0.25],
+      expr: { url: "skins/_temp/art/expr/hikari.webp", box: [0.424, 0.0867, 0.2281, 0.0762], list: ["neutral"] },
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    mini: { hair: ["wing", "#ffe06a", "#ffb02a", "#f0a020"], eye: ["sharp", "#e8b800"], brow: "fierce", mouth: "fang", brow2: "#8a6a20", C: ["#ffffff", "#ffd23f"] },
+    // 台詞
+    quote: "球還沒到，我已經在上面了！",
+    poke: ["快攻快攻快攻！", "眨眼就結束囉！"],
+    voice: [
+      "第一個！你是今天第一個看海報的！",
+      "再一個就滿了！快快快！",
+      "會打嗎會打嗎？不會也可以先跑！",
+      "收到！我已經在上面了！",
+      "我是光！什麼都要第一個！",
+      "第一名！全國第一名！",
+      "{王牌}！{特質說明}！那我要比他更快！",
+      "聽好喔很快喔！{對策}",
+      "快攻！現在！走！",
+      "贏了！是我先喊的！",
+      "你有看到嗎！沒有？太快了對不對！",
+      "嗚……我第一個跳，可是第一個落地。",
+      "再來再來！我第一個報名！",
+      "歡迎！我是第一個跟你說歡迎的！",
+      "第一名！！真的是第一名！！",
+      "章魚燒！第一顆是我的！……第二顆給你。",
+      "明年的第一個優勝，我預約！"
+    ],
+    // 劇情、生涯
+    rar: 2,
+    career: {
+      join: 2,
+      teach: "spd",
+      train: ["spd", "快攻快攻！現在！"],
+      bond: "福利社！跑！",
+      tale: ["「最後走的人關燈！……今天，我們一起最後。」", "「等等我！今天換我等你。」"]
+    }
+  };
+
+  // src/data/chars/akane.js
+  var akane_default = {
+    id: "akane",
+    ch: "op1",
+    role: "op",
+    name: "茜",
+    en: "AKANE",
+    no: 4,
+    color: "#22c7b8",
+    // 場上
+    type: "速度型",
+    st: { pow: 6, jmp: 6, spd: 9, rcv: 7, set: 4, blk: 4 },
+    note: "跑得最快，防守範圍大",
+    ps: "tempo",
+    feats: { 1: ["w_dig", "w_save", "w_srvp", "w_recv", "w_spinR"], 2: ["m_hunt", "m_seen", "m_dig", "m_grudge", "m_back"], 3: ["s_dig", "s_rival", "s_ace", "s_long"] },
+    // 模型載好之前、載不到模型時
+    hair: "#e09a3a",
+    style: "pony",
+    waitHair: "#f0692c",
+    skin: "b-o-twist2",
+    // 立繪
+    art: {
+      url: "skins/_temp/art/akane.webp",
+      w: 632,
+      h: 1216,
+      face: [0.57, 0.13, 0.25],
+      expr: { url: "skins/_temp/art/expr/akane.webp", box: [0.4938, 0.1084, 0.1881, 0.0802], list: ["neutral"] },
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    mini: { f: 1, hair: ["tail", "#ff9a3c", "#22c7b8"], eye: ["wide", "#22b8a8"], brow: "up", mouth: "grin", C: ["#ffffff", "#22c7b8"] },
+    // 台詞
+    quote: "追得到的球，就不算好球。",
+    poke: ["想跟我比腿力？", "追得上再說吧。"],
+    voice: [
+      "抓到了！想跑？你跑不贏我啦！",
+      "月底前少一個人就廢社，快簽！",
+      "欸！你會打排球嗎？",
+      "懂！那我先跑，你跟上！",
+      "我是茜。掉下來的球，我都追得到。",
+      "全國冠軍！輸的請客！",
+      "{王牌}？{特質說明}。好煩的打法！",
+      "講快一點的版本：{對策}",
+      "追得到的都算我的！",
+      "贏啦——！對面那張臉你看到沒！",
+      "我今天跑了幾公里啊……",
+      "嘖！有三顆我沒追到！",
+      "再一場！這次換我笑！",
+      "錄取！先跟我比到車站！",
+      "贏了————！！我可以用跑的繞日本一圈！",
+      "今天吃到飽！輸的付錢！",
+      "社辦保住了！比到門口，走！"
+    ],
+    // 劇情、生涯
+    rar: 2,
+    career: {
+      teach: "spd",
+      train: ["spd", "折返跑，輸的請客！"],
+      bond: "陪我去買鞋！",
+      tale: ["「喂！今天走回去，不要跑。」", "「先別走！我東西找不到。……騙你的。」"]
+    }
+  };
+
+  // src/data/chars/yuki.js
+  var yuki_default = {
+    id: "yuki",
+    ch: "s2",
+    role: "set",
+    name: "雪",
+    en: "YUKI",
+    no: 3,
+    color: "#9b6bff",
+    // 場上
+    type: "攻擊型",
+    st: { pow: 5, jmp: 6, spd: 6, rcv: 5, set: 7, blk: 6 },
+    note: "偶爾自己二次吊球",
+    ps: "tech",
+    feats: { 1: ["w_ast", "w_blk", "w_var", "w_dig", "w_dropB", "w_run"], 2: ["m_var", "m_ast", "m_lock", "m_hunt"], 3: ["s_ast", "s_stuff", "s_ace", "s_run"] },
+    // 模型載好之前、載不到模型時
+    hair: "#c9c2ff",
+    style: "pony",
+    waitHair: "#b9a2ee",
+    skin: "b-o-girl3",
+    // 立繪
+    art: {
+      url: "skins/_temp/art/yuki.webp",
+      w: 515,
+      h: 1216,
+      face: [0.48, 0.09, 0.25],
+      expr: { url: "skins/_temp/art/expr/yuki.webp", box: [0.3323, 0.0507, 0.2414, 0.0875], list: ["neutral"] },
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    mini: { f: 1, hair: ["wind", "#d8c8f4"], eye: ["half", "#8a5cf0"], brow: "flat", mouth: "smirk", brow2: "#8a76b0", C: ["#ffffff", "#9b6bff"] },
+    // 台詞
+    quote: "你們以為我會舉給誰？",
+    poke: ["呵，你在看哪裡？", "下一球，猜不到的。"],
+    voice: [
+      "呵，你看了那麼久，是在等人騙你進來嗎？",
+      "少一個人就廢社喔。這句沒有騙你。",
+      "會打排球嗎？……說不會，我也看得出來喔。",
+      "你很壞耶。我喜歡。",
+      "我是雪。猜猜我會舉給誰？",
+      "全國冠軍。一半開玩笑，一半認真。",
+      "{王牌}。{特質說明}。騙起來應該很有趣。",
+      "偷偷跟你說。{對策}",
+      "眼睛看左邊，球走右邊。懂了嗎？",
+      "呵呵，他們到現在還在找球呢。",
+      "對面的表情，我想裱起來。",
+      "哎呀，被騙的是我。",
+      "利息很高的喔。下次連本帶利。",
+      "歡迎。名字我早就填好了。……騙你的。",
+      "全國冠軍。……這次，沒有騙人喔。",
+      "發票給我。這餐我幫你們報帳。",
+      "膠帶的錢，我報「裝飾費」了。"
+    ],
+    // 劇情、生涯
+    rar: 2,
+    career: {
+      join: 3,
+      teach: "set",
+      train: ["set", "想學怎麼騙人嗎？"],
+      bond: "陪我對帳，好嘛。",
+      tale: ["「幫我保密一件事。答應了才說。」", "「今天不騙你。難得吧？」"]
+    }
+  };
+
+  // src/data/chars/gaku.js
+  var gaku_default = {
+    id: "gaku",
+    ch: "mb1",
+    role: "mb",
+    name: "岳",
+    en: "GAKU",
+    no: 12,
+    color: "#8a5cff",
+    // 場上
+    type: "高牆型",
+    st: { pow: 6, jmp: 7, spd: 5, rcv: 3, set: 3, blk: 9 },
+    note: "攔網最強",
+    ps: "wall",
+    feats: { 1: ["w_blk", "w_quick", "w_long", "w_kill", "w_dropB"], 2: ["m_lock", "m_seen", "m_quick", "m_tool"], 3: ["s_stuff", "s_blk", "s_row", "s_late"] },
+    // 模型載好之前、載不到模型時
+    hair: "#3a3a28",
+    style: "short",
+    waitHair: "#c9c9d4",
+    skin: "b-m-gaku",
+    // 立繪
+    art: {
+      url: "skins/_temp/art/gaku.webp",
+      w: 514,
+      h: 1600,
+      face: [0.5, 0.09, 0.2],
+      expr: { url: "skins/_temp/art/expr/gaku.webp", box: [0.3971, 0.058, 0.1977, 0.0675], list: ["neutral"] },
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    mini: { hair: ["part", "#b8bcb0"], eye: ["calm", "#8a4ad0"], brow: "flat", mouth: "flat", brow2: "#6a6e64", C: ["#ffffff", "#8a5cff"] },
+    // 台詞
+    quote: "……過不去的。",
+    poke: ["……嗯。", "……牆在這裡。"],
+    voice: [
+      "……看很久了。進來。",
+      "……人，不夠。月底，廢社。",
+      "……打球嗎。",
+      "……好。",
+      "……岳。我擋。",
+      "……全國。",
+      "……{王牌}。{特質說明}。",
+      "……{對策}",
+      "……過不去的。",
+      "……贏了。",
+      "……手，不痛。",
+      "……是我，沒擋到。",
+      "……再一次。",
+      "……歡迎。站這邊。",
+      "……大家，謝謝。",
+      "……這串，給你。",
+      "……門，我修好了。"
+    ],
+    // 劇情、生涯
+    rar: 2,
+    career: {
+      teach: "blk",
+      train: ["blk", "……攔網。"],
+      bond: "……水。給你。",
+      tale: ["「……水。喝完再走。」", "「……坐。」他拍了拍旁邊的地板。"]
+    }
+  };
+
+  // src/data/chars/saku.js
+  var saku_default = {
+    id: "saku",
+    ch: "s3",
+    role: "set",
+    name: "朔",
+    en: "SAKU",
+    no: 7,
+    color: "#ffcf33",
+    // 場上
+    type: "快攻型",
+    st: { pow: 3, jmp: 5, spd: 8, rcv: 5, set: 8, blk: 4 },
+    note: "節奏快，愛打快攻",
+    ps: "hunter",
+    feats: { 1: ["w_ast", "w_var", "w_set", "w_run", "w_skyS"], 2: ["m_ast", "m_set", "m_var", "m_hunt"], 3: ["s_ast", "s_set", "s_run", "s_ace"] },
+    // 模型載好之前、載不到模型時
+    hair: "#5a3a20",
+    style: "bowl",
+    waitHair: "#e8d3a0",
+    skin: "b-m-saku",
+    // 立繪
+    art: {
+      url: "skins/_temp/art/saku.webp",
+      w: 779,
+      h: 1600,
+      face: [0.5, 0.094, 0.23],
+      expr: { url: "skins/_temp/art/expr/saku.webp", box: [0.3987, 0.0727, 0.1611, 0.0683], list: ["neutral"] },
+      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
+    },
+    mini: { hair: ["fluff", "#eef0b8"], eye: ["half", "#d8b000"], brow: "up", mouth: "smirk", brow2: "#8a8a50", C: ["#ffffff", "#e8c000"] },
+    // 台詞
+    quote: "下一球給誰，猜猜看。",
+    poke: ["猜猜我要托給誰？", "別急，好戲在後頭。"],
+    voice: [
+      "頭條：可疑人物盯著海報三秒。進來受訪吧。",
+      "快訊：缺一人，月底廢社。",
+      "請問會打排球嗎？這是獨家專訪。",
+      "這個我可以寫三版。",
+      "我是朔。下一球給誰，猜猜看。",
+      "頭條先寫好了：「全國冠軍」。日期空著。",
+      "{王牌}，{特質說明}。數字很難看，對我們來說。",
+      "內幕消息。{對策}",
+      "同一個姿勢，三種球。準備好了？",
+      "號外！我們贏了！",
+      "剛剛那張，我沒有慢。",
+      "今天的標題，我不想寫。",
+      "更正啟事：下一場，我們贏。",
+      "獨家：又多一個人了。歡迎。",
+      "頭條只要四個字。「我們贏了」。",
+      "來，看這邊。嘴巴有醬也要拍。",
+      "這次我預測，照片會拍得很好。"
+    ],
+    // 劇情、生涯
+    rar: 2,
+    career: {
+      join: 3,
+      teach: "set",
+      train: ["set", "猜猜我舉哪邊。"],
+      bond: "有好東西給你看。",
+      tale: ["「有張照片，我想先給你看。」", "「獨家。只講給一個人聽。」"]
+    }
+  };
+
+  // src/data/chars/index.js
+  var CHAR_LIST = [haru_default, mio_default, ran_default, momo_default, jin_default, sora_default, nagi_default, hikari_default, akane_default, yuki_default, gaku_default, saku_default];
+  var CHAR_SLOT = ROLES.flatMap((r) => CHAR_LIST.filter((c) => c.role === r).sort((a, b) => a.ch < b.ch ? -1 : 1));
+  var mapCh = (k) => Object.fromEntries(CHAR_SLOT.map((c) => [c.ch, c[k]]));
+  var mapId = (k) => Object.fromEntries(CHAR_LIST.map((c) => [c.id, c[k]]));
+
   // src/data/skins.js
   var BUILTIN = [
     { id: "b-girl", name: "三葉（pixiv 範例）", url: "skins/girl.vrm.wasm", credit: "three-vrm-girl © pixiv Inc." },
@@ -118,18 +881,18 @@ button:hover,label.btn:hover{border-color:var(--acc)}
   var TEMP_SKINS = [
     { id: "b-t-haru", name: "晴（暫時版）", url: "skins/_temp/haru_up.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "oh1", credit: "原創角色「晴」（同事最新版原樣，暫時版，尚未定案；與同事合作）", temp: 1 },
     { id: "b-t-haru-coat", name: "晴・外套（暫時版）", of: "b-t-haru", credit: "原創角色「晴」（同事最新版原樣，暫時版，尚未定案；與同事合作）", temp: 1 },
-    { id: "b-t-ran", name: "嵐（暫時版）", url: "skins/_temp/ran_t4.vrm.wasm", lod: 1, ch: "mb3", credit: "原創角色「嵐」（暫時版，尚未定案）", temp: 1, cap: "#2f2d36", tall: 1.86 },
+    { id: "b-t-ran", name: "嵐（暫時版）", url: "skins/_temp/ran_t5.vrm.wasm", lod: 1, ch: "mb3", credit: "原創角色「嵐」（暫時版，尚未定案）", temp: 1, cap: "#2f2d36", tall: 1.86 },
     { id: "b-t-ran-lite", name: "嵐・不綁外套（暫時版）", of: "b-t-ran", wear: { coat: 0 }, credit: "原創角色「嵐」（暫時版，尚未定案）", temp: 1, tall: 1.86 },
-    { id: "b-t-mio", name: "澪（暫時版）", url: "skins/_temp/mio_t3.vrm.wasm", lod: 1, ch: "s1", credit: "原創角色「澪」（暫時版，尚未定案）", temp: 1, tall: 1.83 },
+    { id: "b-t-mio", name: "澪（暫時版）", url: "skins/_temp/mio_t4.vrm.wasm", lod: 1, ch: "s1", credit: "原創角色「澪」（暫時版，尚未定案）", temp: 1, tall: 1.83 },
     { id: "b-t-mio-lite", name: "澪・不穿外套（暫時版）", of: "b-t-mio", wear: { coat: 0 }, credit: "原創角色「澪」（暫時版，尚未定案）", temp: 1, tall: 1.83 },
     // 還沒有自己模型的隊友：先用現有的模型當替身，換成立繪的髮色（2026-12-26 試玩：場上的人跟選人頁的立繪不是同一個人）。做好本人的模型就把那一行換掉
     //   hair＝[主色, 挑染]；eye 眼睛；acc 衣服配件的代表色；ahoge:0 拿掉呆毛（只有晴有）；cap 綁馬尾的人露出的頭皮塗成什麼顏色；smile:1 嘴角上揚；cut＝[高度, 剩幾成] 長髮剪短；tails 加髮束（tails.js）：'twin' 雙馬尾、'flip' 髮尾外翹、'front' 耳前垂兩把、'braid' 側邊麻花辮；iris 虹膜在臉部貼圖的位置；jersey＝便服改成球衣短褲（view/character/jersey.js，顏色 'T' 隊伍色、'D' 隊伍深色）
     { id: "b-m-sora", name: "空（替身）", of: "b-t-haru", wear: { coat: 0 }, hair: ["#2747a8", "#2b8cf0"], tails: "flip", eye: "#3aa2f2", acc: "#2b8cf0", ahoge: 0, ch: "oh2", credit: "原創角色「晴」「嵐」「澪」的模型換色當替身（暫時版，尚未定案；與同事合作）", temp: 1 },
-    { id: "b-m-nagi", name: "凪（替身）", of: "b-t-haru", wear: { coat: 0 }, hair: ["#7a5642", "#8f6a50"], tails: "front", eye: "#7cb83a", acc: "#a4d62c", ahoge: 0, ch: "oh3", credit: "原創角色「晴」「嵐」「澪」的模型換色當替身（暫時版，尚未定案；與同事合作）", temp: 1 },
-    { id: "b-t-hikari", name: "光（暫時版）", url: "skins/_temp/hikari_t1.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "mb2", credit: "原創角色「光」（暫時版，尚未定案）", temp: 1, tall: 1.8 },
-    { id: "b-t-akane", name: "茜（暫時版）", url: "skins/_temp/akane_t2.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "op1", credit: "原創角色「茜」（暫時版，尚未定案）", temp: 1, cap: "#e8622a", tall: 1.8 },
-    { id: "b-t-momo", name: "小桃（暫時版）", url: "skins/_temp/momo_t2.vrm.wasm", lod: 1, ch: "op3", credit: "原創角色「小桃」（暫時版，尚未定案）", temp: 1, tall: 1.66 },
-    { id: "b-t-yuki", name: "雪（暫時版）", url: "skins/_temp/yuki_t1.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "s2", credit: "原創角色「雪」（暫時版，尚未定案）", temp: 1, tall: 1.83 },
+    { id: "b-t-nagi", name: "凪（暫時版）", url: "skins/_temp/nagi_t3.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "oh3", credit: "原創角色「凪」（暫時版，尚未定案）", temp: 1 },
+    { id: "b-t-hikari", name: "光（暫時版）", url: "skins/_temp/hikari_t2.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "mb2", credit: "原創角色「光」（暫時版，尚未定案）", temp: 1, tall: 1.8 },
+    { id: "b-t-akane", name: "茜（暫時版）", url: "skins/_temp/akane_t5.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "op1", credit: "原創角色「茜」（暫時版，尚未定案）", temp: 1, cap: "#e8622a", tall: 1.8 },
+    { id: "b-t-momo", name: "小桃（暫時版）", url: "skins/_temp/momo_t3.vrm.wasm", lod: 1, ch: "op3", credit: "原創角色「小桃」（暫時版，尚未定案）", temp: 1, tall: 1.66 },
+    { id: "b-t-yuki", name: "雪（暫時版）", url: "skins/_temp/yuki_t3.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "s2", credit: "原創角色「雪」（暫時版，尚未定案）", temp: 1, tall: 1.83 },
     { id: "b-m-gaku", tall: 1.9, name: "岳（替身）", of: "b-fumi", hair: ["#cfcfda", "#b4b4c2"], eye: "#8a5ad8", jersey: { base: "#f6f6fa", side: "#6a2fc0", sleeve: "#2a2834", trim: "#6a2fc0", num: "#6a2fc0", shorts: "#35333f", stripe: "#6a2fc0", pad: "#22212a", sock: "#2a2834", shoe: "#e9e4f8", mid: 1, broad: 0.5, head: 0.93, bang: 0.22, mature: 0.72 }, ch: "mb1", credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0），換髮色、球衣", temp: 1 },
     { id: "b-m-jin", tall: 1.86, name: "迅（替身）", of: "b-fumi", hair: ["#34303a", "#c02a35"], eye: "#d23a44", jersey: { base: "#f4f4f6", side: "#2a2830", sleeve: "#2a2830", trim: "#c9252f", num: "#c9252f", shorts: "#2a2830", stripe: "#c9252f", pad: "#22212a", sock: "#2a2830", shoe: "#f4e4e4", broad: 0.08, collar: "#cf1f2c", arm: ["#2a2830", "#c9252f"], leg: "#2f2d36" }, ch: "op2", credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0），換髮色、球衣", temp: 1 },
     { id: "b-m-saku", tall: 1.86, name: "朔（替身）", of: "b-fumi", hair: ["#f0e0b8", "#e0cc98"], eye: "#d8a62c", jersey: { base: "#fbfbf8", side: "#f0b818", sleeve: "#fbfbf8", trim: "#f0b818", num: "#26262f", shorts: "#2a2a33", stripe: "#f0b818", pad: "#22212a", sock: "#26262f", shoe: "#fbf6e2" }, ch: "s3", credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0），換髮色、球衣", temp: 1 },
@@ -143,6 +906,8 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     { id: "b-o-twist1", name: "對手七", of: "b-twist", hair: ["#3a343c", "#3a343c"], cut: [1.38, 0.14], jersey: OPP_JERSEY, credit: "VRM1_Constraint_Twist_Sample © pixiv Inc.（換髮色、球衣）", temp: 1, opp: 1 },
     { id: "b-o-twist2", name: "對手八", of: "b-twist", hair: ["#b0404f", "#b0404f"], cut: [1.3, 0.26], jersey: OPP_JERSEY, credit: "VRM1_Constraint_Twist_Sample © pixiv Inc.（換髮色、球衣）", temp: 1, opp: 1 }
   ];
+  var WAIT_HAIR = mapCh("waitHair");
+  var CHAR_SKIN = mapCh("skin");
 
   // src/studio/check.js
   var NEED_VRM = [
@@ -397,285 +1162,1044 @@ button:hover,label.btn:hover{border-color:var(--acc)}
     cloudKv();
   }
 
+  // src/data/traits.js
+  var TRAITS = {
+    lefty: { name: "左撇子", icon: "左", col: "#ff7ad9", st: { pow: 1 }, sp: ["pen", "spk"], fx: "slash", desc: "用左手扣球：身體朝向跟一般人相反，攔網看肩膀會猜錯邊；扣球側旋方向相反，預判光帶也比較晚才看得出來" },
+    power: { name: "怪力", icon: "力", col: "#ff6b3d", st: { pow: 3 }, sp: ["spk", "pen"], ps: "power", fx: "flame", desc: "力量 +30：球速快、打手出界多，接到也常被打飛" },
+    spring: { name: "彈力", icon: "跳", col: "#7ad7ff", st: { jmp: 3 }, sp: ["vert", "air"], ps: "tempo", fx: "wind", desc: "彈跳 +30：打點很高，常從攔網上面打；快攻也更快" },
+    libero: { name: "接球鐵壁", icon: "守", col: "#3ee0a0", st: { rcv: 3, spd: 1 }, sp: ["dig", "reach"], ps: "safe", fx: "frost", desc: "接球 +30：飛撲範圍大，防起來的球品質高，一傳幾乎都是 A" },
+    magic: { name: "魔術舉球", icon: "舉", col: "#ffd23f", st: { set: 3 }, sp: ["acc", "pass"], ps: "tech", fx: "star", desc: "舉球 +30：一傳普通也敢打快攻、B快、背快；專挑沒人攔的攻手，常跳舉、二次吊" },
+    multi: { name: "百變攻手", icon: "變", col: "#c89bff", st: { pow: 1 }, sp: ["pen", "air"], ps: "tech", fx: "void", desc: "吊球、輕打、打手出界、改線路都會，專打防守空檔；空中才決定打哪裡，預判光帶很晚才出現" },
+    server: { name: "發球怪物", icon: "發", col: "#ff9a3c", st: { pow: 2 }, sp: ["srv", "spk"], ps: "hunter", fx: "bolt", desc: "跳發、跳飄都很兇，專發給一傳最差的人" },
+    // 2026-11-28 新增四個（暫時：目前只會出現在自由比賽困難／地獄的對手王牌身上，使用者確認後再放進全國大賽的學校）
+    quick: { name: "神速", icon: "速", col: "#5affc8", st: { spd: 2, jmp: 1 }, sp: ["run", "vert"], fx: "wind", desc: "什麼球都打快的：中間手一傳普通也打快攻，邊線攻手大多打平快、半快，攔網還沒站好球就過來了" },
+    sniper: { name: "狙擊手", icon: "狙", col: "#ff5a7a", st: { pow: 1 }, sp: ["spk", "pen"], fx: "slash", desc: "專打邊邊角角：直線、小斜線、底線長球特別多，落點貼著線" },
+    floater: { name: "飄球魔術師", icon: "飄", col: "#b0e0ff", st: {}, sp: ["srv", "pass"], fx: "void", desc: "只發飄球（跳飄、平飄），球晃得比較厲害，一傳很難接到位" },
+    reader: { name: "讀心", icon: "讀", col: "#d0b0ff", st: { blk: 1 }, sp: ["read", "wall"], fx: "star", desc: "攔網幾乎不會猜錯邊，也不會被快攻的假動作騙起來；左撇子也騙不到他" },
+    // 2026-12-04 新增（暫時）：學出來的王牌。扣球、發球落點是訓練出來的網路（sim/ai/shadow.js），隊友也會多舉球給他
+    shadow: { name: "影子", icon: "影", col: "#b388ff", st: {}, desc: "看過你打球：扣球和發球的落點是照你的打法訓練出來的，專挑你防不到的地方，而且不會一直打同一招；舉球員會多把球給他" },
+    // 2026-12-05 新增（暫時）：「學你」的王牌。落點照使用者的習慣（data/shadowMe.js），跟影子（針對你）是一對
+    mirror: { name: "倒影", icon: "鏡", col: "#8fd3ff", st: {}, desc: "打得像你：扣球和發球的落點是模仿你的習慣練出來的，你愛打哪裡她就打哪裡；舉球員會多把球給她" },
+    tower: { name: "巨塔", icon: "牆", col: "#9ab0ff", st: { blk: 3, jmp: 1 }, sp: ["wall", "stuff"], ps: "wall", fx: "frost", desc: "攔網 +30：攔網手寬又高，扣球很難過去" }
+  };
+
+  // src/data/skills/oh1.js
+  var oh1_default = {
+    kits: [
+      { n: "關鍵先生", s: "越後段、越落後越重", ids: [1, 3, 21, 24, 22, 32] },
+      { n: "硬碰硬", s: "專門把攔網的手撞開", ids: [2, 5, 23, 26, 28, 30] },
+      { n: "發球也是重砲", s: "從發球就開始轟", ids: [14, 1, 42, 43, 21, 27] }
+    ],
+    list: [
+      // ── 主動 20 ──
+      { n: "向陽重扣", s: "什麼花招都沒有，就是重", br: "atk", a: 1, ev: { spk: { floor: 0.8, spd: 0.1, pow: 2.5 } } },
+      { n: "開門見山", s: "面前有人就把他的手撞開", br: "atk", a: 1, if: ["nb1"], ev: { spk: { smash: 1, pow: 3 } } },
+      { n: "逆風全開", s: "落後的時候才打得出來的一球", br: "atk", a: 1, if: ["behind"], ev: { spk: { spd: 0.14, pow: 3, q: 0.1 } } },
+      { n: "最後一球給我", s: "後段的下一球，又快又準", br: "atk", a: 1, if: ["late"], ev: { spk: { floor: 0.88, spd: 0.08, aim: 0.7 } }, th: [{ w: "kill", to: "mates", sk: 20 }] },
+      { n: "再來一次", s: "剛剛沒打下來？同一招再打一次", br: "atk", a: 1, if: ["cold", "nb1"], ev: { spk: { pow: 5, smash: 1, spd: 0.06 } } },
+      { n: "不留力氣", s: "全部押在這一下，落點會偏", br: "atk", a: 1, ev: { spk: { spd: 0.16, pow: 4, wild: 0.9 } }, vs: ["tower"] },
+      { n: "大晴天", s: "這一球你跳得更高，扣得更重", br: "atk", a: 2, ev: { spk: { pow: 2, spd: 0.06 }, move: { jump: 0.05 } }, th: [{ w: "win", to: "me", sk: 25 }] },
+      { n: "咦，是輕的！", s: "所有人都在等重扣，輕輕一點", br: "atk", a: 1, if: ["smashed"], ev: { tip: { late: 0.42, floor: 0.9 } }, vs: ["tower"] },
+      { n: "長助跑", s: "助跑夠長，扣出去又快又重，接不穩會被打飛", br: "atk", a: 2, if: ["app"], ev: { spk: { spd: 0.11, heavy: 1 } } },
+      { n: "扣完再說", s: "一傳爛掉也照樣硬扣", br: "atk", a: 1, if: ["broken"], ev: { spk: { floor: 0.78, pow: 4, spd: 0.07 } }, c: 1 },
+      { n: "撿起來自己打", s: "接起第一球之後，那一扣更重", br: "def", a: 2, if: ["first"], ev: { spk: { spd: 0.1, pow: 2.5 }, move: { run: 0.18 } } },
+      { n: "正面吃下", s: "重球來了就用胸口的位置接", br: "def", a: 1, if: ["hard"], ev: { any: { floor: 0.55, safe: 1 } }, th: [{ w: "good", to: "me", sk: 20 }], vs: ["power"] },
+      { n: "還沒輸", s: "落後時大喊一聲，全隊都醒過來", br: "def", a: 3, if: ["behind"], th: [{ w: "now", to: "mates", b: { on: "any", m: { q: 0.1 } } }, { w: "now", to: "me", b: { on: "spk", m: { spd: 0.05, pow: 1.5 } } }] },
+      { n: "開場就全力", s: "下一次發球變成大招", br: "set", a: 1, ev: { srv: { ult: 1, spd: 0.06 } } },
+      { n: "直球對決", s: "跳發全力灌進去", br: "set", a: 1, if: ["kj"], ev: { srv: { spd: 0.16, floor: 0.86, press: 0.12 } } },
+      { n: "還是我發！", s: "上一分也是你發的，這一發直接灌過去", br: "set", a: 1, if: ["streak"], ev: { srv: { press: 0.2, spd: 0.12, aim: 0.4 } } },
+      { n: "擋回去再打", s: "攔網變硬，攔到球下一扣也更重", br: "blk", a: 1, ev: { blk: { str: 3, high: 0.06 } }, vs: ["quick"], th: [{ w: "touch", to: "me", b: { on: "spk", m: { pow: 3, spd: 0.06 } } }] },
+      { n: "你剛剛打我", s: "專攔上次得分的那個人", br: "blk", a: 1, if: ["again2"], ev: { blk: { str: 5.5, wide: 0.12, solid: 1 } }, vs: ["power"] },
+      { n: "熱血傳染", s: "得分後把火傳給舉球員和隊友", br: "cnt", a: 2, ev: { spk: { q: 0.06 } }, th: [{ w: "kill", to: "mates", sk: 25 }, { w: "kill", to: "setter", b: { on: "set", m: { err: 0.4, hs: 0.05 } } }] },
+      { n: "瞪回去", s: "打掉對方每個人的能量", br: "cnt", a: 3, th: [{ w: "now", to: "foes", sk: -30 }], vs: ["server", "magic"] },
+      // ── 被動 29 ──
+      { n: "越晚越熱", s: "比賽後段扣球更快", br: "atk", a: 0, if: ["late"], ev: { spk: { spd: 0.05, pow: 0.8 } } },
+      { n: "接起來更想打", s: "接起來是吧？每接一次就扣更重，得分後重來", br: "atk", a: 0, ev: { spk: { pow: 1 } }, stk: { w: "dug", max: 3, rst: "kill" } },
+      { n: "就是要打你", s: "剛被接起來？同一個地方再轟一次", br: "atk", a: 0, if: ["dugup", "same"], ev: { spk: { heavy: 1, pow: 3 } }, vs: ["libero"] },
+      { n: "追分扣", s: "落後時扣球品質提高", br: "atk", a: 0, if: ["behind"], ev: { spk: { q: 0.06, pow: 0.8 } } },
+      { n: "直線再一次", s: "上次被攔下來，這次就硬從旁邊的直線過去", br: "atk", a: 0, if: ["line", "cold"], ev: { spk: { pow: 3, aim: 0.3 } }, vs: ["tower"] },
+      { n: "雙人牆算什麼", s: "兩個人攔你，反而更兇", br: "atk", a: 0, if: ["nb2"], ev: { spk: { pow: 2.6 } }, vs: ["tower", "reader"] },
+      { n: "再給我一顆", s: "高球沒打死也不退，叫舉球員再舉一顆更好的", br: "atk", a: 0, if: ["high"], ev: { spk: { spd: 0.02 } }, th: [{ w: "dug", to: "setter", b: { on: "set", m: { err: 0.4, boost: 0.08 } } }] },
+      { n: "學乖了打手", s: "上次沒打下來，這次專挑兩人手的邊緣打", br: "atk", a: 0, if: ["cold", "nb2"], ev: { spk: { tool: 1, smash: 1 } }, vs: ["tower"] },
+      { n: "手感發燙", s: "連續扣球得分就越打越快", br: "atk", a: 0, ev: { spk: { spd: 0.02, q: 0.015 } }, stk: { w: "kill", max: 3, rst: "dug" } },
+      { n: "重球壓陣", s: "我方發球時，你的反擊讓人接不穩", br: "atk", a: 0, if: ["ours"], ev: { spk: { heavy: 1 } }, vs: ["libero"] },
+      { n: "這次換吊", s: "上次扣球被接起，這次吊球更難防", br: "atk", a: 0, if: ["dugup"], ev: { tip: { late: 0.2, aim: 0.5 } }, vs: ["libero"] },
+      { n: "丟分不丟氣", s: "丟分之後能量漲得快", br: "def", a: 0, th: [{ w: "lose", to: "me", sk: 16 }] },
+      { n: "接爛用扣的還", s: "發球沒接好？下一扣加倍打回去", br: "def", a: 0, ev: { rcv: { press: 0.15 } }, th: [{ w: "bad", to: "me", b: { on: "spk", m: { pow: 3.5, spd: 0.08 }, pt: 2 } }] },
+      { n: "不怕痛", s: "重球打在手上不會被打飛", br: "def", a: 0, if: ["hard"], ev: { dig: { safe: 1, q: 0.03 } }, vs: ["power"] },
+      { n: "撲完還要扣", s: "撲完球馬上爬起來準備扣", br: "def", a: 0, ev: { div: { getup: 1 } } },
+      { n: "後場也要扣到", s: "接完第一球，跑去助跑更快", br: "def", a: 0, if: ["first"], ev: { move: { run: 0.09 } } },
+      { n: "關鍵分不手軟", s: "後段又落後的時候，接球反而更穩", br: "def", a: 0, if: ["late", "behind"], ev: { any: { q: 0.12 } } },
+      { n: "輸球的人擋得兇", s: "落後時一個人也敢攔", br: "blk", a: 0, if: ["solo", "behind"], ev: { blk: { str: 2.8, high: 0.05 } }, vs: ["power"] },
+      { n: "嗆回去", s: "對方連得分時攔網更高", br: "blk", a: 0, if: ["frun2"], ev: { blk: { high: 0.1, str: 1 } }, vs: ["spring"] },
+      { n: "剛剛那球還給你", s: "扣球沒得分不甘心，攔到球就把氣補回來", br: "blk", a: 0, if: ["cold"], ev: { blk: { wide: 0.05 } }, th: [{ w: "touch", to: "me", sk: 20 }] },
+      { n: "擋完就衝", s: "攔網碰到球後跑得更快", br: "blk", a: 0, if: ["blocked"], ev: { move: { run: 0.16 } } },
+      { n: "肩膀打開", s: "跳發的球速更快", br: "set", a: 0, if: ["kj"], ev: { srv: { spd: 0.06, aim: 0.15 } } },
+      { n: "趁熱發球", s: "同一輪接著發，下一發更準更難接", br: "set", a: 0, if: ["streak"], ev: { srv: { press: 0.09, aim: 0.25 } } },
+      { n: "搶回來的第一發", s: "落後時搶回發球權，第一發就要討分", br: "set", a: 0, if: ["fresh", "behind"], ev: { srv: { aim: 0.5, press: 0.08 } } },
+      { n: "給誰都一樣有力", s: "臨時幫忙舉球也舉得又高又穩", br: "set", a: 0, if: ["!tempo"], ev: { set: { err: 0.3, hp: 0.6 } } },
+      { n: "死盯著你", s: "扣球沒得分就盯著對面，看得出要打哪裡", br: "cnt", a: 0, if: ["cold"], ev: { info: { read: 1 }, dig: { q: 0.05 } }, vs: ["shadow", "lefty", "multi", "sniper"] },
+      { n: "王牌的眼神", s: "接對方王牌的球特別專心", br: "cnt", a: 0, if: ["ace"], ev: { any: { q: 0.085 } }, vs: ["power", "shadow", "mirror"] },
+      { n: "飄球換重砲", s: "飄球接得好，下一扣就還他一顆重的", br: "cnt", a: 0, if: ["fl"], ev: { rcv: { flt: 0.45 } }, th: [{ w: "good", to: "me", b: { on: "spk", m: { heavy: 1 } } }], vs: ["floater"] },
+      { n: "太陽在這裡", s: "得分後能量最少的隊友也跟著熱起來", br: "cnt", a: 0, ev: {}, th: [{ w: "kill", to: "low", sk: 25 }] }
+    ]
+  };
+
+  // src/data/skills/oh2.js
+  var oh2_default = {
+    kits: [
+      { n: "我先上去了", s: "扣球和攔網都在別人上面", ids: [1, 13, 21, 24, 25, 44] },
+      { n: "兩個人來攔我", s: "引來兩個人，再繞過去或放到後面", ids: [3, 5, 22, 26, 46, 47] },
+      { n: "網子上面的人", s: "先在高處撐起來，再慢慢打回去", ids: [15, 2, 34, 37, 38, 39] }
+    ],
+    list: [
+      // ── 主動 20 ──
+      { n: "從上面打下去", s: "跳得比平常高，球過網就往下掉", br: "atk", a: 1, ev: { spk: { floor: 0.8, drop: 1, pow: 2 }, move: { jump: 0.08 } }, vs: ["tower"] },
+      { n: "停在天上", s: "跳到最高停住，等攔網的手先掉下去再扣", br: "atk", a: 1, c: 2, ev: { spk: { floor: 0.92, pow: 6, late: 0.35 }, move: { jump: 0.16 } }, vs: ["tower", "reader"] },
+      { n: "繞過那朵雲", s: "兩個人來攔，球自己繞過他們的手", br: "atk", a: 1, if: ["nb2"], ev: { spk: { spin: 1, floor: 0.8, spd: 0.08 } }, vs: ["tower", "reader"] },
+      { n: "換一片天空", s: "在空中改主意，打跟上次不同的地方", br: "atk", a: 1, if: ["other"], ev: { spk: { late: 0.28, q: 0.18 } }, vs: ["shadow", "libero"] },
+      { n: "輕輕放下", s: "兩個人都跳起來了，把球放到他們後面", br: "atk", a: 1, if: ["nb2"], ev: { tip: { late: 0.42, aim: 0.6, floor: 0.9 } }, vs: ["tower", "spring"] },
+      { n: "球還在路上", s: "平快球還沒飛到，你已經在上面等", br: "atk", a: 1, if: ["fast"], ev: { spk: { late: 0.22, spd: 0.1, q: 0.1 } }, vs: ["quick"] },
+      { n: "再跳一次", s: "被接起來也沒關係，下一跳更高更重", br: "atk", a: 2, ev: { spk: { q: 0.08, spd: 0.05 } }, th: [{ w: "dug", to: "me", b: { on: "move", m: { jump: 0.1 } } }, { w: "dug", to: "me", b: { on: "spk", m: { pow: 4, drop: 1 } } }], vs: ["libero"] },
+      { n: "摸到天花板", s: "這一球你比誰都高，扣球攔網都是", br: "atk", a: 2, c: 2, ev: { move: { jump: 0.2 }, spk: { drop: 1, q: 0.12 }, blk: { high: 0.25 } }, vs: ["spring", "tower"] },
+      { n: "從遠遠的地方飛", s: "離網很遠就起跳，球越過手才往下掉", br: "atk", a: 1, if: ["back"], ev: { spk: { drop: 1, late: 0.2, pow: 4 } }, vs: ["reader"] },
+      { n: "在空中看一眼", s: "助跑夠完整，就有時間找沒人的地方", br: "atk", a: 1, if: ["app"], ev: { spk: { aim: 0.8, late: 0.24 } }, th: [{ w: "kill", to: "me", sk: 25 }], vs: ["sniper"] },
+      { n: "抬頭接球", s: "把球接高一點，接好就有時間跳更高", br: "def", a: 1, ev: { any: { floor: 0.5, up: 1 } }, th: [{ w: "good", to: "me", b: { on: "move", m: { jump: 0.08 } } }] },
+      { n: "掉下來也沒事", s: "撲出去救完馬上起來，下一扣更準", br: "def", a: 2, ev: { div: { range: 0.3, floor: 0.6, getup: 1 } }, th: [{ w: "used", to: "me", b: { on: "spk", m: { q: 0.12 } } }] },
+      { n: "天空的蓋子", s: "手伸到最高，旁邊就顧不到了", br: "blk", a: 1, ev: { blk: { high: 0.28, str: 3, wide: -0.05 } }, vs: ["spring"] },
+      { n: "我先在上面等", s: "還沒碰過球就先跳上去等，攔死他就跳不高", br: "blk", a: 1, if: ["untouched"], ev: { blk: { high: 0.2, wide: 0.1, keep: 1 } }, th: [{ w: "stuff", to: "foe", b: { on: "move", m: { jump: -0.1 }, pt: 2 } }], vs: ["quick"] },
+      { n: "在高處接住", s: "不用力擋，輕輕撐起來留給隊友", br: "blk", a: 1, ev: { blk: { soft: 1, high: 0.2 } }, th: [{ w: "touch", to: "next", sk: 20, b: { on: "spk", m: { q: 0.1 } } }], vs: ["power"] },
+      { n: "把天空關起來", s: "兩個人一起跳，對方的招式也過不來", br: "blk", a: 2, if: ["duo"], ev: { blk: { high: 0.18, hush: 1, str: 2 } }, vs: ["spring"] },
+      { n: "天花板掉下來", s: "跳起來發，球到了對面才開始亂晃", br: "set", a: 1, if: ["kf"], ev: { srv: { flt: 0.4, floor: 0.82, press: 0.1 } } },
+      { n: "分你一點天空", s: "舉一顆高球，讓攻手也跳得更高", br: "set", a: 1, if: ["!tempo"], ev: { set: { err: 0.4, boost: 0.1 } }, th: [{ w: "used", to: "hitter", b: { on: "move", m: { jump: 0.08 } } }] },
+      { n: "大家一起上來", s: "一傳到位就全隊一起跳，你跳得更高", br: "cnt", a: 2, ev: { sync: { all: 1 }, move: { jump: 0.06 } }, vs: ["reader", "tower"] },
+      { n: "噓，抬頭看", s: "對面抬頭看你看傻了，舉球歪、腳步也慢", br: "cnt", a: 3, th: [{ w: "now", to: "fset", b: { on: "set", m: { err: -0.5 } } }, { w: "now", to: "foes", b: { on: "move", m: { run: -0.1 } } }], vs: ["magic", "quick"] },
+      // ── 被動 29 ──
+      { n: "多停一下", s: "助跑完整，就能在空中多停一會", br: "atk", a: 0, if: ["app"], ev: { spk: { late: 0.12 } } },
+      { n: "中間有條縫", s: "面前兩個人，反而看得到中間的路", br: "atk", a: 0, if: ["nb2"], ev: { spk: { q: 0.07, late: 0.08 } }, vs: ["tower"] },
+      { n: "斜斜地落下", s: "打斜線的時候，球會自己往下掉", br: "atk", a: 0, if: ["cross"], ev: { spk: { drop: 1, spd: 0.02 } } },
+      { n: "高球慢慢看", s: "球在天上越久，你看得越清楚", br: "atk", a: 0, if: ["high"], ev: { spk: { q: 0.05, aim: 0.3 } } },
+      { n: "一跳比一跳高", s: "每次得分就跳得更高，丟分重新數", br: "atk", a: 0, ev: { move: { jump: 0.025 } }, stk: { w: "kill", max: 3, rst: "lose" } },
+      { n: "換個方向", s: "有人攔就打別的地方，對方會慢一步", br: "atk", a: 0, if: ["other", "nb1"], ev: { spk: { late: 0.14 } }, vs: ["shadow", "libero"] },
+      { n: "壓一下就好", s: "高球輕輕一壓，很快就落地", br: "atk", a: 0, if: ["high"], ev: { tip: { fast: 1, aim: 0.4 } } },
+      { n: "你幫我數", s: "被接起來？那下一跳再高一點", br: "atk", a: 0, th: [{ w: "dug", to: "me", b: { on: "move", m: { jump: 0.08 }, pt: 2 } }], vs: ["libero"] },
+      { n: "抬頭就看到了", s: "輕輕飛過來的球，接得又高又穩", br: "def", a: 0, if: ["soft"], ev: { any: { floor: 0.55, up: 0.6 } }, vs: ["multi"] },
+      { n: "接完再飛", s: "發球接高一點，接好就跳得更高", br: "def", a: 0, ev: { rcv: { up: 0.5 } }, th: [{ w: "good", to: "me", b: { on: "move", m: { jump: 0.045 } } }], vs: ["server"] },
+      { n: "慢慢來", s: "先站定不急，再重的球也不會飛掉", br: "def", a: 0, if: ["still"], ev: { dig: { safe: 1, q: 0.06 } }, vs: ["power"] },
+      { n: "我也常常在飄", s: "飄球晃來晃去，看久了就習慣", br: "def", a: 0, if: ["fl"], ev: { rcv: { flt: 0.6, reach: 0.1 } }, vs: ["floater"] },
+      { n: "發呆充電", s: "快沒能量時，丟分後會補回一些", br: "def", a: 0, if: ["empty"], th: [{ w: "lose", to: "me", sk: 34 }] },
+      { n: "最高點見", s: "在最高點碰到球，手就不會鬆掉", br: "blk", a: 0, if: ["apex"], ev: { blk: { str: 1, keep: 1 } }, vs: ["power"] },
+      { n: "誰跳得比較高", s: "對方王牌來了，手就伸得更高", br: "blk", a: 0, if: ["ace"], ev: { blk: { high: 0.15 } }, vs: ["spring", "mirror"] },
+      { n: "頭上那條路", s: "來回打久了，你的手還是舉在最高的地方", br: "blk", a: 0, if: ["long"], ev: { blk: { high: 0.16 } }, vs: ["multi"] },
+      { n: "還不想下來", s: "攔網碰到球後，下一扣停得更久", br: "blk", a: 0, th: [{ w: "touch", to: "me", b: { on: "spk", m: { late: 0.18 } } }] },
+      { n: "上面的風景", s: "攔網碰到球，後面的隊友就好接", br: "blk", a: 0, ev: { blk: { high: 0.03 } }, th: [{ w: "touch", to: "mates", b: { on: "any", m: { floor: 0.42 } } }] },
+      { n: "又近了一點", s: "每攔到一次球，手就伸得更高一點", br: "blk", a: 0, ev: { blk: { high: 0.035 } }, stk: { w: "touch", max: 5, rst: "never" }, vs: ["tower"] },
+      { n: "飄到旁邊去", s: "跳起來發的球，過網之後會偏到旁邊去", br: "set", a: 0, if: ["!ks"], ev: { srv: { bend: 1 } } },
+      { n: "先拋高一點", s: "每輪第一顆跳發，發得又穩又快", br: "set", a: 0, if: ["kj", "fresh"], ev: { srv: { floor: 0.8, spd: 0.05 } } },
+      { n: "我舉也很安靜", s: "換你舉球也不慌，誰都吵不到你", br: "set", a: 0, ev: { set: { err: 0.28, guard: 1 } } },
+      { n: "發完就準備飛", s: "發完球，這一分會跳得更高", br: "set", a: 0, ev: { srv: { aim: 0.2 } }, th: [{ w: "used", to: "me", b: { on: "move", m: { jump: 0.04 } } }] },
+      { n: "從上面比較清楚", s: "看得出對方要打哪，攔網也高一點", br: "cnt", a: 0, ev: { info: { read: 1 }, blk: { high: 0.03 } }, vs: ["multi", "lefty", "sniper", "shadow", "mirror"] },
+      { n: "左右都一樣", s: "從上面看，左手右手沒什麼差別", br: "cnt", a: 0, ev: { info: { lefty: 1 }, dig: { reach: 0.1 } }, vs: ["lefty"] },
+      { n: "抬頭會累", s: "接到、攔到你的球，那個人會變慢", br: "cnt", a: 0, th: [{ w: "dug", to: "foe", b: { on: "move", m: { run: -0.16 } } }, { w: "blkd", to: "foe", b: { on: "move", m: { run: -0.1, jump: -0.1 }, pt: 2 } }], vs: ["libero", "tower"] },
+      { n: "我去引開他們", s: "兩個人都來攔你，隊友就有力氣了", br: "cnt", a: 0, if: ["nb2"], ev: { spk: { aim: 0.2 } }, th: [{ w: "used", to: "mates", sk: 10 }], vs: ["reader"] },
+      { n: "嘴巴張開了", s: "你得分後對面還在抬頭，手伸不遠", br: "cnt", a: 0, th: [{ w: "kill", to: "foes", b: { on: "any", m: { reach: -0.13 } } }], vs: ["libero"] },
+      { n: "大家都輕飄飄", s: "上一分拿下，全隊都順起來", br: "cnt", a: 0, if: ["won1"], ev: { team: { q: 0.025, sk: 0.08 } } }
+    ]
+  };
+
+  // src/data/skills/oh3.js
+  var oh3_default = {
+    kits: [
+      { n: "爛球給我就好", s: "接不好、被攔住，照樣打得下去", ids: [1, 10, 21, 22, 23, 30] },
+      { n: "不急，慢慢打", s: "守住每一球，拖得越久越穩", ids: [6, 9, 24, 31, 33, 45] },
+      { n: "大家的後盾", s: "補能量、補舉球，讓隊友去得分", ids: [18, 16, 40, 41, 47, 49] }
+    ],
+    list: [
+      // ── 主動 20 ──
+      { n: "爛球給我", s: "一傳不到位，對方反而猜不到你", br: "atk", a: 1, if: ["broken"], ev: { spk: { floor: 0.85, late: 0.2, pow: 2.5 } }, vs: ["reader"] },
+      { n: "不用力也行", s: "瞄準前場打短一點，又穩又讓人來不及", br: "atk", a: 1, if: ["short"], ev: { spk: { floor: 0.85, aim: 0.6, late: 0.25 } } },
+      { n: "這球我來處理", s: "一傳歪掉的那顆，替大家打回去", br: "atk", a: 1, c: 2, if: ["broken"], ev: { spk: { floor: 0.95, pow: 7, spd: 0.18, smash: 1 } }, vs: ["tower", "power"] },
+      { n: "推過去就好", s: "不好打的球，推到沒人的地方", br: "atk", a: 1, if: ["broken"], ev: { tip: { late: 0.45, floor: 0.9, aim: 0.5 } }, vs: ["libero"] },
+      { n: "你的手借我用", s: "爛球打不穿，就打在手邊讓它出界", br: "atk", a: 1, if: ["broken", "nb1"], ev: { spk: { tool: 1, aim: 0.7, pow: 5 } }, vs: ["tower", "reader"] },
+      { n: "喝口茶再打", s: "來回打了很久，只有你還不急", br: "atk", a: 1, if: ["long"], ev: { spk: { q: 0.22, late: 0.18, spd: 0.07 } }, vs: ["libero"] },
+      { n: "趕得上的", s: "跑了好遠，最後還是趕上這一扣", br: "atk", a: 2, if: ["ran"], ev: { spk: { floor: 0.78, spd: 0.09 }, move: { run: 0.2 } } },
+      { n: "重新來過", s: "上次沒打下去？吸口氣再打一次", br: "atk", a: 1, if: ["cold"], ev: { spk: { q: 0.18, aim: 0.6 } }, th: [{ w: "kill", to: "setter", sk: 25 }] },
+      { n: "後面有我", s: "這一球的後面，全部交給你", br: "def", a: 2, c: 2, ev: { any: { floor: 0.65, reach: 0.35, safe: 1 }, div: { range: 0.45, floor: 0.6 } }, th: [{ w: "used", to: "setter", b: { on: "set", m: { err: 0.4 } } }], vs: ["power", "shadow", "sniper"] },
+      { n: "下一個人碰得到", s: "不求完美，接成舉球員好處理的球", br: "def", a: 1, ev: { any: { floor: 0.55, up: 0.8 } }, th: [{ w: "used", to: "setter", b: { on: "set", m: { err: 0.5 } } }] },
+      { n: "失手我幫你收", s: "隊友攔網碰到的球，你在後面收好", br: "def", a: 1, if: ["offblk"], ev: { any: { floor: 0.65, reach: 0.45 } }, th: [{ w: "good", to: "mates", sk: 12 }] },
+      { n: "手到了就好", s: "還在跑也沒關係，碰到就接得穩", br: "def", a: 1, if: ["moving"], ev: { any: { q: 0.24, safe: 1 } }, vs: ["sniper", "quick"] },
+      { n: "大家深呼吸", s: "隊友先把球接穩，再換你來打", br: "def", a: 3, th: [{ w: "now", to: "mates", b: { on: "any", m: { floor: 0.5 } } }, { w: "now", to: "me", b: { on: "spk", m: { q: 0.1 } } }] },
+      { n: "這邊我補", s: "隊友來不及跟上，你一個人攔寬一點", br: "blk", a: 1, if: ["solo"], ev: { blk: { wide: 0.18, solid: 1 } }, vs: ["quick", "power"] },
+      { n: "軟軟接下來", s: "王牌來了不硬擋，撐高給後面的人接", br: "blk", a: 1, if: ["ace"], ev: { blk: { soft: 1, wide: 0.14 } }, th: [{ w: "touch", to: "mates", b: { on: "any", m: { floor: 0.55 } } }], vs: ["power", "mirror"] },
+      { n: "歪球照樣舉", s: "一傳不好也舉得出快的，攻手更好打", br: "set", a: 1, ev: { set: { quick: 1, err: 0.6 } }, th: [{ w: "used", to: "hitter", b: { on: "spk", m: { q: 0.1 } } }] },
+      { n: "照平常那樣發", s: "穩穩發過去，回頭準備接下一球", br: "set", a: 1, ev: { srv: { floor: 0.9, aim: 0.5 } }, th: [{ w: "used", to: "me", b: { on: "any", m: { q: 0.15 } } }] },
+      { n: "茶泡好了", s: "每位隊友喝一口，最累的多喝一點", br: "cnt", a: 3, th: [{ w: "now", to: "mates", sk: 28 }, { w: "now", to: "low", sk: 20 }] },
+      { n: "普通的一球", s: "發球再兇，也當成普通的球來接", br: "cnt", a: 1, ev: { rcv: { ult: 1, press: 0.7, flt: 0.6 } }, th: [{ w: "good", to: "setter", sk: 20 }], vs: ["server", "floater"] },
+      { n: "你們也喝杯茶", s: "請對面也歇一下，下一扣每個人都變慢變鈍", br: "cnt", a: 3, th: [{ w: "now", to: "foes", b: { on: "spk", m: { spd: -0.06, q: -0.06 } } }], vs: ["shadow", "mirror", "multi"] },
+      // ── 被動 29 ──
+      { n: "歪球看習慣了", s: "一傳不到位，扣球反而更穩", br: "atk", a: 0, if: ["broken"], ev: { spk: { q: 0.08, aim: 0.3 } } },
+      { n: "我自己收拾", s: "第一球被你接歪了，就自己把它打回去", br: "atk", a: 0, if: ["broken", "first"], ev: { spk: { spd: 0.07, floor: 0.7 } } },
+      { n: "亂中有路", s: "一傳亂、又有兩人攔，還是找得到縫", br: "atk", a: 0, if: ["broken", "nb2"], ev: { spk: { tool: 1, late: 0.14 } }, vs: ["reader", "tower"] },
+      { n: "越久越冷靜", s: "來回拖得久，扣球更穩也更重", br: "atk", a: 0, if: ["long"], ev: { spk: { q: 0.08, pow: 1 } }, vs: ["libero"] },
+      { n: "不勉強", s: "一傳不好就吊球，落在空的地方", br: "atk", a: 0, if: ["broken"], ev: { tip: { late: 0.2, aim: 0.5 } }, vs: ["libero"] },
+      { n: "換我穩一下", s: "對方連得分時，你來把這一分穩穩打回來", br: "atk", a: 0, if: ["frun2"], ev: { spk: { floor: 0.72, aim: 0.4 } }, th: [{ w: "kill", to: "mates", sk: 10 }] },
+      { n: "打回來也不怕", s: "被接起來也沒關係，隊友早就站好等反擊", br: "atk", a: 0, th: [{ w: "dug", to: "mates", b: { on: "any", m: { q: 0.05 } } }], vs: ["tower"] },
+      { n: "又看懂一點", s: "每被接起一次就更準，得分重算", br: "atk", a: 0, ev: { spk: { q: 0.025, aim: 0.13 } }, stk: { w: "dug", max: 4, rst: "kill" }, vs: ["libero"] },
+      { n: "終於輪到我", s: "這一球都還沒碰到你，輪到你就接得特別穩", br: "def", a: 0, if: ["untouched"], ev: { any: { q: 0.045, reach: 0.1 } }, vs: ["sniper"] },
+      { n: "接壞也沒關係", s: "就算沒接好，舉球員也救得回來", br: "def", a: 0, ev: { any: { up: 0.4 } }, th: [{ w: "bad", to: "setter", b: { on: "set", m: { err: 0.6 } } }] },
+      { n: "守最後面", s: "站在後場時，假動作也晃不到你", br: "def", a: 0, if: ["deepD"], ev: { dig: { calm: 1, q: 0.05 } }, vs: ["multi", "shadow"] },
+      { n: "跳發也是球", s: "跳發衝過來，也不會接到亂飛", br: "def", a: 0, if: ["js"], ev: { rcv: { press: 0.4, floor: 0.4 } }, vs: ["server"] },
+      { n: "還有下一球", s: "撲過球之後，跑得更快、接得更穩", br: "def", a: 0, if: ["dove"], ev: { any: { floor: 0.55 }, move: { run: 0.1 } } },
+      { n: "彈回來的也收", s: "攔網碰過的球，接得又高又穩", br: "def", a: 0, if: ["offblk"], ev: { any: { q: 0.1, up: 0.4 } } },
+      { n: "手在抖沒關係", s: "後段剛丟分手會抖，下一球還是接得起來", br: "def", a: 0, if: ["late", "lost1"], ev: { any: { floor: 0.5, safe: 1 } } },
+      { n: "先把汗擦一擦", s: "丟分後穩穩接一球，再分能量出去", br: "def", a: 0, if: ["lost1"], ev: { any: { q: 0.05 } }, th: [{ w: "good", to: "low", sk: 14 }] },
+      { n: "先求不丟", s: "上一分丟了就不硬擋，把球撐高重新打", br: "blk", a: 0, if: ["lost1"], ev: { blk: { soft: 1, high: 0.02 } } },
+      { n: "擦到也算", s: "攔網只擦到一點，後面的隊友反而接得穩", br: "blk", a: 0, ev: { blk: { wide: 0.03 } }, th: [{ w: "bad", to: "mates", b: { on: "any", m: { floor: 0.6 } } }] },
+      { n: "王牌也不用怕", s: "對方王牌打過來，手舉得高又不會鬆", br: "blk", a: 0, if: ["ace"], ev: { blk: { high: 0.08, keep: 1 } }, vs: ["spring", "mirror"] },
+      { n: "低手也舉得好", s: "只能用手臂墊，照樣舉得準、藏得住", br: "set", a: 0, if: ["bump"], ev: { set: { err: 0.35, hl: 0.1 } } },
+      { n: "歪了也來得及", s: "一傳歪了，攻手也來得及跑到位", br: "set", a: 0, if: ["broken"], ev: { set: { err: 0.3 } }, th: [{ w: "used", to: "hitter", b: { on: "move", m: { run: 0.1 } } }] },
+      { n: "扣不好就發好", s: "上次扣球沒得分，就把這顆發球發進死角", br: "set", a: 0, if: ["cold"], ev: { srv: { aim: 0.4, press: 0.07 } } },
+      { n: "先遞一杯水", s: "每次發球，順手幫最累的隊友補點能量", br: "set", a: 0, ev: { srv: { floor: 0.5 } }, th: [{ w: "used", to: "low", sk: 16 }] },
+      { n: "臨時幫忙舉", s: "我方發球時換你來舉，對方會慢一步", br: "set", a: 0, if: ["ours"], ev: { set: { hl: 0.12, err: 0.2 } } },
+      { n: "看久就懂了", s: "來回打久了，看得出對方要打哪裡", br: "cnt", a: 0, if: ["long"], ev: { info: { read: 1 }, dig: { q: 0.06 } }, vs: ["lefty", "multi", "sniper", "shadow", "mirror"] },
+      { n: "聽見暗號", s: "對方一舉球就知道給誰，先走過去等著接", br: "cnt", a: 0, ev: { info: { set: 1 }, dig: { reach: 0.1 } }, vs: ["magic", "quick"] },
+      { n: "一人一杯", s: "丟分大家補一口，得分補最少的人", br: "cnt", a: 0, th: [{ w: "lose", to: "mates", sk: 8 }, { w: "win", to: "low", sk: 12 }] },
+      { n: "接給你看喔", s: "好好接起他的球，他下一扣就沒把握", br: "cnt", a: 0, ev: { any: { q: 0.02 } }, th: [{ w: "good", to: "foe", b: { on: "spk", m: { q: -0.07 } } }], vs: ["power"] },
+      { n: "大家先坐一下", s: "對方連得分時，隊友都冷靜下來", br: "cnt", a: 0, if: ["frun2"], ev: { team: { q: 0.04, sk: 0.1 } } }
+    ]
+  };
+
+  // src/data/skills/mb1.js
+  var mb1_default = {
+    kits: [
+      { n: "過不去的牆", s: "站在網前，每擋一次就更硬", ids: [7, 9, 31, 33, 34, 41] },
+      { n: "擋下來給你打", s: "把球撐高，讓隊友接得到、打得重", ids: [10, 8, 29, 35, 26, 22] },
+      { n: "讓他們不敢打", s: "專門讓對面的攻手越打越沒把握", ids: [17, 20, 32, 40, 46, 49] }
+    ],
+    list: [
+      // ── 主動 20 ──
+      { n: "……借過", s: "貼著網、前面有人，也照樣壓過去", br: "atk", a: 1, if: ["tight", "nb1"], ev: { spk: { pow: 4.5, heavy: 1 } }, vs: ["libero"] },
+      { n: "擋完換我", s: "擋過球再扣，打進了下一球更擋得住", br: "atk", a: 1, if: ["blocked"], ev: { spk: { floor: 0.85, pow: 3, drop: 1 } }, th: [{ w: "kill", to: "me", b: { on: "blk", m: { str: 2.5, solid: 1 } } }] },
+      { n: "……不急", s: "不打快攻，好好跳、重重打，被攔也不虧", br: "atk", a: 1, if: ["!quick"], ev: { spk: { pow: 3.5, q: 0.12 } }, th: [{ w: "blkd", to: "me", sk: 50 }] },
+      { n: "放過去，等你", s: "輕輕放過網，然後站好等你打回來", br: "atk", a: 1, ev: { tip: { floor: 0.9, late: 0.28 } }, th: [{ w: "used", to: "me", b: { on: "blk", m: { high: 0.1, str: 2 } } }], vs: ["tower", "reader"] },
+      { n: "用身體頂高", s: "前場的球先頂高，舉球員慢慢處理", br: "def", a: 1, if: ["frontD"], ev: { any: { floor: 0.55, up: 0.8 } }, th: [{ w: "used", to: "setter", b: { on: "set", m: { err: 0.5 } } }] },
+      { n: "先撐起來", s: "把發球撐高就好，重要的是去網前擋", br: "def", a: 1, ev: { rcv: { floor: 0.5, up: 1 } }, th: [{ w: "used", to: "me", b: { on: "blk", m: { str: 2.5 } } }], vs: ["server"] },
+      { n: "過不去的", s: "又高又寬又硬，什麼球都過不去", br: "blk", a: 1, c: 2, ev: { blk: { str: 7.5, high: 0.25, wide: 0.2, solid: 1 } }, th: [{ w: "stuff", to: "foes", sk: -25 }], vs: ["power", "spring"] },
+      { n: "整面都是牆", s: "手變寬，擋到的球隊友也不怕接", br: "blk", a: 2, c: 2, ev: { blk: { wide: 0.22, str: 2.5, keep: 1, hush: 1 } }, th: [{ w: "touch", to: "mates", b: { on: "dig", m: { reach: 0.2, safe: 1 } } }], vs: ["sniper", "spring"] },
+      { n: "越擋越厚", s: "這一球只要碰到過，下一次攔就更厚", br: "blk", a: 2, ev: { blk: { str: 2.8, keep: 1 } }, th: [{ w: "touch", to: "me", b: { on: "blk", m: { str: 2.5, wide: 0.08 } } }] },
+      { n: "撐給你們", s: "不硬擋，把球撐高，誰來打都更重", br: "blk", a: 1, ev: { blk: { soft: 1, high: 0.12 } }, th: [{ w: "touch", to: "mates", b: { on: "spk", m: { pow: 2.5 } } }], vs: ["power"] },
+      { n: "中間不開", s: "快攻擋下來，舉球員下次也會手軟", br: "blk", a: 1, if: ["vsq"], ev: { blk: { high: 0.18, str: 4, hush: 1 } }, th: [{ w: "touch", to: "fset", b: { on: "set", m: { err: -0.5 }, pt: 2 } }], vs: ["quick", "spring"] },
+      { n: "一個人就夠", s: "旁邊沒人也撞不開，擋穩了大家都有力", br: "blk", a: 1, if: ["solo"], ev: { blk: { str: 3, wide: 0.16, solid: 1 } }, th: [{ w: "good", to: "mates", sk: 15 }] },
+      { n: "……我記得你", s: "剛剛讓你們得分，這次擋到就讓他打得發抖", br: "blk", a: 1, if: ["lost1"], ev: { blk: { str: 4, hush: 1 } }, th: [{ w: "touch", to: "foe", b: { on: "spk", m: { pow: -3, aim: -0.5 }, n: 2, pt: 2 } }], vs: ["shadow", "mirror"] },
+      { n: "把門關上", s: "走到邊邊，跟隊友一起把路堵死", br: "blk", a: 1, if: ["duo", "vsw"], ev: { blk: { str: 4, wide: 0.12 } }, th: [{ w: "stuff", to: "mates", sk: 40 }], vs: ["sniper", "lefty"] },
+      { n: "發完就站好", s: "穩穩發過去，再走到網前把手舉高", br: "set", a: 1, ev: { srv: { floor: 0.9, aim: 0.5 } }, th: [{ w: "used", to: "me", b: { on: "blk", m: { high: 0.1, str: 2.5 } } }] },
+      { n: "高高托起來", s: "臨時幫舉，托給兩邊的人慢慢打", br: "set", a: 1, if: ["towing", "!tempo"], ev: { set: { err: 0.6, boost: 0.14 } }, th: [{ w: "ast", to: "hitter", sk: 30 }] },
+      { n: "站在那裡", s: "什麼都沒做，對面就打得縮手縮腳", br: "cnt", a: 3, th: [{ w: "now", to: "foes", b: { on: "spk", m: { pow: -2, q: -0.06 } } }], vs: ["power", "sniper"] },
+      { n: "隔著網子看", s: "舉球員被你看著，手會抖", br: "cnt", a: 3, th: [{ w: "now", to: "fset", b: { on: "set", m: { err: -0.7 }, n: 2 } }, { w: "now", to: "me", b: { on: "blk", m: { high: 0.1 } } }], vs: ["magic"] },
+      { n: "有我在", s: "對方連得分時，讓後面的人安心接", br: "cnt", a: 3, if: ["frun2"], th: [{ w: "now", to: "mates", b: { on: "dig", m: { q: 0.12, safe: 1 } } }, { w: "now", to: "me", b: { on: "blk", m: { wide: 0.08 } } }] },
+      { n: "王牌也一樣", s: "擋到對方王牌，他的力氣就沒了", br: "cnt", a: 1, c: 2, if: ["ace"], ev: { blk: { str: 6, high: 0.15, hush: 1 } }, th: [{ w: "touch", to: "foe", sk: -60, b: { on: "spk", m: { pow: -4, wild: 0.8 }, n: 2, pt: 2 } }], vs: ["shadow", "mirror", "multi", "lefty"] },
+      // ── 被動 29 ──
+      { n: "順手壓回去", s: "剛剛沒打下來。貼著網，再壓一次", br: "atk", a: 0, if: ["tight", "cold"], ev: { spk: { floor: 0.7, heavy: 1 } } },
+      { n: "手上的力氣", s: "攔網每碰到一次，就替下一扣多存一份力", br: "atk", a: 0, ev: {}, th: [{ w: "touch", to: "me", b: { on: "spk", m: { pow: 2.5 }, pt: 3 } }] },
+      { n: "不助跑也行", s: "來不及助跑，貼著網也壓得下去", br: "atk", a: 0, if: ["!app", "tight"], ev: { spk: { floor: 0.65, pow: 3 } } },
+      { n: "都來擋我吧", s: "兩個人來擋你，被接起也換隊友好打", br: "atk", a: 0, if: ["nb2"], ev: { spk: { pow: 1 } }, th: [{ w: "dug", to: "mates", b: { on: "spk", m: { q: 0.06 } } }], vs: ["tower", "reader", "libero"] },
+      { n: "……站好了", s: "扣完馬上站好，下一次攔網更高", br: "atk", a: 0, ev: { spk: { pow: 0.4 } }, th: [{ w: "used", to: "me", b: { on: "blk", m: { high: 0.06, str: 0.6 } } }] },
+      { n: "自己擋的自己撿", s: "擋過球之後，掉在旁邊的也搆得到", br: "def", a: 0, if: ["blocked"], ev: { any: { reach: 0.25, floor: 0.5 } } },
+      { n: "手長就好", s: "在前場站定，手一伸就碰得到", br: "def", a: 0, if: ["still", "frontD"], ev: { dig: { reach: 0.3, safe: 1 } } },
+      { n: "網前補回來", s: "發球接壞了，就去網前擋回來", br: "def", a: 0, ev: { rcv: { q: 0.025 } }, th: [{ w: "bad", to: "me", b: { on: "blk", m: { str: 2.5, wide: 0.05 } } }], vs: ["server"] },
+      { n: "碰過就輕了", s: "你碰過的球，後面的隊友更好接", br: "def", a: 0, th: [{ w: "touch", to: "mates", b: { on: "dig", m: { q: 0.07, up: 0.5 } } }], vs: ["power"] },
+      { n: "像石頭一樣", s: "重球打在身上也不動，舉球員好處理", br: "def", a: 0, if: ["hard"], ev: { dig: { safe: 1 } }, th: [{ w: "used", to: "setter", b: { on: "set", m: { err: 0.25 } } }], vs: ["power"] },
+      { n: "一層一層疊", s: "攔網每碰到一次就更硬，丟分才重來", br: "blk", a: 0, ev: { blk: { str: 0.85 } }, stk: { w: "touch", max: 4, rst: "lose" } },
+      { n: "他開始猶豫了", s: "被你碰到過的人，下一扣就沒把握", br: "blk", a: 0, th: [{ w: "touch", to: "foe", b: { on: "spk", m: { pow: -2, aim: -0.5 }, pt: 2 } }], vs: ["sniper", "multi"] },
+      { n: "肩膀夠寬", s: "一個人攔，也不讓他打手出界", br: "blk", a: 0, if: ["solo"], ev: { blk: { wide: 0.06, keep: 1 } }, vs: ["sniper"] },
+      { n: "撞不開的手", s: "剛丟一分，手就繃得更緊，怎麼撞都不開", br: "blk", a: 0, if: ["lost1"], ev: { blk: { solid: 1, str: 0.5 } }, vs: ["spring"] },
+      { n: "一起擋的", s: "兩個人攔到球，最沒力的隊友補一口氣", br: "blk", a: 0, if: ["duo"], ev: { blk: { str: 1 } }, th: [{ w: "touch", to: "low", sk: 20 }] },
+      { n: "輕的也不放", s: "輕輕過來的球也撈得到，隊友接著打更重", br: "def", a: 0, if: ["soft"], ev: { any: { reach: 0.3 } }, th: [{ w: "good", to: "mates", b: { on: "spk", m: { pow: 1.2 } } }], vs: ["multi"] },
+      { n: "站到最後", s: "來回打得再久，手也不會放下來", br: "blk", a: 0, if: ["long"], ev: { blk: { str: 1.5, wide: 0.04 } } },
+      { n: "領先就鎖門", s: "領先的時候，對方用技能也沒用", br: "blk", a: 0, if: ["ahead"], ev: { blk: { high: 0.05, hush: 1 } }, vs: ["shadow", "mirror"] },
+      { n: "就等這一下", s: "這一球還沒碰過球，專心等在網前", br: "blk", a: 0, if: ["untouched"], ev: { blk: { str: 1, high: 0.06 } } },
+      { n: "碰一次就安靜", s: "你碰到一次球，對面每個人都不敢硬打", br: "blk", a: 0, th: [{ w: "touch", to: "foes", b: { on: "spk", m: { pow: -1, q: -0.03 } } }], vs: ["power"] },
+      { n: "不會有第二次", s: "這次被打穿，下一次就站得更硬", br: "blk", a: 0, ev: { blk: { str: 0.4 } }, th: [{ w: "bad", to: "me", b: { on: "blk", m: { str: 3, solid: 1 }, pt: 2 } }], vs: ["power"] },
+      { n: "慢慢走過去", s: "發完球走到網前，舉球員看了會緊張", br: "set", a: 0, if: ["ks"], ev: { srv: { aim: 0.25 } }, th: [{ w: "used", to: "fset", b: { on: "set", m: { err: -0.3 } } }], vs: ["magic"] },
+      { n: "低手托一下", s: "低手舉不好看，但是穩，打的人有力", br: "set", a: 0, if: ["bump"], ev: { set: { err: 0.4, guard: 1 } }, th: [{ w: "good", to: "hitter", b: { on: "spk", m: { pow: 1.2 } } }] },
+      { n: "擋完換你打", s: "剛擋過球，接著舉給隊友也更有力", br: "set", a: 0, if: ["blocked"], ev: { set: { err: 0.3, hp: 1.5 } } },
+      { n: "每一場都看過", s: "看完開局，就知道他們愛打哪裡", br: "cnt", a: 0, if: ["!early"], ev: { info: { read: 1, hab: 1 } }, vs: ["multi", "lefty", "reader"] },
+      { n: "手不會鬆", s: "對方王牌來打，打手邊緣也沒用", br: "cnt", a: 0, if: ["ace"], ev: { blk: { str: 1.5, keep: 1 } }, vs: ["shadow", "mirror"] },
+      { n: "……別慌", s: "對方打快攻，你接球也不會亂", br: "cnt", a: 0, if: ["vsq"], ev: { dig: { calm: 1, q: 0.05 } }, vs: ["quick"] },
+      { n: "等它飄完", s: "飄球來了就站定，等它飄完再撐高", br: "cnt", a: 0, if: ["fl", "still"], ev: { rcv: { flt: 0.6, up: 0.7 } }, vs: ["floater"] },
+      { n: "不讓你存", s: "被你碰到的人，能量也跟著掉", br: "cnt", a: 0, th: [{ w: "touch", to: "foe", sk: -35 }], vs: ["magic", "server"] }
+    ]
+  };
+
+  // src/data/skills/mb2.js
+  var mb2_default = {
+    kits: [
+      { n: "第一個到", s: "快攻一球接一球，對面來不及動", ids: [1, 2, 21, 24, 25, 31] },
+      { n: "騙到你跳為止", s: "先害人白跳，再讓隊友或自己打", ids: [4, 5, 22, 23, 28, 44] },
+      { n: "滿場都是我", s: "用跑的：兩邊都擋、短球也追、再衝回來打", ids: [9, 14, 34, 36, 38, 40] }
+    ],
+    list: [
+      // ── 主動 20 ──
+      { n: "啵一聲就打", s: "球一離開舉球員的手就打，對面還沒動", br: "atk", a: 1, if: ["quick"], ev: { spk: { late: 0.28, spd: 0.06 } }, th: [{ w: "kill", to: "setter", sk: 30 }], vs: ["libero", "reader"] },
+      { n: "已經在上面了", s: "球還沒到，人先到；又快又狠的快攻", br: "atk", a: 1, c: 2, if: ["quick"], ev: { spk: { floor: 0.95, late: 0.4, spd: 0.16, pow: 3 } }, vs: ["tower", "libero"] },
+      { n: "一起跳！", s: "大家一起跳、一起落地，對面只能猜", br: "atk", a: 2, ev: { sync: { all: 1 } }, th: [{ w: "win", to: "mates", sk: 20 }], vs: ["reader", "tower"] },
+      { n: "換他打啦！", s: "你先跳引開攔網，真正扣的隊友更快", br: "atk", a: 1, ev: { fake: { bite: 0.8 } }, th: [{ w: "used", to: "mates", b: { on: "spk", m: { spd: 0.06 } } }], vs: ["tower"] },
+      { n: "真的假的？", s: "這一球不管真打還是假跳，都很難猜", br: "atk", a: 2, ev: { fake: { bite: 0.6 }, spk: { late: 0.2, spd: 0.06 } } },
+      { n: "咦，在那邊！", s: "一樣是快攻，人還在看舊地方就打完了", br: "atk", a: 1, if: ["quick", "other"], ev: { spk: { aim: 0.7, q: 0.14, late: 0.12 } }, vs: ["reader", "mirror"] },
+      { n: "眨眼就沒了", s: "以為又要快攻，輕輕一點就落地", br: "atk", a: 1, if: ["smashed"], ev: { tip: { late: 0.35, floor: 0.9, fast: 1 } }, vs: ["tower", "libero"] },
+      { n: "第一個！", s: "接完發球就快攻，得分了更有精神", br: "atk", a: 1, if: ["quick", "theirs", "!long"], ev: { spk: { spd: 0.12, heavy: 1 } }, th: [{ w: "kill", to: "me", sk: 40 }], vs: ["server"] },
+      { n: "再來再來！", s: "跑得快跳得高，被接起來就再打一次", br: "atk", a: 2, ev: { move: { run: 0.2, jump: 0.08 } }, th: [{ w: "dug", to: "me", b: { on: "spk", m: { late: 0.2, q: 0.1 } } }], vs: ["libero"] },
+      { n: "先丟高再衝", s: "先把球弄高，然後馬上往網前衝", br: "def", a: 1, ev: { any: { floor: 0.5, up: 0.6 } }, th: [{ w: "used", to: "me", b: { on: "move", m: { run: 0.22 } } }] },
+      { n: "彈起來再打", s: "撲出去救到球，爬起來還要扣", br: "def", a: 1, ev: { div: { range: 0.5, floor: 0.5, getup: 1 } }, th: [{ w: "used", to: "me", b: { on: "spk", m: { spd: 0.06 } } }] },
+      { n: "我先跳的", s: "跳得比對面快攻還高，擋完換你打", br: "blk", a: 1, if: ["vsq"], ev: { blk: { high: 0.2, str: 3.5 } }, th: [{ w: "touch", to: "me", b: { on: "spk", m: { late: 0.2 } } }], vs: ["quick", "spring"] },
+      { n: "落地再跳", s: "擋一下，落地馬上再跳，第二下更高", br: "blk", a: 2, ev: { blk: { high: 0.1 }, move: { run: 0.15 } }, th: [{ w: "touch", to: "me", b: { on: "blk", m: { high: 0.18, str: 2.5 } } }], vs: ["spring"] },
+      { n: "兩邊都趕得到", s: "從中間衝到邊邊，還來得及擋", br: "blk", a: 1, ev: { blk: { wide: 0.14, str: 2 }, move: { run: 0.2 } }, vs: ["sniper", "shadow"] },
+      { n: "發完輪我打", s: "助跑發球發完就跑回來，第一個快攻給你", br: "set", a: 1, if: ["!ks"], ev: { srv: { press: 0.15, spd: 0.06 } }, th: [{ w: "used", to: "me", b: { on: "spk", m: { late: 0.2, spd: 0.05 } } }] },
+      { n: "跳著托給你", s: "一傳漂亮就換你托出去，對面還沒回神", br: "set", a: 1, if: ["clean"], ev: { set: { err: 0.6, hl: 0.18 } }, th: [{ w: "ast", to: "me", sk: 30 }] },
+      { n: "掉在你們中間", s: "故意發在兩個人中間，看誰先衝到", br: "set", a: 1, ev: { srv: { floor: 0.9, aim: 0.7, press: 0.18 } }, th: [{ w: "ace", to: "mates", sk: 30 }] },
+      { n: "全隊加速！", s: "這一分你們全隊都比對面快一步", br: "cnt", a: 3, c: 2, th: [{ w: "now", to: "mates", b: { on: "move", m: { run: 0.12 } } }, { w: "now", to: "me", b: { on: "spk", m: { late: 0.2, spd: 0.06 } } }, { w: "now", to: "foes", b: { on: "move", m: { run: -0.12 } } }], vs: ["quick", "shadow", "libero"] },
+      { n: "跳空了吧", s: "害他白跳，他的能量和攔網都會掉", br: "cnt", a: 1, ev: { fake: { bite: 1 } }, th: [{ w: "used", to: "foe", sk: -30, b: { on: "blk", m: { wide: -0.1, high: -0.15 }, pt: 2 } }], vs: ["tower"] },
+      { n: "這次讓你先", s: "難得不搶第一，把機會讓給隊友", br: "cnt", a: 3, th: [{ w: "now", to: "low", sk: 45 }, { w: "now", to: "setter", b: { on: "set", m: { hs: 0.06, hl: 0.12 } } }] },
+      // ── 被動 29 ──
+      { n: "舉球員一動我就到", s: "一傳到位的快攻，打得準、對面動得慢", br: "atk", a: 0, if: ["quick", "clean"], ev: { spk: { late: 0.16, q: 0.06 } }, vs: ["libero"] },
+      { n: "假跳也算功勞", s: "有人跟著你跳，你就更有精神", br: "atk", a: 0, ev: { fake: { bite: 0.2 } }, th: [{ w: "used", to: "me", sk: 14 }] },
+      { n: "剛剛是假的", s: "假跳過一次，接下來真打對面就慢一拍", br: "atk", a: 0, ev: { fake: { bite: 0.1 } }, th: [{ w: "used", to: "me", b: { on: "spk", m: { late: 0.12 }, pt: 2 } }], vs: ["tower"] },
+      { n: "停不下來", s: "一直得分，對面就一次比一次慢", br: "atk", a: 0, ev: { spk: { late: 0.07 } }, stk: { w: "kill", max: 3, rst: "dug" } },
+      { n: "先拿一分", s: "接完發球的第一次進攻，又快又準", br: "atk", a: 0, if: ["theirs", "!long"], ev: { spk: { spd: 0.04, aim: 0.25 } } },
+      { n: "他們沒跟上", s: "快攻甩掉攔網，就放心挑角落打", br: "atk", a: 0, if: ["quick", "nb0"], ev: { spk: { aim: 0.8, q: 0.12 } } },
+      { n: "歪球也照飛", s: "一傳歪掉，照樣跳起來打得下去", br: "atk", a: 0, if: ["broken"], ev: { spk: { floor: 0.65, drop: 1 } }, vs: ["server"] },
+      { n: "你跳我就點", s: "有人跟著你跳，就從他頭上輕輕點過去", br: "atk", a: 0, if: ["nb1"], ev: { tip: { fast: 1 } }, vs: ["tower", "reader"] },
+      { n: "高球也等不及", s: "就算舉高球給你，也是跳得早、打得快", br: "atk", a: 0, if: ["high"], ev: { spk: { spd: 0.045, late: 0.07 } } },
+      { n: "那我繞過去", s: "直直打會被擋？那就打彎的繞過去", br: "atk", a: 0, if: ["cold", "nb1"], ev: { spk: { spin: 1 } }, vs: ["tower"] },
+      { n: "還沒結束喔", s: "扣球被接起，馬上跑回去準備再跳", br: "atk", a: 0, ev: { spk: { q: 0.03 } }, th: [{ w: "dug", to: "me", b: { on: "move", m: { run: 0.14 } } }], vs: ["libero"] },
+      { n: "接完直接跳", s: "在前場把球接好，馬上就能跳起來打", br: "def", a: 0, if: ["frontD"], ev: { any: { reach: 0.12 } }, th: [{ w: "good", to: "me", b: { on: "spk", m: { late: 0.14 } } }] },
+      { n: "球在飛我也飛", s: "接發球墊高一點，你就有時間往前衝", br: "def", a: 0, ev: { rcv: { up: 0.5 } }, th: [{ w: "used", to: "me", b: { on: "move", m: { run: 0.08 } } }] },
+      { n: "短球我來", s: "對方一吊球，你第一個衝到", br: "def", a: 0, if: ["soft"], ev: { any: { reach: 0.25, q: 0.05 } }, th: [{ w: "used", to: "me", sk: 12 }], vs: ["multi", "shadow", "mirror"] },
+      { n: "一秒站起來", s: "在前面撲完球，馬上又能跑", br: "def", a: 0, if: ["!deepD"], ev: { div: { getup: 1, range: 0.15 } } },
+      { n: "你接，我先衝", s: "第一下不是你接的，跑起來就更快", br: "def", a: 0, if: ["!first"], ev: { move: { run: 0.08 } } },
+      { n: "比他早跳", s: "對面打快攻，你的手更高也撞不開", br: "blk", a: 0, if: ["vsq"], ev: { blk: { high: 0.08, solid: 1 } }, vs: ["quick", "spring"] },
+      { n: "給我給我給我", s: "攔到球就一直喊，舉球員一傳歪也給快攻", br: "blk", a: 0, ev: { blk: { high: 0.03 } }, th: [{ w: "touch", to: "setter", b: { on: "set", m: { quick: 1, hs: 0.07 } } }] },
+      { n: "趕到才伸手", s: "衝到邊邊攔，也不容易被打手出界", br: "blk", a: 0, if: ["vsw"], ev: { blk: { wide: 0.04, keep: 1 } }, vs: ["sniper"] },
+      { n: "早就在等了", s: "我方發球時，你早就在網前把手張開", br: "blk", a: 0, if: ["ours"], ev: { blk: { high: 0.08, wide: 0.035 } } },
+      { n: "站著咻一下", s: "不助跑的發球，也又平又快", br: "set", a: 0, if: ["ks"], ev: { srv: { spd: 0.08, aim: 0.25 } } },
+      { n: "趁現在趁現在", s: "球隊一直得分，你的發球就越來越快", br: "set", a: 0, ev: { srv: { spd: 0.045 } }, stk: { w: "win", max: 3, rst: "lose" } },
+      { n: "啪！給你", s: "上手一碰就托出去，對面來不及看", br: "set", a: 0, if: ["!bump"], ev: { set: { hl: 0.08, err: 0.15 } } },
+      { n: "白跳一趟", s: "跟著你白跳的人，接下來跑不快", br: "cnt", a: 0, ev: { fake: { bite: 0.15 } }, th: [{ w: "used", to: "foe", b: { on: "move", m: { run: -0.08 } } }], vs: ["tower"] },
+      { n: "聽聲音就知道", s: "對面要給誰一聽就知道，假跳也學得更像", br: "cnt", a: 0, ev: { info: { set: 1 }, fake: { bite: 0.17 } }, vs: ["magic", "quick"] },
+      { n: "不會看錯邊", s: "左撇子也晃不倒你，手會伸對邊", br: "cnt", a: 0, ev: { info: { lefty: 1 }, blk: { wide: 0.04 } }, vs: ["lefty"] },
+      { n: "飄之前就接", s: "不要退太後面，趁它還沒飄就接", br: "cnt", a: 0, if: ["fl", "!deepD"], ev: { rcv: { flt: 0.6, reach: 0.2 } }, vs: ["floater"] },
+      { n: "順著彈一下", s: "跳發再重，身體跟著一彈就卸掉了", br: "cnt", a: 0, if: ["js"], ev: { rcv: { press: 0.35, safe: 1 } }, vs: ["server", "power"] },
+      { n: "急了吧", s: "你一得分，對面舉球員就急得手忙腳亂", br: "cnt", a: 0, th: [{ w: "kill", to: "fset", sk: -15, b: { on: "set", m: { err: -0.5 } } }], vs: ["magic"] }
+    ]
+  };
+
+  // src/data/skills/mb3.js
+  var mb3_default = {
+    kits: [
+      { n: "攔完就打", s: "攔到馬上打快攻，打完馬上回來攔", ids: [2, 10, 21, 34, 23, 27] },
+      { n: "順風跳發", s: "從跳發開始，把風越吹越大", ids: [14, 16, 43, 45, 25, 35] },
+      { n: "到處都是風", s: "先跑開，再到兩邊去封網", ids: [8, 19, 33, 36, 22, 40] }
+    ],
+    list: [
+      // ── 主動 20 ──
+      { n: "風不落地", s: "攔到球一落地，馬上又跳起來打", br: "atk", a: 1, if: ["blocked"], ev: { spk: { spd: 0.14, late: 0.22, floor: 0.85 } }, vs: ["libero"] },
+      { n: "穿堂風", s: "快攻一閃就過，打完人已經跑回網前", br: "atk", a: 1, if: ["quick"], ev: { spk: { spd: 0.13, late: 0.15, aim: 0.4 } }, th: [{ w: "used", to: "me", b: { on: "move", m: { run: 0.2 } } }] },
+      { n: "收手", s: "起跳像要快攻，手一收輕輕放過去", br: "atk", a: 1, if: ["quick", "nb1"], ev: { tip: { late: 0.42, fast: 1, floor: 0.9 } }, vs: ["tower", "spring"] },
+      { n: "連續起風", s: "這一球裡，跑、攔、打都不停下來", br: "atk", a: 2, c: 2, ev: { blk: { str: 2.5 }, spk: { spd: 0.12, pow: 2.5 }, move: { run: 0.3, jump: 0.08 } } },
+      { n: "順手撿的", s: "網前的球順手撿起來，撿完自己再打", br: "def", a: 1, if: ["frontD"], ev: { any: { floor: 0.65, reach: 0.35, up: 0.5 } }, th: [{ w: "good", to: "me", b: { on: "spk", m: { spd: 0.08 } } }], vs: ["multi"] },
+      { n: "後面我也顧", s: "這一球跑得勤，重球也不怕", br: "def", a: 2, ev: { dig: { safe: 1, reach: 0.3 }, move: { run: 0.22 } }, th: [{ w: "lose", to: "me", sk: 20 }], vs: ["power"] },
+      { n: "一步不讓", s: "整面網前都是你的，攔到下一扣更重", br: "blk", a: 1, c: 2, ev: { blk: { str: 5.5, wide: 0.2, high: 0.2, solid: 1 } }, th: [{ w: "touch", to: "me", b: { on: "spk", m: { pow: 3, spd: 0.08 } } }], vs: ["power", "spring"] },
+      { n: "橫移封網", s: "跑開了再跳，橫著移過去也封得住", br: "blk", a: 1, if: ["ran"], ev: { blk: { wide: 0.18, high: 0.14, keep: 1 } }, vs: ["sniper"] },
+      { n: "吹你一臉風", s: "擋得硬，碰到球扣的人就跳不高也跑不動", br: "blk", a: 1, ev: { blk: { str: 4, hush: 1 } }, th: [{ w: "touch", to: "foe", b: { on: "move", m: { jump: -0.1, run: -0.15 }, pt: 2 } }], vs: ["quick", "magic"] },
+      { n: "不是特地幫你", s: "把球撐高給隊友，撿到的人還有好處", br: "blk", a: 1, ev: { blk: { soft: 1, wide: 0.12 } }, th: [{ w: "touch", to: "next", sk: 25, b: { on: "spk", m: { spd: 0.08 } } }] },
+      { n: "第二陣風", s: "來回打這麼久還沒完？再跳一次更硬", br: "blk", a: 1, if: ["long"], ev: { blk: { str: 5, high: 0.15, solid: 1 } } },
+      { n: "沒有縫給你", s: "兩邊來扣就把手併緊伸高，打手邊緣沒用", br: "blk", a: 1, if: ["vsw"], ev: { blk: { keep: 1, str: 3, high: 0.2, wide: -0.05 } }, vs: ["sniper", "lefty"] },
+      { n: "下次擋下來", s: "上一分丟了？這次手不會再被打開", br: "blk", a: 1, if: ["lost1"], ev: { blk: { str: 4, keep: 1, solid: 1 } }, th: [{ w: "win", to: "me", sk: 25 }], vs: ["power"] },
+      { n: "風向不錯", s: "跳發大招還會轉彎，拿下這分再把氣補回來", br: "set", a: 1, c: 2, if: ["kj"], ev: { srv: { ult: 1, spd: 0.2, aim: 0.5, bend: 1 } }, th: [{ w: "win", to: "me", sk: 40 }] },
+      { n: "側風", s: "發球過網會轉彎，發得好攔網也更寬", br: "set", a: 1, ev: { srv: { bend: 1, floor: 0.85, press: 0.1 } }, th: [{ w: "good", to: "me", b: { on: "blk", m: { wide: 0.08, high: 0.1 } } }] },
+      { n: "風還沒停", s: "連續發球越逼越緊，直接得分全隊有勁", br: "set", a: 1, if: ["streak"], ev: { srv: { press: 0.22, bend: 1 } }, th: [{ w: "ace", to: "mates", sk: 25 }] },
+      { n: "拿去，打好", s: "臨時幫忙舉給邊線，得分他還多點能量", br: "set", a: 1, if: ["towing"], ev: { set: { err: 0.6, hp: 2.8 } }, th: [{ w: "ast", to: "hitter", sk: 25 }] },
+      { n: "逆風", s: "對方全隊像頂著風跑，舉球也會飄", br: "cnt", a: 3, th: [{ w: "now", to: "foes", b: { on: "move", m: { run: -0.12 } } }, { w: "now", to: "fset", b: { on: "set", m: { err: -0.5 } } }], vs: ["magic", "libero"] },
+      { n: "跟緊我", s: "不是怕你們走丟。全隊跑更快、攔更硬", br: "cnt", a: 3, th: [{ w: "now", to: "mates", b: { on: "move", m: { run: 0.15 } } }, { w: "now", to: "mates", b: { on: "blk", m: { str: 1 } } }] },
+      { n: "少來這套", s: "花招在你面前沒用，碰到還會洩他的氣", br: "cnt", a: 2, ev: { blk: { hush: 1, str: 1.5 }, dig: { calm: 1 } }, th: [{ w: "touch", to: "foe", sk: -40 }], vs: ["shadow", "mirror", "multi"] },
+      // ── 被動 29 ──
+      { n: "一來一回", s: "這一球攔到過，接下來扣球更快更重", br: "atk", a: 0, if: ["blocked"], ev: { spk: { spd: 0.07, pow: 1.5 } } },
+      { n: "順風快攻", s: "跑開之後的快攻，對方更來不及", br: "atk", a: 0, if: ["quick", "ran"], ev: { spk: { spd: 0.08, late: 0.08 } }, vs: ["libero"] },
+      { n: "打完先回來", s: "扣球順一點，扣完下次攔網更有力", br: "atk", a: 0, ev: { spk: { q: 0.03 } }, th: [{ w: "used", to: "me", b: { on: "blk", m: { str: 1 } } }] },
+      { n: "順風一點", s: "跑開了就輕輕點過去，點完人已經跑回來", br: "atk", a: 0, if: ["ran"], ev: { tip: { fast: 1 } }, th: [{ w: "used", to: "me", b: { on: "move", m: { run: 0.08 } } }] },
+      { n: "風速上升", s: "每扣一次，下一扣就更快，丟分才停", br: "atk", a: 0, ev: { spk: { spd: 0.028 } }, stk: { w: "used", max: 4, rst: "lose" } },
+      { n: "跳了不虧", s: "有人跟著你白跳，接著你的攔網手更寬", br: "atk", a: 0, ev: { fake: { bite: 0.2 } }, th: [{ w: "used", to: "me", b: { on: "blk", m: { wide: 0.05 } } }], vs: ["quick"] },
+      { n: "那我等你", s: "扣球被接起來？那就在網前等他打回來", br: "atk", a: 0, ev: {}, th: [{ w: "dug", to: "me", b: { on: "blk", m: { str: 2, high: 0.08 } } }], vs: ["libero"] },
+      { n: "撿好了啦", s: "前場的球你先撿好，舉球員就舉得更快", br: "def", a: 0, if: ["frontD"], ev: { any: { reach: 0.15 } }, th: [{ w: "good", to: "setter", b: { on: "set", m: { hs: 0.07, err: 0.2 } } }], vs: ["multi"] },
+      { n: "攔回來也接", s: "被攔回來的球你接得穩，接好扣球更快", br: "def", a: 0, if: ["offblk"], ev: { any: { q: 0.07 } }, th: [{ w: "good", to: "me", b: { on: "spk", m: { spd: 0.05 } } }] },
+      { n: "風裡站得住", s: "跳發像強風也站得住，接好起跳還更高", br: "def", a: 0, if: ["js"], ev: { rcv: { q: 0.05, press: 0.15 } }, th: [{ w: "good", to: "me", b: { on: "move", m: { jump: 0.05 } } }], vs: ["server"] },
+      { n: "撲完照樣攔", s: "撲得遠一點，爬起來攔網手也更高", br: "def", a: 0, ev: { div: { range: 0.15 } }, th: [{ w: "used", to: "me", b: { on: "blk", m: { high: 0.09 } } }] },
+      { n: "不用謝", s: "丟分不吭聲，自己多跑，也顧一下隊友", br: "def", a: 0, ev: {}, th: [{ w: "lose", to: "me", b: { on: "move", m: { run: 0.08 } } }, { w: "lose", to: "low", sk: 14 }] },
+      { n: "吹到哪擋到哪", s: "跑開了之後，攔網手更寬也更硬", br: "blk", a: 0, if: ["ran"], ev: { blk: { wide: 0.06, str: 0.8 } }, vs: ["quick"] },
+      { n: "借一陣風", s: "手高一點，攔到球就跑更快跳更高", br: "blk", a: 0, ev: { blk: { high: 0.05 } }, th: [{ w: "touch", to: "me", b: { on: "move", m: { run: 0.14, jump: 0.05 } } }] },
+      { n: "風越吹越大", s: "每拿下一分就跑更快、跳更高，丟分重來", br: "def", a: 0, ev: { move: { run: 0.025, jump: 0.013 } }, stk: { w: "win", max: 4, rst: "lose" }, vs: ["spring"] },
+      { n: "邊線也我來", s: "一個人移到邊線攔，手照樣夠寬夠高", br: "blk", a: 0, if: ["solo", "vsw"], ev: { blk: { wide: 0.08, high: 0.07 } }, vs: ["sniper"] },
+      { n: "勉強配合你", s: "兩個人一起攔更有力，攔到大家都有勁", br: "blk", a: 0, if: ["duo"], ev: { blk: { str: 1 } }, th: [{ w: "touch", to: "mates", sk: 12 }] },
+      { n: "別想打開我的手", s: "落後的時候，別想再打你的手出界", br: "blk", a: 0, if: ["behind"], ev: { blk: { str: 1.2, keep: 1 } }, vs: ["shadow", "mirror"] },
+      { n: "中間看多了", s: "中間來的球一碰到你的手，舉球員就洩氣", br: "blk", a: 0, if: ["!vsw"], ev: { blk: { high: 0.1, str: 1 } }, th: [{ w: "touch", to: "fset", sk: -20 }], vs: ["quick"] },
+      { n: "吊球免談", s: "吊球你先跨過去，接好馬上衝回網前", br: "def", a: 0, if: ["soft"], ev: { any: { reach: 0.25 } }, th: [{ w: "good", to: "me", b: { on: "move", m: { run: 0.15 } } }], vs: ["multi"] },
+      { n: "嚇到了吧", s: "你扣下一分，對面下次攔網就不敢伸手", br: "atk", a: 0, th: [{ w: "kill", to: "foes", b: { on: "blk", m: { wide: -0.06, str: -0.5 } } }], vs: ["power"] },
+      { n: "我沒有在笑", s: "連得分就攔更高更硬，才不是得意", br: "blk", a: 0, if: ["run2"], ev: { blk: { str: 1.4, high: 0.07 } } },
+      { n: "起風了", s: "跳發更快，過網還會自己轉彎", br: "set", a: 0, if: ["kj"], ev: { srv: { bend: 1, spd: 0.05 } } },
+      { n: "先試風向", s: "每輪第一發求穩，發好多存一點能量", br: "set", a: 0, if: ["fresh"], ev: { srv: { aim: 0.3, floor: 0.5 } }, th: [{ w: "good", to: "me", sk: 15 }] },
+      { n: "趁風還在手上", s: "自己發球的那一分，攔到球接著扣更快", br: "blk", a: 0, if: ["myserve"], ev: { blk: { high: 0.06 } }, th: [{ w: "touch", to: "me", b: { on: "spk", m: { spd: 0.08, late: 0.1 } } }] },
+      { n: "湊合著打吧", s: "一傳亂掉，也會給隊友一顆能打的", br: "set", a: 0, if: ["broken"], ev: { set: { err: 0.4, guard: 1 } }, vs: ["server"] },
+      { n: "換隻手也沒用", s: "全隊不會看錯左撇子，碰到他就讓他變慢", br: "cnt", a: 0, ev: { info: { lefty: 1 } }, th: [{ w: "touch", to: "foe", b: { on: "spk", m: { spd: -0.07 }, pt: 2 } }], vs: ["lefty"] },
+      { n: "飄球也是風", s: "看得懂風往哪吹，接好飄球馬上往前衝", br: "cnt", a: 0, if: ["fl"], ev: { rcv: { flt: 0.5 } }, th: [{ w: "good", to: "me", b: { on: "move", m: { run: 0.1 } } }], vs: ["floater", "server"] },
+      { n: "風向會變", s: "每次換地方打，等著攔的人補不到", br: "cnt", a: 0, if: ["other", "nb1"], ev: { spk: { aim: 0.3, late: 0.09 } }, vs: ["reader", "tower", "mirror"] }
+    ]
+  };
+
+  // src/data/skills/op1.js
+  var op1_default = {
+    kits: [
+      { n: "跑開再打", s: "接到就跑，跑開了就打", ids: [1, 7, 21, 28, 30, 23] },
+      { n: "溜到你腿軟", s: "讓對方一直跑，跑到打不動", ids: [17, 5, 27, 26, 35, 41] },
+      { n: "沒有追不到的", s: "撲救、吊球、跑很遠的球全收", ids: [8, 10, 32, 34, 22, 37] }
+    ],
+    list: [
+      // ── 主動 20 ──
+      { n: "熱身完畢", s: "跑夠了才打得出來的快球", br: "atk", a: 1, if: ["ran"], ev: { spk: { spd: 0.15, q: 0.1, late: 0.12 } } },
+      { n: "自己救自己打", s: "第一下你接的，反擊也由你打掉", br: "atk", a: 1, if: ["first", "ours"], ev: { spk: { floor: 0.86, spd: 0.12, late: 0.22 } }, vs: ["power"] },
+      { n: "全場最快", s: "這一球誰都追不上你，扣球也一樣", br: "atk", a: 2, c: 2, ev: { move: { run: 0.42, jump: 0.09 }, spk: { spd: 0.11, late: 0.16 } } },
+      { n: "太慢了啦", s: "平快一下就過，硬接的人接著跑不動", br: "atk", a: 1, if: ["fast"], ev: { spk: { late: 0.22, spd: 0.1, aim: 0.4 } }, th: [{ w: "dug", to: "foe", b: { on: "move", m: { run: -0.3 } } }], vs: ["libero", "tower"] },
+      { n: "折返跑", s: "換個方向打，就算接到，反擊也沒力", br: "atk", a: 1, if: ["other"], ev: { spk: { aim: 0.7, late: 0.2 } }, th: [{ w: "dug", to: "foes", b: { on: "spk", m: { spd: -0.07 } } }], vs: ["libero", "reader"] },
+      { n: "急煞", s: "全速衝過來，突然煞車輕輕一放", br: "atk", a: 1, if: ["app"], ev: { tip: { late: 0.45, aim: 0.5, floor: 0.9 } }, vs: ["tower"] },
+      { n: "我的我的", s: "再遠都碰得到，接好直接衝去助跑", br: "def", a: 1, ev: { any: { reach: 0.45, floor: 0.62 } }, th: [{ w: "good", to: "me", b: { on: "move", m: { run: 0.25 } } }], vs: ["sniper"] },
+      { n: "全都追到", s: "每顆都追到，拿下這分對方腿都軟了", br: "def", a: 2, c: 2, ev: { any: { reach: 0.55, q: 0.15, safe: 1 }, move: { run: 0.4 } }, th: [{ w: "win", to: "foes", b: { on: "move", m: { run: -0.12 } } }], vs: ["shadow", "power"] },
+      { n: "跑著也行", s: "人還在跑，照樣接得又高又穩", br: "def", a: 1, if: ["moving"], ev: { any: { floor: 0.68, q: 0.1, up: 0.4 } } },
+      { n: "滑壘", s: "滑過去救，救得好起來那一扣更快", br: "def", a: 1, ev: { div: { range: 0.5, floor: 0.62, getup: 1 } }, th: [{ w: "good", to: "me", b: { on: "spk", m: { spd: 0.1 } } }] },
+      { n: "偷跑", s: "球還沒來就先動，腳程馬上全開", br: "def", a: 3, th: [{ w: "now", to: "me", b: { on: "move", m: { run: 0.25, jump: 0.05 } } }, { w: "now", to: "me", b: { on: "dig", m: { q: 0.1 } } }], vs: ["quick"] },
+      { n: "就這點速度？", s: "跳發也追得上，接好讓舉球員輕鬆舉", br: "def", a: 1, if: ["js"], ev: { rcv: { floor: 0.62, press: 0.5 } }, th: [{ w: "good", to: "setter", b: { on: "set", m: { err: 0.5, hs: 0.05 } } }], vs: ["server"] },
+      { n: "併排衝刺", s: "衝去一起攔，把球撐高再跑去打", br: "blk", a: 1, if: ["duo"], ev: { blk: { soft: 1, wide: 0.16 } }, th: [{ w: "touch", to: "me", b: { on: "move", m: { run: 0.3 } } }], vs: ["power"] },
+      { n: "攔完回頭追", s: "擦到手的球自己回頭追，追完扣球更快", br: "blk", a: 2, ev: { blk: { keep: 1, str: 1.5 }, move: { run: 0.22 } }, th: [{ w: "touch", to: "me", b: { on: "spk", m: { spd: 0.09 } } }], vs: ["spring"] },
+      { n: "先跑的人贏", s: "發到邊線讓他們跑，你早就回到位置", br: "set", a: 1, if: ["edge"], ev: { srv: { press: 0.2, floor: 0.88, aim: 0.5 } }, th: [{ w: "used", to: "me", b: { on: "move", m: { run: 0.22 } } }] },
+      { n: "順路舉一下", s: "跑開了再舉，對方根本來不及擺好", br: "set", a: 1, if: ["ran"], ev: { set: { err: 0.55, hl: 0.16, hs: 0.06 } } },
+      { n: "腿軟了吧", s: "對面全部跑不動、跳不高，扣球也變慢", br: "cnt", a: 3, c: 2, th: [{ w: "now", to: "foes", b: { on: "move", m: { run: -0.2, jump: -0.06 } } }, { w: "now", to: "foes", b: { on: "spk", m: { spd: -0.05 } } }], vs: ["spring", "quick", "libero"] },
+      { n: "接力棒", s: "跑著接起來，力氣和腳程交給下一棒", br: "cnt", a: 1, if: ["ran"], ev: { any: { q: 0.15 } }, th: [{ w: "used", to: "next", sk: 25, b: { on: "move", m: { run: 0.2 } } }] },
+      { n: "把他們跑散", s: "對方攔網被你溜散，手都併不起來", br: "cnt", a: 3, th: [{ w: "now", to: "foes", b: { on: "blk", m: { wide: -0.08, high: -0.08 } } }, { w: "now", to: "me", b: { on: "spk", m: { tool: 1 } } }], vs: ["tower", "reader"] },
+      { n: "早就看到了", s: "他一跳你就知道往哪跑，花招也沒用", br: "cnt", a: 2, ev: { info: { read: 1 }, dig: { calm: 1, q: 0.1 } }, vs: ["multi", "lefty", "shadow", "mirror"] },
+      // ── 被動 29 ──
+      { n: "跑開了", s: "這一球跑得夠多，扣球更快更難防", br: "atk", a: 0, if: ["ran"], ev: { spk: { spd: 0.045, late: 0.05 } } },
+      { n: "誰說我趴著", s: "剛撲過球，對面還在看地上，你已經扣了", br: "atk", a: 0, if: ["dove"], ev: { spk: { spd: 0.08, late: 0.15 } } },
+      { n: "一條龍", s: "第一下是你接的，接著打得又準又突然", br: "atk", a: 0, if: ["first"], ev: { spk: { aim: 0.3, late: 0.1 } } },
+      { n: "看背影吧", s: "助跑跑滿的平快，對方只看得到背影", br: "atk", a: 0, if: ["fast", "app"], ev: { spk: { spd: 0.08, late: 0.09 } }, vs: ["quick"] },
+      { n: "甩掉了", s: "只剩一個人攔，就用又快又準的斜線甩掉他", br: "atk", a: 0, if: ["cross", "!nb2"], ev: { spk: { spd: 0.06, aim: 0.3 } }, vs: ["reader"] },
+      { n: "還沒喘", s: "來回打久了，你反而跑更快、扣更快", br: "atk", a: 0, if: ["long"], ev: { move: { run: 0.06 }, spk: { spd: 0.045 } }, vs: ["libero"] },
+      { n: "看你多能跑", s: "他接起來了，下一步卻跑不動；換你衝", br: "atk", a: 0, ev: {}, th: [{ w: "dug", to: "foe", b: { on: "move", m: { run: -0.15 } } }, { w: "dug", to: "me", b: { on: "move", m: { run: 0.06 } } }], vs: ["libero"] },
+      { n: "天生快腿", s: "平常就跑得快，撲得也遠", br: "def", a: 0, ev: { move: { run: 0.055 }, div: { range: 0.12 } } },
+      { n: "不用煞車", s: "邊跑邊接扣球，接得穩、手也長", br: "def", a: 0, if: ["moving"], ev: { dig: { q: 0.06, reach: 0.12 } } },
+      { n: "接完就跑", s: "發球碰得到更遠，接好馬上衝去助跑", br: "def", a: 0, ev: { rcv: { reach: 0.1 } }, th: [{ w: "good", to: "me", b: { on: "move", m: { run: 0.12 } } }] },
+      { n: "越追越不爽", s: "每丟一分就跑得更快，拿回來才消氣", br: "def", a: 0, ev: { move: { run: 0.04 } }, stk: { w: "lose", max: 4, rst: "win" } },
+      { n: "護膝不是裝飾", s: "上一分丟了，這次用撲的也要救回來", br: "def", a: 0, if: ["lost1"], ev: { div: { range: 0.2, q: 0.1 } }, vs: ["power"] },
+      { n: "底線也算我的", s: "在後場邊跑邊接，底線的球也搆得到", br: "def", a: 0, if: ["deepD", "moving"], ev: { any: { reach: 0.3, q: 0.05 } }, vs: ["sniper"] },
+      { n: "吊什麼吊", s: "吊球你衝得到，還有空把球墊高", br: "def", a: 0, if: ["soft"], ev: { any: { reach: 0.25, q: 0.05, up: 0.4 } }, vs: ["multi"] },
+      { n: "你也不過如此", s: "接好對方王牌的球，他下一扣就慢了", br: "def", a: 0, if: ["ace"], ev: { dig: { q: 0.06 } }, th: [{ w: "good", to: "foe", b: { on: "spk", m: { spd: -0.06 }, pt: 2 } }], vs: ["shadow", "mirror"] },
+      { n: "腳比球快", s: "跳發再快，你的腳更快", br: "def", a: 0, if: ["js"], ev: { rcv: { press: 0.3, reach: 0.18 } }, vs: ["server"] },
+      { n: "辛苦你再跑啦", s: "好好接起他的扣球，他就得再跑一大趟", br: "def", a: 0, ev: { dig: { reach: 0.1 } }, th: [{ w: "good", to: "foe", b: { on: "move", m: { run: -0.15 } } }], vs: ["power"] },
+      { n: "撐一下就走", s: "一個人攔邊線不硬擋，撐高就跑去打", br: "blk", a: 0, if: ["solo", "vsw"], ev: { blk: { soft: 1 } }, th: [{ w: "touch", to: "me", b: { on: "move", m: { run: 0.18 } } }] },
+      { n: "順便攔一下", s: "跑開了手伸得更高，也不怕被打出界", br: "blk", a: 0, if: ["ran"], ev: { blk: { high: 0.1, keep: 1 } } },
+      { n: "碰到了快追", s: "攔網手寬一點，碰到球全隊衝去追", br: "blk", a: 0, ev: { blk: { wide: 0.03 } }, th: [{ w: "touch", to: "mates", b: { on: "move", m: { run: 0.08 } } }] },
+      { n: "先跑一趟再說", s: "發到邊邊角角，對方舉球員跟著跑累", br: "set", a: 0, if: ["edge"], ev: { srv: { press: 0.05, aim: 0.35 } }, th: [{ w: "used", to: "fset", b: { on: "move", m: { run: -0.1 } } }], vs: ["magic"] },
+      { n: "晃到你跌倒", s: "跳飄又快又晃，接的人抓不到球", br: "set", a: 0, if: ["kf"], ev: { srv: { flt: 0.16, spd: 0.04, press: 0.04 } } },
+      { n: "飛多遠都行", s: "一傳歪了也舉得準，隊友打得更快", br: "set", a: 0, if: ["broken"], ev: { set: { err: 0.35, hs: 0.035 } }, vs: ["server"] },
+      { n: "換人跑", s: "來回打久了換你舉，對方還在喘", br: "set", a: 0, if: ["long"], ev: { set: { err: 0.3, hl: 0.1, boost: 0.03 } } },
+      { n: "帶著大家跑", s: "你跑開了，全隊能量漲得快、手感也好", br: "cnt", a: 0, if: ["ran"], ev: { team: { sk: 0.12, q: 0.012 } } },
+      { n: "先去等你", s: "知道他最愛打哪，先過去等著接", br: "cnt", a: 0, ev: { info: { hab: 1 }, dig: { reach: 0.1 } }, vs: ["sniper", "mirror", "shadow"] },
+      { n: "笑不出來了吧", s: "對方連得分的時候，下一分腿就重了", br: "cnt", a: 0, if: ["frun2"], ev: {}, th: [{ w: "lose", to: "foes", b: { on: "move", m: { run: -0.09 } } }] },
+      { n: "比誰會晃", s: "飄球會晃，你的腳步更會晃", br: "cnt", a: 0, if: ["fl", "moving"], ev: { rcv: { flt: 0.5, q: 0.07 } }, vs: ["floater"] },
+      { n: "手不要抖喔", s: "得分就笑他們，舉球變歪、能量也掉", br: "cnt", a: 0, ev: {}, th: [{ w: "kill", to: "fset", b: { on: "set", m: { err: -0.5 } } }, { w: "kill", to: "foes", sk: -10 }], vs: ["magic"] }
+    ]
+  };
+
+  // src/data/skills/op2.js
+  var op2_default = {
+    kits: [
+      { n: "離網重砲", s: "退後起跳硬轟，偶爾輕輕放一顆", ids: [1, 4, 21, 23, 24, 30] },
+      { n: "右邊的牆", s: "先攔到球，再退出去打反擊", ids: [12, 11, 36, 37, 38, 26] },
+      { n: "追著你打", s: "發球逼、攔網壓，打到你手麻", ids: [16, 8, 28, 42, 43, 46] }
+    ],
+    list: [
+      // ── 主動 20 ──
+      { n: "從這裡就夠了", s: "不用到網前，退後起跳直接轟", br: "atk", a: 1, if: ["back"], ev: { spk: { floor: 0.78, spd: 0.12, pow: 3 } } },
+      { n: "整條跑道", s: "從後場一路助跑，誰擋就轟開誰", br: "atk", a: 1, c: 2, if: ["back", "app"], ev: { spk: { spd: 0.24, pow: 6, smash: 1, heavy: 1 } }, vs: ["tower"] },
+      { n: "球全部給我", s: "每一扣都撞得開攔網，被接起來就更快", br: "atk", a: 2, c: 2, ev: { spk: { spd: 0.1, pow: 3.5, smash: 1 } }, th: [{ w: "dug", to: "me", b: { on: "spk", m: { spd: 0.1 } } }], vs: ["libero"] },
+      { n: "騙你退後", s: "他們退後等重砲，你輕輕放到前面", br: "atk", a: 1, if: ["back"], ev: { tip: { late: 0.42, floor: 0.9, fast: 1 } }, vs: ["libero"] },
+      { n: "遠遠繞過去", s: "離網起跳打大斜線，球自己彎過攔網", br: "atk", a: 1, if: ["back", "cross"], ev: { spk: { spin: 1, spd: 0.12, aim: 0.5 } }, vs: ["reader", "tower"] },
+      { n: "長程落點", s: "從遠處打後場，對面還沒動球就往下掉", br: "atk", a: 1, if: ["back", "deep"], ev: { spk: { drop: 1, late: 0.26, spd: 0.08 } } },
+      { n: "打煩了啦", s: "來回太久了，這下全部灌進去，準不準再說", br: "atk", a: 1, if: ["long"], ev: { spk: { spd: 0.14, pow: 4, wild: 0.6 } } },
+      { n: "那我靠近一點", s: "上一球被接起來，這次到網前用砸的", br: "atk", a: 1, if: ["!back", "dugup"], ev: { spk: { heavy: 1, pow: 3.5, smash: 1 } }, vs: ["libero"] },
+      { n: "先接高再轟", s: "把球接高，接得好下一扣就更兇", br: "def", a: 1, ev: { any: { q: 0.15, up: 0.8 } }, th: [{ w: "good", to: "me", b: { on: "spk", m: { spd: 0.08, pow: 2 } } }] },
+      { n: "後場歸我管", s: "守在後場接球，舉球員跟著舉出重球", br: "def", a: 2, if: ["deepD"], ev: { any: { reach: 0.35, floor: 0.5 } }, th: [{ w: "used", to: "setter", b: { on: "set", m: { hp: 2.5, err: 0.3 } } }] },
+      { n: "右邊歸我", s: "兩邊攻手打過來，你把手張到最開", br: "blk", a: 2, if: ["vsw"], ev: { blk: { wide: 0.18, str: 3 } }, th: [{ w: "touch", to: "foe", sk: -30 }], vs: ["power", "sniper"] },
+      { n: "擋高換我打", s: "把球撐高給隊友接，再換你重扣", br: "blk", a: 1, ev: { blk: { soft: 1, high: 0.12 } }, th: [{ w: "touch", to: "me", b: { on: "spk", m: { spd: 0.1, pow: 4 } } }], vs: ["quick", "spring"] },
+      { n: "沒人幫？剛好", s: "旁邊沒人更好伸手，一個人撐成一整面", br: "blk", a: 1, if: ["solo"], ev: { blk: { wide: 0.2, high: 0.15, solid: 1 } }, vs: ["spring", "magic"] },
+      { n: "這面全是我的", s: "整球封死網前，對方的絕招也沒用", br: "blk", a: 2, c: 2, ev: { blk: { str: 7, wide: 0.25, hush: 1 } }, th: [{ w: "stuff", to: "foes", sk: -40 }], vs: ["power", "magic"] },
+      { n: "退到牆邊再發", s: "跳發助跑拉到最長，過網還會拐彎", br: "set", a: 1, if: ["kj"], ev: { srv: { spd: 0.18, bend: 1 } } },
+      { n: "先壓再攔", s: "發球先壓住他們，再衝到網前攔", br: "set", a: 1, ev: { srv: { spd: 0.1, press: 0.12 } }, th: [{ w: "used", to: "me", b: { on: "blk", m: { str: 3, wide: 0.08 } } }], vs: ["magic"] },
+      { n: "連我的份一起轟", s: "換你舉給左右攻手，連力氣一起給", br: "set", a: 1, if: ["towing"], ev: { set: { hp: 4, hs: 0.08, err: 0.5 } } },
+      { n: "吵死你們", s: "大吼一聲，對面接不穩，你跳更高", br: "cnt", a: 3, th: [{ w: "now", to: "foes", b: { on: "any", m: { q: -0.1 } } }, { w: "now", to: "me", b: { on: "move", m: { jump: 0.06 } } }], vs: ["libero"] },
+      { n: "王牌就你啊", s: "對方王牌的球，手上和地上都擋", br: "cnt", a: 2, if: ["ace"], ev: { blk: { str: 4 }, dig: { q: 0.2, safe: 1 } }, th: [{ w: "touch", to: "foe", sk: -40 }], vs: ["power", "shadow", "mirror"] },
+      { n: "這次轟另一邊", s: "不打上次那一區，防守會慢半拍", br: "cnt", a: 1, if: ["other"], ev: { spk: { late: 0.3, aim: 0.6, spd: 0.06 } }, vs: ["reader", "libero", "shadow"] },
+      // ── 被動 29 ──
+      { n: "長程砲管", s: "離網起跳的扣球又快又難接穩", br: "atk", a: 0, if: ["back"], ev: { spk: { spd: 0.045, heavy: 1 } }, vs: ["libero"] },
+      { n: "球歪了正好", s: "一傳不到位，你就從遠處打，照樣準", br: "atk", a: 0, if: ["back", "broken"], ev: { spk: { floor: 0.72, aim: 0.5 } } },
+      { n: "越遠越順手", s: "離網扣球得分就更快，被攔到重來", br: "atk", a: 0, if: ["back"], ev: { spk: { spd: 0.03 } }, stk: { w: "kill", max: 4, rst: "blkd" } },
+      { n: "牆變矮了", s: "退後打，兩人攔網也容易打手出界", br: "atk", a: 0, if: ["back", "nb2"], ev: { spk: { pow: 3, tool: 1 } }, vs: ["tower"] },
+      { n: "一個人攔不住我", s: "退後起跳，來不及兩個人攔，球更快更準", br: "atk", a: 0, if: ["back", "!nb2"], ev: { spk: { spd: 0.09, aim: 0.35 } } },
+      { n: "擋完換重的", s: "這一球攔過網，接著扣的就是一顆重球", br: "atk", a: 0, if: ["blocked"], ev: { spk: { pow: 2.6, heavy: 1 } } },
+      { n: "右邊這條線", s: "攔網沒湊滿兩個人，直線又快又準", br: "atk", a: 0, if: ["line", "!nb2"], ev: { spk: { spd: 0.06, aim: 0.4 } }, vs: ["tower"] },
+      { n: "手麻了吧", s: "接起你扣球的人，下一次會接不穩", br: "atk", a: 0, ev: { spk: { pow: 0.5 } }, th: [{ w: "dug", to: "foe", b: { on: "any", m: { q: -0.12 }, pt: 2 } }], vs: ["libero"] },
+      { n: "氣勢往上衝", s: "球隊連續得分，你就跳得更高", br: "atk", a: 0, if: ["run2"], ev: { move: { jump: 0.07 } }, vs: ["tower"] },
+      { n: "剛剛那球是餌", s: "先吊一球，下次重扣就更難防", br: "atk", a: 0, if: ["tipped"], ev: { spk: { late: 0.2, pow: 2 } }, vs: ["reader"] },
+      { n: "後場站好了", s: "守在後場的時候，重球也打不動你", br: "def", a: 0, if: ["deepD"], ev: { dig: { q: 0.08, safe: 1 } }, vs: ["power"] },
+      { n: "省點腳力", s: "還沒跑多少路時，接球又穩又高", br: "def", a: 0, if: ["!ran"], ev: { any: { q: 0.045, up: 0.35 } } },
+      { n: "害我趴下去", s: "害你彎腰撈吊球？下一扣特別重", br: "def", a: 0, if: ["soft"], ev: { any: { floor: 0.45 } }, th: [{ w: "used", to: "me", b: { on: "spk", m: { pow: 2 } } }], vs: ["multi"] },
+      { n: "球怎麼還沒來", s: "這一球還沒碰到，急得跑更快", br: "def", a: 0, if: ["untouched"], ev: { move: { run: 0.09 } } },
+      { n: "肩膀靠過來", s: "跟隊友肩膀併肩膀攔兩邊，手更寬更牢", br: "blk", a: 0, if: ["vsw", "duo"], ev: { blk: { wide: 0.08, keep: 1 } }, vs: ["sniper"] },
+      { n: "退出去再跳", s: "這一球攔過網，退出去那一跳就更高", br: "blk", a: 0, if: ["blocked"], ev: { move: { jump: 0.08 } }, vs: ["spring", "power"] },
+      { n: "擋出火氣", s: "每攔到一次，手和扣球都再重一點", br: "blk", a: 0, ev: { blk: { str: 0.4 }, spk: { pow: 0.8 } }, stk: { w: "touch", max: 3, rst: "kill" } },
+      { n: "別擋我的路", s: "攔網碰過球，接著那一扣撞得開攔網的手", br: "blk", a: 0, ev: {}, th: [{ w: "touch", to: "me", b: { on: "spk", m: { smash: 1, pow: 1.5 } } }], vs: ["tower"] },
+      { n: "換我轟你了", s: "碰到對方王牌的球，接著換你轟回去", br: "blk", a: 0, if: ["ace"], ev: { blk: { str: 1.6 } }, th: [{ w: "touch", to: "me", b: { on: "spk", m: { spd: 0.09, pow: 2 } } }], vs: ["spring", "shadow"] },
+      { n: "火大先擋", s: "扣不下去就先擋，擋到球跑更快跳更高", br: "blk", a: 0, if: ["cold"], ev: { blk: { high: 0.08 } }, th: [{ w: "touch", to: "me", b: { on: "move", m: { run: 0.15, jump: 0.04 } } }] },
+      { n: "還敢站那裡嗎", s: "被你打穿的人，接下來兩次都接不穩", br: "atk", a: 0, th: [{ w: "kill", to: "foe", b: { on: "any", m: { q: -0.1 }, n: 2, pt: 2 } }], vs: ["power"] },
+      { n: "發到最底", s: "跳發往後場打，更快也更難接", br: "set", a: 0, if: ["kj", "deep"], ev: { srv: { spd: 0.09, press: 0.07 } } },
+      { n: "這分歸我守", s: "我方發球的時候，你的攔網更硬更寬", br: "blk", a: 0, if: ["ours"], ev: { blk: { str: 1.3, wide: 0.06 } }, vs: ["magic"] },
+      { n: "你來轟！", s: "我方發球時由你舉給邊線，攻手更快更重", br: "set", a: 0, if: ["ours", "towing"], ev: { set: { hp: 1.4, hs: 0.04 } } },
+      { n: "以為我要轟嗎", s: "發球輕輕過去，下一扣再從後面轟回來", br: "set", a: 0, if: ["!kj"], ev: { srv: { aim: 0.3 } }, th: [{ w: "used", to: "me", b: { on: "spk", m: { spd: 0.05 } } }] },
+      { n: "找最弱的發", s: "知道對面誰最不會接，發球也更快", br: "cnt", a: 0, ev: { info: { weak: 1 }, srv: { spd: 0.05 } }, vs: ["libero"] },
+      { n: "退一步就不飄", s: "站在後場接飄球，不容易接壞", br: "cnt", a: 0, if: ["fl", "deepD"], ev: { rcv: { flt: 0.5, floor: 0.42 } }, vs: ["floater"] },
+      { n: "比誰力氣大", s: "站定接跳發，壓力變小也不會被震開", br: "cnt", a: 0, if: ["js", "still"], ev: { rcv: { press: 0.5, safe: 1 } }, vs: ["server"] },
+      { n: "心情好看得清", s: "能量存滿時，看得出他要打哪裡", br: "cnt", a: 0, if: ["full"], ev: { info: { read: 1, lefty: 1 } }, vs: ["lefty", "multi", "sniper", "mirror"] }
+    ]
+  };
+
+  // src/data/skills/op3.js
+  var op3_default = {
+    kits: [
+      { n: "救起來換你打", s: "撲到就爬起來，力氣送給隊友", ids: [6, 5, 26, 27, 30, 36] },
+      { n: "打到你沒力", s: "球一直不落地，拖到對面手痠再吊", ids: [20, 2, 28, 29, 31, 33] },
+      { n: "力氣都給你們", s: "幫忙舉球，讓隊友打出重球", ids: [15, 18, 34, 40, 41, 42] }
+    ],
+    list: [
+      // ── 主動 20 ──
+      { n: "趴著的人來了", s: "剛撲完球就跳起來打，對面都沒在防你", br: "atk", a: 2, if: ["dove"], ev: { tip: { late: 0.48, fast: 1 }, spk: { late: 0.22 } }, vs: ["libero"] },
+      { n: "腳痠了吧", s: "來回打很久了，輕輕放一顆到前面", br: "atk", a: 1, if: ["long"], ev: { tip: { late: 0.38, floor: 0.85 } }, th: [{ w: "kill", to: "mates", sk: 20 }], vs: ["libero"] },
+      { n: "借一下你的手", s: "力氣小沒關係，瞄準攔網的手邊打", br: "atk", a: 1, if: ["nb1"], ev: { spk: { tool: 1, floor: 0.78, aim: 0.6 } }, vs: ["tower", "reader"] },
+      { n: "還沒落地！", s: "整球都撲得超遠，救到就讓隊友重扣", br: "def", a: 2, c: 2, ev: { div: { range: 0.85, floor: 0.72, getup: 1 } }, th: [{ w: "used", to: "mates", b: { on: "spk", m: { pow: 2.4, spd: 0.04 } } }], vs: ["sniper", "power"] },
+      { n: "地板是朋友", s: "撲更遠、馬上爬起來，能量給下一個人", br: "def", a: 2, ev: { div: { range: 0.4, getup: 1 } }, th: [{ w: "used", to: "next", sk: 25 }] },
+      { n: "接好了換你！", s: "把球接高，接得好隊友就打得更重", br: "def", a: 1, ev: { any: { floor: 0.5, up: 0.6 } }, th: [{ w: "good", to: "mates", b: { on: "spk", m: { pow: 2, spd: 0.06 } } }], vs: ["power"] },
+      { n: "整顆抱住", s: "重球也穩穩接住，扣的人好洩氣", br: "def", a: 1, if: ["hard"], ev: { dig: { floor: 0.7, safe: 1 } }, th: [{ w: "used", to: "foe", sk: -35 }], vs: ["power"] },
+      { n: "兔子腳", s: "這一球跑得更快，手也搆得更遠", br: "def", a: 2, ev: { move: { run: 0.25 }, any: { reach: 0.3 } }, vs: ["sniper", "shadow"] },
+      { n: "小球也不放過", s: "衝去救吊球，馬上反擊，對面來不及防", br: "def", a: 1, if: ["soft"], ev: { any: { reach: 0.4, floor: 0.6 } }, th: [{ w: "good", to: "setter", b: { on: "set", m: { hl: 0.22 } } }], vs: ["multi", "magic"] },
+      { n: "彈下來也追", s: "碰到攔網手彈下來的球，你都去追回來", br: "def", a: 2, if: ["offblk"], ev: { any: { reach: 0.5, q: 0.2 } }, th: [{ w: "used", to: "mates", sk: 20 }], vs: ["tower"] },
+      { n: "撲出去也到位", s: "飛撲救球又高又準，舉球員慢慢來", br: "def", a: 1, if: ["diving"], ev: { dig: { q: 0.3, up: 1 } }, th: [{ w: "good", to: "setter", b: { on: "set", m: { boost: 0.12, err: 0.3 } } }] },
+      { n: "指尖撥高高", s: "把球撥高就好，舉球員更好舉", br: "blk", a: 1, ev: { blk: { soft: 1, wide: 0.1 } }, th: [{ w: "touch", to: "setter", b: { on: "set", m: { boost: 0.12, err: 0.3 } } }], vs: ["quick", "spring"] },
+      { n: "一起跳才夠高", s: "兩個人攔，碰到球隊友就打得更快", br: "blk", a: 2, if: ["duo"], ev: { blk: { high: 0.16, str: 2 } }, th: [{ w: "touch", to: "mates", b: { on: "spk", m: { spd: 0.07 } } }], vs: ["spring"] },
+      { n: "墊出去也很美", s: "低手舉球，也是一顆又重又準的好球", br: "set", a: 1, if: ["bump"], ev: { set: { hp: 4, hs: 0.09, err: 0.7 } } },
+      { n: "換你出風頭", s: "換你來舉，得分的時候全隊都有精神", br: "set", a: 1, ev: { set: { boost: 0.15, hl: 0.16 } }, th: [{ w: "ast", to: "mates", sk: 25 }], vs: ["reader"] },
+      { n: "飄走囉", s: "發一顆晃來晃去的球，馬上回去守", br: "set", a: 1, if: ["ks"], ev: { srv: { flt: 0.4, press: 0.14 } }, th: [{ w: "used", to: "me", b: { on: "any", m: { reach: 0.25 } } }], vs: ["magic"] },
+      { n: "大家站好喔", s: "穩穩發進去，隊友先準備好接扣球", br: "set", a: 1, ev: { srv: { floor: 0.85, aim: 0.7 } }, th: [{ w: "used", to: "mates", b: { on: "dig", m: { q: 0.12 } } }] },
+      { n: "我的力氣借你", s: "把力氣分給隊友，下一扣都變重砲", br: "cnt", a: 3, c: 2, th: [{ w: "now", to: "mates", b: { on: "spk", m: { pow: 3.6, spd: 0.08 } } }], vs: ["tower"] },
+      { n: "不准垂頭", s: "拍拍最沒精神的人，大家都動起來", br: "cnt", a: 3, th: [{ w: "now", to: "low", sk: 50 }, { w: "now", to: "mates", b: { on: "any", m: { reach: 0.2 } } }] },
+      { n: "打到你手痠", s: "你一直接，扣的人下一球就沒力了", br: "cnt", a: 2, ev: { any: { q: 0.12 } }, th: [{ w: "used", to: "foe", b: { on: "spk", m: { pow: -2.2, spd: -0.07 }, pt: 2 } }], vs: ["power", "shadow", "mirror"] },
+      // ── 被動 29 ──
+      { n: "爬起來就打", s: "這一球撲過，扣球也不會軟趴趴", br: "atk", a: 0, if: ["dove"], ev: { spk: { floor: 0.7, spd: 0.08 } } },
+      { n: "打在邊邊上", s: "力氣不夠就瞄邊線，對面會慢一步", br: "atk", a: 0, if: ["edge"], ev: { spk: { aim: 0.5, late: 0.1 } }, vs: ["libero"] },
+      { n: "沒關係再來", s: "你的球被接起來，隊友攔網更有力", br: "atk", a: 0, ev: {}, th: [{ w: "dug", to: "mates", b: { on: "blk", m: { str: 1.6 } } }] },
+      { n: "從頭上過去囉", s: "上次用扣的，這次兩人來攔就吊過去", br: "atk", a: 0, if: ["smashed", "nb2"], ev: { tip: { late: 0.3, aim: 0.5 } }, vs: ["tower"] },
+      { n: "嘿嘿，進了", s: "吊球更準，得分後全隊都開心", br: "atk", a: 0, ev: { tip: { aim: 0.4 } }, th: [{ w: "kill", to: "mates", sk: 20 }] },
+      { n: "再撲遠一點", s: "飛撲更遠更準，救得好就有能量", br: "def", a: 0, ev: { div: { range: 0.18, q: 0.06 } }, th: [{ w: "good", to: "me", sk: 12 }], vs: ["sniper"] },
+      { n: "撿回來的重球", s: "撲救起來的球，舉球員會舉得更有力", br: "def", a: 0, if: ["diving"], ev: { any: { q: 0.04 } }, th: [{ w: "used", to: "setter", b: { on: "set", m: { hp: 2.6 } } }] },
+      { n: "下次一定救到", s: "接了還是丟分，就接得更穩，得分重來", br: "def", a: 0, ev: { any: { q: 0.035 } }, stk: { w: "lose", max: 3, rst: "win" }, vs: ["server"] },
+      { n: "再打一百下", s: "來回越久，你接得越遠越穩", br: "def", a: 0, if: ["long"], ev: { any: { reach: 0.15, q: 0.07 } }, vs: ["shadow"] },
+      { n: "滾一圈就起來", s: "打得再久，撲完也馬上起身跑更快", br: "def", a: 0, if: ["long"], ev: { div: { getup: 1 } }, th: [{ w: "used", to: "me", b: { on: "move", m: { run: 0.09 } } }] },
+      { n: "再撲一次！", s: "這一球撲過了還要再撲，第二次撲得更遠", br: "def", a: 0, if: ["dove"], ev: { div: { range: 0.35 }, any: { reach: 0.25 } }, vs: ["power", "sniper"] },
+      { n: "前面有小球", s: "人在前場，吊球都搆得到也接得好", br: "def", a: 0, if: ["frontD", "soft"], ev: { any: { reach: 0.35, floor: 0.7 } }, vs: ["multi"] },
+      { n: "越重越好接", s: "重扣來了，你反而接得又穩又高", br: "def", a: 0, if: ["hard"], ev: { dig: { q: 0.08, up: 0.5 } }, vs: ["power"] },
+      { n: "撿回來再打", s: "碰到攔網手彈下來的球，你救好全隊都有勁", br: "def", a: 0, if: ["offblk"], ev: { any: { reach: 0.25 } }, th: [{ w: "good", to: "mates", sk: 14 }] },
+      { n: "第一球接好了", s: "第一下是你接的，隊友都碰得更好", br: "def", a: 0, if: ["first"], ev: { team: { q: 0.035 } } },
+      { n: "瘀青是勳章", s: "撲過球又拿下這分，隊友更有力", br: "def", a: 0, if: ["dove"], ev: {}, th: [{ w: "win", to: "mates", sk: 20, b: { on: "spk", m: { pow: 2 } } }] },
+      { n: "指尖碰一下", s: "手伸高一點，碰到球大家就有精神", br: "blk", a: 0, ev: { blk: { high: 0.05 } }, th: [{ w: "touch", to: "mates", sk: 20 }], vs: ["spring"] },
+      { n: "夠不到就撥高", s: "跳得不夠高就不硬擋，撥高給隊友打", br: "blk", a: 0, if: ["!apex"], ev: { blk: { soft: 1 } } },
+      { n: "擋完還要救", s: "這一球攔過網，回頭接球更遠更穩", br: "blk", a: 0, if: ["blocked"], ev: { any: { reach: 0.3, q: 0.08 } } },
+      { n: "換我們打了", s: "我方發球守起來，換你舉也很好打", br: "set", a: 0, if: ["ours"], ev: { set: { boost: 0.08, err: 0.3 } } },
+      { n: "蹲著也能舉", s: "低手舉球更準，攻手打得更快", br: "set", a: 0, if: ["bump"], ev: { set: { err: 0.5, hs: 0.05 } } },
+      { n: "舉完先蹲好", s: "舉完就準備，球被攔回來也搆得到", br: "set", a: 0, ev: { set: { err: 0.18 } }, th: [{ w: "used", to: "me", b: { on: "any", m: { reach: 0.18 } } }], vs: ["tower"] },
+      { n: "不可以送分", s: "落後的時候，發球特別小心", br: "set", a: 0, if: ["behind"], ev: { srv: { floor: 0.65, aim: 0.4 } } },
+      { n: "小小彎一下", s: "輕輕的飄球過了網，偷偷彎一下", br: "set", a: 0, if: ["ks"], ev: { srv: { press: 0.04, bend: 1 } } },
+      { n: "你愛打這裡吧", s: "記得他最常打哪，撲過去也更遠", br: "cnt", a: 0, ev: { info: { hab: 1 }, div: { range: 0.14 } }, vs: ["shadow", "mirror", "sniper"] },
+      { n: "左邊也看得懂", s: "全隊不怕左撇子，你接扣球也更穩", br: "cnt", a: 0, ev: { info: { lefty: 1 }, dig: { q: 0.035 } }, vs: ["lefty"] },
+      { n: "嚇不倒我", s: "接跳發更穩，發球大招也擋得下來", br: "cnt", a: 0, if: ["js"], ev: { rcv: { ult: 1, q: 0.045 } }, vs: ["server"] },
+      { n: "飄去哪都追", s: "跑著接飄球，搆得遠也不怕晃", br: "cnt", a: 0, if: ["fl", "moving"], ev: { rcv: { flt: 0.5, reach: 0.22 } }, vs: ["floater"] },
+      { n: "眨眼也接得到", s: "對方打快攻，你不會慢半拍", br: "cnt", a: 0, if: ["vsq"], ev: { dig: { calm: 1, reach: 0.15 } }, vs: ["quick", "magic", "multi"] }
+    ]
+  };
+
+  // src/data/skills/s1.js
+  var s1_default = {
+    kits: [
+      { n: "看準再給", s: "一傳到位，球就放在最好打的地方", ids: [9, 11, 35, 34, 36, 39] },
+      { n: "筆記本攤開", s: "把對方的習慣一個一個記下來", ids: [17, 4, 44, 46, 31, 45] },
+      { n: "每個人都是答案", s: "先接好，再讓全隊一起跳", ids: [15, 3, 27, 40, 47, 49] }
+    ],
+    list: [
+      // ── 主動 20 ──
+      { n: "那裡沒人", s: "沒人跳起來攔，就輕輕放進空的地方", br: "atk", a: 1, if: ["nb0"], ev: { tip: { aim: 0.9, late: 0.4, floor: 0.85 } } },
+      { n: "翻下一頁", s: "到位就吊過去，被接起來隊友也知道打哪", br: "atk", a: 1, if: ["clean"], ev: { tip: { aim: 0.8, late: 0.28, floor: 0.85 } }, th: [{ w: "dug", to: "mates", b: { on: "spk", m: { aim: 0.5 } } }], vs: ["sniper"] },
+      { n: "先站好再說", s: "站定了接，接得好隊友就有時間跑", br: "def", a: 1, if: ["still"], ev: { any: { floor: 0.62, reach: 0.25 } }, th: [{ w: "good", to: "mates", b: { on: "move", m: { run: 0.15 } } }] },
+      { n: "手勢記下來了", s: "接兩邊來的球，之後那個人就打不順", br: "def", a: 1, if: ["vsw"], ev: { dig: { q: 0.22 } }, th: [{ w: "used", to: "foe", b: { on: "spk", m: { q: -0.12 }, n: 2, pt: 2 } }], vs: ["power", "lefty"] },
+      { n: "位置報一遍", s: "馬上把每個人叫到該站的地方", br: "def", a: 3, th: [{ w: "now", to: "mates", b: { on: "any", m: { reach: 0.3, up: 0.5 } } }], vs: ["sniper"] },
+      { n: "看完再伸手", s: "不是快攻就來得及看，技能也嚇不到你", br: "blk", a: 1, if: ["!vsq"], ev: { blk: { wide: 0.16, hush: 1 } }, vs: ["shadow", "power"] },
+      { n: "撐高留給你", s: "把球撐高，接起來的人下一扣更準", br: "blk", a: 1, if: ["vsw"], ev: { blk: { soft: 1, high: 0.12 } }, th: [{ w: "touch", to: "next", b: { on: "spk", m: { aim: 0.6, q: 0.08 } } }] },
+      { n: "你習慣打那邊", s: "專看兩邊的攻手，碰到球他就打不準了", br: "blk", a: 1, if: ["vsw"], ev: { blk: { high: 0.2, keep: 1 } }, th: [{ w: "touch", to: "foe", b: { on: "spk", m: { aim: -0.7 }, pt: 2 } }], vs: ["spring", "mirror"] },
+      { n: "剛好到你手上", s: "一傳到位，球就停在他最好打的地方", br: "set", a: 1, if: ["clean"], ev: { set: { err: 0.95, boost: 0.12 } }, th: [{ w: "used", to: "hitter", b: { on: "spk", m: { aim: 0.6 } } }] },
+      { n: "空檔，那裡", s: "對面的洞你先看好，攻手照著打進去", br: "set", a: 1, c: 2, ev: { set: { err: 1, hl: 0.3, hp: 3 } }, th: [{ w: "used", to: "hitter", b: { on: "spk", m: { aim: 0.9, floor: 0.88 } } }], vs: ["libero", "tower"] },
+      { n: "輪流來", s: "每次換人舉都又快又準，得分就回能量", br: "set", a: 2, if: ["diff"], ev: { set: { err: 0.6, hs: 0.08 } }, th: [{ w: "ast", to: "me", sk: 25 }], vs: ["reader"] },
+      { n: "他今天很順", s: "再給同一個人，得分後他會一直順下去", br: "set", a: 1, if: ["again"], ev: { set: { boost: 0.2 } }, th: [{ w: "ast", to: "hitter", b: { on: "spk", m: { q: 0.1 }, n: 2 } }] },
+      { n: "剛剛錯在哪", s: "丟分的原因找到了，這一球改回來", br: "set", a: 1, if: ["lost1"], ev: { set: { err: 0.6, hp: 3.5 } } },
+      { n: "歪了也算得到", s: "一傳歪掉也能舉正，舉得好隊友回能量", br: "set", a: 1, if: ["broken"], ev: { set: { err: 0.8, boost: 0.1 } }, th: [{ w: "good", to: "mates", sk: 18 }] },
+      { n: "每個人都能打", s: "自己接得穩，全隊一起跳，給最空的人", br: "set", a: 2, c: 2, ev: { sync: { all: 1 }, any: { floor: 0.6 } }, th: [{ w: "ast", to: "mates", sk: 25 }], vs: ["tower", "reader"] },
+      { n: "發到他煩", s: "飄球發得又準又煩，對方一傳就亂了", br: "set", a: 1, if: ["ks"], ev: { srv: { aim: 0.9, press: 0.18, floor: 0.9 } }, th: [{ w: "ace", to: "mates", sk: 20 }] },
+      { n: "全部看完了", s: "這一球，對面想做什麼你都先知道", br: "cnt", a: 2, c: 2, ev: { info: { read: 1, set: 1, hab: 1 }, dig: { calm: 1, q: 0.2 }, blk: { wide: 0.18 } }, vs: ["magic", "multi", "quick", "shadow", "mirror"] },
+      { n: "你的手在晃", s: "盯著對方舉球員，他這球舉歪還掉能量", br: "cnt", a: 3, th: [{ w: "now", to: "fset", b: { on: "set", m: { err: -0.6, boost: -0.1 } } }, { w: "now", to: "fset", sk: -30 }], vs: ["magic", "quick"] },
+      { n: "習慣唸給你聽", s: "對方每個人都怕被看穿，下一扣打不準", br: "cnt", a: 3, th: [{ w: "now", to: "foes", b: { on: "spk", m: { aim: -0.5, q: -0.05 } } }], vs: ["sniper", "mirror", "shadow"] },
+      { n: "發球我量過", s: "先說好球會飄到哪，發球大招隊友也接得住", br: "cnt", a: 3, th: [{ w: "now", to: "mates", b: { on: "rcv", m: { ult: 1, press: 0.4, flt: 0.4 } } }], vs: ["server", "floater"] },
+      // ── 被動 29 ──
+      { n: "剛剛看到的洞", s: "上一分丟掉時就看好空位，這次吊進去", br: "atk", a: 0, if: ["lost1"], ev: { tip: { aim: 0.6, late: 0.22 } } },
+      { n: "留到最後才用", s: "藏到後段才吊的球，對面沒有資料", br: "atk", a: 0, if: ["late"], ev: { tip: { late: 0.25, floor: 0.6 } } },
+      { n: "原來你在那裡", s: "吊球被接起來就記住，下次吊到更遠的地方", br: "atk", a: 0, ev: { tip: { aim: 0.3 } }, th: [{ w: "dug", to: "me", b: { on: "tip", m: { late: 0.2, aim: 0.4 }, pt: 3 } }] },
+      { n: "接起來也好", s: "自己的吊球被接起來，就看懂該舉給誰", br: "set", a: 0, if: ["dugup"], ev: { set: { err: 0.4, boost: 0.05 } }, vs: ["libero"] },
+      { n: "等在路線上", s: "剛得分的人再打，你已經站在路線上", br: "def", a: 0, if: ["again2"], ev: { dig: { q: 0.1, reach: 0.12 } } },
+      { n: "丟分寫一頁", s: "每丟一分就多想一種舉法，得分再重寫", br: "set", a: 0, ev: { set: { err: 0.12, hp: 0.6 } }, stk: { w: "lose", max: 3, rst: "win" } },
+      { n: "往後半步", s: "兩邊來扣就先退半步，接得到的範圍變大", br: "def", a: 0, if: ["vsw"], ev: { dig: { reach: 0.25 } }, vs: ["sniper"] },
+      { n: "小球也有算到", s: "對方吊球時撲得更遠，救起來也好舉", br: "def", a: 0, if: ["soft"], ev: { div: { range: 0.25, floor: 0.5 } }, vs: ["multi"] },
+      { n: "沒摸到球也在看", s: "這一分沒碰到球，就用來觀察存能量", br: "def", a: 0, if: ["untouched"], th: [{ w: "win", to: "me", sk: 18 }, { w: "lose", to: "me", sk: 18 }] },
+      { n: "下一球想好了", s: "攔網一碰到球，就先想好反擊該舉給誰", br: "blk", a: 0, ev: { blk: { wide: 0.03 } }, th: [{ w: "touch", to: "me", b: { on: "set", m: { err: 0.5, hp: 2 } } }] },
+      { n: "看過一次了", s: "兩邊攻手看過就懂，攔他更高更有力", br: "blk", a: 0, if: ["vsw"], ev: { blk: { high: 0.07, str: 1 } }, vs: ["spring", "power"] },
+      { n: "不急著放下來", s: "沒在最高點碰到也不慌，手不會被打出界", br: "blk", a: 0, if: ["!apex"], ev: { blk: { high: 0.05, keep: 1 } }, vs: ["multi"] },
+      { n: "告訴後面的人", s: "你攔網碰到球，後排就知道往哪裡站", br: "blk", a: 0, th: [{ w: "touch", to: "mates", b: { on: "any", m: { reach: 0.2, q: 0.03 } } }] },
+      { n: "換誰都一樣準", s: "換人舉也不會歪，不怕對方干擾", br: "set", a: 0, if: ["diff"], ev: { set: { err: 0.3, guard: 1 } }, vs: ["reader"] },
+      { n: "筆記越來越厚", s: "隊友每靠你得一分就多一頁，整場都在", br: "set", a: 0, ev: { set: { err: 0.1, boost: 0.012 } }, stk: { w: "ast", max: 5, rst: "never" } },
+      { n: "第一球照計畫", s: "接完發球又到位的第一球，攻手更好打", br: "set", a: 0, if: ["theirs", "!long", "clean"], ev: { set: { boost: 0.07, err: 0.2 } } },
+      { n: "低手也一樣", s: "來不及抬手，用低手舉也不會歪", br: "set", a: 0, if: ["bump"], ev: { set: { err: 0.6, boost: 0.04 } } },
+      { n: "不用回頭看", s: "不看也知道背後那顆高球要放哪", br: "set", a: 0, if: ["toback", "!tempo"], ev: { set: { boost: 0.07, err: 0.3 } } },
+      { n: "左邊給過了", s: "左右攻手換著給，對方就晚一步起步", br: "set", a: 0, if: ["towing", "diff"], ev: { set: { hl: 0.12 } }, vs: ["libero"] },
+      { n: "整場都記得", s: "後段一傳到位時更準，攻手更能打穿攔網", br: "set", a: 0, if: ["late", "clean"], ev: { set: { err: 0.3, hp: 1.2 } }, vs: ["tower"] },
+      { n: "下次會修好", s: "不怕干擾；舉壞一次，下一次就準了", br: "set", a: 0, ev: { set: { guard: 1 } }, th: [{ w: "bad", to: "me", b: { on: "set", m: { err: 0.6 }, pt: 2 } }] },
+      { n: "底線前一顆球", s: "飄球發到後場時更準，也更難接", br: "set", a: 0, if: ["ks", "deep"], ev: { srv: { aim: 0.5, press: 0.08 } } },
+      { n: "先看誰接最差", s: "發球前就知道該找誰，發得更準更難接", br: "set", a: 0, ev: { info: { weak: 1 }, srv: { press: 0.05, aim: 0.2 } } },
+      { n: "愛打哪裡我知道", s: "看得出對方最常打哪區，接扣球也更穩", br: "cnt", a: 0, ev: { info: { hab: 1 }, dig: { q: 0.03 } }, vs: ["sniper", "shadow", "mirror"] },
+      { n: "看了大半場", s: "到了後段，左撇子和假動作都瞞不過你", br: "cnt", a: 0, if: ["late"], ev: { info: { lefty: 1 }, dig: { calm: 1 } }, vs: ["lefty", "multi"] },
+      { n: "看出你給誰了", s: "開局過後，對方舉給誰你馬上知道", br: "cnt", a: 0, if: ["!early"], ev: { info: { set: 1 }, blk: { wide: 0.035 } }, vs: ["magic", "quick"] },
+      { n: "飄球也有規律", s: "隊友被飄球晃歪一傳，你還是舉得準", br: "cnt", a: 0, if: ["broken", "theirs"], ev: { set: { err: 0.5, guard: 1 } }, vs: ["floater"] },
+      { n: "跳發先算好", s: "丟分後先算好他怎麼發，隊友接得更穩", br: "cnt", a: 0, th: [{ w: "lose", to: "mates", b: { on: "rcv", m: { press: 0.25, q: 0.03 } } }], vs: ["server"] },
+      { n: "兩邊都要顧", s: "舉給左右攻手得分後，對方下次更難接", br: "cnt", a: 0, if: ["towing"], ev: { set: { guard: 1 } }, th: [{ w: "ast", to: "foes", b: { on: "dig", m: { q: -0.05 } } }], vs: ["libero"] }
+    ]
+  };
+
+  // src/data/skills/s2.js
+  var s2_default = {
+    kits: [
+      { n: "放羊的孩子", s: "先吊一次，之後舉給誰都沒人猜得到", ids: [4, 10, 36, 35, 26, 22] },
+      { n: "學生會的帳", s: "對面的能量收過來，分給自己人", ids: [17, 19, 43, 48, 24, 30] },
+      { n: "網前也在演", s: "先軟軟碰一下，第二次才認真攔", ids: [7, 9, 32, 34, 33, 45] }
+    ],
+    list: [
+      // ── 主動 20 ──
+      { n: "這球我自己來", s: "全場都在找球要給誰，結果我吊了", br: "atk", a: 1, c: 2, ev: { tip: { late: 0.75, floor: 0.95, fast: 1 } }, th: [{ w: "kill", to: "foes", sk: -20 }], vs: ["libero", "tower"] },
+      { n: "還敢再吊", s: "剛吊過，沒人相信我敢再來一次", br: "atk", a: 1, if: ["tipped"], ev: { tip: { late: 0.45, aim: 0.7, fast: 1 } }, vs: ["libero"] },
+      { n: "誰說要舉了", s: "打到大家都忘了你也會攻擊，第二球就過網", br: "atk", a: 1, if: ["long"], ev: { tip: { late: 0.4, floor: 0.85 } }, th: [{ w: "kill", to: "me", b: { on: "set", m: { hl: 0.25 }, pt: 2 } }], vs: ["tower"] },
+      { n: "大家幫我演", s: "隊友跳起來演，真正要吊的是我", br: "atk", a: 3, th: [{ w: "now", to: "mates", b: { on: "fake", m: { bite: 0.45 } } }, { w: "now", to: "me", b: { on: "tip", m: { late: 0.4, floor: 0.85 } } }] },
+      { n: "騙子認得騙子", s: "你一吊我就到，還要罰你一筆", br: "def", a: 1, if: ["soft"], ev: { any: { reach: 0.45, floor: 0.65 } }, th: [{ w: "good", to: "foe", sk: -30 }], vs: ["multi"] },
+      { n: "換你舉舉看", s: "我去接第一下，幫忙舉的人照樣舉得準", br: "def", a: 1, ev: { any: { up: 0.7, q: 0.1 } }, th: [{ w: "used", to: "next", b: { on: "set", m: { err: 0.6, hl: 0.1 } } }] },
+      { n: "收下了", s: "手放軟把球撐高，換我舉反擊", br: "blk", a: 1, ev: { blk: { soft: 1, wide: 0.08 } }, th: [{ w: "touch", to: "me", b: { on: "set", m: { hl: 0.2, boost: 0.1 } } }], vs: ["power"] },
+      { n: "空的那邊是陷阱", s: "故意露一個洞，等你打再把手伸過去", br: "blk", a: 1, if: ["vsw"], ev: { blk: { wide: 0.2, str: 2 } }, th: [{ w: "stuff", to: "foe", sk: -50 }], vs: ["sniper", "spring"] },
+      { n: "我會攔左邊喔", s: "先告訴對面我要攔哪，讓他們想太多", br: "blk", a: 3, th: [{ w: "now", to: "foes", b: { on: "spk", m: { aim: -0.6 } } }, { w: "now", to: "me", b: { on: "blk", m: { wide: 0.14 } } }], vs: ["lefty", "shadow"] },
+      { n: "你以為給誰？", s: "全場盯著上一個人，球給了另一個", br: "set", a: 1, c: 2, if: ["diff"], ev: { set: { hl: 0.42, hs: 0.12, err: 0.9 } }, th: [{ w: "ast", to: "hitter", sk: 30 }], vs: ["reader", "tower"] },
+      { n: "每個都是幌子", s: "大家一起跳，球給面前最空的人", br: "set", a: 2, c: 2, ev: { sync: { all: 1 } }, th: [{ w: "ast", to: "foes", sk: -25 }], vs: ["reader", "quick"] },
+      { n: "看前面，給後面", s: "攔網被我的眼睛帶走，球從背後出去", br: "set", a: 1, if: ["toback"], ev: { set: { hl: 0.18, err: 0.5 } }, th: [{ w: "used", to: "foes", b: { on: "blk", m: { wide: -0.1 } } }], vs: ["tower", "reader"] },
+      { n: "狼狽是演的", s: "低手勉強墊起來？其實早就想好了", br: "set", a: 1, if: ["bump"], ev: { set: { err: 0.7, hl: 0.25, guard: 1 } }, vs: ["server"] },
+      { n: "啊，你先跳了", s: "對面攔網跳早了，這球就很好打", br: "set", a: 1, if: ["tofoe"], ev: { set: { hp: 4, boost: 0.2 } }, vs: ["spring"] },
+      { n: "連本帶利", s: "剛丟的那一分，這球連利息討回來", br: "set", a: 1, if: ["lost1"], ev: { set: { hp: 3, boost: 0.12 } }, th: [{ w: "ast", to: "me", sk: 45 }] },
+      { n: "偏偏不換人", s: "都以為我會換人給，所以再給他一次", br: "set", a: 1, if: ["again"], ev: { set: { hp: 3.5, hs: 0.09 } }, th: [{ w: "used", to: "foes", b: { on: "dig", m: { reach: -0.15 } } }] },
+      { n: "先借你們", s: "每次舉球分能量給隊友，贏了再收回來", br: "set", a: 2, ev: { set: { err: 0.4 } }, th: [{ w: "used", to: "mates", sk: 15 }, { w: "win", to: "me", sk: 50 }] },
+      { n: "看錯邊了吧", s: "發球飄過去才轉彎，害舉球員也跑錯邊", br: "set", a: 1, if: ["ks"], ev: { srv: { bend: 1, aim: 0.5 } }, th: [{ w: "used", to: "fset", b: { on: "set", m: { err: -0.5 } } }], vs: ["magic"] },
+      { n: "學生會查帳", s: "扣下對面的能量，撥給最缺的隊友", br: "cnt", a: 3, th: [{ w: "now", to: "foes", sk: -20 }, { w: "now", to: "low", sk: 40 }], vs: ["server", "magic"] },
+      { n: "放假消息", s: "對面信了，舉球會歪、攔網也跳不高", br: "cnt", a: 3, th: [{ w: "now", to: "fset", b: { on: "set", m: { err: -0.6 }, n: 2 } }, { w: "now", to: "foes", b: { on: "blk", m: { high: -0.12 } } }], vs: ["magic", "tower"] },
+      // ── 被動 29 ──
+      { n: "你們忘了吧", s: "上次不是用吊的，這次吊最好騙", br: "atk", a: 0, if: ["!tipped"], ev: { tip: { late: 0.22 } }, vs: ["libero"] },
+      { n: "第一層是假的", s: "吊球被接起來？下一球舉得更難猜", br: "atk", a: 0, ev: { tip: { aim: 0.25 } }, th: [{ w: "dug", to: "me", b: { on: "set", m: { hl: 0.25 } } }] },
+      { n: "一傳太漂亮了", s: "大家都在等快攻，我輕輕吊過去", br: "atk", a: 0, if: ["clean"], ev: { tip: { fast: 1, aim: 0.4 } } },
+      { n: "零錢也是錢", s: "吊到一分，記在最沒力的隊友帳上", br: "atk", a: 0, ev: { tip: { floor: 0.6 } }, th: [{ w: "kill", to: "low", sk: 35 }] },
+      { n: "都沒人理我", s: "沒人來攔舉球員？那我就自己丟過去", br: "atk", a: 0, if: ["nb0"], ev: { tip: { floor: 0.7, late: 0.14 } }, vs: ["reader"] },
+      { n: "乖乖舉了好久", s: "隊友靠你每得一分，你下次吊球就更沒人防", br: "atk", a: 0, ev: { set: { err: 0.08 } }, th: [{ w: "ast", to: "me", b: { on: "tip", m: { late: 0.15 }, pt: 3 } }] },
+      { n: "手續費", s: "撲起你的球，順便收走一點能量", br: "def", a: 0, ev: { div: { floor: 0.45 } }, th: [{ w: "used", to: "foe", sk: -14 }], vs: ["sniper"] },
+      { n: "同行的手指", s: "對面要打快攻，我看手指就知道", br: "def", a: 0, if: ["vsq"], ev: { dig: { reach: 0.25, q: 0.05 } }, vs: ["quick"] },
+      { n: "禮尚往來", s: "你吊過來，我等一下就吊回去", br: "def", a: 0, if: ["soft"], ev: { any: { reach: 0.25 } }, th: [{ w: "used", to: "me", b: { on: "tip", m: { late: 0.2 }, pt: 2 } }], vs: ["multi"] },
+      { n: "先記在帳上", s: "丟掉的分先記著，下一分第一球舉更準", br: "def", a: 0, ev: {}, th: [{ w: "lose", to: "me", b: { on: "set", m: { err: 0.4, boost: 0.07 } } }] },
+      { n: "手又回來了", s: "手假裝放下，兩邊一出手你又伸回去", br: "blk", a: 0, if: ["vsw"], ev: { blk: { high: 0.08, wide: 0.06 } }, vs: ["multi"] },
+      { n: "先量尺寸", s: "第一次攔是在量位置，下一次才認真", br: "blk", a: 0, th: [{ w: "touch", to: "me", b: { on: "blk", m: { str: 2.5, wide: 0.08 }, pt: 3 } }], vs: ["power"] },
+      { n: "一筆勾銷", s: "兩邊打過來被你攔到，他的加成一筆勾銷", br: "blk", a: 0, if: ["vsw"], ev: { blk: { hush: 1 } }, th: [{ w: "touch", to: "foe", sk: -10 }], vs: ["spring", "power"] },
+      { n: "你會想太多", s: "被我攔網碰過一次，他下一扣會猶豫", br: "blk", a: 0, ev: {}, th: [{ w: "touch", to: "foe", b: { on: "spk", m: { q: -0.12, aim: -0.5 } } }], vs: ["shadow", "sniper"] },
+      { n: "不給同一個人", s: "每次都換人打，對面就慢一點", br: "set", a: 0, if: ["diff"], ev: { set: { hl: 0.07, boost: 0.02 } }, vs: ["mirror"] },
+      { n: "狼來了", s: "吊過一次，之後我舉球對面都先愣住", br: "set", a: 0, if: ["tipped"], ev: { set: { hl: 0.15 } }, vs: ["reader"] },
+      { n: "帳都記在背後", s: "舉到背後的球，照樣又準又好打", br: "set", a: 0, if: ["toback"], ev: { set: { hp: 1.4, err: 0.25 } } },
+      { n: "動作都一樣", s: "常常跳起來舉，要吊時才看不出來", br: "set", a: 0, if: ["jset"], ev: { set: { hl: 0.05 } }, th: [{ w: "used", to: "me", b: { on: "tip", m: { late: 0.15 }, pt: 2 } }] },
+      { n: "找同行聊聊", s: "每輪第一發發得好，對方就舉不準", br: "set", a: 0, if: ["fresh"], ev: { srv: { aim: 0.25 } }, th: [{ w: "good", to: "fset", b: { on: "set", m: { err: -0.3 } } }], vs: ["magic"] },
+      { n: "換個口味", s: "連著發球，從第二顆開始會轉彎", br: "set", a: 0, if: ["streak"], ev: { srv: { bend: 1 } } },
+      { n: "突然給中間", s: "上一球不是給他，這球偏偏給中間手", br: "set", a: 0, if: ["tomb", "diff"], ev: { set: { hl: 0.12, hs: 0.05 } }, vs: ["tower"] },
+      { n: "每個人都像真的", s: "我舉出去後，沒拿到球的人更會騙攔網", br: "set", a: 0, ev: { set: { err: 0.08 } }, th: [{ w: "used", to: "mates", b: { on: "fake", m: { bite: 0.18 } } }] },
+      { n: "幫你報帳", s: "換你打還得分，獎金我幫你報", br: "set", a: 0, if: ["diff"], ev: { set: { err: 0.12 } }, th: [{ w: "ast", to: "hitter", sk: 30 }] },
+      { n: "爛帳做平", s: "一傳爛掉，也能舉得像故意的", br: "set", a: 0, if: ["broken"], ev: { set: { err: 0.4, hl: 0.07 } }, vs: ["server"] },
+      { n: "越騙越順", s: "隊友連著得分，對面就越來越跟不上", br: "set", a: 0, ev: { set: { hl: 0.03, hs: 0.01 } }, stk: { w: "ast", max: 4, rst: "lose" } },
+      { n: "這招學起來了", s: "看得出對面舉給誰，學完自己更會藏球", br: "cnt", a: 0, ev: { info: { set: 1 }, set: { hl: 0.055 } }, vs: ["mirror", "quick"] },
+      { n: "這筆算你的", s: "誰接起我打的球，誰下一球就接不穩", br: "cnt", a: 0, ev: {}, th: [{ w: "dug", to: "foe", b: { on: "any", m: { q: -0.09, reach: -0.2 } } }], vs: ["libero", "shadow"] },
+      { n: "照規定收費", s: "每拿一分，跟對面每個人收一點能量", br: "cnt", a: 0, ev: {}, th: [{ w: "win", to: "foes", sk: -10 }], vs: ["server"] },
+      { n: "你也想騙我", s: "他發球連拿分？假手勢騙他下球發歪", br: "cnt", a: 0, if: ["theirs"], th: [{ w: "lose", to: "fsrv", b: { on: "srv", m: { aim: -0.5, press: -0.12, flt: -0.2 } } }], vs: ["floater"] }
+    ]
+  };
+
+  // src/data/skills/s3.js
+  var s3_default = {
+    kits: [
+      { n: "比誰都快", s: "快攻平快一直來，越得分越快", ids: [7, 18, 33, 35, 37, 44] },
+      { n: "中間專線", s: "盯著中間手餵快攻，連續給也不怕", ids: [9, 11, 34, 36, 40, 45] },
+      { n: "拖到你跑不動", s: "來回越長你越快，對方越慢", ids: [10, 3, 27, 30, 41, 46] }
+    ],
+    list: [
+      // ── 主動 20 ──
+      { n: "搶先發布", s: "一傳剛到位，第二下就低低地放過網", br: "atk", a: 1, if: ["theirs", "clean"], ev: { tip: { fast: 1, late: 0.3, floor: 0.8 } } },
+      { n: "換我上鏡頭", s: "我方發球時大家等你舉，你自己快快點過去", br: "atk", a: 1, if: ["ours"], ev: { tip: { fast: 1, late: 0.22, floor: 0.9 } }, th: [{ w: "kill", to: "mates", sk: 15 }] },
+      { n: "現場直播", s: "人還在跑就把球接起來，全隊跟著你跑", br: "def", a: 1, if: ["moving"], ev: { any: { floor: 0.5, q: 0.1 } }, th: [{ w: "used", to: "mates", b: { on: "move", m: { run: 0.12 } } }] },
+      { n: "下一張馬上來", s: "撲出去救球，爬起來就衝回網前", br: "def", a: 1, ev: { div: { range: 0.5, getup: 1 } }, th: [{ w: "used", to: "me", b: { on: "move", m: { run: 0.2 } } }], vs: ["multi"] },
+      { n: "我也很快", s: "手比別人早伸出去，碰到球還多存能量", br: "blk", a: 1, ev: { blk: { high: 0.18, str: 3 } }, th: [{ w: "touch", to: "me", sk: 30 }], vs: ["quick", "spring"] },
+      { n: "碰到就反擊", s: "攔到球後下次舉球更快，一傳歪也能快", br: "blk", a: 1, ev: { blk: { wide: 0.14 } }, th: [{ w: "touch", to: "me", b: { on: "set", m: { quick: 1, hs: 0.1 } } }] },
+      { n: "快，再快", s: "快攻平快專用，球一出手人就在打了", br: "set", a: 1, if: ["tempo"], ev: { set: { hs: 0.12, hl: 0.15 } }, th: [{ w: "used", to: "hitter", b: { on: "spk", m: { floor: 0.7 } } }] },
+      { n: "爛球也趕得上", s: "一傳再歪，這一球都照樣打得出快攻", br: "set", a: 2, ev: { set: { quick: 1, err: 0.5, hs: 0.05 } }, vs: ["server"] },
+      { n: "號外", s: "給中間手，快到全場都還沒看清楚", br: "set", a: 1, c: 2, if: ["tomb"], ev: { set: { err: 1, hs: 0.2, hp: 4, hl: 0.25 } }, vs: ["libero", "tower"] },
+      { n: "連拍模式", s: "每舉一次快的，對面全部的人就慢一點", br: "set", a: 2, c: 2, if: ["tempo"], ev: { set: { hs: 0.12, hl: 0.2 } }, th: [{ w: "used", to: "foes", b: { on: "move", m: { run: -0.15 } } }], vs: ["libero", "reader"] },
+      { n: "再拍一張", s: "快攻再給同一個人，這次更快更重", br: "set", a: 1, if: ["tempo", "again"], ev: { set: { hs: 0.1, hp: 3 } }, th: [{ w: "ast", to: "me", sk: 30 }] },
+      { n: "鏡頭轉過去", s: "快攻突然換人打，對方慢一大步", br: "set", a: 1, if: ["tempo", "diff"], ev: { set: { hl: 0.28, hs: 0.05 } }, vs: ["reader", "mirror"] },
+      { n: "半空中交稿", s: "跳起來舉快的，球更早到攻手手上", br: "set", a: 1, if: ["jset", "tempo"], ev: { set: { err: 0.6, hs: 0.1, hl: 0.1 } } },
+      { n: "邊線快報", s: "平快拉到兩邊，對方攔網來不及併攏", br: "set", a: 1, if: ["towing", "tempo"], ev: { set: { hs: 0.1, hp: 2.5 } }, th: [{ w: "used", to: "foes", b: { on: "blk", m: { wide: -0.08 } } }], vs: ["tower"] },
+      { n: "頭條先發", s: "發球逼亂他們，守起來第一球就舉快攻", br: "set", a: 1, ev: { srv: { press: 0.16, floor: 0.85 } }, th: [{ w: "used", to: "me", b: { on: "set", m: { quick: 1, hs: 0.08 } } }] },
+      { n: "猜猜看", s: "換人給，對方攔網猜錯，手又低又軟", br: "cnt", a: 1, if: ["diff"], ev: { set: { err: 0.5 } }, th: [{ w: "used", to: "foes", b: { on: "blk", m: { str: -1.5, high: -0.1 } } }], vs: ["tower", "reader"] },
+      { n: "截稿時間到", s: "全隊這一分都照你的速度跑和打", br: "cnt", a: 3, c: 2, th: [{ w: "now", to: "mates", b: { on: "move", m: { run: 0.15 } } }, { w: "now", to: "mates", b: { on: "spk", m: { spd: 0.08, late: 0.1 } } }], vs: ["libero", "spring"] },
+      { n: "你們慢半拍", s: "對方每個人這一分都跑不快", br: "cnt", a: 3, th: [{ w: "now", to: "foes", b: { on: "move", m: { run: -0.18 } } }], vs: ["quick", "libero"] },
+      { n: "獨家消息", s: "先知道對方舉給誰，人已經跑過去了", br: "cnt", a: 2, ev: { info: { set: 1, sk: 1 }, move: { run: 0.2 } }, vs: ["magic", "shadow"] },
+      { n: "退稿", s: "發球再兇也退回去，一傳爛照樣舉快攻", br: "cnt", a: 1, if: ["theirs"], ev: { set: { quick: 1, err: 0.5, hl: 0.15 } }, th: [{ w: "ast", to: "fsrv", sk: -30 }], vs: ["server"] },
+      // ── 被動 29 ──
+      { n: "插播一則", s: "來回打久了，突然一顆又低又快的吊球", br: "atk", a: 0, if: ["long"], ev: { tip: { fast: 1, late: 0.1 } } },
+      { n: "不等高球", s: "一傳不好也舉得快，對方慢半拍", br: "set", a: 0, if: ["broken"], ev: { set: { hs: 0.03, hl: 0.04 } } },
+      { n: "頭版是我自己", s: "你出手被接起來，對面亂掉換隊友快打", br: "atk", a: 0, th: [{ w: "dug", to: "mates", b: { on: "spk", m: { spd: 0.04 } } }] },
+      { n: "趁你還在喘", s: "剛拿下一分，趁對方沒站好就吊過去", br: "atk", a: 0, if: ["won1"], ev: { tip: { late: 0.16, aim: 0.3 } } },
+      { n: "你快我更快", s: "快球被你接好，下一球就用更快的還他", br: "def", a: 0, if: ["hard"], ev: { dig: { q: 0.04 } }, th: [{ w: "good", to: "me", b: { on: "set", m: { quick: 1, hs: 0.05 }, pt: 2 } }], vs: ["quick"] },
+      { n: "代班記者", s: "第一球被你接好，幫忙舉的人也舉得出快攻", br: "def", a: 0, ev: { any: { up: 0.4 } }, th: [{ w: "good", to: "next", b: { on: "set", m: { quick: 1, hs: 0.03 } } }], vs: ["server"] },
+      { n: "連載中", s: "來回越久你跑越快，全隊能量也漲得快", br: "def", a: 0, if: ["long"], ev: { move: { run: 0.09 }, team: { sk: 0.1 } } },
+      { n: "相機沒摔到", s: "飛撲救重球更穩，撲完馬上起來", br: "def", a: 0, if: ["hard"], ev: { div: { getup: 1, q: 0.06 } }, vs: ["power"] },
+      { n: "我先到現場", s: "跑開了還是先到網前，手舉得更高更有力", br: "blk", a: 0, if: ["ran"], ev: { blk: { high: 0.1, str: 1 } }, vs: ["quick", "spring"] },
+      { n: "快門按下去", s: "你攔網一碰到球，隊友反擊又快又突然", br: "blk", a: 0, th: [{ w: "touch", to: "mates", b: { on: "spk", m: { spd: 0.04, late: 0.06 } } }] },
+      { n: "加印一版", s: "剛拿下一分再擋一次，碰到就多存能量", br: "blk", a: 0, if: ["won1"], ev: { blk: { high: 0.1 } }, th: [{ w: "touch", to: "me", sk: 24 }] },
+      { n: "閃光燈", s: "攔網碰到球像燈一閃，對面腳步慢半拍", br: "blk", a: 0, ev: { blk: { wide: 0.03 } }, th: [{ w: "touch", to: "foes", b: { on: "move", m: { run: -0.1 } } }] },
+      { n: "點閱率上升", s: "每助攻得分一次就更快更順，丟分才歸零", br: "set", a: 0, ev: { set: { hs: 0.015, boost: 0.012 } }, stk: { w: "ast", max: 4, rst: "lose" } },
+      { n: "中間先走", s: "給中間手的球更快，對方更晚起步", br: "set", a: 0, if: ["tomb"], ev: { set: { hs: 0.045, hl: 0.05 } }, vs: ["tower"] },
+      { n: "一傳歪也開拍", s: "對方發球時，一傳不好照樣打快攻", br: "set", a: 0, if: ["theirs"], ev: { set: { quick: 1, err: 0.15 } }, vs: ["server", "floater"] },
+      { n: "同一個版面", s: "快攻連續給同一個人，越給越順手", br: "set", a: 0, if: ["tempo", "again"], ev: { set: { boost: 0.07, err: 0.4 } } },
+      { n: "防起來就快攻", s: "我方發球守起來就打快的，球速再快一點", br: "set", a: 0, if: ["ours", "tempo"], ev: { set: { hs: 0.06 } } },
+      { n: "背後也有鏡頭", s: "往背後舉快的，又快又不怕人攔", br: "set", a: 0, if: ["toback", "tempo"], ev: { set: { hs: 0.05, hp: 1.2 } } },
+      { n: "到位就跳", s: "一傳到位時跳起來舉，對方更難跟上", br: "set", a: 0, if: ["jset", "clean"], ev: { set: { hl: 0.1, hs: 0.03 } } },
+      { n: "開場第一張", s: "接發球時先給中間手，得分他就有能量", br: "set", a: 0, if: ["theirs", "tomb"], ev: { set: { hp: 1.5 } }, th: [{ w: "ast", to: "hitter", sk: 25 }] },
+      { n: "高球是煙幕", s: "舉一顆高球，下次舉球對方就慢了", br: "set", a: 0, if: ["!tempo", "clean"], ev: { set: { err: 0.3 } }, th: [{ w: "used", to: "me", b: { on: "set", m: { hl: 0.12 }, pt: 2 } }], vs: ["magic"] },
+      { n: "趁勢開發", s: "剛拿下一分，飄球發得更快更難接", br: "set", a: 0, if: ["ks", "won1"], ev: { srv: { spd: 0.08, press: 0.04 } } },
+      { n: "催稿", s: "每拿一分就發得更快更晃，丟分才重來", br: "set", a: 0, ev: { srv: { spd: 0.025, flt: 0.04 } }, stk: { w: "win", max: 4, rst: "lose" } },
+      { n: "亂了你的拍子", s: "快攻得分後，對方舉球員下一球舉歪", br: "cnt", a: 0, if: ["tempo"], ev: { set: { hl: 0.05 } }, th: [{ w: "ast", to: "fset", b: { on: "set", m: { err: -0.35 } } }], vs: ["magic"] },
+      { n: "跳累了吧", s: "中間手得分後，對方每個人都跳得比較低", br: "cnt", a: 0, if: ["tomb"], ev: { set: { guard: 1 } }, th: [{ w: "ast", to: "foes", b: { on: "move", m: { jump: -0.05 } } }], vs: ["tower", "spring"] },
+      { n: "連續報導", s: "連續得分時，對方全部的人掉能量", br: "cnt", a: 0, if: ["run2"], th: [{ w: "win", to: "foes", sk: -20 }], vs: ["shadow", "mirror"] },
+      { n: "頭條預測", s: "剛拿下一分，就看得出對方要打哪裡", br: "cnt", a: 0, if: ["won1"], ev: { info: { read: 1 }, dig: { reach: 0.1 } }, vs: ["multi", "lefty", "sniper", "mirror"] },
+      { n: "追著飄球跑", s: "一傳飄走了就追過去，照樣舉得快", br: "cnt", a: 0, if: ["ran", "theirs"], ev: { set: { err: 0.35, hs: 0.03 } }, vs: ["floater"] },
+      { n: "內幕消息", s: "知道對方誰存好能量，全隊也存得更快", br: "cnt", a: 0, ev: { info: { sk: 1 }, team: { sk: 0.08 } }, vs: ["shadow"] }
+    ]
+  };
+
+  // src/data/skills/index.js
+  var SKSETS = { oh1: oh1_default, oh2: oh2_default, oh3: oh3_default, mb1: mb1_default, mb2: mb2_default, mb3: mb3_default, op1: op1_default, op2: op2_default, op3: op3_default, s1: s1_default, s2: s2_default, s3: s3_default };
+
+  // src/data/skills/vocab.js
+  var P = (v) => Math.round(Math.abs(v) * 100) + "%";
+  var R1 = (v) => String(Math.round(Math.abs(v) * 10) / 10);
+  var R2 = (v) => String(Math.round(Math.abs(v) * 100) / 100);
+  var cm = (v) => Math.round(Math.abs(v) * 100) + " 公分";
+  var ud = (name, f, hi = "+", lo = "−") => (v) => name + " " + (v < 0 ? lo : hi) + f(v);
+  var EV = {
+    spk: { n: "扣球", st: "pow" },
+    tip: { n: "吊球", st: "pow" },
+    fake: { n: "沒拿到球的起跳", st: "jmp" },
+    rcv: { n: "接發球", st: "rcv" },
+    dig: { n: "接扣球", st: "rcv" },
+    any: { n: "接對方打過來的球", st: "rcv" },
+    div: { n: "飛撲", st: "rcv" },
+    set: { n: "舉球", st: "set" },
+    blk: { n: "攔網", st: "blk" },
+    srv: { n: "發球", st: "pow" },
+    move: { n: "跑動和起跳", st: "spd" },
+    team: { n: "全隊", st: "set" },
+    info: { n: "看得到", st: "rcv" },
+    sync: { n: "一傳到位（B 以上）", st: "set" }
+  };
+  var MOD = {
+    spk: {
+      spd: { t: ud("球速", P), w: 33, max: 0.2 },
+      pow: { t: ud("對上攔網的攻擊力", R1), w: 1, max: 6 },
+      aim: { t: ud("落點偏差", P, "−", "+"), w: 3, max: 1 },
+      q: { t: ud("擊球品質", P), w: 18, max: 0.3 },
+      floor: { t: (v) => `品質至少 ${P(v)}`, w: 1.5, max: 0.9, sc: 0 },
+      late: { t: (v) => `對方防守晚 ${R2(v)} 秒起步`, w: 11, max: 0.35 },
+      spin: { t: () => "帶強烈側旋，繞過攔網手", w: 2.6, flag: 1 },
+      drop: { t: () => "帶上旋，過網後往下墜", w: 1.4, flag: 1 },
+      smash: { t: () => "撞得開攔網的手", w: 2.6, flag: 1 },
+      heavy: { t: () => "變成重球，接不穩會被打飛", w: 1.8, flag: 1 },
+      tool: { t: () => "打在手邊緣更容易出界", w: 1.1, flag: 1 },
+      wild: { t: (v) => `落點多偏 ${R1(v)} 公尺`, w: -1.6, max: 1.6, sc: 0 }
+    },
+    tip: { late: { t: (v) => `對方防守晚 ${R2(v)} 秒起步`, w: 7, max: 0.55 }, aim: { t: ud("落點偏差", P, "−", "+"), w: 1.2, max: 1 }, floor: { t: (v) => `品質至少 ${P(v)}`, w: 0.8, max: 1, sc: 0 }, fast: { t: () => "弧線壓低，很快就落地", w: 1.6, flag: 1 } },
+    fake: { bite: { t: ud("騙對方攔網跟著跳的機率", P), w: 3, max: 1 } },
+    rcv: {
+      q: { t: ud("一傳品質", P), w: 20, max: 0.4 },
+      floor: { t: (v) => `一傳品質至少 ${P(v)}`, w: 2.4, max: 0.75, sc: 0 },
+      flt: { t: ud("飄球的影響", P, "−", "+"), w: 1.6, max: 1 },
+      press: { t: ud("發球壓力", P, "−", "+"), w: 2.2, max: 1 },
+      ult: { t: () => "抵銷對方的發球大招", w: 1.6, flag: 1 },
+      reach: { t: ud("接球範圍", P), w: 5, max: 0.5 },
+      safe: { t: () => "不會被打飛、震開", w: 1, flag: 1 },
+      up: { t: (v) => `一傳多傳高 ${cm(v)}，舉球員多一點時間`, w: 0.8, max: 1.2, sc: 0 }
+    },
+    dig: {
+      q: { t: ud("接球品質", P), w: 18, max: 0.45 },
+      floor: { t: (v) => `接球品質至少 ${P(v)}`, w: 2.4, max: 0.75, sc: 0 },
+      safe: { t: () => "不會被打飛", w: 1.2, flag: 1 },
+      reach: { t: ud("接球範圍", P), w: 5, max: 0.5 },
+      calm: { t: () => "對方讓你們「慢半拍」的效果只剩三成", w: 1.5, flag: 1 },
+      up: { t: (v) => `接起來的球多高 ${cm(v)}，反擊多一點時間`, w: 0.8, max: 1.2, sc: 0 }
+    },
+    any: { q: { t: ud("接球品質", P), w: 24, max: 0.4 }, floor: { t: (v) => `接球品質至少 ${P(v)}`, w: 3, max: 0.75, sc: 0 }, reach: { t: ud("接球範圍", P), w: 6, max: 0.5 }, safe: { t: () => "不會被打飛", w: 1.4, flag: 1 }, up: { t: (v) => `接起來的球多高 ${cm(v)}`, w: 1, max: 1.2, sc: 0 } },
+    div: { range: { t: ud("飛撲範圍", P), w: 4, max: 0.7 }, floor: { t: (v) => `飛撲救起的球品質至少 ${P(v)}`, w: 1.8, max: 0.75, sc: 0 }, q: { t: ud("飛撲救球品質", P), w: 9, max: 0.4 }, getup: { t: () => "撲完馬上起身", w: 1.4, flag: 1 } },
+    set: { err: { t: ud("舉球偏差", P, "−", "+"), w: 3.2, max: 1 }, quick: { t: () => "一傳不好也舉得出快攻和平快", w: 1.6, flag: 1 }, boost: { t: ud("攻手的擊球品質", P), w: 14, max: 0.25 }, hs: { t: ud("攻手的球速", P), w: 26, max: 0.16 }, hp: { t: ud("攻手對上攔網的攻擊力", R1), w: 0.9, max: 5 }, hl: { t: (v) => `對方防守晚 ${R2(v)} 秒起步`, w: 9, max: 0.3 }, guard: { t: () => "不怕對方干擾你舉球", w: 0.8, flag: 1 } },
+    blk: {
+      wide: { t: (v) => `攔網手${v < 0 ? "窄" : "寬"} ${cm(v)}`, w: 16, max: 0.22 },
+      high: { t: (v) => `攔網手${v < 0 ? "低" : "高"} ${cm(v)}`, w: 9, max: 0.3 },
+      str: { t: ud("攔網力量", R1), w: 1, max: 6 },
+      keep: { t: () => "不容易被打手出界", w: 1.2, flag: 1 },
+      soft: { t: () => "不硬擋，把球撐高給隊友接", w: 2.2, flag: 1 },
+      solid: { t: () => "不會被撞開", w: 1.8, flag: 1 },
+      hush: { t: () => "對方這一球的技能加成對你沒有用", w: 2, flag: 1 }
+    },
+    srv: { spd: { t: ud("發球球速", P), w: 16, max: 0.2 }, aim: { t: ud("發球落點偏差", P, "−", "+"), w: 1.6, max: 1 }, floor: { t: (v) => `發球品質至少 ${P(v)}`, w: 1.2, max: 0.95, sc: 0 }, press: { t: ud("對方一傳品質", P, "−", "+"), w: 12, max: 0.3 }, flt: { t: ud("飄球晃動", P), w: 5, max: 0.5 }, ult: { t: () => "發球變成大招（跳發震開、飄球亂晃、平飄壓低、跳飄帶歪）", w: 4.5, flag: 1 }, bend: { t: () => "過網後往旁邊彎", w: 1.6, flag: 1 } },
+    move: { run: { t: ud("移動速度", P), w: 14, max: 0.35 }, jump: { t: (v) => `跳${v < 0 ? "低" : "高"} ${cm(v)}`, w: 22, max: 0.14 } },
+    team: { sk: { t: ud("全隊技能能量累積", P), w: 9, max: 0.3 }, q: { t: ud("隊友碰球品質", P), w: 45, max: 0.08 } },
+    info: { read: { t: () => "對方攻手一起跳，就看得出要打哪裡（百變攻手、左撇子也一樣）", w: 1.4, flag: 1 }, set: { t: () => "對方一舉球，就告訴你舉給誰、什麼球路", w: 1.2, flag: 1 }, weak: { t: () => "輪到你發球時，告訴你對方誰接發最弱、站哪一邊", w: 0.6, flag: 1 }, lefty: { t: () => "全隊面對左撇子不會看錯邊", w: 0.9, flag: 1 }, sk: { t: () => "對方有人存滿一格能量，就告訴你是誰、帶什麼技能", w: 0.6, flag: 1 }, hab: { t: () => "對方攻手助跑時，告訴你他最常打哪一區", w: 0.8, flag: 1 } },
+    sync: { all: { t: () => "電腦隊友全部一起起跳，舉球員把球給面前攔網最少的人", w: 4, flag: 1 } }
+  };
+  var COND = {
+    // 比分
+    behind: { t: "落後時", f: 0.45 },
+    behind3: { t: "落後 3 分以上時", f: 0.22 },
+    ahead: { t: "領先時", f: 0.45 },
+    ahead3: { t: "領先 3 分以上時", f: 0.22 },
+    tie: { t: "平手時", f: 0.14 },
+    late: { t: "比賽後段（過六成分數）", f: 0.42 },
+    early: { t: "開局（兩隊加起來不到 8 分）", f: 0.2 },
+    point: { t: "任何一隊拿到賽點、局點時", f: 0.12 },
+    lost1: { t: "上一分丟掉之後", f: 0.5 },
+    won1: { t: "上一分拿下之後", f: 0.5 },
+    run2: { t: "球隊連得 2 分以上時", f: 0.26 },
+    frun2: { t: "對方連得 2 分以上時", f: 0.26 },
+    ours: { t: "我方發球的這一分", f: 0.5 },
+    theirs: { t: "對方發球的這一分", f: 0.5 },
+    long: { t: "這一球來回已經碰了 8 下以上", f: 0.3 },
+    myserve: { t: "自己發球的這一分", f: 0.25 },
+    // 自己做過什麼
+    first: { t: "這一球的第一下是你接的", f: 0.3 },
+    dove: { t: "這一球你撲過球", f: 0.12 },
+    blocked: { t: "這一球你攔網碰到過", f: 0.15 },
+    untouched: { t: "這一球你還沒碰過球", f: 0.5 },
+    hot: { t: "你連續兩次以上扣球得分之後", f: 0.25 },
+    cold: { t: "你上一次扣球沒得分之後", f: 0.55 },
+    stuffed: { t: "你上一次扣球被攔到之後", f: 0.15 },
+    dugup: { t: "你上一次扣球被接起之後", f: 0.35 },
+    tipped: { t: "你上一次進攻是吊球", f: 0.15 },
+    smashed: { t: "你上一次進攻是扣球", f: 0.8 },
+    full: { t: "你的能量存滿一格以上時", f: 0.6 },
+    empty: { t: "你的能量不到半格時", f: 0.35 },
+    ran: { t: "這一球你跑了 8 公尺以上", f: 0.4 },
+    // 起跳、扣球
+    back: { t: "離網 2 公尺以上起跳", on: ["spk", "tip"], f: 0.25 },
+    tight: { t: "離網不到 1 公尺", on: ["spk", "tip", "blk", "set"], f: 0.35 },
+    app: { t: "助跑完整", on: ["spk", "tip"], f: 0.6 },
+    stand: { t: "沒有助跑", on: ["spk", "tip"], f: 0.25 },
+    quick: { t: "打快攻（A快、B快、背快）", on: ["spk", "tip"], f: 0.3 },
+    fast: { t: "打平快、半快", on: ["spk", "tip"], f: 0.25 },
+    high: { t: "打高球", on: ["spk", "tip"], f: 0.45 },
+    broken: { t: "一傳不到位（C、D）", on: ["spk", "tip", "set"], f: 0.4 },
+    clean: { t: "一傳到位（A、B）", on: ["spk", "tip", "set"], f: 0.6 },
+    nb0: { t: "面前沒人攔", on: ["spk", "tip"], f: 0.25 },
+    nb1: { t: "面前有人攔", on: ["spk", "tip"], f: 0.75 },
+    nb2: { t: "面前有兩人攔", on: ["spk", "tip"], f: 0.35 },
+    line: { t: "打直線", on: ["spk"], f: 0.35 },
+    cross: { t: "打斜線", on: ["spk"], f: 0.45 },
+    deep: { t: "打後場（離網 6 公尺以上）", on: ["spk", "srv"], f: 0.4 },
+    short: { t: "打前場（離網 4 公尺內）", on: ["spk", "srv"], f: 0.2 },
+    edge: { t: "瞄準邊線附近", on: ["spk", "srv"], f: 0.35 },
+    ovr: { t: "對方直接打過來的球", on: ["spk", "tip"], f: 0.05 },
+    same: { t: "打跟上次同一區", on: ["spk"], f: 0.3 },
+    other: { t: "打跟上次不同區", on: ["spk"], f: 0.6 },
+    // 接球、飛撲
+    js: { t: "對方跳發", on: ["rcv"], f: 0.35 },
+    fl: { t: "對方發飄球（站飄、平飄、跳飄）", on: ["rcv"], f: 0.65 },
+    hard: { t: "來球很快（時速 72 公里以上）", on: ["dig", "any", "rcv", "div"], f: 0.55 },
+    soft: { t: "對方吊球、輕打", on: ["any", "div"], f: 0.2 },
+    offblk: { t: "球先碰到攔網的手", on: ["any", "dig"], f: 0.25 },
+    moving: { t: "你還在跑動中", on: ["rcv", "dig", "any"], f: 0.4 },
+    still: { t: "你已經站定", on: ["rcv", "dig", "any"], f: 0.5 },
+    diving: { t: "飛撲救球", on: ["any", "dig"], f: 0.2 },
+    deepD: { t: "你在後場（離網 6 公尺以上）", on: ["rcv", "dig", "any", "div"], f: 0.4 },
+    frontD: { t: "你在前場（離網 4 公尺內）", on: ["dig", "any", "div"], f: 0.25 },
+    ace: { t: "對方王牌打過來的球", on: ["rcv", "dig", "any", "blk"], f: 0.3 },
+    // 舉球
+    jset: { t: "跳起來舉", on: ["set"], f: 0.35 },
+    tomb: { t: "舉給中間手", on: ["set"], f: 0.3 },
+    towing: { t: "舉給左右攻手", on: ["set"], f: 0.65 },
+    diff: { t: "跟上一球舉給不同人", on: ["set"], f: 0.65 },
+    again: { t: "連續舉給同一人", on: ["set"], f: 0.35 },
+    toback: { t: "舉到背後", on: ["set"], f: 0.35 },
+    tempo: { t: "舉快攻、平快、半快", on: ["set"], f: 0.45 },
+    bump: { t: "低手舉球", on: ["set"], f: 0.2 },
+    tofoe: { t: "對方攔網已經先跳起來", on: ["set"], f: 0.12 },
+    // 攔網
+    solo: { t: "一個人攔", on: ["blk"], f: 0.45 },
+    duo: { t: "兩個人一起攔", on: ["blk"], f: 0.5 },
+    vsq: { t: "對方打快攻", on: ["blk", "dig"], f: 0.3 },
+    vsw: { t: "對方從兩邊進攻", on: ["blk", "dig"], f: 0.65 },
+    vst: { t: "對方吊球、輕打", on: ["blk"], f: 0.15 },
+    apex: { t: "在最高點碰到球", on: ["blk"], f: 0.4 },
+    again2: { t: "攔的是上次得分的那個人", on: ["blk", "dig"], f: 0.25 },
+    // 發球
+    kj: { t: "用跳發", on: ["srv"], f: 0.35 },
+    kf: { t: "用跳飄", on: ["srv"], f: 0.3 },
+    ks: { t: "用站飄、平飄", on: ["srv"], f: 0.4 },
+    streak: { t: "連續發球（上一分也是你發的）", on: ["srv"], f: 0.45 },
+    fresh: { t: "這一輪第一次發球", on: ["srv"], f: 0.55 }
+  };
+  var WHEN = { now: { t: "馬上", f: 1 }, used: { t: "做完這一下之後", f: 1 }, kill: { t: "扣球（吊球）得分後", f: 0.35 }, ace: { t: "發球得分後", f: 0.12 }, stuff: { t: "攔網得分後", f: 0.1 }, touch: { t: "攔網碰到球後", f: 0.3 }, dug: { t: "被對方接起來後", f: 0.4 }, blkd: { t: "被對方攔到後", f: 0.15 }, good: { t: "做得好（品質 60% 以上）之後", f: 0.55 }, bad: { t: "沒做好（品質 40% 以下）之後", f: 0.2 }, win: { t: "拿下這一分後", f: 0.5 }, lose: { t: "丟掉這一分後", f: 0.5 }, ast: { t: "隊友靠你的舉球得分後", f: 0.4 } };
+  var WHO = { me: "你", mates: "每位隊友", setter: "舉球員", hitter: "接到這球的攻手", low: "能量最少的隊友", foe: "對上的那個對手", foes: "每個對手", fset: "對方舉球員", fsrv: "對方發球的人", next: "下一個碰球的隊友" };
+  var RST = { kill: "得分就歸零", lose: "丟分就歸零", win: "得分就歸零", dug: "被接起來就歸零", blkd: "被攔到就歸零", bad: "沒做好就歸零", used: "用掉就歸零", never: "整場都在" };
+  var modVal = (ev, k, v, m) => {
+    const D = MOD[ev] && MOD[ev][k];
+    if (!D || D.flag || D.sc === 0 || v < 0 && k !== "aim" && k !== "err") return v;
+    return v * m;
+  };
+  function modText(ev, m, k = 1) {
+    const o = [];
+    for (const x in m) {
+      const D = MOD[ev] && MOD[ev][x];
+      if (D) o.push(D.t(modVal(ev, x, m[x], k)));
+    }
+    return o.join("、");
+  }
+  var condText = (L) => (L || []).map((c) => c[0] === "!" ? "不是「" + COND[c.slice(1)].t + "」" : COND[c].t).join("＋");
+  var END = { kill: 1, ace: 1, stuff: 1, win: 1, lose: 1, ast: 1 };
+  function skDesc(s, m = 1) {
+    const L = [], E = Object.keys(s.ev || {}), c = condText(s.if);
+    if (E.length) L.push((s.a === 1 ? "下一次" : s.a === 2 ? "到這一球結束" + (c ? "" : "：") : "") + (c && s.a !== 1 ? `【${c}】` : "") + E.map((e) => EV[e].n + "：" + modText(e, s.ev[e], m)).join("；") + (s.stk ? `（每層；${WHEN[s.stk.w].t}疊 1 層，最多 ${s.stk.max} 層，${RST[s.stk.rst || "lose"]}）` : ""));
+    if (c && s.a === 1) L.push(`【${c}】才會用掉，不然先留著`);
+    else if (c && !E.length) L.push(`【${c}】`);
+    for (const t of s.th || []) {
+      const who = WHO[t.to || "me"], b = t.b, o = [];
+      if (t.sk) o.push(`能量 ${t.sk > 0 ? "+" : "−"}${Math.abs(t.sk)}`);
+      if (b) o.push(`${END[t.w] ? (b.pt || 1) > 1 ? "接下來 " + b.pt + " 分內" : "下一分" : (b.pt || 1) > 1 ? b.pt + " 分內" : "這一分內"}${b.on === "move" ? "" : (b.n || 1) > 1 ? "前 " + b.n + " 次" : "第一次"}${EV[b.on].n}：${modText(b.on, b.m, 1)}`);
+      L.push((t.w === "now" ? "" : WHEN[t.w].t + "，") + who + (o[0].startsWith("能量") ? "的" : /^\d/.test(o[0]) ? " " : "") + o.join("，"));
+    }
+    return L.join("。").replace(/】。/g, "】") + "。";
+  }
+  function skWhen(s) {
+    if (s.a === 3) return "馬上生效";
+    if (s.a === 2) return "到這一球結束";
+    const E = Object.keys(s.ev || {});
+    return "下一次" + E.map((e) => EV[e].n).join("或") + (s.if && s.if.length ? "（" + condText(s.if) + "）" : "");
+  }
+  var CT = { late: "帶「慢半拍只剩三成」的防守技能；或站定等球", spd: "後排先站好、站深一點", pow: "兩個人一起攔，或帶「不怕技能加成」的攔網", smash: "帶「不會被撞開」的攔網，或乾脆退後防守", spin: "不要跟著跳，留在地上接", heavy: "帶「不會被打飛」的接球技能", tool: "把攔網的手收進來，或帶「不容易被打手出界」", wide: "吊球，或打另一邊", high: "吊球，或打平快搶時間", str: "改打邊角、吊球", soft: "吊球越過手，或打快攻不讓他們反擊", q: "換別人當目標", floor: "換別人當目標", reach: "打離他遠的地方", range: "打離他遠的地方", err: "用發球破壞一傳", boost: "盯住被舉的攻手", hs: "提早起跳攔", hp: "兩個人一起攔", hl: "帶「慢半拍只剩三成」的防守技能", press: "讓接發最好的人去接", ult: "帶能抵銷發球大招的接發技能", flt: "帶不怕飄球的接發技能", run: "打他剛離開的地方", jump: "兩個人一起攔、手伸高", bite: "等舉球出手再跳", quick: "中間多留一個人", all: "留人在後排，不要全部跳起來", calm: "改用力量，不靠騙", hush: "不要把技能用在他面前", bend: "看準球的弧線再移動" };
+  function skMain(s, ok) {
+    let best = null, bv = 0;
+    for (const e in s.ev || {}) for (const k in s.ev[e]) {
+      const D = MOD[e][k], v = D ? Math.abs((D.flag ? 1 : s.ev[e][k]) * D.w) : 0;
+      if (v > bv && (!ok || ok(k))) {
+        bv = v;
+        best = [e, k];
+      }
+    }
+    return best;
+  }
+  function skCounter(s) {
+    const best = skMain(s, (k) => CT[k]);
+    if (best) return CT[best[1]];
+    const t = (s.th || [])[0];
+    return t && t.sk && t.sk < 0 ? "能量一滿就用掉，不要存" : t && t.sk ? "搶在他放技能之前結束這一分" : "過了時效就沒了，先避開他";
+  }
+
+  // src/data/skilltree.js
+  var ACOL = { atk: ["#ff9a3c", "#ff4f6a", "#ff7b54", "#ffc24a", "#e04bff"], def: ["#3ee0a0", "#7ad7ff", "#8affc1", "#9ef0ff", "#e8f1ff"], blk: ["#7af0c0", "#b6ff7a", "#9ad8ff", "#5ad1c8", "#d8ff9a"], set: ["#ffd23f", "#ff6b6b", "#ffb86b", "#ffe08a", "#ffa0c8"], cnt: ["#c89bff", "#8f9bff", "#ff9ad5", "#b0e0ff", "#d0b0ff"] };
+  var TSK = [];
+  var SKC = {};
+  for (const ch in SKSETS) {
+    const n = {};
+    SKC[ch] = SKSETS[ch].list.map((s, i) => {
+      const k = n[s.br] = (n[s.br] | 0) + (s.a ? 1 : 0), E = Object.keys(s.ev || {});
+      const o = {
+        ...s,
+        id: ch + "-" + (i + 1),
+        no: i + 1,
+        ch,
+        name: s.n,
+        sh: s.s,
+        act: s.a ? 1 : 0,
+        max: 1,
+        tier: s.c || 1,
+        col: s.a ? ACOL[s.br][(k - 1) % 5] : void 0,
+        when: s.a ? skWhen(s) : "",
+        ct: skCounter(s),
+        noAI: E.length && E.every((e) => e === "info") || s.th && !E.length && !s.if && !s.a ? 1 : 0
+      };
+      o.d = (r, m) => skDesc(o, (r || 1) * (m || 1));
+      TSK.push(o);
+      return o;
+    });
+  }
+  for (const k in TRAITS) TRAITS[k].counter = TSK.filter((s) => (s.vs || []).includes(k)).map((s) => s.id);
+
   // src/data/cutins.js
   var CUTIN_STYLES = [["slash", "斜切色帶"], ["burst", "放射集中線"]];
   var CUTIN_DEF = { art: "auto", style: "slash", dur: 1.25, col2: "#ffffff", tag: "SKILL" };
-  var CUTINS = {
-    power: { tag: "FULL POWER", style: "burst" },
-    precise: { tag: "PIN POINT" }
-  };
+  var CUTINS = {};
+  var CUTIN_BR = { atk: { tag: "ATTACK", style: "burst" }, def: { tag: "RECEIVE" }, blk: { tag: "BLOCK", style: "burst" }, set: { tag: "TOSS" }, cnt: { tag: "COUNTER" } };
   function cutinOf(id, custom3) {
-    return Object.assign({}, CUTIN_DEF, CUTINS[id] || {}, custom3 && custom3[id] || {});
+    return Object.assign({}, CUTIN_DEF, CUTIN_BR[(TSK.find((s) => s.id === id) || {}).br] || {}, CUTINS[id] || {}, custom3 && custom3[id] || {});
   }
 
   // src/data/lobbyArt.js
-  var LOBBY_ART = [
-    {
-      id: "haru",
-      ch: "oh1",
-      name: "晴",
-      en: "HARU",
-      no: 5,
-      pos: "左攻手",
-      color: "#ff7a1a",
-      quote: "最後一分？交給我，越關鍵我越想打。",
-      url: "skins/_temp/art/haru.webp",
-      w: 617,
-      h: 1600,
-      face: [0.56, 0.105, 0.25],
-      expr: { url: "skins/_temp/art/expr/haru.webp", box: [0.4485, 0.0772, 0.2431, 0.0891], list: ["neutral"] },
-      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-    },
-    // 以下四位的主圖還沒定稿（暫時用目前最好的一張），大廳預設還是晴；先給大招演出用
-    {
-      id: "mio",
-      ch: "s1",
-      name: "澪",
-      en: "MIO",
-      no: 2,
-      pos: "舉球員",
-      color: "#3aa0ff",
-      quote: "先看完對面怎麼站，再決定球給誰。",
-      url: "skins/_temp/art/mio.webp",
-      w: 577,
-      h: 1600,
-      face: [0.56, 0.11, 0.25],
-      expr: { url: "skins/_temp/art/expr/mio.webp", box: [0.3928, 0.0798, 0.286, 0.0727], list: ["neutral"] },
-      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-    },
-    {
-      id: "ran",
-      ch: "mb3",
-      name: "嵐",
-      en: "RAN",
-      no: 11,
-      pos: "中間手",
-      color: "#3fe0a8",
-      quote: "網前這一步，我不會讓。",
-      url: "skins/_temp/art/ran.webp",
-      w: 583,
-      h: 1600,
-      face: [0.47, 0.13, 0.25],
-      expr: { url: "skins/_temp/art/expr/ran.webp", box: [0.3278, 0.1101, 0.2669, 0.071], list: ["neutral"] },
-      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-    },
-    {
-      id: "momo",
-      ch: "op3",
-      name: "小桃",
-      en: "MOMO",
-      no: 8,
-      pos: "自由球員",
-      color: "#ff5fb0",
-      quote: "還沒落地！都還沒落地！",
-      url: "skins/_temp/art/momo.webp",
-      w: 784,
-      h: 1600,
-      face: [0.52, 0.13, 0.28],
-      expr: { url: "skins/_temp/art/expr/momo.webp", box: [0.454, 0.088, 0.2592, 0.1013], list: ["neutral"] },
-      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-    },
-    {
-      id: "jin",
-      ch: "op2",
-      name: "迅",
-      en: "JIN",
-      no: 1,
-      pos: "右攻手",
-      color: "#ff3b3b",
-      quote: "後排也是我的起跳點。",
-      url: "skins/_temp/art/jin.webp",
-      w: 615,
-      h: 1600,
-      face: [0.5, 0.105, 0.25],
-      expr: { url: "skins/_temp/art/expr/jin.webp", box: [0.4203, 0.0663, 0.2226, 0.0722], list: ["neutral"] },
-      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-    },
-    // 2026-12-06：照現有角色補的七位（小圖、還沒放大，先給大招演出和主選單用）
-    {
-      id: "sora",
-      ch: "oh2",
-      name: "空",
-      en: "SORA",
-      no: 9,
-      pos: "左攻手",
-      color: "#2f7dff",
-      quote: "攔網再高，我也從上面打下去。",
-      url: "skins/_temp/art/sora.webp",
-      w: 755,
-      h: 1216,
-      face: [0.64, 0.11, 0.25],
-      expr: { url: "skins/_temp/art/expr/sora.webp", box: [0.5684, 0.0806, 0.1722, 0.0809], list: ["neutral"] },
-      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-    },
-    {
-      id: "nagi",
-      ch: "oh3",
-      name: "凪",
-      en: "NAGI",
-      no: 6,
-      pos: "左攻手",
-      color: "#a6e22e",
-      quote: "爛球給我，我來處理。",
-      url: "skins/_temp/art/nagi.webp",
-      w: 495,
-      h: 1216,
-      face: [0.52, 0.1, 0.25],
-      expr: { url: "skins/_temp/art/expr/nagi.webp", box: [0.4293, 0.0694, 0.242, 0.0746], list: ["neutral"] },
-      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-    },
-    {
-      id: "hikari",
-      ch: "mb2",
-      name: "光",
-      en: "HIKARI",
-      no: 10,
-      pos: "中間手",
-      color: "#ffd23f",
-      quote: "球還沒到，我已經在上面了！",
-      url: "skins/_temp/art/hikari.webp",
-      w: 515,
-      h: 1216,
-      face: [0.5, 0.105, 0.25],
-      expr: { url: "skins/_temp/art/expr/hikari.webp", box: [0.424, 0.0867, 0.2281, 0.0762], list: ["neutral"] },
-      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-    },
-    {
-      id: "akane",
-      ch: "op1",
-      name: "茜",
-      en: "AKANE",
-      no: 4,
-      pos: "右攻手",
-      color: "#22c7b8",
-      quote: "追得到的球，就不算好球。",
-      url: "skins/_temp/art/akane.webp",
-      w: 632,
-      h: 1216,
-      face: [0.57, 0.13, 0.25],
-      expr: { url: "skins/_temp/art/expr/akane.webp", box: [0.4938, 0.1084, 0.1881, 0.0802], list: ["neutral"] },
-      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-    },
-    {
-      id: "yuki",
-      ch: "s2",
-      name: "雪",
-      en: "YUKI",
-      no: 3,
-      pos: "舉球員",
-      color: "#9b6bff",
-      quote: "你們以為我會舉給誰？",
-      url: "skins/_temp/art/yuki.webp",
-      w: 515,
-      h: 1216,
-      face: [0.48, 0.09, 0.25],
-      expr: { url: "skins/_temp/art/expr/yuki.webp", box: [0.3323, 0.0507, 0.2414, 0.0875], list: ["neutral"] },
-      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-    },
-    {
-      id: "gaku",
-      ch: "mb1",
-      name: "岳",
-      en: "GAKU",
-      no: 12,
-      pos: "中間手",
-      color: "#8a5cff",
-      quote: "……過不去的。",
-      url: "skins/_temp/art/gaku.webp",
-      w: 514,
-      h: 1600,
-      face: [0.5, 0.09, 0.2],
-      expr: { url: "skins/_temp/art/expr/gaku.webp", box: [0.3971, 0.058, 0.1977, 0.0675], list: ["neutral"] },
-      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-    },
-    {
-      id: "saku",
-      ch: "s3",
-      name: "朔",
-      en: "SAKU",
-      no: 7,
-      pos: "舉球員",
-      color: "#ffcf33",
-      quote: "下一球給誰，猜猜看。",
-      url: "skins/_temp/art/saku.webp",
-      w: 779,
-      h: 1600,
-      face: [0.5, 0.094, 0.23],
-      expr: { url: "skins/_temp/art/expr/saku.webp", box: [0.3987, 0.0727, 0.1611, 0.0683], list: ["neutral"] },
-      credit: "原創角色立繪，以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M）"
-    }
-  ];
+  var LOBBY_ART = CHAR_LIST.map((c) => ({ id: c.id, ch: c.ch, name: c.name, en: c.en, no: c.no, pos: ROLE[c.role].name, color: c.color, quote: c.quote, url: c.art.url, w: c.art.w, h: c.art.h, face: c.art.face, expr: c.art.expr, credit: c.art.credit }));
   var artById = (id) => LOBBY_ART.find((a) => a.id === id) || null;
+  var ART_LINES = mapId("poke");
 
-  // src/data/skilltree.js
-  var apEq = (x) => "等同力量 +" + Math.round(x / 0.5 * 10);
-  var bpEq = (x) => "等同攔網 +" + Math.round(x / 0.8 * 10);
-  var TSK = [
-    { id: "power", sh: "下次扣球必定好球，更快更重", br: "atk", tier: 1, max: 3, act: 1, name: "強力扣球", col: "#ff9a3c", when: "下一次扣球", d: (r, m) => `下一次扣球品質至少 GOOD、球速 +${pc((0.05 + 0.02 * r) * m)}、對上攔網的攻擊力提高（${apEq(2 + r * 0.6 * m)}）` },
-    { id: "a_pow", sh: "扣球更快更重", br: "atk", tier: 1, max: 3, name: "重砲", d: (r) => `扣球球速 +${3 * r}%、對上攔網的攻擊力提高（${apEq(0.3 * r)}）` },
-    { id: "a_aim", sh: "扣球落點更準", br: "atk", tier: 2, max: 2, name: "落點控制", d: (r) => `扣球落點偏差 −${10 * r}%` },
-    { id: "a_tool", sh: "打到攔網手更常出界", br: "atk", tier: 2, max: 2, name: "打手出界", d: (r) => `打到攔網手外緣時，打手出界機率 +${6 * r}%` },
-    { id: "precise", sh: "下次扣球照準星打，完全不偏", br: "atk", tier: 2, max: 1, act: 1, name: "精準扣球", col: "#5ad1ff", when: "下一次扣球", d: (r, m) => `下一次扣球照準星落點、完全不偏，品質至少 GOOD、對上攔網的攻擊力提高（${apEq(1 + m)}）` },
-    { id: "pierce", sh: "下次扣球把攔網的手撞開", br: "atk", tier: 3, max: 1, act: 1, name: "破牆扣球", col: "#ff4f6a", when: "下一次扣球", d: (r, m) => `下一次扣球碰到攔網時攻擊力提高（${apEq(4 * m)}）（很容易把手撞開或打手出界），品質至少 GOOD` },
-    { id: "curve", sh: "下次扣球帶強烈側旋，繞過攔網手", br: "atk", tier: 3, max: 1, act: 1, name: "迴旋扣球", col: "#c9bde0", when: "下一次扣球", d: () => "下一次扣球自動帶強烈側旋，過網的位置往沒有攔網手的那一邊偏半公尺（繞過攔網），對上攔網也比較有力，品質至少 GOOD" },
-    { id: "feint", sh: "下次吊球對方慢半拍才反應", br: "atk", tier: 2, max: 2, act: 1, name: "假扣真吊", col: "#ffb3e6", when: "下一次吊球", d: (r, m) => `下一次吊球（輕打鍵）做出扣球的樣子再輕輕一點：落點完全照準星，對方防守晚 ${((0.28 + 0.1 * r) * m).toFixed(2)} 秒才起步` },
-    { id: "p_clutch", sh: "20 分以後每一下都更穩", br: "atk", tier: 2, max: 2, name: "關鍵分", d: (r) => `任何一隊到 20 分以後，你扣球、接球、舉球的品質 +${3 * r}%` },
-    { id: "eye", sh: "下次接球一定接得好，抵銷對方的發球大招", br: "def", tier: 1, max: 3, act: 1, name: "鷹眼接球", col: "#3ee0a0", when: "下一次接球", d: (r, m) => `下一次接發球、接扣球品質 +${pc((0.16 + 0.04 * r) * m)}、最差也有 B；接到對方的發球大招會把它抵銷` },
-    { id: "d_pass", sh: "一傳、接扣球更穩", br: "def", tier: 1, max: 3, name: "穩定一傳", d: (r) => `接發球、接扣球品質 +${2.5 * r}%` },
-    { id: "d_dive", sh: "飛撲範圍更大", br: "def", tier: 2, max: 2, name: "飛撲", d: (r) => `飛撲救球的範圍 +${6 * r}%` },
-    { id: "d_float", sh: "不怕飄球", br: "def", tier: 2, max: 2, name: "飄球剋星", d: (r) => `飄球、跳飄球對接球的影響 −${30 * r}%` },
-    { id: "guard", sh: "下次飛撲更遠、救起來更穩", br: "def", tier: 2, max: 1, act: 1, name: "魚躍救球", col: "#7ad7ff", when: "下一次飛撲", d: (r, m) => `下一次飛撲範圍 +${pc(0.35 * m)}，救起的球品質至少 55%（留到真的撲到球才用掉）` },
-    { id: "step", sh: "這一球跑得更快、撲得更遠", br: "def", tier: 3, max: 1, act: 1, rally: 1, name: "瞬步", col: "#9ef0ff", when: "到這一球結束", d: (r, m) => `到這一球結束為止：移動速度 +${pc(0.28 * m)}、飛撲範圍 +25%` },
-    { id: "kipup", sh: "這一球撲倒後馬上起身", br: "def", tier: 2, max: 1, act: 1, rally: 1, name: "鯉魚打挺", col: "#8affc1", when: "到這一球結束", d: () => "到這一球結束為止：飛撲範圍 +15%、起身快三倍，撲完球馬上能再跑、再跳（撲倒接球後還想自己扣的時候用）" },
-    { id: "focus", sh: "這一球每一下都更穩", br: "def", tier: 1, max: 3, act: 1, rally: 1, name: "專注", col: "#e8f1ff", when: "到這一球結束", d: (r, m) => `到這一球結束為止：你每次碰球（接球、舉球、扣球）品質 +${Math.round((6 + 2 * r) * m)}%` },
-    { id: "p_comeback", sh: "落後時接得更穩、集氣更快", br: "def", tier: 2, max: 2, name: "逆境", d: (r) => `落後 3 分以上時：接球品質 +${3 * r}%、技能能量多 ${20 * r}%` },
-    { id: "wall", sh: "這一球攔網手更寬更強", br: "blk", tier: 1, max: 3, act: 1, rally: 1, name: "鐵壁攔網", col: "#7af0c0", when: "到這一球結束", d: (r, m) => `到這一球結束為止：攔網手寬 +${Math.round((8 + 3 * r) * m)} 公分、攔網力量提高（${bpEq((2 + r) * m)}）` },
-    { id: "b_reach", sh: "攔網手更寬", br: "blk", tier: 1, max: 3, name: "手長", d: (r) => `攔網手的寬度 +${4 * r}%` },
-    { id: "b_str", sh: "攔網更有力", br: "blk", tier: 2, max: 2, name: "壓網", d: (r) => `攔網力量提高（${bpEq(0.5 * r)}）` },
-    { id: "b_soft", sh: "攔網比較不會被打手出界", br: "blk", tier: 2, max: 2, name: "收手", d: (r) => `被打手出界的機率 −${6 * r}%` },
-    { id: "kill", sh: "下次攔網很容易直接得分", br: "blk", tier: 3, max: 1, act: 1, name: "攔死", col: "#b6ff7a", when: "下一次攔網碰到球", d: (r, m) => `下一次攔網碰到球時攔網力量提高（${bpEq(3 * m)}）（很容易直接攔網得分）` },
-    { id: "toss", sh: "下次舉球完全精準，攻手更好打", br: "set", tier: 1, max: 3, act: 1, name: "神準舉球", col: "#ffd23f", when: "下一次舉球", d: (r, m) => `下一次舉球完全不偏、不會被降級，攻手扣球品質 +${pc((0.06 + 0.04 * r) * m)}` },
-    { id: "s_toss", sh: "舉球更準", br: "set", tier: 1, max: 3, name: "手感", d: (r) => `舉球偏差 −${12 * r}%` },
-    { id: "s_serve", sh: "發球更準更快", br: "set", tier: 2, max: 2, name: "發球手", d: (r) => `發球落點偏差 −${12 * r}%、球速 +${2 * r}%` },
-    { id: "s_quick", sh: "快攻的舉球更準", br: "set", tier: 2, max: 2, name: "快攻節奏", d: (r) => `平快、快攻的舉球偏差 −${12 * r}%` },
-    { id: "ace", sh: "下次發球變成大招，破壞對方一傳", br: "set", tier: 2, max: 1, act: 1, name: "發球大招", col: "#ff6b6b", when: "下一次發球", d: (r, m) => `下一次發球品質 PERFECT、球速 +${pc(0.1 * m)}，而且照發球類型變成不同的大招：${Object.values(SRV_ULT).map((u) => "【" + u.name + "】" + u.tip).join("；")}。對方接球的人發動中的「鷹眼接球」可以抵銷` },
-    { id: "timeout", sh: "打斷對方氣勢：扣對方能量，下一球接發更穩", br: "set", tier: 2, max: 1, act: 1, noAI: 1, name: "喊暫停", col: "#ffe08a", when: "馬上生效", d: () => "隊長技能，按了馬上生效：對方每個人的技能能量 −40；你這一隊下一次接發球品質 +15%。對方連續得分、技能快集滿的時候用" },
-    { id: "p_hot", sh: "開局集氣特別快", br: "set", tier: 1, max: 2, name: "開局氣勢", d: (r) => `每一局前 8 分，技能能量多 ${25 * r}%` },
-    { id: "allout", sh: "全隊攻手一起起跳，球給沒人攔的那個", br: "set", tier: 3, max: 1, act: 1, noAI: 1, name: "全員進攻", col: "#ff5a7a", when: "下一次一傳到位", d: () => "隊長技能：發動後，下一次一傳到位（B 以上）時，隊上的電腦攻手全部一起助跑起跳；電腦舉球員會把球送給面前攔網最少的人（你自己舉球時，托給誰由你決定）。只對電腦隊友有效" },
-    // 對策技能（被動）：只拉平特殊敵人的優勢
-    { id: "c_read", sh: "對方一起跳就看出要打哪裡", br: "cnt", tier: 1, max: 1, name: "看穿", d: () => "對方攻手起跳就看得出要打哪裡：預判光帶一起跳就完整出現、比較亮（百變攻手、左撇子也一樣）" },
-    { id: "c_setread", sh: "看得出對方舉球給誰", br: "cnt", tier: 1, max: 1, name: "讀舉球", d: () => "對方舉球一出手，畫面上就告訴你托給誰、什麼球路；魔術舉球騙不了你隊上的攔網" },
-    { id: "c_absorb", sh: "接重球不會被打飛", br: "cnt", tier: 1, max: 1, name: "卸力", d: () => "接重球不會被打飛，接扣球的品質最低 40%" },
-    { id: "c_high", sh: "攔網手再高 15 公分", br: "cnt", tier: 1, max: 1, name: "高牆", d: () => "攔網手往上多伸 15 公分（對付彈力、高點攻手）" },
-    { id: "c_seam", sh: "發球讓對方更難接", br: "cnt", tier: 1, max: 1, name: "刁鑽發球", d: () => "發球讓對方一傳更難接（扣得比一般發球多 35%），接球鐵壁也一樣" },
-    { id: "c_tip", sh: "吊球、輕打接得到", br: "cnt", tier: 1, max: 1, name: "吊球剋星", d: () => "對方吊球、輕打時，你接球的範圍大 35%" },
-    { id: "c_lefty", sh: "面對左撇子不會看錯邊", br: "cnt", tier: 1, max: 1, name: "左手習慣", d: () => "面對左撇子不會看錯邊：你隊上的攔網判斷、你看到的預判光帶跟面對一般攻手一樣" },
-    { id: "c_lead", sh: "全隊技能能量變快、隊友更穩", br: "cnt", tier: 1, max: 1, name: "指揮", d: () => "全隊技能能量累積快 15%，AI 隊友碰球品質 +3%（多人合作時每個人都算）" },
-    // ── 2026-12-05 新增 10 張（暫時版，等使用者試玩）──
-    //   nw＝卡片上標「新」；全部 noAI：電腦對手、電腦隊友都不會帶（不影響現有平衡）。效果集中在 sim/skills/cards.js，數字在下面的 NC
-    //   放在最後面：前面的卡編號（羅馬數字）不變。fit＝適合的位置（選卡畫面的「推薦給這個位置」）
-    { id: "pipe", nw: 1, noAI: 1, fit: ["op", "oh"], sh: "從三公尺線後起跳的扣球更快、對方慢半拍", br: "atk", tier: 2, max: 1, act: 1, name: "後排強襲", col: "#ff7b54", when: "下一次從三公尺線後起跳扣球", d: (r, m) => `下一次「在三公尺線後面起跳」的扣球：球速 +${pc(NC.pipeSpd * r * m)}、對上攔網的攻擊力提高（${apEq(NC.pipePow * r * m)}）、對方防守晚 ${NC.pipeReact} 秒才起步，品質至少 GOOD。在三公尺線前起跳的扣球沒有加成，卡也不會用掉（留著）` },
-    { id: "gamble", nw: 1, noAI: 1, fit: ["oh", "op", "mb"], sh: "下次扣球又快又重，但落點會偏", br: "atk", tier: 3, max: 1, act: 1, name: "搏命重扣", col: "#e04bff", when: "下一次扣球", d: (r, m) => `下一次扣球球速 +${pc(NC.gamSpd * r * m)}、對上攔網的攻擊力提高（${apEq(NC.gamPow * r * m)}）。代價：落點會偏（前後大約半公尺、左右更多，時機不好偏更多），瞄邊線和底線容易出界；品質不保底。被動卡「落點控制」可以把偏差拉回來一些` },
-    { id: "softblk", nw: 1, noAI: 1, fit: ["mb", "op"], sh: "下次攔網不硬擋，把球撐高給隊友", br: "blk", tier: 2, max: 1, act: 1, name: "軟手攔網", col: "#9ad8ff", when: "下一次攔網碰到球", d: () => "下一次攔網碰到球：不硬擋，把球往上撐高、落在自己場內讓隊友接起來反擊。不會被打手出界、不會被打穿、不會被完美擊球或破牆扣球撞開；代價是這一下一定攔不死。對方吊球、迴旋扣球繞過手就白等" },
-    { id: "cheer", nw: 1, noAI: 1, fit: ["set"], sh: "把自己的能量分給隊友", br: "set", tier: 2, max: 1, act: 1, name: "精神喊話", col: "#ffb86b", when: "馬上生效", d: (r, m) => `隊長技能，按了馬上生效：隊友每人技能能量 +${Math.round(NC.cheer * r * m)}（一格是 100；自己不加）。隊友會自己找時機放技能。對方的「喊暫停」可以把這些能量打掉` },
-    { id: "a_trans", nw: 1, noAI: 1, fit: ["oh", "op"], sh: "自己接完第一球，跑去扣球更快", br: "atk", tier: 1, max: 2, name: "攻守轉換", d: (r) => `你自己接起第一球（接發球、接扣球）之後，到這一球結束：移動和助跑速度 +${Math.round(NC.trans * r * 1e3) / 10}%。第一球不是你接的就沒有效果` },
-    { id: "p_streak", nw: 1, noAI: 1, fit: ["oh", "op", "mb"], sh: "連續得分越打越重，丟分歸零", br: "atk", tier: 2, max: 2, name: "連莊", d: (r) => `你這一隊每連續得 1 分疊 1 層（最多 ${NC.stkMax} 層）：每層你的扣球球速 +${Math.round(NC.stkSpd * r * 1e3) / 10}%、對上攔網的攻擊力提高（${apEq(NC.stkPow * r)}）。丟 1 分就歸零；被對方「喊暫停」也歸零` },
-    { id: "d_charge", nw: 1, noAI: 1, fit: ["oh", "op", "set"], sh: "把扣球接起來就多集氣", br: "def", tier: 2, max: 2, name: "越救越勇", d: (r) => `把對方的扣球接起來（品質 C 以上）時，技能能量多 +${Math.round(NC.charge * r)}（一格是 100）。接發球、接吊球不算` },
-    { id: "b_venge", nw: 1, noAI: 1, fit: ["mb", "op"], sh: "被扣球得分後，下一球攔網更有力", br: "blk", tier: 2, max: 2, name: "還以顏色", d: (r) => `對方扣球得分之後的下一球：你的攔網力量提高（${bpEq(NC.venge * r)}）。那一球打完就消失，不會累積` },
-    { id: "s_fix", nw: 1, noAI: 1, fit: ["set"], sh: "一傳不好時舉球比較不會歪", br: "set", tier: 2, max: 2, name: "修正舉球", d: (r) => `一傳不到位（C、D）時，你舉球的偏差 −${Math.round(NC.fix * r * 100)}%。一傳到位（A、B）時沒有效果` },
-    { id: "s_scout", nw: 1, noAI: 1, fit: ["oh", "op", "mb", "set"], sh: "發球前告訴你對方誰接發最弱", br: "set", tier: 1, max: 1, name: "弱點偵察", d: (r) => `輪到你發球時，畫面上會告訴你對方誰的接發球最弱、站在哪一邊；這顆發球由他接的時候，他的一傳品質再 −${Math.round(NC.scout * r * 100)}%。發給別人接就沒有效果` }
-  ];
-  var NC = { pipeSpd: 0.1, pipePow: 1.5, pipeReact: 0.12, pipeLine: 3, gamSpd: 0.12, gamPow: 3, gamErrK: 1.6, gamErr: 0.9, softVx: 2.2, softVy: 6.5, cheer: 25, trans: 0.04, stkMax: 3, stkSpd: 0.01, stkPow: 0.1, charge: 4, chargeQ: 0.24, venge: 0.6, fix: 0.15, fixQ: 0.48, scout: 0.05 };
-  var SRV_ULT = {
-    jump: { name: "隕石跳發", col: "#ff6b3d", q: 0.82, tip: "跳發：接球的人被震開，一傳大幅變差" },
-    stand: { name: "幻影飄球", col: "#b0e0ff", q: 0.85, tip: "飄球：晃得非常厲害，一傳大幅變差" },
-    jfloat: { name: "急墜平飄", col: "#c89bff", q: 0.9, tip: "平飄：一傳被壓低，對方舉球員只能低手舉，打不出快攻" },
-    jf: { name: "蛇行跳飄", col: "#5affc8", q: 0.93, tip: "跳飄：一傳被帶歪到旁邊，舉球員要跑很遠" }
-  };
-  var pc = (v) => Math.round(v * 100) + "%";
+  // src/data/characters.js
+  var CHARS = Object.fromEntries(ROLES.map((r) => [r, CHAR_SLOT.filter((c) => c.role === r).map((c) => ({ id: c.ch, name: c.name, hair: c.hair, style: c.style, type: c.type, st: c.st, note: c.note }))]));
 
   // src/view/liveArt.js
-  var LVA = { gl: null, cv: null, pg: null, u: {}, tex: /* @__PURE__ */ new Map(), els: /* @__PURE__ */ new Set(), run: false, bad: false, mx: 0, my: 0, wired: false, max: 5 };
+  var LVA = { gl: null, cv: null, pg: null, u: {}, tex: /* @__PURE__ */ new Map(), els: /* @__PURE__ */ new Set(), run: false, bad: false, mx: 0, my: 0, wired: false, max: 9 };
   var lvaMapUrl = (a) => a.url.replace(/([^/]+)\.webp$/, "live/$1.png");
   var LVA_VS = "attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
   var LVA_FS = `precision highp float;varying vec2 v;uniform sampler2D A,M,E;uniform float ar,t,br,ang,lag,k,bl,mo,hasE,rows;uniform vec2 hd,nk;uniform vec4 bx;
@@ -731,6 +2255,8 @@ void main(){vec2 m=texture2D(M,v).rg;vec2 p=v*vec2(ar,1.),d=vec2(0.);float y=v.y
       LVA.bad = true;
     }
   }
+  var lvaBmp = (i, pm) => i && typeof createImageBitmap === "function" ? createImageBitmap(i, { premultiplyAlpha: pm ? "premultiply" : "none", colorSpaceConversion: "none" }).catch(() => i) : Promise.resolve(i);
+  var lvaGap = () => new Promise((r) => setTimeout(r, 60));
   var lvaImg = (u) => new Promise((r) => {
     const i = new Image();
     i.onload = () => r(i.naturalWidth ? i : null);
@@ -756,20 +2282,27 @@ void main(){vec2 m=texture2D(M,v).rg;vec2 p=v*vec2(ar,1.),d=vec2(0.);float y=v.y
     }
     T2 = { st: 0, use: performance.now() };
     LVA.tex.set(a.id, T2);
-    Promise.all([lvaImg(a.url), lvaImg(lvaMapUrl(a)), a.expr ? lvaImg(a.expr.url) : null]).then(([A, M, E]) => {
+    Promise.all([lvaImg(a.url), lvaImg(lvaMapUrl(a)), a.expr ? lvaImg(a.expr.url) : null]).then(async ([A, M, E]) => {
       T2.im = A;
       if (!A) {
         T2.st = -1;
         return;
       }
-      if (!M || !LVA.gl || LVA.tex.get(a.id) !== T2) {
+      if (!M || !LVA.gl) {
         T2.st = 2;
         return;
       }
       try {
-        T2.A = lvaTex(A, true, true);
-        T2.M = lvaTex(M, false, false);
-        T2.E = E ? lvaTex(E, true, true) : null;
+        const [bA, bM, bE] = await Promise.all([lvaBmp(A, true), lvaBmp(M, false), lvaBmp(E, true)]);
+        if (!LVA.gl || LVA.tex.get(a.id) !== T2) {
+          T2.st = 2;
+          return;
+        }
+        T2.A = lvaTex(bA, true, true);
+        await lvaGap();
+        T2.M = lvaTex(bM, false, false);
+        T2.E = bE ? lvaTex(bE, true, true) : null;
+        for (const b of [bA, bM, bE]) if (b && b.close) b.close();
         T2.st = 1;
       } catch (e) {
         T2.st = 2;
@@ -996,7 +2529,7 @@ void main(){vec2 m=texture2D(M,v).rg;vec2 p=v*vec2(ar,1.),d=vec2(0.);float y=v.y
   var custom = load("v3d-cutin", {}) || {};
   function initWorkshop(snap, name) {
     const sk = $("ciSk"), cur2 = () => ACT.find((s) => s.id === sk.value) || ACT[0];
-    sk.innerHTML = ACT.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
+    sk.innerHTML = Object.keys(SKC).map((c) => `<optgroup label="${(Object.values(CHARS).flat().find((x) => x.id === c) || { name: c }).name}">${SKC[c].filter((s) => s.act).map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}</optgroup>`).join("");
     $("ciStyle").innerHTML = CUTIN_STYLES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
     $("ciArt").innerHTML = '<option value="auto">照角色（誰發動就用誰的）</option><option value="">不用立繪（3D 特寫）</option>' + LOBBY_ART.map((a) => `<option value="${a.id}">${a.name}（${a.pos}）</option>`).join("");
     $("ciWho").innerHTML = LOBBY_ART.map((a) => `<option value="${a.id}">預覽用：${a.name}</option>`).join("");
@@ -1618,6 +3151,7 @@ saku: 這張，我沒有慢。
   var STORY_ACT = ["jump", "shake", "nod", "dash", "back"];
   var STORY_SE = ["whistle", "spike", "floor", "cheer", "door"];
   var STORY_PROP = { poster: "招生海報", net: "補過的球網", note: "筆記本", flag: "錦旗", ball: "舊球", form: "報名表", letter: "信", camera: "相機", drink: "熱飲", meat: "烤肉" };
+  var STORY_RAR = Object.fromEntries(CHAR_LIST.filter((c) => c.rar > 2).map((c) => [c.id, c.rar]));
   var RIVAL_NICK = { "白鳥": "白鳥 雅", "隼": "疾風 隼", "翔": "鳶沢 翔" };
   var STORY = {
     prologue: `
@@ -1751,7 +3285,7 @@ mio: 他最後五分都沒講話。有效。
 [j_momo] momo: 可是它還沒落地啊！
 [j_momo] akane: ……報名表。快。
 [j_momo] momo: 欸？我只是來還打氣筒的——！
-[j_momo] mio: 小桃，八號，自由球員。
+[j_momo] mio: 小桃，八號，右攻手。
 `,
     "nanmen.lose": `
 @bg street
@@ -2665,10 +4199,12 @@ sora: 這樣就算有一天我跳不動了，這個跳法還在。
     { id: "nation", name: "全國大賽", schools: ["tiebi", "leiting", "cangqiong", "wangzhe"], rounds: ["16 強", "8 強", "4 強", "決賽"] }
   ];
   var SCHOOLS = {
+    // kit＝球衣：shirt 主色、dark 褲子和深色塊（畫面用，view/character/rig.js）
     hedi: {
       name: "河堤高中",
       theme: "新手教學",
       col: "#6ac46a",
+      kit: { shirt: "#2f9a50", dark: "#123a20" },
       bonus: -1,
       lv: 1,
       win: 15,
@@ -2680,6 +4216,7 @@ sora: 這樣就算有一天我跳不動了，這個跳法還在。
       name: "南門商工",
       theme: "左撇子",
       col: "#ff7ad9",
+      kit: { shirt: "#c93a9c", dark: "#43103a" },
       bonus: -1.1,
       lv: 2,
       win: 15,
@@ -2691,6 +4228,7 @@ sora: 這樣就算有一天我跳不動了，這個跳法還在。
       name: "青山高中",
       theme: "防守",
       col: "#3ee0a0",
+      kit: { shirt: "#12a37c", dark: "#0b3f33" },
       bonus: -1.4,
       lv: 3,
       win: 15,
@@ -2705,6 +4243,7 @@ sora: 這樣就算有一天我跳不動了，這個跳法還在。
       name: "港都海事",
       theme: "高度",
       col: "#5ad1ff",
+      kit: { shirt: "#1d9ae0", dark: "#f2f6fa" },
       bonus: -0.7,
       lv: 4,
       win: 21,
@@ -2719,6 +4258,7 @@ sora: 這樣就算有一天我跳不動了，這個跳法還在。
       name: "北辰學園",
       theme: "速攻",
       col: "#ffd23f",
+      kit: { shirt: "#e6a900", dark: "#2b2440" },
       bonus: 0.7,
       lv: 5,
       win: 21,
@@ -2733,6 +4273,7 @@ sora: 這樣就算有一天我跳不動了，這個跳法還在。
       name: "白鷺高中",
       theme: "技巧",
       col: "#c89bff",
+      kit: { shirt: "#8b5bd6", dark: "#f4f1fa" },
       bonus: 0.9,
       lv: 6,
       win: 21,
@@ -2748,6 +4289,7 @@ sora: 這樣就算有一天我跳不動了，這個跳法還在。
       name: "鐵壁工專",
       theme: "攔網",
       col: "#9ab0ff",
+      kit: { shirt: "#dfe4ee", dark: "#3a4a80" },
       bonus: -0.2,
       lv: 7,
       win: 25,
@@ -2763,6 +4305,7 @@ sora: 這樣就算有一天我跳不動了，這個跳法還在。
       name: "雷霆學院",
       theme: "火力",
       col: "#ff6b3d",
+      kit: { shirt: "#e2491a", dark: "#33120c" },
       bonus: -0.3,
       lv: 8,
       win: 25,
@@ -2778,6 +4321,7 @@ sora: 這樣就算有一天我跳不動了，這個跳法還在。
       name: "蒼穹大附",
       theme: "全能",
       col: "#7ad7ff",
+      kit: { shirt: "#f3f8fc", dark: "#2f9fd8" },
       bonus: 2.6,
       lv: 9,
       win: 25,
@@ -2793,6 +4337,7 @@ sora: 這樣就算有一天我跳不動了，這個跳法還在。
       name: "王者學園",
       theme: "魔王",
       col: "#ffb000",
+      kit: { shirt: "#26222c", dark: "#c9921c" },
       bonus: 1.3,
       lv: 10,
       win: 25,

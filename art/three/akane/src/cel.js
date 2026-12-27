@@ -74,10 +74,10 @@ export const outline = () => new THREE.ShaderMaterial({ uniforms: shared, side: 
   // push the back faces outward in screen space: an even ink line at any distance
   vec4 m = projectionMatrix * viewMatrix * (world + vec4(vN, 0.)); vec2 dir = (m.xy / m.w - gl_Position.xy / gl_Position.w) * view; float l = length(dir);
   float far = clamp(900. / gl_Position.w, .45, 1.5); if (aAux.x > 1.5 && aAux.x < 2.5) far *= clamp(1100. / gl_Position.w, .55, 1.);
-  if (l > 1e-6) gl_Position.xy += dir / l / view * 2. * lineScale * aAux.w * far * gl_Position.w * min(1., l * 40.);
+  if (l > 1e-6) gl_Position.xy += dir / l / view * (aAux.x > 4.5 && aAux.x < 5.5 ? 1.5 : 1.8) * lineScale * aAux.w * far * gl_Position.w * min(1., l * 40.);
   gl_Position.z += .00012 * gl_Position.w;
 }`,
-  fragmentShader: `uniform float mode; uniform sampler2D paint; varying vec3 vTint, vN, vCol, vView; varying vec4 vAux; varying vec4 vEx; vec3 inkOf(){ vec3 c = texture2D(paint, vEx.xy).rgb; float hi = max(c.r, max(c.g, c.b)), sa = (hi - min(c.r, min(c.g, c.b))) / max(hi, .01); vec3 k = c / max(hi, .01); return mix(vec3(.17, .15, .18), k * k * vec3(.50, .40, .46) * smoothstep(.1, .6, hi), smoothstep(c.r > c.b ? .04 : .10, c.r > c.b ? .11 : .28, sa) * smoothstep(.25, .5, hi)); }  void main(){ if (mode > 1.5) discard; gl_FragColor = vec4(mode > .5 ? vec3(.17, .23, .33) : (vAux.x > 4.5 && vAux.x < 5.5 ? inkOf() : vAux.x > 1.5 && vAux.x < 2.5 ? vTint * vec3(.52, .46, .54) : vTint * vec3(.36, .28, .32)), 1.); }` })
+  fragmentShader: `uniform float mode; uniform sampler2D paint; varying vec3 vTint, vN, vCol, vView; varying vec4 vAux; varying vec4 vEx; vec3 inkOf(){ vec3 c = texture2D(paint, vEx.xy).rgb; float hi = max(c.r, max(c.g, c.b)), sa = (hi - min(c.r, min(c.g, c.b))) / max(hi, .01); vec3 k = c / max(hi, .01); return mix(vec3(.17, .15, .18), k * k * vec3(.70, .60, .66) * smoothstep(.1, .6, hi), smoothstep(c.r > c.b ? .04 : .10, c.r > c.b ? .11 : .28, sa) * smoothstep(.25, .5, hi)); }  void main(){ if (mode > 1.5) discard; gl_FragColor = vec4(mode > .5 ? vec3(.17, .23, .33) : (vAux.x > 4.5 && vAux.x < 5.5 ? inkOf() : vAux.x > 1.5 && vAux.x < 2.5 ? vTint * vec3(.52, .46, .54) : vTint * (vAux.x > 2.5 && vAux.x < 3.5 || vAux.x > .5 && vAux.x < 1.5 ? vec3(.66, .46, .44) : vec3(.36, .28, .32))), 1.); }` })
 
 // The hard black shadow of the original drawing: the same mesh pressed flat on the floor along the sun
 export const floorShadow = () => new THREE.ShaderMaterial({ name: 'shadow', uniforms: shared, side: THREE.DoubleSide,

@@ -8,7 +8,7 @@ import { D } from '../../data/difficulty.js';
 import { aiBlockJumpMul, aiBlockReadErr, aiBlockTimingSpread, aiDiveRange, diveSpeedCap } from '../../model/mechanics.js';
 import { chooseSetter, laneFor, magicSetter } from '../actions/set.js';
 import { isFastT, isQ } from '../../data/sets.js';
-import { aiPlan, planAim, softShot } from './planner.js';
+import { aiPlan, planAim } from './planner.js';
 import { defPlan } from './defense.js';
 import { coverBy, isCover } from './cover.js';
 import { tipBlind, tipDrag, tipMem } from './tipRead.js';
@@ -20,7 +20,6 @@ import { startDive } from '../player/dive.js';
 import { JSTAT, b0read, doJump } from '../player/jump.js';
 import { jumpProf, spd } from '../player/motion.js';
 import { spot } from '../rules/rally.js';
-import { DEF6, backRow, is6 } from '../rules/rotation.js';
 import { WORLD, sd, team, zm } from '../world.js';
 import { hasT, leftyFools } from '../traits.js';
 import { SYNC_LATE, syncOn, syncers } from '../skills/team.js';
@@ -63,7 +62,7 @@ function brain0(t){
   const mine=team(t),sdt=sd(t),ai=mine.filter(p=>!p.human);
   const go=(p,d,z)=>{p.tx=sdt*d;p.tz=z;};
   ai.forEach(p=>p.approach=false);
-  const TK=ai.length?D(ai[0]).trick||0:0,canHit=p=>!backRow(p)&&p.y===0&&p.stun<=0&&p.rec<=0&&!(p.dive>0);
+  const TK=ai.length?D(ai[0]).trick||0:0,canHit=p=>p.y===0&&p.stun<=0&&p.rec<=0&&!(p.dive>0);
   // 怪招用：球會掉到 p 跳起來打得到的高度的地方（要在自己這邊、離網 lo～hi 公尺、跑得到）
   const hitAt=(p,lo,hi,dy=0)=>{const J=jumpProf(p,.7),L=predict(HANDUP+J.hApex-.05-dy);return L&&Math.sign(L.x)===sdt&&Math.abs(L.x)>lo&&Math.abs(L.x)<hi&&Math.abs(L.z)<M.wid&&Math.max(0,Math.hypot(p.x-L.x,p.z-L.z)-.7)/spd(p)+J.tApex+Math.sqrt(2*dy/PG)<L.t-.03?L:null;};
   // dy：在最高點往下 dy 公尺的地方打（太靠網的球到最高點的高度時還在對面，等它掉下來一點、過了網再打；提早跳，人往下掉的時候碰球）
@@ -82,10 +81,9 @@ function brain0(t){
     if(WORLD.ball.lastTeam===o&&oT>=1&&oT<=2&&onTheirSide){
       const hh=WORLD.ball.setInfo&&WORLD.ball.setInfo.hitter,hz=hh?hh.z:(oT===1?0:WORLD.ball.z);
       const byZ=(a,b)=>Math.abs(a.z-hz)-Math.abs(b.z-hz),si0=WORLD.ball.setInfo;
-      // 6 人制：只有前排能攔；高球打邊線、第三個前排離得不遠時三人攔網
       // 玩家要自己走到網前（離網 2.6 公尺內）才算攔網手；玩家留在後面防守，就由電腦補上攔網（2026-11-28）
       const atNet=p=>!p.human||Math.abs(p.x)<2.6;
-      const front=is6()?(fr=>fr.slice(0,si0&&si0.type==='high'&&fr[2]&&Math.abs(fr[2].z-hz)<2.6?3:2))(mine.filter(p=>!backRow(p)&&atNet(p)).sort(byZ)):(()=>{// 這一球的攔網手選好就不換（防守的人會站到攻手正面的三公尺區，每一格重選會變成他跟攔網手互換，量到兩人攔網從 77% 掉到 54%）；玩家走到網前或離開才重選
+      const front=(()=>{// 這一球的攔網手選好就不換（防守的人會站到攻手正面的三公尺區，每一格重選會變成他跟攔網手互換，量到兩人攔網從 77% 掉到 54%）；玩家走到網前或離開才重選
         const W=WORLD.ball,hk=mine.filter(p=>p.human&&atNet(p)).map(p=>p.id).join(),M0=W.frontM&&W.frontM.s===W.serial?W.frontM:(W.frontM={s:W.serial,f:[null,null],k:['','']});
         if(!M0.f[t]||M0.k[t]!==hk||M0.f[t].some(p=>p.stun>0)){M0.f[t]=mine.filter(p=>(p.role!=='set'||Math.abs(p.x)<2)&&atNet(p)).sort(byZ).slice(0,2);M0.k[t]=hk;}return M0.f[t];})();
       const fOrd=front.slice().sort((a,b)=>a.z-b.z);
@@ -113,7 +111,7 @@ function brain0(t){
     if(!mineTouched&&L0&&WORLD.ball.lastTeam!==null&&(Math.abs(L0.x)>M.half+.12||Math.abs(L0.z)>M.wid+.12)){WORLD.ball.letGo=WORLD.ball.letGo||{};if(WORLD.ball.letGo[t]===undefined)WORLD.ball.letGo[t]=rnd()<clamp(.55+.25*D(mine[0]).read,.3,.95);}
     const letGo=WORLD.ball.letGo&&WORLD.ball.letGo[t];
     const far=mineTouched?6:0;
-    // 反應時間：球剛碰到攔網（方向突然改變，兩隊都要反應約 0.24 秒）、對方剛扣球出手（4 人制約 0.07～0.15 秒、6 人制約 0.18～0.3 秒）時，AI 還不會重新判斷、起步或飛撲
+    // 反應時間：球剛碰到攔網（方向突然改變，兩隊都要反應約 0.24 秒）、對方剛扣球出手（約 0.07～0.15 秒）時，AI 還不會重新判斷、起步或飛撲
     const react=WORLD.time<(WORLD.ball.reactT||0)&&(WORLD.ball.blockTouch||WORLD.ball.lastTeam!==t);
     if(!react&&!letGo&&L&&Math.sign(L.x)===sdt&&WORLD.ball.lastTeam!==null&&Math.abs(L.x)<M.half+3.5+far&&Math.abs(L.z)<M.wid+3+far){
       const cand=mine.filter(p=>p.stun<=0&&p.rec<=0&&p.y<.3&&!tipBlind(p)&&!(netSave&&p===WORLD.ball.lastP&&!WORLD.ball.blockTouch));
@@ -130,7 +128,7 @@ function brain0(t){
           {const g=WORLD.ball.atk&&WORLD.ball.habL&&WORLD.ball.habL[t];if(g&&(Math.hypot(Math.abs(L.x)-g.d,L.z-g.z)<1.7||g.g2&&Math.hypot(Math.abs(L.x)-g.g2.d,L.z-g.g2.z)<1.7)){RSTAT2.guessHit++;talk(ch,['讀到了！','就知道！','又打這裡！']);}} /* 猜中落點（ai/react.js habGuess）：喊出來讓對手知道被看穿了 */
           talk(ch,LINES.call);WORLD.ball.callN=WORLD.ball.serial;}
           const dd=Math.hypot(L.x-ch.x,L.z-ch.z);
-          if(dd/spd(ch)>L.t+.04&&L.t<.7&&ch.dive<=0&&ch.y===0&&ch.rec<=0&&dd<(aiDiveRange(ch)-(is6()?DEF6.dive:0))*tipDrag(ch,TIPR.dive)&&dd>.7)startDive(ch,L,Math.min(diveSpeedCap(ch)*tipDrag(ch,TIPR.dive),(dd-.8)/Math.max(.15,L.t-.05)));}}}
+          if(dd/spd(ch)>L.t+.04&&L.t<.7&&ch.dive<=0&&ch.y===0&&ch.rec<=0&&dd<aiDiveRange(ch)*tipDrag(ch,TIPR.dive)&&dd>.7)startDive(ch,L,Math.min(diveSpeedCap(ch)*tipDrag(ch,TIPR.dive),(dd-.8)/Math.max(.15,L.t-.05)));}}}
     // 閃球：不是自己要接的來球（別人喊了、判斷會出界放掉）照球路會打到身體 → 往球路的側邊讓開。來不及反應的快球還是會被打到（算碰球）
     if(!react&&WORLD.ball.lastTeam!==null&&!onTheirSide){const B=WORLD.ball,b={x:B.x,y:B.y,z:B.z,vx:B.vx,vy:B.vy,vz:B.vz,spS:B.spS||0,spT:B.spT||0,spX:B.spX||0},who=WORLD.ball.call[t];
       const cand=ai.filter(p=>p!==who&&p.y===0&&p.dive<=0&&p.stun<=0&&p.rec<=0&&!p.dodged);
@@ -148,7 +146,7 @@ function brain0(t){
       if(st&&!st.human&&st.jsetS!==WORLD.ball.serial){st.jsetS=WORLD.ball.serial;st.jset=null;const hi=predict(OVERY+.55);
         const mg=magicSetter(t)||TK>.5; // 魔術舉球：常跳舉、常二次吊（修羅的怪招：每個舉球員都這樣）
         if(hi&&Ls&&!WORLD.ball.bumpSet&&WORLD.ball.passQ>(mg?.48:.55)&&Math.abs(Ls.x)<2.2&&hi.t>.45&&rnd()<(mg?.65:.45)){const near=team(1-t).filter(b=>Math.abs(b.x)<1.6&&Math.abs(b.z-Ls.z)<1.3).length;
-          st.jset=!backRow(st)&&(dumpWant(st)||(near===0&&rnd()<(mg?.45:.4))||rnd()<(mg?.12:.1))?'dump':'set';}} // 後排舉球員不能吊二次球（後排攻擊犯規）
+          st.jset=dumpWant(st)||(near===0&&rnd()<(mg?.45:.4))||rnd()<(mg?.12:.1)?'dump':'set';}}
       if(st&&st.jset&&st.y===0&&!st.human){const hi=predict(OVERY+.55),J=jumpProf(st,0);if(hi&&hi.t<=J.tApex+.02&&Math.hypot(st.x-hi.x,st.z-hi.z)<.7){st.vx=st.vz=0;doJump(st,false,0);if(st.jset==='set')JSTAT.jset=(JSTAT.jset||0)+1;else JSTAT.dump=(JSTAT.dump||0)+1;}}
       const SY=syncOn(t)?syncers(t).filter(p=>p!==WORLD.ball.lastP):null;
       ai.forEach(p=>{if(p===st){if(Ls)go(p,Math.max(.4,Math.abs(Ls.x)+(WORLD.ball.bumpSet?.42:.12)),Ls.z);} /* 低手舉球：站在落點後面 0.42 公尺，球掉在身體前面的手臂上（以前站在正下方，球會穿過頭和身體掉到腰） */
@@ -165,8 +163,7 @@ function brain0(t){
       // 攻手助跑：先退到起跳點後面，時間到了往網前衝、在對的時機起跳
       // 舉壞了（修正球太遠、球太低跳起來打不到、不是舉球員舉的歪球）：常常不硬扣，改成穩穩推過網（free ball）
       if(h&&!h.human&&h.stun<=0&&h.y===0&&h.freeChk!==WORLD.ball.serial){h.freeChk=WORLD.ball.serial;const Lh0=predict(HANDUP+jumpProf(h,.7).hApex-.05),Lo=predict(OVERY),si=WORLD.ball.setInfo,setter=WORLD.ball.lastP;
-        const bk=backRow(h)&&(!Lh0||Math.abs(Lh0.x)<3.4); // 後排攻手：球太靠網，三公尺線後起跳打不到 → 推過去
-        const far=!Lh0||Math.abs(Lh0.x)>(backRow(h)?6:3.4),pf=bk?.97:far?.55:setter&&setter.role!=='set'?.3:si&&si.type==='safe'?.2:Lh0&&Math.abs(Lh0.x)>2.4?.1:0;
+        const far=!Lh0||Math.abs(Lh0.x)>3.4,pf=far?.55:setter&&setter.role!=='set'?.3:si&&si.type==='safe'?.2:Lh0&&Math.abs(Lh0.x)>2.4?.1:0;
         h.freeB=Lo&&rnd()<pf?WORLD.ball.serial:-1;}
       if(h&&h.freeB===WORLD.ball.serial&&h.y===0&&!h.human){const Lo=predict(OVERY);if(Lo)go(h,Math.abs(Lo.x),Lo.z);}
       else if(h&&!h.human&&h.stun<=0&&h.y===0){
@@ -178,10 +175,10 @@ function brain0(t){
     else ai.forEach(p=>{const s=spot(p,'r');go(p,s.d,s.z);});
     // 該打的人沒動、來不及 → 旁邊的隊友去救（ai/cover.js）
     {const c=coverBy(t),B=WORLD.ball;if(!c)B.cov=null;else{const {p,L}=c;B.cov={s:B.serial,p};p.approach=false;go(p,Math.abs(L.x)+.3,L.z);const dd=Math.hypot(L.x-p.x,L.z-p.z);
-      if(dd/spd(p)>L.t+.04&&L.t<.6&&dd<aiDiveRange(p)-(is6()?DEF6.dive:0)&&dd>.7)startDive(p,L,Math.min(diveSpeedCap(p),(dd-.8)/Math.max(.15,L.t-.05)));}}
+      if(dd/spd(p)>L.t+.04&&L.t<.6&&dd<aiDiveRange(p)&&dd>.7)startDive(p,L,Math.min(diveSpeedCap(p),(dd-.8)/Math.max(.15,L.t-.05)));}}
   }}
 // AI 攻手起跳時就決定要打哪裡（身體會轉向那邊，玩家可以預判）
 // 第一球輪到誰：玩家那一位要多 HUM_YIELD 秒才算他的（以前是少 0.2 秒＝球在他跟隊友中間都算他的）
-//   2026-12-02 使用者：「玩家接球頻率太高，不要什麼都要玩家自己來」。量測（tests/node/fuzz/share.mjs，4 人制主攻）：同一個位置電腦打第一球佔 25%，換成玩家變 55%；改完約兩成。
+//   2026-12-02 使用者：「玩家接球頻率太高，不要什麼都要玩家自己來」。量測（tests/node/fuzz/share.mjs，主攻）：同一個位置電腦打第一球佔 25%，換成玩家變 55%；改完約兩成。
 export const HUM_YIELD=.15,HUM_NEAR=.9,HUM_WAIT=.22;
 export function planAtk(p){if(p.human)return;const pl=aiPlan(p);pl.aim=pl.aim||planAim(p,pl.k,pl.B);p.plan=pl;p.airT=0;}

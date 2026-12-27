@@ -6,7 +6,7 @@ import { REQ_N, reqStep } from '../actions/request.js';
 import { SERVEN, SRV_SWING, jumpSrv, srvContact, srvHand, srvReqStep, srvStep, startToss } from '../actions/serve.js';
 import { setPhase, setTypeStep } from '../actions/set.js';
 import { predict } from '../ball/physics.js';
-import { say, sayTo, talk } from '../feedback.js';
+import { sayTo, talk } from '../feedback.js';
 import { INTENT, moveOf } from '../intent.js';
 import { diveCan, humanDive, tryDive } from './dive.js';
 import { MAGNET, MAGNET_STEAL, doJump } from './jump.js';

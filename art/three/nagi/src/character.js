@@ -18,7 +18,7 @@ export function makeCharacter() {
   const ball = makeBall(); group.add(ball)
   const canvas = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c }, texture = c => { const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; return t }
   const pc = canvas(SIZE); paintAtlas(pc.getContext('2d')); shared.paint.value = texture(hairAtlas(pc, HAIRSETS))
-  const fc = canvas(2048), ctx = fc.getContext('2d'), tex = texture(fc); shared.face.value = tex
+  const fc = canvas(3164), ctx = fc.getContext('2d'), tex = texture(fc); shared.face.value = tex
   let last = ''
   const express = (e, hairOn = true) => { const o = { ...EXPR, ...e }; moveFace(rig, o); const k = JSON.stringify(Object.values(o).map(v => Math.round(v * 50))) + hairOn; if (k === last) return; last = k; paintFace(ctx, o, hairOn ? 1 : 0); tex.needsUpdate = true }
   express({}); const springs = new Springs(rig)

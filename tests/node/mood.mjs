@@ -4,6 +4,7 @@ import { createSim, reseed } from './headless.mjs';
 const ni = process.argv.indexOf('--n'), N = ni > 0 ? +process.argv[ni + 1] : 10;
 const sim = await createSim({ seed: 5 }); const { W, imp } = sim;
 const { PERS } = await imp('data/playstyles.js');
+// 冒險的球路（扣球計畫 p.plan.k 的種類，跟技能代號無關）
 const RISKY = new Set(['power', 'line', 'cut', 'tool']);
 function run(label, pers) { let shots = 0, risky = 0, jsrv = 0, srv = 0, bj = 0, surge = 0, hotN = 0, coldN = 0, pts = [0, 0], maxMom = 0, errs = 0, games = 0;
   for (let i = 0; i < N; i++) { reseed(700 + i); sim.newMatch({ diff: 'hard' }); if (pers) for (const p of W.players) if (p.team === 1) p.pers = pers;

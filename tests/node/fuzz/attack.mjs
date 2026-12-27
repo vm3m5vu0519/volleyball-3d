@@ -1,14 +1,14 @@
 // 攻擊壓力測試：用「腳本玩家」照真的輸入流程（移動、起跳、按扣球鍵、轉鏡頭、準星）去扣球，
 // 刻意亂試：助跑長短／角度、早跳晚跳、早按晚按、面向（對網、側身、背對）、準星（場內各角落、出界、貼網、自己場地）、
 // 旋球、一傳好壞、球種、強制 0～3 人攔網，記下每一球的結果和可疑的地方（吸球距離太遠、從網下穿過、穿過攔網沒判定…）。
-//   node tests/node/fuzz/attack.mjs [--team 4|6] [--n 次數] [--seed 種子] [--only 條件JSON] [--dump 檔名]
+//   node tests/node/fuzz/attack.mjs [--n 次數] [--seed 種子] [--only 條件JSON] [--dump 檔名]
 import { createSim, reseed } from '../headless.mjs';
 import { writeFileSync } from 'node:fs';
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
-const TEAM = +opt('--team', 4), NT = +opt('--n', 600), SEED = +opt('--seed', 3), ONLY = JSON.parse(opt('--only', '{}')), DUMP = opt('--dump', ''), AIMSEL = opt('--aims', '') ? opt('--aims', '').split(',') : null, REP = +opt('--rep', 0),   /* --rep N：每 N 球重開一場（對方從頭學起） */ FROM = +opt('--from', 0);
+const NT = +opt('--n', 600), SEED = +opt('--seed', 3), ONLY = JSON.parse(opt('--only', '{}')), DUMP = opt('--dump', ''), AIMSEL = opt('--aims', '') ? opt('--aims', '').split(',') : null, REP = +opt('--rep', 0),   /* --rep N：每 N 球重開一場（對方從頭學起） */ FROM = +opt('--from', 0);
 
-const sim = await createSim({ seed: SEED, teamSize: TEAM });
+const sim = await createSim({ seed: SEED });
 const { W, imp, HOOKS } = sim;
 const { INTENT } = await imp('sim/intent.js');
 const { newBall, predict } = await imp('sim/ball/physics.js');
@@ -18,7 +18,6 @@ const { jumpProf, timeToApex } = await imp('sim/player/motion.js');
 const { HANDUP, NETH, M, BR } = await imp('data/court.js');
 const { blockRects, BSTAT } = await imp('sim/duel/attackBlock.js');
 const { team, sd } = await imp('sim/world.js');
-const { backRow } = await imp('sim/rules/rotation.js');
 const { laneFor } = await imp('sim/actions/set.js');
 const { QB_H, qbK } = await imp('sim/player/jump.js');
 const { isQ } = await imp('data/sets.js');
@@ -61,7 +60,7 @@ const bad = (v) => !Number.isFinite(v);
 function trial(cfg) {
   const ME = W.ME, O = 1 - ME;
   setupServe(O); W.state = 'play'; W.ball = newBall(); W.PC = {}; // 對方發球、我方接發（發球的人站在底線外，不能是我方舉球員）
-  const mine = team(ME), p = mine.find(q => q.role === cfg.role && !backRow(q)) || mine.find(q => q.role === cfg.role);
+  const mine = team(ME), p = mine.find(q => q.role === cfg.role) || mine.find(q => q.role === cfg.role);
   for (const q of W.players) { q.human = false; q.stun = 0; }
   p.human = true; W.human = p; p.reqType = cfg.type;
   const setter = mine.find(q => q.role === 'set'), passer = mine.find(q => q !== p && q !== setter) || setter;
@@ -108,8 +107,8 @@ function trial(cfg) {
     }
     // --- 強制攔網人數 ---
     if (cfg.nb !== 'ai' && b.lastTeam === ME && b.touches === 2 && !hitAt && takeoff) {
-      const opp = team(O).filter(q => !backRow(q)).sort((a, c) => Math.abs(a.z - takeoff.z) - Math.abs(c.z - takeoff.z));
-      const all = TEAM === 6 ? opp : team(O).slice().sort((a, c) => (a.role === 'set') - (c.role === 'set') || Math.abs(a.z - takeoff.z) - Math.abs(c.z - takeoff.z));
+      const opp = team(O).slice().sort((a, c) => Math.abs(a.z - takeoff.z) - Math.abs(c.z - takeoff.z));
+      const all = team(O).slice().sort((a, c) => (a.role === 'set') - (c.role === 'set') || Math.abs(a.z - takeoff.z) - Math.abs(c.z - takeoff.z));
       const use = all.slice(0, cfg.nb), rest = team(O).filter(q => !use.includes(q));
       const fz = takeoff.z + (aimT.z - takeoff.z) * (Math.abs(takeoff.x) / (Math.abs(takeoff.x) + Math.abs(aimT.x)));
       forced = use;
@@ -179,7 +178,7 @@ if (DUMP) writeFileSync(DUMP, JSON.stringify(out));
 // ---------- 摘要 ----------
 const cnt = (arr, f) => { const m = {}; for (const r of arr) { const k = f(r); m[k] = (m[k] || 0) + 1; } return Object.entries(m).sort((a, b) => b[1] - a[1]); };
 const short = r => r.result.replace(/^(WIN|LOSE):.*/, (m, a) => a + (r.block ? '/' + r.block.split(',')[0] : '') + (/WIN/.test(m) ? '' : '') + ':' + r.result.split(':')[1].split('/')[0]);
-console.log(`== ${TEAM} 人制，${out.length} 球 ==`);
+console.log(`== ${out.length} 球 ==`);
 console.log('結果', JSON.stringify(cnt(out, short).slice(0, 25)));
 const flags = {}; for (const r of out) for (const f of new Set(r.flags || [])) { const k = f.split(':')[0].replace(/>.*/, '>'); (flags[k] = flags[k] || []).push(r); }
 console.log('可疑', Object.entries(flags).map(([k, v]) => k + ' ' + v.length).join('、') || '無');

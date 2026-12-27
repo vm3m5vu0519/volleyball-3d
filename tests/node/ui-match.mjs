@@ -1,5 +1,5 @@
 // 比賽開場和比賽中的字（手機橫向 844×390，觸控）：開場動畫 4 秒內看到選單、開賽三種字卡一次只出現一種、點一下換下一種、
-//   訊息固定在比分牌下面不疊、6 人制站位說明 4 秒後收掉、自己的先發頭像是立繪
+//   訊息固定在比分牌下面不疊、自己的先發頭像是立繪
 // 用法：node build.mjs && node tests/node/ui-match.mjs [輸出資料夾=out/ui-match]
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { chromium } from '@playwright/test'; import { serve } from './serve.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), OUT = path.join(ROOT, process.argv[2] || 'out/ui-match'); fs.mkdirSync(OUT, { recursive: true });
@@ -21,9 +21,8 @@ await p.waitForFunction(() => document.querySelector('#oppIntro.on'), null, { ti
 ok(!(await ev(() => __tx.some(x => /^對手(打法|戰術)/.test(x[1])))), '「對手戰術」「對手打法」那兩行沒有再疊上來');
 // 3. 得分訊息：固定位置、在比分牌下面、字夠大
 await ev(() => { __tx.length = 0; PRES.msgs.push({ text: '紅隊得分！', col: '#fff', t: 1.6 }); }); await p.waitForTimeout(700); await shot('3-訊息'); { const y = await ev(() => [...new Map(__tx.filter(x => /得分！/.test(x[1])).map(x => [x[1], x.slice(2)]))]); ok(y.length && y.every(x => x[1][0] > 60 && x[1][1] >= 15), '訊息的高度和字級 ' + JSON.stringify(y)); }
-// 4. 點一下就換下一種；6 人制站位說明
-await ev(() => toMenu('vMenu')); await p.waitForTimeout(600); await ev(() => { S.team = 6; MATCH.mode = 'free'; show('vPrep'); document.getElementById('pGo').click(); }); await p.waitForFunction(() => document.getElementById('teamIntro'), null, { timeout: 15000 }); await p.waitForTimeout(400); await p.touchscreen.tap(422, 330); await p.waitForTimeout(250);
+// 4. 點一下就換下一種
+await ev(() => toMenu('vMenu')); await p.waitForTimeout(600); await ev(() => { MATCH.mode = 'free'; show('vPrep'); document.getElementById('pGo').click(); }); await p.waitForFunction(() => document.getElementById('teamIntro'), null, { timeout: 15000 }); await p.waitForTimeout(400); await p.touchscreen.tap(422, 330); await p.waitForTimeout(250);
 ok(await ev(() => !document.getElementById('teamIntro') && !!document.querySelector('#oppIntro.on')), '點一下：先發收掉、換對手'); await p.touchscreen.tap(422, 330); await p.waitForTimeout(250); ok(await ev(() => !document.querySelector('#oppIntro.on')), '再點一下：對手也收掉');
-await ev(() => { PRES.msgs = []; }); ok(await ev(() => !PRES.paused && document.getElementById('vPause').hidden), '點掉字卡不會跳出暫停'); await p.waitForTimeout(500); await shot('4-六人制-開始'); const pos = await ev(() => __tx.some(x => /號位/.test(x[1]))); await ev(() => { window.__manual = true; const t = WORLD.time, P = WORLD.human.pos; for (let i = 0; i < 3000 && WORLD.time - t < 4.6 && WORLD.human.pos === P; i++) { snap(); update(STEP); } window.__pos = P; window.__manual = false; });   // 軟體繪圖很慢，直接把比賽時間往前推
-{ const r = await ev(() => { const P = window.__pos; return new Promise(k => { __tx.length = 0; setTimeout(() => k({ same: P === WORLD.human.pos, on: __tx.some(x => /號位/.test(x[1])), n: __tx.length }), 700); }); }); await shot('4-六人制-之後'); ok(pos, '開始時有站位說明'); ok(!r.on || !r.same, '4 秒後收掉 ' + JSON.stringify(r)); }
+await ev(() => { PRES.msgs = []; }); ok(await ev(() => !PRES.paused && document.getElementById('vPause').hidden), '點掉字卡不會跳出暫停'); await p.waitForTimeout(500); await shot('4-開始');
 ok(!errs.length, '沒有網頁錯誤 ' + [...new Set(errs)].join(' / ')); await b.close(); S0.close && S0.close(); console.log(bad ? `${bad} 項失敗` : '全部通過'); process.exit(bad ? 1 : 0);

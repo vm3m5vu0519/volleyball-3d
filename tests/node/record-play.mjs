@@ -29,7 +29,7 @@ await page.addInitScript(() => {
         const W = WORLD, h = W.human, B = W.ball;
         if (h && h.human && B && (W.state === 'play' || W.state === 'serve' || W.state === 'point')) {
           const held = ACTS.filter(a => L.A(a)), trig = ACTS.filter(a => L.T(a));
-          const mk = (typeof MATCH !== 'undefined' ? MATCH.mode + '/' + (MATCH.diff || []).join(',') + '/' + MATCH.teamSize : '') + '/' + h.role;
+          const mk = (typeof MATCH !== 'undefined' ? MATCH.mode + '/' + (MATCH.diff || []).join(',') : '') + '/' + h.role;
           if (mk !== lastMatch) { lastMatch = mk; buf.push(JSON.stringify({ k: 'match', at: Date.now(), info: mk, me: W.ME, name: h.ch && h.ch.name })); }
           const sc = W.score.join(':'); if (sc !== lastSc) { lastSc = sc; buf.push(JSON.stringify({ k: 'score', t: r2(W.time), sc })); }
           // 自己碰到球（接、舉、扣、吊、攔、發）：記下動作和品質

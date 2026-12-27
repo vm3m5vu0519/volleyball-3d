@@ -1,6 +1,6 @@
 // 無畫面模擬：在 Node 直接載入 src/sim（不開瀏覽器、不打包），跑 AI 對 AI 的比賽。
 // 給 mass.mjs（大量統計）用；畫面、音效、輸入、連線都換成什麼都不做的假實作。
-//   const sim = await createSim({ seed, diff, teamSize });  sim.newMatch(); sim.step();  sim.W（WORLD）…
+//   const sim = await createSim({ seed, diff });  sim.newMatch(); sim.step();  sim.W（WORLD）…
 // 注意：模組只會載入一次，同一個 process 只能有一個模擬世界。
 
 // 可重現的亂數（mulberry32）。rnd 在 core/math.js 載入時就綁定 Math.random，所以要在 import 之前換掉
@@ -9,7 +9,7 @@ let _s = 1;
 export function reseed(s) { _s = s >>> 0 || 1; }
 Math.random = () => { _s = (_s + 0x6D2B79F5) >>> 0; let t = _s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-// 瀏覽器全域：localStorage（設定、角色檔案）、window（ptWin、GYM）
+// 瀏覽器全域：localStorage（設定、角色檔案）、window
 const mem = new Map();
 globalThis.localStorage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
 globalThis.window = globalThis;
@@ -47,7 +47,6 @@ export async function createSim(opt = {}) {
     // 開一場新比賽：全部 AI；diff 套在對手（藍隊）
     newMatch(o = {}) {
       MATCH.mode = o.mode || 'free'; if (o.school) MATCH.school = o.school; S.diff = o.diff || opt.diff || 'normal'; S.win = o.win || 25;
-      S.team = o.teamSize || opt.teamSize || 4;
       lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = !(o.profile ?? opt.profile);  // 預設不套角色檔案（玩家那位用模板能力，數據跟以前一樣）
       newGame(); for (const p of WORLD.players) p.human = false;  // 跟 trace.mjs 的 ai 情境一樣：WORLD.human 還指著那位球員，只是改成 AI 控制
     },

@@ -8,7 +8,7 @@ export const EPS = { pos: .3, nor: .12, hairNor: .3, uv: .003, ex: .15, line: .3
 // 全身用的門檻（用法二）：fitMesh 裡寫 thin(b, { eps: BODY })
 export const BODY = { pos: .4, nor: .15, hairNor: .6, row: 20, ex: .4, shade: .2, line: .6, w: .25 }
 // 表面貼著薄片（花紋、縫線、鞋帶）的套件收緊一點，底下的面變粗薄片才不會陷進去
-export const PART = { band: .3, shoes: .6, top: .6, shorts: .3, knee: .55, coat: .35, arm: .3, gloves: .3, elbow: .6, strap: .6, chain: .6, hair: 2.5, ear: .08, clip: .3 }
+export const PART = { band: .3, shoes: .75, top: .6, shorts: .3, knee: .55, coat: .65, arm: .3, gloves: .3, elbow: .6, strap: .6, chain: .6, hair: 4, ear: .08, clip: .3 }
 // 會彎的套件：骨頭權重照直線內插最多差多少。太鬆的話鼠蹊、膝蓋的環狀線會被拿光，抬腿時大腿變方、護膝裂開
 export const BEND = { base: .08, shorts: .08, knee: .1 }
 export function thin(b, { eps = {}, part = PART, keep = ['hand', 'gloves'], protect, only } = {}) {

@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "build": "node tools/check-layers.mjs --strict && node build.mjs",
+    "build": "node tools/check-layers.mjs --strict && node --no-warnings tools/check-data.mjs && node build.mjs",
     "serve": "node tests/node/serve.mjs 8765",
     "stage": "node tools/stage-server.mjs",
     "compare": "node tests/node/compare.mjs",

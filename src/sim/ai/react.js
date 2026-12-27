@@ -13,6 +13,7 @@ import { predict } from '../ball/physics.js';
 import { jumpProf } from '../player/motion.js';
 import { WORLD, sd, team } from '../world.js';
 import { talk } from '../feedback.js';
+import { K, KP, kDone } from '../skills/kit.js';
 import { hasT } from '../../data/traits.js';
 
 export const RSTAT2={commit:0,free:0,replan:0,setRead:0,bite:0,seen:0,noB:0,mark:0,guess:0,guessHit:0}; // 測試用：各種反應發生的次數
@@ -39,8 +40,8 @@ export function biteBlock(t,front,hh,pre){const B=WORLD.ball,o=1-t,S=B.serial,DT
       if(WORLD.time-(q['biteT'+t]??-9)<1.1)continue;q.fkT=WORLD.time;
       // 後排也看到了：照可信度決定要不要改成防他（站位、分區以他為中心）。一開始約六成、搶過幾次之後幾乎一定
       const b=front.find(b=>b.mark&&b.mark.s===S&&b.mark.q===q&&free(b))||near();if(!b){RSTAT2.noB++;continue;} /* 這一格沒有空的攔網手（還沒回到網前、已經要跳別人）：他還在空中就下一格再看 */q['biteT'+t]=WORLD.time;RSTAT2.seen++;
-      const marked=b.mark&&b.mark.s===S,pr=hasT(b,'reader')?jbOf(q)*jbOf(q)*1.6:BITE0*tg('fake')*D(b).blk*aiBlockJumpMul(b)*biteK(q); /* 讀心：只在他常常真的打的時候才跟 */
-      if(rnd()>(marked?Math.max(pr,.85):pr)){if(marked)b.mark=null;else if(jbOf(q)<.36&&rnd()<.6)talk(b,['假的！','不會再上當！','別理他！']);continue;}RSTAT2.bite++;q.fkB=b;if(!marked&&jbOf(q)>=JB_MARK)talk(b,['又是他！','他要打！']);b.mark={s:S,q};b.blockTried=S;
+      const marked=b.mark&&b.mark.s===S,pr=hasT(b,'reader')?jbOf(q)*jbOf(q)*1.6:BITE0*tg('fake')*D(b).blk*aiBlockJumpMul(b)*biteK(q)*(1+(KP(q,'fake').bite||0)); /* 讀心：只在他常常真的打的時候才跟 */
+      if(rnd()>(marked?Math.max(pr,.85):pr)){if(marked)b.mark=null;else if(jbOf(q)<.36&&rnd()<.6)talk(b,['假的！','不會再上當！','別理他！']);continue;}RSTAT2.bite++;q.fkB=b;K(q,'fake');kDone(q,'fake',{q:1,foe:b});if(!marked&&jbOf(q)>=JB_MARK)talk(b,['又是他！','他要打！']);b.mark={s:S,q};b.blockTried=S;
       const th=q.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.12+(rnd()-.5)*aiBlockTimingSpread(b));}
     else if(!pre&&q.y===0&&jbOf(q)>=JB_MARK&&q.markS!==S&&Math.abs(q.x)<3.2&&(q.loadT>0||(q.vx||0)*-sd(o)>1.5)){q.markS=S;const b=near();if(!b||rnd()>clamp((jbOf(q)-.4)*1.6,0,.9)*D(b).read)continue;RSTAT2.mark++;b.mark={s:S,q};talk(b,['盯住他！','看好他！']);}}
   return DT.q[t];}

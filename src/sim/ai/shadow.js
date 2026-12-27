@@ -11,13 +11,13 @@ import { MATE_MAXL } from '../../data/proficiency.js';
 import { POLICY } from './policy.js';
 import { ATK_N, SRV_N, atkAct, atkFeat, netProb, pickP, srvAct, srvFeat } from './shadowNet.js';
 import { WORLD, sd, team, zm } from '../world.js';
-import { MATCH } from '../modes/config.js';
+import { ownProf } from '../modes/config.js';
 import { hasT } from '../traits.js';
 const HN=8,G={get W(){return WORLD;},team,sd,zm},APP_MAX=.8;
 let hist=null,myAtk=null,mySrv=null;
 export const isShadow=p=>!!p&&!p.human&&hasT(p,'shadow');
 export const isMirror=p=>!!p&&!p.human&&hasT(p,'mirror');
-export const isApprentice=p=>!!p&&!p.human&&p.team===WORLD.ME&&(p.mateLv|0)>0&&MATCH.mode!=='net';
+export const isApprentice=p=>!!p&&!p.human&&p.team===WORLD.ME&&(p.mateLv|0)>0&&ownProf();
 export const appChance=p=>Math.min(APP_MAX,(p.mateLv|0)/MATE_MAXL*APP_MAX);
 // 哪一個網路、歷史記在哪：影子／倒影各一份（每隊），徒弟每個人一份
 const slot=p=>isShadow(p)?['s'+p.team,SHADOW_NET]:isMirror(p)?['m'+p.team,SHADOW_ME]:['a'+p.team+p.role,SHADOW_ME];

@@ -45,8 +45,11 @@ const SA_SC={
   rain:()=>saR(0,0,1600,540,'#6a7f9c')+saR(0,0,1600,160,'#54688a')+saP('M0 130q140 60 300 10t330 10t360-10t330 20t280-20l0-140l-1600 0z','#465878')+saR(420,220,760,300,'#8a98b0')+saP('M380 230L800 130L1220 230z','#5a6a88')+saN(5,i=>saR(470+i*140,280,90,90,'#ffe7a0',4))+saR(730,400,140,120,'#465878')+saN(3,i=>saC(120+i*50,380-(i%2)*50,90,'#5a8a78')+saC(1380+i*60,370-(i%2)*50,96,'#5a8a78'))+saR(130,430,24,90,'#4a4a5a')+saR(1420,430,24,90,'#4a4a5a')
     +saR(0,512,1600,388,'#5f6f8a')+saN(5,i=>`<ellipse cx="${180+i*320}" cy="${600+(i%2)*90}" rx="150" ry="20" fill="#8aa4c4"/>`)+saN(70,i=>saL(`M${saH(i,7)*1650} ${saH(i,8)*860}l-14 50`,'#dcecff',3.500,.6)),
 };
-export const sceneArt=id=>`<svg class="scArt" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(SA_SC[id]||SA_SC.gym)()}</svg>`;
-export const SCENE_IDS=Object.keys(SA_SC);
+// 場景先用圖（skins/_temp/art/scene/，2026-12-27，暫時版），載不到才畫向量的那張
+const saBad=new Set(),saUrl=id=>`skins/_temp/art/scene/${SA_SC[id]?id:'gym'}.webp`;
+export function scenePre(ids){if(typeof Image!=='undefined')for(const id of new Set(ids))if(!saBad.has(id))new Image().src=saUrl(id);}
+export function init_ui_sceneArt(){document.addEventListener('error',e=>{const s=e.target;if(!s||!s.matches||!s.matches('img.scArt'))return;saBad.add(s.dataset.sc);s.outerHTML=sceneArt(s.dataset.sc);},true);}
+export const sceneArt=id=>!saBad.has(id)?`<img class="scArt" data-sc="${id}" src="${saUrl(id)}" alt="" draggable="false">`:`<svg class="scArt" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(SA_SC[id]||SA_SC.gym)()}</svg>`;
 // 道具：200×200，平塗
 const SA_PR={
   poster:saR(30,10,140,180,'#ffefc4',4)+saR(42,24,116,80,'#ff8a3c',4)+saC(100,64,28,'#fff')+saL('M76 60q24 14 48-6M92 38q-6 26 10 52','#ff8a3c',5)+saR(48,116,104,12,'#c0563a',4)+saR(48,138,80,9,'#d8bc88',4)+saR(48,156,94,9,'#d8bc88',4)+`<rect x="76" y="0" width="52" height="20" fill="#fff" opacity=".8" transform="rotate(-6 100 10)"/>`,

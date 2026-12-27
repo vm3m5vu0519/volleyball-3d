@@ -6,9 +6,10 @@ import json,re,sys,os
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 from scipy import ndimage as nd
-src=open('src/data/lobbyArt.js',encoding='utf8').read()
+import glob
+src='\n'.join(open(f,encoding='utf8').read() for f in glob.glob('src/data/chars/*.js') if not f.endswith('index.js'))
 A={}
-for m in re.finditer(r"\{id:'(\w+)'.*?url:'([^']+)',w:(\d+),h:(\d+),face:\[([^\]]+)\],expr:\{url:'([^']+)',box:\[([^\]]+)\]",src,re.S):
+for m in re.finditer(r"\bid:'(\w+)'.*?url:'([^']+)',w:(\d+),h:(\d+),face:\[([^\]]+)\],\s*expr:\{url:'([^']+)',box:\[([^\]]+)\]",src,re.S):
   A[m[1]]=dict(url=m[2],face=[float(x) for x in m[5].split(',')],box=[float(x) for x in m[7].split(',')])
 # c＝髮尾、內層的顏色；tol＝顏色差多少以內算頭髮；box＝頭髮可能在的範圍（量格線框的，佔圖寬、圖高），衣服跟頭髮同色的人靠它分開；drop＝被手臂袖子擋住又露出來的那段，從哪個高度才開始動
 X={'haru':dict(c=['#ff8a3a','#f0701a'],tol=20,box=[[.3,0,.8,0,.8,.165,.62,.165,.55,.17,.35,.172]]),

@@ -2,6 +2,8 @@
 import { angDiff, clamp } from '../../core/math.js';
 import { COL } from '../../data/court.js';
 import { ROLES } from '../../data/roles.js';
+import { SCHOOLS } from '../../data/tournament.js';
+import { MATCH } from '../../sim/modes/config.js';
 import { S } from '../../model/settings.js';
 import { PRES } from '../../sim/pres.js';
 import { WORLD } from '../../sim/world.js';
@@ -22,8 +24,10 @@ import { animeMat, animeOutline, toonKind } from './toon.js';
 export let RT, HP, HL, BLOBM, BLOBG;
 
 export let rigs=[];
+// 球衣顏色：全國大賽的對手穿自己學校的（data/tournament.js 的 kit），其他照紅隊、藍隊
+const kitOf=p=>{const s=MATCH.mode==='tour'&&p.team!==WORLD.ME&&SCHOOLS[MATCH.school];return s&&s.kit?s.kit:COL[p.team];};
 export function buildRig(p,sc=scene){
-  const c=COL[p.team],root=new TH.Group(),hips=new TH.Group();hips.position.y=HIPY;root.add(hips);
+  const c=kitOf(p),root=new TH.Group(),hips=new TH.Group();hips.position.y=HIPY;root.add(hips);
   const body=tm(c.shirt),dark=tm(c.dark),skin=tm('#f1c9a5');const simple=[];
   const add=(par,geo,mat,x=0,y=0,z=0)=>{const o=new TH.Mesh(geo,mat);o.position.set(x,y,z);par.add(o);simple.push(o);return o;};
   const legs=[-1,1].map(s=>{const th=new TH.Group();th.position.set(s*.092,-.06,0);hips.add(th);add(th,capsule(.075,L1),dark);
@@ -54,7 +58,7 @@ function keepToon(m){const c0=m.clone;m.clone=()=>{const c=c0.call(m);c.onBefore
 export function attachGLB(R,p,hair){
   const sk=skinOf(p),src=sk?sk.gltf:PRES.GLBSRC;
   if(!src||!TH.SkeletonUtils)return false;
-  const c=COL[p.team],m=TH.SkeletonUtils.clone(src.scene);
+  const c=kitOf(p),m=TH.SkeletonUtils.clone(src.scene);
   // 自訂角色：保留原本的貼圖和顏色，只換成卡通光影；預設人偶：用隊伍顏色
   const toon=(o,mt)=>{if(!mt)return mt;const nm=(mt.name||'')+' '+(o.name||''),flat=/face|eye|mouth|brow|lash/i.test(nm);const n=new TH.MeshToonMaterial({color:mt.color?mt.color.clone():new TH.Color('#fff'),map:mt.map||null,gradientMap:gmS,skinning:!!o.isSkinnedMesh,
       transparent:!!mt.transparent,opacity:mt.opacity??1,alphaTest:mt.alphaTest||(mt.transparent?.05:0),side:mt.side??TH.FrontSide,emissive:mt.emissive?mt.emissive.clone():new TH.Color(0),emissiveMap:mt.emissiveMap||null});n.name=mt.name;const kd=toonKind(mt.name,o.name);animeMat(n,sk&&sk.flatHair&&kd==='hair'?'flat':kd);if(sk)keepToon(n);   /* 髮片頭髮（sk.flatHair）：明暗已經畫在貼圖上，不再照每片的方向算光、不描邊，否則遠看是一片雜點 */n.userData.wasT=!!mt.transparent;   /* 動漫風著色：view/character/toon.js */n.userData.op0=mt.opacity??1;if(mt.transparent)n.depthWrite=false;return n;};

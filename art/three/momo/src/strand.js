@@ -37,14 +37,14 @@ function paint(x, i, s, r, no, K) {
     // 兩側往下收的一點暗，髮片才有圓度
     x.fillStyle = across([[0, s.shade, .5], [.1, s.shade, .16], [.24, s.shade, 0], [.8, s.shade, 0], [1, s.shade, .42]]); x.fillRect(X, Y, W, H)
     // 髮縫：一條由細到粗再收尖的深色縫，加一條短的細線；髮根那一端淡出
-    const u = [.3, .7, .42, .6][no % 4] + .06 * (r() - .5), v0 = .4 + .12 * r(); streak([[u - .02, v0], [u + .03 * (r() - .5), .72], [u + .04, .98]], 6 + 2.5 * r(), s.line, .9, { peak: .7 }); if (no % 2) { const e = u > .5 ? .24 : .8; streak([[e, .26], [e + .02, .45], [e, .64]], 2.6, s.line, .55, { peak: .5 }) }
+    const u = [.3, .7, .42, .6][no % 4] + .06 * (r() - .5), v0 = .4 + .12 * r(); streak([[u - .02, v0], [u + .03 * (r() - .5), .72], [u + .04, .98]], 5 + 2 * r(), s.line, .8, { peak: .7 }); if (no % 2) { const e = u > .5 ? .24 : .8; streak([[e, .26], [e + .02, .45], [e, .64]], 2.6, s.line, .55, { peak: .5 }) }
     // 束的邊：只畫一側，根部沒有、越往下越明確
-    streak([[.025, .3], [.03, .7], [.04, 1.02]], 9, s.line, .92, { peak: .75 })
+    streak([[.025, .3], [.03, .7], [.04, 1.02]], 6.5, s.line, .85, { peak: .75 })
   }
-  // 高光：一叢尖齒，中間的長、兩邊的短；每一格的根數、寬窄、高低都不同
-  if (s.band) { const c = lerp(...BAND, .5), h = (BAND[1] - BAND[0]) / 2, big = s.band > .7, n = big ? 4 + no % 3 : 2 + no % 2, a = (big ? .2 : .36) + .1 * r(), z = big ? .82 - .12 * r() : .6 + .1 * r()
-    for (let j = 0; j < n; j++) { const t = (j + .5 + .3 * (r() - .5)) / n, u = lerp(a, z, t), e = 1 - Math.abs(t * 2 - 1) ** 1.6 * .75, w = (z - a) / n * (.42 + .3 * r()), up = h * (.3 + .3 * r()) * e, dn = h * (.45 + .55 * r()) * e * (big ? 1 : .6), k = (r() - .5) * .02
-      x.fillStyle = hexA(s.hi, 1); x.beginPath(); for (const [du, dv] of [[-w, -.1 * up], [-w * .55, -up * .8], [-w * .1, -up * .35], [w * .5, -up], [w, -.15 * up], [w * .55, dn * .35], [k, dn], [-w * .5, dn * .3]]) x.lineTo(U(u + du), V(c + dv)); x.fill() } }
+  // 高光（2026-12-26 第五輪，跟雪同一種）：橫過整束的一條柔帶，上緣柔、下緣兩三個長短不同的短尖，相鄰的髮束接得起來
+  if (s.band) { const c = lerp(...BAND, .5), h = (BAND[1] - BAND[0]) / 2, big = s.band > .7, a = .03 + .06 * r(), z = .9 + .08 * r()
+    const T = Array.from({ length: big ? 4 : 2 }, (_, j) => [(j + .35 + .3 * r()) / (big ? 4 : 2), .15 + .6 * r(), .10 + .07 * r()]), k = .62 + .4 * r(), dy = h * .35 * (r() - .5), path = m => { x.beginPath(); for (let j = 0; j <= 40; j++) { const t = j / 40; x.lineTo(U(lerp(a, z, t)), V(c + dy - h * m * k * .62 * Math.sin(Math.PI * t) ** .28)) } for (let j = 40; j >= 0; j--) { const t = j / 40, sp = T.reduce((n, [p, l, w]) => Math.max(n, l * Math.max(0, 1 - Math.abs(t - p) / w)), 0); x.lineTo(U(lerp(a, z, t)), V(c + dy + h * m * k * (.22 + .8 * sp) * Math.sin(Math.PI * t) ** .28)) } x.fill() }
+    x.fillStyle = hexA(s.glow, .75); soft(9); path(1.12); x.fillStyle = hexA(s.hi, .85); soft(3.2); path(.9); soft(0) }
   x.restore()
 }
 // 縱向座標：讓貼圖裡的高光落在這一束的 at（0～1）那裡，實際高度是 tall（單位跟模型一樣）
@@ -56,9 +56,9 @@ const LIT = -3 // 固定陰影給負的：永遠是亮面，暗部只由貼圖�
 // span 橫向只用貼圖的哪一段（很細的髮絲用 [.3, .7]，不然兩側的暗邊會佔滿整根）、id 第幾束（有給就照編號決定左右對調、高光的高低和長短）
 export function lockMesh(b, { pts, tile = 0, band = null, tall = 9, nF = 6, cup = .25, flip = false, nor = null, line = 1, skin, span = [0, 1], id = null }) {
   const m = pts.length - 1, arc = [0]; for (let i = 1; i <= m; i++) arc.push(arc[i - 1] + Math.hypot(...sub(pts[i].p, pts[i - 1].p))); const L = arc[m] || 1, rows = []
-  if (id != null) { if (hash(id) < .5) flip = !flip; if (band != null) { band = clamp(band + (hash(id, 1) - .5) * tall * .5 / L); tall *= .75 + .5 * hash(id, 2) } }
+  if (id != null) { if (hash(id) < .5) flip = !flip; if (band != null) { band = clamp(band + (hash(id, 1) - .5) * tall * .1 / L); tall *= .92 + .16 * hash(id, 2) } }
   const V = bandMap(L, band, tall), put = (p, n, u, v, q, ln) => { const i = b.vert(p, 'paint', [q.row ?? 0, LIT, ln], uvOf(tile, lerp(...span, flip ? 1 - u : u), v), q.skin || skin(q)); b.n.splice(i * 3, 3, ...n); return i }
-  for (let i = 0; i <= m; i++) { const q = pts[i], t = arc[i] / L, d = unit(sub(pts[Math.min(m, i + 1)].p, pts[Math.max(0, i - 1)].p)), n = unit(add(q.n, d, -dot(q.n, d))), s = cross(d, n), R = { f: [], k: [] }, ln = line * smooth(0, .3, t) * lerp(.35, 1, smooth(1, .75, t))
+  for (let i = 0; i <= m; i++) { const q = pts[i], t = arc[i] / L, d = unit(sub(pts[Math.min(m, i + 1)].p, pts[Math.max(0, i - 1)].p)), n = unit(add(q.n, d, -dot(q.n, d))), s = cross(d, n), R = { f: [], k: [] }, ln = line * .8 * smooth(0, .3, t) * lerp(.35, 1, smooth(1, .75, t))
     const pos = (u, h) => { const x = u * 2 - 1; return add(add(q.p, s, x * q.w), n, h * q.th * (1 - x * x) - cup * q.w * x * x) }
     for (let j = 0; j <= nF; j++) { const u = j / nF, p = pos(u, 1), nn = nor ? nor(p, { ...q, n }) : unit(add(n, s, (u * 2 - 1) * .5)); R.f.push(put(p, nn, u, V(t), q, ln)); if (j === nF >> 1) R.k.push(put(pos(u, -.45), nn.map(v => -v), .08, V(t), q, ln * .6)) }
     rows.push(R) }

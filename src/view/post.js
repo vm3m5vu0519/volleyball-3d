@@ -1,6 +1,7 @@
 // 後製：光暈、調色
 import { S } from '../model/settings.js';
 import { HOOKS } from '../sim/hooks.js';
+import { arenaFrame } from './arena.js';
 import { boardFrame } from './crowd.js';
 import { marksFrame } from './fx/marks.js';
 import { netFrame } from './netMesh.js';
@@ -24,7 +25,7 @@ export function fxSetup(){if(FX.comp!==null||!renderer||!TH.EffectComposer||!TH.
   const c=new TH.EffectComposer(renderer,rt);c.addPass(new TH.RenderPass(scene,cam));
   /* 光暈用四分之一解析度算（本來就是糊的，看不出差別，省下整串模糊的時間） */FX.bloom=new TH.UnrealBloomPass(new TH.Vector2(sz.x/4,sz.y/4),.28,.4,.93);c.addPass(FX.bloom);
   GradeShader.uniforms.edgeC.value=new TH.Color();FX.grade=new TH.ShaderPass(GradeShader);c.addPass(FX.grade);{const f=FX.bloom.setSize;FX.bloom.setSize=function(w,h){f.call(this,w/2,h/2);};}FX.comp=c;}catch(e){FX.comp=false;}}
-export function fxRender(dt){if(typeof HOOKS.fx2Frame==='function')HOOKS.fx2Frame(dt);boardFrame();netFrame(dt);marksFrame(dt);
+export function fxRender(dt){if(typeof HOOKS.fx2Frame==='function')HOOKS.fx2Frame(dt);arenaFrame();boardFrame();netFrame(dt);marksFrame(dt);
   if(S.gfx>=1&&FX.comp===null)fxSetup();
   if(S.gfx>=1&&FX.comp){const sz=renderer.getDrawingBufferSize(new TH.Vector2());if(FX.comp._w!==sz.x||FX.comp._h!==sz.y){FX.comp._w=sz.x;FX.comp._h=sz.y;FX.comp.setSize(sz.x/renderer.getPixelRatio(),sz.y/renderer.getPixelRatio());FX.comp.setPixelRatio&&FX.comp.setPixelRatio(renderer.getPixelRatio());}
     FX.bloom.enabled=S.gfx>=1;FX.bloom.strength=S.gfx>=2?.18:.12;FX.comp.render(dt);}

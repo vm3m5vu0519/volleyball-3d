@@ -24,9 +24,9 @@ const DRIVER = `async (o)=>{
   const tagOf=p=>p.stun>0?'stun':p.dive>0?'dive':p.rec>0?'getup':p.swing>0?p.pose:p.loadT>0?'load':p.landT>0?'land':p.y>0?'air':p.ready?'ready':Math.hypot(p.vx,p.vz)>.12?'run':'idle';
   const trig=p=>{const sp=Math.hypot(p.vx,p.vz),po=p.swing>0?p.pose:'';
     if(o.want.spike&&left.spike>0&&p.y>.3&&p.vy<2.6&&ball&&ball.setInfo&&ball.setInfo.hitter===p)return 'spike';
-    if(o.want.block&&left.block>0&&p.y>.02&&p.vy>2&&Math.abs(p.x)<1.4&&state==='play'&&ball&&ball.lastTeam!==p.team&&Math.sign(ball.x)!==sd(p.team))return 'block';if(o.want.stun&&p.stun>0)return 'stun';if(o.want.lose&&state==='point'&&stT>.3&&stT<.4&&p.team!==window.ptWin&&p.y<=0&&p.dive<=0&&p.rec<=0)return 'lose';
+    if(o.want.block&&left.block>0&&p.y>.02&&p.vy>2&&Math.abs(p.x)<1.4&&state==='play'&&ball&&ball.lastTeam!==p.team&&Math.sign(ball.x)!==sd(p.team))return 'block';if(o.want.stun&&p.stun>0)return 'stun';if(o.want.lose&&state==='point'&&stT>.3&&stT<.4&&p.team!==serveTeam&&p.y<=0&&p.dive<=0&&p.rec<=0)return 'lose';
     if(p.loadT>0&&p.y<=0)return 'jump';if(p.dive>0)return 'dive';if(po==='bump'||po==='dig')return 'bump';if(po==='over')return 'over';
-    if(state==='serve'&&server===p&&ball&&ball.toss)return 'serve';if(state==='point'&&stT>.4&&stT<.55&&p.team===window.ptWin&&p.y<=0&&p.dive<=0&&p.rec<=0)return 'point';/* 得分慶祝：等撲球、落地這些收完才開始拍，只拍贏的那一隊 */
+    if(state==='serve'&&server===p&&ball&&ball.toss)return 'serve';if(state==='point'&&stT>.4&&stT<.55&&p.team===serveTeam&&p.y<=0&&p.dive<=0&&p.rec<=0)return 'point';/* 得分慶祝：等撲球、落地這些收完才開始拍，只拍贏的那一隊 */
     if(p.y<=0&&sp>3.2&&state==='play')return 'run';if(p.ready&&p.y<=0&&sp<.3&&state==='play')return 'ready';return null;};
   let cap=null;
   const shoot=()=>{const p=players[cap.j],a=cap.yaw+o.ang;render(0);

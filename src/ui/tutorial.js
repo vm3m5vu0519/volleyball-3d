@@ -40,15 +40,17 @@ const touchName=(a,k)=>a==='atk'&&k==='serve'?'發球':TCH_N[a]||a;
 // 一個動作的按鍵圖示：鍵盤＝鍵帽、滑鼠＝滑鼠圖（按的那一邊塗橘色）、觸控＝圓按鈕。第二組按鍵用小字「或 J」
 function capOne(c){const n=keyName(c);if(c[0]==='m')return `<span class="tuK ms ${c==='m:0'?'l':c==='m:2'?'r':'c'}"><i></i>${esc(n.replace('滑鼠',''))}</span>`;
   return `<span class="tuK${c==='k:Space'?' sp':n.length>1?' wd':''}">${esc(c==='k:Space'?'空白鍵':n)}</span>`;}
+// 觸控：畫成比賽裡那顆按鈕的樣子（圓的、同樣的邊框顏色）；搖桿畫搖桿、轉鏡頭畫左右滑
+export const tchBtn=(a,t)=>`<span class="tuK tch" data-a="${a}" aria-label="${esc(t)}">${a==='move'||a==='look'?'<i></i>':esc(t)}</span>`;
 export function cap(a,k){
   if(!TCH.on&&a==='move')return '<span class="tuWasd">'+['fwd','left','back','right'].map(d=>`<span class="tuK">${esc(keyName((KB[d]||[]).find(Boolean)||''))}</span>`).join('')+'</span>';   // 移動：四顆方向鍵排成 WASD 的樣子
   if(!TCH.on&&a==='look')return '<span class="tuK ms mv"><i></i>轉滑鼠</span>';
-  if(TCH.on)return `<span class="tuK tch">${esc(touchName(a,k))}</span>`;const cs=(KB[a]||[]).filter(Boolean);
+  if(TCH.on)return tchBtn(a,touchName(a,k));const cs=(KB[a]||[]).filter(Boolean);
   return cs.length?capOne(cs[0])+(cs[1]?`<small class="tuOr">或 ${esc(keyName(cs[1]))}</small>`:''):'<span class="tuK wd">沒設定</span>';}
 const keyText=(a,k)=>TCH.on?'「'+touchName(a,k)+'」':a==='move'?['fwd','left','back','right'].map(d=>keyName((KB[d]||[]).find(Boolean)||'')).join(''):keyName((KB[a]||[]).find(Boolean)||'');
 function keysHTML(S,big){const many=S.keys.length>1&&S.k!=='mini';
   return `<div class="tuKeys${big?' big':''}${S.k==='mini'?' row':''}">`+S.keys.map((x,j)=>`<div class="tuKey" data-j="${j}">${many?`<em>${j+1}</em>`:''}${cap(x[0],S.k)}<span>${esc(x[1])}</span></div>`).join('')+'</div>';}
-const fillHint=(t,k)=>String(t||'').replace(/{(\w+)}/g,(m,a)=>keyText(a,k));
+const fillHint=(t,k)=>(TCH.on?String(t||'').replace(/轉滑鼠/g,'滑動畫面'):String(t||'')).replace(/{(\w+)}/g,(m,a)=>keyText(a,k));
 
 function build(){const el=document.createElement('div');el.id='tut';
   el.innerHTML='<div class="tuHead"><b class="tuNo">教學 <em></em></b><span class="tuTtl"></span><span class="tuPips"></span><button class="tuSkip" type="button">跳過教學</button></div>'
@@ -83,11 +85,11 @@ function lockMouse(){g3.focus();if(TCH.on)return;try{const r=g3.requestPointerLo
 function onKey(e){if(!TUU.on||!TUU.card)return;e.stopImmediatePropagation();e.preventDefault();if(e.code!=='Escape'&&!e.repeat)cardGo();}
 function onMouse(e){if(!TUU.on||!TUU.card||e.target.closest&&e.target.closest('.tuSkip'))return;e.stopImmediatePropagation();cardGo();}
 
-// 完成畫面：記下「教學做過」、結算這段時間累積的熟練度、列出學會的四招，引導去打比賽
+// 完成畫面：記下「教學做過」、結算這段時間累積的熟練度、列出學會的招，引導去打比賽
 function finish(){const me=WORLD.ME,a=WORLD.score[me],b=WORLD.score[1-me],R=settleProf(a>b),f=q('.tuFin');TUU.fin=true;store(TUT_KEY,{done:1,at:Date.now()});tutMenuSync();
   if(document.pointerLockElement)document.exitPointerLock();
   f.innerHTML='<div class="tuFinIn"><small class="tuStep">TUTORIAL CLEAR</small><h3>教學完成！</h3>'
-    +`<p class="tuSay">迷你賽 <b class="tuSc">${a}：${b}</b>${a>b?'贏了！這四招你都會了。':'沒關係，這四招你都會了，多打幾場就順手。'}</p>`
+    +`<p class="tuSay">迷你賽 <b class="tuSc">${a}：${b}</b>${a>b?'贏了！這幾招你都會了。':'沒關係，這幾招你都會了，多打幾場就順手。'}</p>`
     +'<ul class="tuLearn">'+TUT.filter(S=>S.learn).map(S=>{const p=S.learn.split('：');return `<li>${[...new Set(S.keys.map(x=>x[0]))].map(a=>cap(a,S.k)).join('')}<span><b>${esc(p[0])}</b>${esc(p[1]||'')}</span></li>`;}).join('')+'</ul>'
     +(R&&Object.values(R.gain||{}).some(g=>g&&g.xp>0)?'<div class="resG tuProf">'+profHTML(R)+'</div>':'')   /* 有累積熟練度才列 */
     +'<div class="tuBtns"><button class="mb big" data-to="free" type="button">快速比賽 ▶<small>選位置，馬上打一場</small></button><button class="mb" data-to="tour" type="button">全國大賽 ▶<small>一所一所打上去</small></button><button class="tb" data-to="menu" type="button">回主選單</button></div></div>';

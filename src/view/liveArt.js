@@ -6,7 +6,7 @@
 //   系統設成「減少動態」時整個人一起變小幅、變慢（不是只關一部分，免得只剩臉在動）；遊戲設定關掉介面動畫就完全不動。
 import { artById } from '../data/lobbyArt.js';
 
-const LVA={gl:null,cv:null,pg:null,u:{},tex:new Map(),els:new Set(),run:false,bad:false,mx:0,my:0,wired:false,max:5};
+const LVA={gl:null,cv:null,pg:null,u:{},tex:new Map(),els:new Set(),run:false,bad:false,mx:0,my:0,wired:false,max:9};
 const lvaMapUrl=a=>a.url.replace(/([^/]+)\.webp$/,'live/$1.png');
 const LVA_VS='attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 const LVA_FS=`precision highp float;varying vec2 v;uniform sampler2D A,M,E;uniform float ar,t,br,ang,lag,k,bl,mo,hasE,rows;uniform vec2 hd,nk;uniform vec4 bx;
@@ -29,16 +29,22 @@ function lvaInit(){if(LVA.gl||LVA.bad)return;try{const cv=document.createElement
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
     for(const n of ['A','M','E','ar','t','br','ang','lag','k','bl','mo','hasE','rows','hd','nk','bx'])LVA.u[n]=gl.getUniformLocation(pg,n);gl.uniform1i(LVA.u.A,0);gl.uniform1i(LVA.u.M,1);gl.uniform1i(LVA.u.E,2);gl.disable(gl.BLEND);
     cv.addEventListener('webglcontextlost',e=>{e.preventDefault();LVA.gl=null;LVA.tex.clear();});LVA.cv=cv;LVA.gl=gl;}catch(e){LVA.bad=true;}}
+// 圖先在背景解開再交給顯示卡：直接拿 <img> 上傳會在那一格現場解壓縮，畫面卡住一百多毫秒（得分立繪滑進來時的抖動）
+const lvaBmp=(i,pm)=>i&&typeof createImageBitmap==='function'?createImageBitmap(i,{premultiplyAlpha:pm?'premultiply':'none',colorSpaceConversion:'none'}).catch(()=>i):Promise.resolve(i);
+const lvaGap=()=>new Promise(r=>setTimeout(r,60));
 const lvaImg=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth?i:null);i.onerror=()=>r(null);i.src=u;});
 function lvaTex(im,mip,pm){const gl=LVA.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!!pm);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
   for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);if(mip)gl.generateMipmap(gl.TEXTURE_2D);return t;}
 // 一位角色的圖：載好之後放在顯示卡裡，最多留幾位，太久沒用的先丟
 function lvaGet(a){let T=LVA.tex.get(a.id);if(T){T.use=performance.now();return T;}
   T={st:0,use:performance.now()};LVA.tex.set(a.id,T);
-  Promise.all([lvaImg(a.url),lvaImg(lvaMapUrl(a)),a.expr?lvaImg(a.expr.url):null]).then(([A,M,E])=>{T.im=A;if(!A){T.st=-1;return;}if(!M||!LVA.gl||LVA.tex.get(a.id)!==T){T.st=2;return;}
-    try{T.A=lvaTex(A,true,true);T.M=lvaTex(M,false,false);T.E=E?lvaTex(E,true,true):null;T.st=1;}catch(e){T.st=2;}});   // 2＝只能貼不動的圖
+  Promise.all([lvaImg(a.url),lvaImg(lvaMapUrl(a)),a.expr?lvaImg(a.expr.url):null]).then(async([A,M,E])=>{T.im=A;if(!A){T.st=-1;return;}if(!M||!LVA.gl){T.st=2;return;}
+    try{const [bA,bM,bE]=await Promise.all([lvaBmp(A,true),lvaBmp(M,false),lvaBmp(E,true)]);if(!LVA.gl||LVA.tex.get(a.id)!==T){T.st=2;return;}
+      T.A=lvaTex(bA,true,true);await lvaGap();T.M=lvaTex(bM,false,false);T.E=bE?lvaTex(bE,true,true):null;for(const b of [bA,bM,bE])if(b&&b.close)b.close();T.st=1;}catch(e){T.st=2;}});   // 2＝只能貼不動的圖
   if(LVA.tex.size>LVA.max){const old=[...LVA.tex].filter(([,t])=>t.st&&t!==T).sort((x,y)=>x[1].use-y[1].use)[0];if(old&&performance.now()-old[1].use>1500){const gl=LVA.gl;for(const k of ['A','M','E'])if(gl&&old[1][k])gl.deleteTexture(old[1][k]);LVA.tex.delete(old[0]);}}
   return T;}
+// 先把圖準備好，等一下出現時才不會卡（比賽開始時準備自己這隊的，ui/pointArt.js）
+export function liveWarm(a){if(!a)return;lvaInit();if(!LVA.tex.has(a.id))lvaGet(a);}
 const lvaCalm=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 function lvaPaint(L,now){const {el,a}=L,h=el.clientHeight;if(!h)return;const T=lvaGet(a);if(!T.st||T.st<0)return;
   const H=Math.max(2,Math.min(a.h,Math.round(h*Math.min(devicePixelRatio||1,2)))),W=Math.max(2,Math.round(H*a.w/a.h)),off=document.body.dataset.anim==='0';

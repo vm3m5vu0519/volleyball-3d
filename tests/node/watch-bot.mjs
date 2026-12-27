@@ -15,10 +15,10 @@ await page.evaluate(([d, l]) => { S.diff = d; S.learnAI = l; }, [DIFF, LEARN]);
 await page.click('#mStart'); await page.waitForTimeout(600);
 await page.click(`#pDiff [data-v="${DIFF}"]`).catch(() => {});
 await page.click('#pGo'); await page.waitForTimeout(800);
-const miss = await page.evaluate(() => ['WORLD', 'INTENT', 'predict', 'team', 'sd', 'spot', 'jumpProf', 'laneFor', 'setPhase', 'timeToApex', 'backRow', 'BUMPY', 'OVERY', 'HANDUP', 'M', 'PRES'].filter(n => { try { return eval('typeof ' + n) === 'undefined'; } catch (e) { return true; } }));
+const miss = await page.evaluate(() => ['WORLD', 'INTENT', 'predict', 'team', 'sd', 'spot', 'jumpProf', 'laneFor', 'setPhase', 'timeToApex', 'BUMPY', 'OVERY', 'HANDUP', 'M', 'PRES'].filter(n => { try { return eval('typeof ' + n) === 'undefined'; } catch (e) { return true; } }));
 if (miss.length) { console.log('頁面上找不到：' + miss.join('、')); await browser.close(); process.exit(1); }
 if (MIMIC) await page.evaluate(({ src, P }) => {   // 照使用者打法寫的腳本：同一個函式整段丟進頁面
-  const G = { W: WORLD, INTENT, predict, team, sd, spot, jumpProf, laneFor, setPhase, timeToApex, backRow, BUMPY, OVERY, HANDUP, M, rnd: Math.random };
+  const G = { W: WORLD, INTENT, predict, team, sd, spot, jumpProf, laneFor, setPhase, timeToApex, BUMPY, OVERY, HANDUP, M, rnd: Math.random };
   const MB = (0, eval)('(' + src + ')')(G, P); window.__botStat = MB.S;
   const loop = () => { try { if (PRES.paused) PRES.paused = false; MB.think(); } catch (e) { window.__botErr = String(e && e.stack || e).slice(0, 300); } requestAnimationFrame(loop); }; loop();
 }, { src: makeMimic.toString(), P: MIMIC_P });
@@ -43,14 +43,14 @@ else await page.evaluate(() => {
       return; }
     if (W.state !== 'play') { tossed = false; phase = 'idle'; return; }
     tossed = false;
-    const mine = team(ME), front = !backRow(p), myBall = b.lastTeam === ME, Lb = predict(BUMPY), toMe = Lb && Math.sign(Lb.x) === s;
+    const mine = team(ME), myBall = b.lastTeam === ME, Lb = predict(BUMPY), toMe = Lb && Math.sign(Lb.x) === s;
     if (!myBall || (b.serve && b.lastTeam !== ME)) { phase = 'idle';
       const oppAtk = b.lastTeam === O && b.touches === 2 && b.setInfo && Math.sign(b.x) !== s;
       if (toMe && !(b.lastTeam === O && b.touches < 3 && !b.atk && !b.tip && !b.serve && Math.sign(b.x) !== s && Math.abs(b.vx) < 1)) {
         const dMe = Math.hypot(Lb.x - p.x, Lb.z - p.z), near = !mine.some(q => q !== p && Math.hypot(Lb.x - q.x, Lb.z - q.z) < dMe - .2);
         if (near) { goTo(p, Lb.x, Lb.z, .2); bot.keys.add('rcv'); const k = b.serial + b.touches * .1; if (Lb.t < .32 && rcvPressed !== k) { press('rcv'); rcvPressed = k; __botStat.rcv++; } }
         else { const g = spot(p, 'g'); goTo(p, s * g.d, g.z, .4); } }
-      else if (oppAtk && front) { const h = b.setInfo.hitter, L = predict(2.7), bz = L && Math.sign(L.x) !== s ? L.z : h ? h.z : 0;
+      else if (oppAtk) { const h = b.setInfo.hitter, L = predict(2.7), bz = L && Math.sign(L.x) !== s ? L.z : h ? h.z : 0;
         if (Math.abs(bz - spot(p, 'c').z) < 3.6) { goTo(p, s * .55, Math.max(-M.wid + .3, Math.min(M.wid - .3, bz)), .12); const tb = jumpProf(p, 0, 'blk').tApex;
           if (p.y === 0 && blkSer !== b.serial && L && L.t - tb < .06) { press('block'); blkSer = b.serial; __botStat.blk++; } }
         else { const g = spot(p, 'g'); goTo(p, s * g.d, g.z, .4); } }

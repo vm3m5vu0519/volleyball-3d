@@ -92,7 +92,7 @@ export function featRecv(p,fresh){if(!fresh)return 0;const B=WORLD.ball;let d=0;
   if(skyBall())d-=SKY_PEN*(1-skyGuard(p));
   if(spinBall()){d-=SPIN_PEN*(1-skyGuard(p));pop(p,FEAT[B.srvFx].name,FEAT[B.srvFx].col);}
   if(B.atk&&!B.tip&&from(p.grudge,B.attacker)){p.grudge=null;d-=GRUDGE_Q;pop(p,'彈開！',FEAT.grudge.col);say(`${B.attacker.ch.name} 的球把 ${p.ch.name} 的手彈開了（接球 −${Math.round(GRUDGE_Q*100)}%）`,FEAT.grudge.col,true);}
-  if(B.serve&&p.hunt&&B.lastP&&B.lastP.team!==p.team){ /* 盯上：對方隊任何人的發球都算（以前只算掛的那個人，4 人制他幾乎不會再發到） */p.hunt=null;d-=HUNT_Q;pop(p,'被盯上',FEAT.hunt.col);say(`${B.lastP.ch.name} 的發球又找上 ${p.ch.name}（接球 −${Math.round(HUNT_Q*100)}%）`,FEAT.hunt.col,true);}
+  if(B.serve&&p.hunt&&B.lastP&&B.lastP.team!==p.team){ /* 盯上：對方隊任何人的發球都算（以前只算掛的那個人，他幾乎不會再發到） */p.hunt=null;d-=HUNT_Q;pop(p,'被盯上',FEAT.hunt.col);say(`${B.lastP.ch.name} 的發球又找上 ${p.ch.name}（接球 −${Math.round(HUNT_Q*100)}%）`,FEAT.hunt.col,true);}
   if(B.atk&&!B.blockTouch&&live('brkT'))d+=BRK_DIG;
   if(B.atk&&live('seenT'))d+=SEEN_DIG;
   if(!B.tip&&(B.atk||B.serve)&&featUse(p,'iron')){d+=IRON_Q;pop(p,'鐵壁',FEAT.iron.col);}

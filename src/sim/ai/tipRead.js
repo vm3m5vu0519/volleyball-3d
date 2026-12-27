@@ -5,7 +5,6 @@ import { clamp, rnd } from '../../core/math.js';
 import { TIPR } from '../../data/balance.js';
 import { D } from '../../data/difficulty.js';
 import { predict } from '../ball/physics.js';
-import { is6 } from '../rules/rotation.js';
 import { WORLD, team } from '../world.js';
 
 export const tipMem=p=>p?clamp((p.tipM||0)+(WORLD.tipTm&&WORLD.tipTm[p.team]||0)*.5,0,1):0;
@@ -16,7 +15,7 @@ export function tipSeen(p){const B=WORLD.ball,t=1-p.team,L=predict(.4),dump=B.to
   const up=D0.filter(b=>b.y>.05&&Math.abs(b.x)<1.4&&Math.abs(b.z-B.z)<1.7).length;
   const k=dump?TIPR.dump:up>=2?1:up===1?TIPR.one:TIPR.none;
   for(const q of D0){if(q.human)continue;
-    let w=(TIPR.base+rnd()*TIPR.rnd+(Math.abs(q.x)>TIPR.deepAt?TIPR.deep:0)+(is6()?TIPR.six:0))*k*(1-TIPR.habit*m)*clamp(D(q).react??1,.35,1);
+    let w=(TIPR.base+rnd()*TIPR.rnd+(Math.abs(q.x)>TIPR.deepAt?TIPR.deep:0))*k*(1-TIPR.habit*m)*clamp(D(q).react??1,.35,1);
     if(dump&&q.y<=.05&&Math.abs(q.x)<2.2)w+=TIPR.turn*.5*(1-TIPR.habit*m);
     if(L&&Math.hypot(q.x-L.x,q.z-L.z)<TIPR.nearR)w*=TIPR.nearK;
     w=Math.min(w,dump?TIPR.maxDump:TIPR.max);

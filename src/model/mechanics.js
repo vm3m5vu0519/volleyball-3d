@@ -23,6 +23,7 @@ export const aiJumpServeChance = p => (.15 + p.st.pow * .04) * aiMul(p, 'srv', .
 
 // ── 彈跳 jmp ──
 export const jumpHeight = st => .62 + st.jmp * .045;               // 起跳高度（公尺）；建立球員時算一次
+export const jumpHeightTop = st => .62 + Math.min(10, st.jmp) * .045 + Math.max(0, st.jmp - 10) * .03;   // 能力可以超過 10 的時候用這個（王牌、修羅）：10 以上每點只加 .03
 export const passReachUp = p => .65 + (p.st.jmp + X(p, 'air')) * .02;              // 空中碰球的可及範圍
 
 // ── 速度 spd ──

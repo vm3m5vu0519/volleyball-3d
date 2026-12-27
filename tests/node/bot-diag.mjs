@@ -24,7 +24,7 @@ HOOKS.point = (w, why) => { if (W.state === 'play') { const win = w === ME, y = 
     if (botAtk) { inc(win && last && last.bot ? '腳本扣球→直接得分' : last && last.bot && !win ? '腳本扣球→失誤/被攔死' : '腳本扣球→被救起'); botAtk = null; }
     last = null; } return orig(w, why); };
 for (let m = 0; m < N; m++) {
-  reseed(SEED + m); MATCH.mode = 'free'; S.diff = DIFF; S.win = 25; S.team = 4; S.learnAI = 0; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; newGame(); ME = W.ME;
+  reseed(SEED + m); MATCH.mode = 'free'; S.diff = DIFF; S.win = 25; S.learnAI = 0; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; newGame(); ME = W.ME;
   const MB = makeMimic(G, P);
   for (let f = 0; f < 60 * 60 * 30; f++) { MB.think(); if (!sim.step() || W.state === 'over') break; const B = W.ball; if (!B || W.state !== 'play') continue;
     if (B.serial !== lastSer) { lastSer = B.serial; const p = B.lastP; if (p && (B.atk || B.tip || B.serve)) { if (botAtk && !(p === W.human)) { inc('腳本扣球→被救起'); botAtk = null; }

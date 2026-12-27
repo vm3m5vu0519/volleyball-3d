@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), OUT = path.join(ROOT, 'out', 'ui'); fs.mkdirSync(OUT, { recursive: true });
-const S = await serve([ROOT]), browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errs = [];
+const S = await serve([ROOT]), browser = await chromium.launch({ args: process.env.GPU ? ['--use-gl=angle', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errs = [];
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }); page.on('pageerror', e => errs.push(e.message));
 const ev = s => page.evaluate(s);
 // 截圖：畫面是固定高度、內部捲動，所以先量內容多高，把視窗拉到那麼高再拍（才看得到整頁），拍完拉回來
@@ -23,7 +23,7 @@ const layout = async tag => { const r = await ev(`(()=>{const p=[...document.que
     const T=[...p.querySelectorAll(".ctTk")].map(e=>e.getBoundingClientRect());let hit=0;for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++)if(T[i].left<T[j].right&&T[j].left<T[i].right&&T[i].top<T[j].bottom&&T[j].top<T[i].bottom)hit++;
     return{over,hit,sw:p.scrollWidth>p.clientWidth+1};})()`); ok(!r.over && !r.sw, tag + '：沒有東西超出畫面右邊' + (r.over ? `（${r.over} 個元素超出）` : '')); ok(!r.hit, tag + '：球場上的球員卡沒有互相蓋到'); };
 
-await page.goto(`http://127.0.0.1:${S.port}/test.html`); await page.waitForTimeout(2500);
+await page.goto(`http://127.0.0.1:${S.port}/test.html`); await page.waitForTimeout(2500); await ev('window.__manual=true');   // 選單裡不用畫背景 3D（畫一格要很久），要上場再打開
 await shot('team-0-menu', false);
 await page.click('#mTree'); await page.click('#crTeam');   /* 2026-12-07：主選單「生涯」先到生涯頁，再從右上角進我的球隊 */
 ok(await page.isVisible('#pgMe') && !(await page.isVisible('#pgTeam')), '進來先看到「能力」分頁');
@@ -39,9 +39,12 @@ await page.click('[data-mtab=st]'); for (let i = 0; i < 3; i++) await page.click
 ok(await ev('profCur().mates.set.al.rcv===3&&profCur().mates.set.al.blk===1') && (await page.click('[data-mtab=st]'), true) && await page.isDisabled('[data-mt=set][data-k=pow][data-d="1"]'), '加 4 點（接球 +3、攔網 +1），用完不能再加');
 ok((await page.click('[data-mtab=st]'), true) && await page.isDisabled('[data-mt=set][data-k=rcv][data-d="1"]'), '單項加到 +3 就不能再加');
 // 點左攻以外的攻手（玩家預設打左攻）：選主動技能、王牌特質
-await page.click('.ctTk[data-mtsel=op]'); await page.click('[data-mtab=sk]'); await acc('act'); await page.click('[data-mtact=op][data-v=pierce]'); await acc('tr'); await page.click('[data-mttr=op][data-v=sniper]');
-ok(await ev('profCur().mates.op.act==="pierce"&&profCur().mates.op.tr==="sniper"'), '右攻：帶破牆扣球、王牌特質狙擊手');
-ok((await page.textContent('.mtP [data-acc=act]')).includes('破牆扣球'), '選了技能，收起來的那一列也寫得出現在帶什麼');
+await page.click('.ctTk[data-mtsel=op]'); await page.click('[data-mtab=sk]'); await acc('act');
+const MA = JSON.parse(await ev('(()=>{const s=SKC[mateId("op")].filter(s=>s.act&&!s.noAI)[0];return JSON.stringify({id:s.id,name:s.name,n:SKC[mateId("op")].filter(s=>s.act&&!s.noAI).length});})()'));   // 右攻自己的第 1 招主動
+ok(await page.getAttribute('[data-mtact=op][data-v=""]', 'aria-pressed') === 'true' && await page.locator('[data-mtact=op]').count() === MA.n + 1, `隊友主動技能：預設「每場自己挑」，另外只列他自己的 ${MA.n} 招`);
+await page.click(`[data-mtact=op][data-v="${MA.id}"]`); await acc('tr'); await page.click('[data-mttr=op][data-v=sniper]');
+ok(await ev(`profCur().mates.op.act==="${MA.id}"&&profCur().mates.op.tr==="sniper"`), `右攻：帶「${MA.name}」、王牌特質狙擊手`);
+ok((await page.textContent('.mtP [data-acc=act]')).includes(MA.name), '選了技能，收起來的那一列也寫得出現在帶什麼');
 await shot('team-2-mate');
 // 點自己
 await page.click('.ctTk[data-mtsel=oh]'); ok((await page.textContent('.mtP')).includes('你自己操控'), '點自己：面板說明這是自己');
@@ -57,12 +60,12 @@ ok(await ev('prep.role') === 'mb' && (await page.textContent('.ctTk[data-mtsel=m
 await page.click('.ctTk[data-mtsel=oh]'); await page.click('[data-mtab=ch]'); await page.click('[data-mtrole=oh]'); ok(await ev('prep.role') === 'oh', '換回左攻');
 // 重新整理：都還在
 await page.reload(); await page.waitForTimeout(2500);
-ok(await ev('prep.chars.set==="s3"&&profCur().mates.set.al.rcv===3&&profCur().mates.op.act==="pierce"&&profCur().mates.op.tr==="sniper"&&!PROF.saveErr'), '重新整理後隊友設定都還在');
+ok(await ev(`prep.chars.set==="s3"&&profCur().mates.set.al.rcv===3&&profCur().mates.op.act==="${MA.id}"&&profCur().mates.op.tr==="sniper"&&!PROF.saveErr`), '重新整理後隊友設定都還在');
 // 上場
 await page.click('#mStart'); await page.waitForTimeout(3000); await shot('team-6-prep', false);
 await page.click('#pGo'); await page.waitForFunction(() => inMatch() && WORLD.human, null, { timeout: 30000 }); await page.waitForTimeout(1500);
 const M = await ev('JSON.stringify(WORLD.players.filter(p=>p.team===ME&&!p.human).map(p=>({r:p.role,n:p.name,st:p.st,eq:p.eq,lv:p.mateLv})))'); console.log('  場上的隊友：' + M);
-ok(await ev('(()=>{const s=WORLD.players.find(p=>p.team===ME&&p.role==="set"),o=WORLD.players.find(p=>p.team===ME&&p.role==="op");return s.ch.id==="s3"&&s.st.rcv===8&&s.st.blk===5&&o.eq==="pierce"&&o.mateTr==="sniper";})()'), '場上：舉球手是舉球三、接球 5+3、攔網 4+1；右攻帶破牆扣球');
+ok(await ev(`(()=>{const s=WORLD.players.find(p=>p.team===ME&&p.role==="set"),o=WORLD.players.find(p=>p.team===ME&&p.role==="op");return s.ch.id==="s3"&&s.st.rcv===8&&s.st.blk===5&&o.eq==="${MA.id}"&&o.mateTr==="sniper";})()`), `場上：舉球手是舉球三、接球 5+3、攔網 4+1；右攻帶「${MA.name}」`);
 // 打完一場（讓電腦代打，把比數推到賽末點）
 await ev('human.human=false;score[ME]=winPts()-2;score[1-ME]=0;TUNE.speed=1');
 // 直接一格一格推進模擬（不畫 3D）：機器忙的時候照真實時間打要好幾分鐘
@@ -75,7 +78,7 @@ ok(await ev('["mb","op","set"].every(r=>profCur().mates[r].xp>0||profCur().mates
 // 直接給經驗到升級，看畫面有沒有提示多出來的點數
 await ev('profMates(profCur(),[{r:"set",ms:{ast:30}},{r:"set",ms:{}}],true);profMates(profCur(),[{r:"set",ms:{ast:30}}],true)');
 ok(await ev('profCur().mates.set.lv>=2&&mateLeft(profCur(),"set")===profCur().mates.set.lv'), '隊友升級：等級 ' + await ev('profCur().mates.set.lv') + '，多出同樣數量的點可以配');
-await page.reload(); await page.waitForTimeout(2500); await page.click('#mTree'); await page.click('#crTeam'); await page.click('#trTabs [data-pg=team]');
+await page.reload(); await page.waitForTimeout(2500); await ev('window.__manual=true'); await page.click('#mTree'); await page.click('#crTeam'); await page.click('#trTabs [data-pg=team]');
 ok((await page.textContent('#trTabs')).includes('可加點') && /剩 \d+ 點/.test(await page.textContent('.ctTk[data-mtsel=set]')), '回到球隊畫面：分頁和球員卡都提示有點數沒配');
 await page.click('.ctTk[data-mtsel=set]'); await page.click('[data-mtab=st]'); await page.click('[data-mt=set][data-k=spd][data-d="1"]'); ok(await ev('profCur().mates.set.al.spd===1'), '多出來的點可以加');
 await shot('team-8-leveled');

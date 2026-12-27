@@ -3,10 +3,8 @@ import { $ } from '../core/dom.js';
 import { store } from '../core/storage.js';
 import { S } from '../model/settings.js';
 import { netEnd, netRetry } from './rejoin.js';
-import { NET, netMsg, netReset } from './session.js';
-import { say } from '../sim/feedback.js';
+import { NET, netMsg } from './session.js';
 import { netStatus, renderNet } from '../ui/lobby.js';
-import { toMenu } from '../ui/screens.js';
 
 export function netDefaultURL(){if(location.protocol==='http:'||location.protocol==='https:'){if(!/claude\.ai|claudeusercontent|anthropic/.test(location.host))return(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';}return'';}
 const wsSend=o=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(o));};

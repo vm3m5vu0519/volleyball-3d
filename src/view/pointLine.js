@@ -3,8 +3,8 @@
 import { WORLD } from '../sim/world.js';
 
 // 犯規：接在「我們／對手」後面
-const FOUL={連擊犯規:'有人連續碰了兩次球',四次擊球:'碰了四次球，最多只能三次',攻擊發球犯規:'直接把發過來的球打回去',後排攻擊犯規:'站後排的人跑到前面扣球',
-  發球打到隊友:'發球打到自己人',後排球員攔網犯規:'站後排的人去攔網','攔網觸網！':'攔網時碰到網子',從標竿外過網:'把球打到網子旁邊的標竿外面'};
+const FOUL={連擊犯規:'有人連續碰了兩次球',四次擊球:'碰了四次球，最多只能三次',攻擊發球犯規:'直接把發過來的球打回去',
+  發球打到隊友:'發球打到自己人','攔網觸網！':'攔網時碰到網子',從標竿外過網:'把球打到網子旁邊的標竿外面'};
 // 回傳 {tx：原因, res：我們得分／對手得分, win}
 export function pointLine(F,me,human){const win=F.w===me,L=1-F.w,S=win?'對手':'我們',hid=human?human.id:-2;
   const who=id=>{const p=WORLD.players.find(x=>x.id===id);return!p?'':p===human?'你':p.team===me?p.ch.name:'對手';};

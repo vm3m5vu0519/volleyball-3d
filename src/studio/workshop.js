@@ -3,7 +3,8 @@
 import { load, store } from '../core/storage.js';
 import { CUTIN_STYLES, cutinOf } from '../data/cutins.js';
 import { LOBBY_ART, artById } from '../data/lobbyArt.js';
-import { TSK } from '../data/skilltree.js';
+import { CHARS } from '../data/characters.js';
+import { SKC, TSK } from '../data/skilltree.js';
 import { playCutin } from '../view/cutin.js';
 
 const $ = id => document.getElementById(id);
@@ -13,7 +14,7 @@ let custom = load('v3d-cutin', {}) || {};
 // snap()：回傳目前 3D 檢視的畫面（當作角色特寫）；name()：目前載入的角色名稱
 export function initWorkshop(snap, name) {
   const sk = $('ciSk'), cur = () => ACT.find(s => s.id === sk.value) || ACT[0];
-  sk.innerHTML = ACT.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  sk.innerHTML = Object.keys(SKC).map(c => `<optgroup label="${(Object.values(CHARS).flat().find(x => x.id === c) || { name: c }).name}">${SKC[c].filter(s => s.act).map(s => `<option value="${s.id}">${s.name}</option>`).join('')}</optgroup>`).join('');   // 一位角色一組
   $('ciStyle').innerHTML = CUTIN_STYLES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
   $('ciArt').innerHTML = '<option value="auto">照角色（誰發動就用誰的）</option><option value="">不用立繪（3D 特寫）</option>' + LOBBY_ART.map(a => `<option value="${a.id}">${a.name}（${a.pos}）</option>`).join('');
   $('ciWho').innerHTML = LOBBY_ART.map(a => `<option value="${a.id}">預覽用：${a.name}</option>`).join(''); $('ciArt').addEventListener('change', () => { $('ciWho').style.display = $('ciArt').value === 'auto' ? '' : 'none'; });

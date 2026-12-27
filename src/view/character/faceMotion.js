@@ -10,14 +10,14 @@ export function faceSetup(R,m,src,N){const F=src&&src.cel&&src.cel.faces;R.faceX
 const faceRnd=F=>(F.seed=(F.seed*16807)%2147483647)/2147483647;
 let Q=null,V=null,D4=null;
 function faceWant(p,R,s){const W=WORLD,i=W.players?W.players.indexOf(p):0;
-  if(W.state==='point'&&window.ptWin!==undefined&&W.stT>.12+(i%4)*.09)return p.team===window.ptWin?(i%2?'joy':'laugh'):'sad';
+  if(W.state==='point'&&W.stT>.12+(i%4)*.09)return p.team===W.serveTeam?(i%2?'joy':'laugh'):'sad';
   if(p.dive>0||p.stun>0)return'effort';
   if(s.pose==='spike'||s.pose==='block'||s.pose==='serve')return'effort';
   if(s.air&&(s.hitter||s.blk>0))return R.spd?'effort':'focus';
   if(s.hitter||p.charging||s.pose==='bump'||s.pose==='dig'||s.pose==='set')return'focus';
   return'';}
 export function faceDrive(p,R,dt,s){const F=R.faceX;if(!F||!(dt>0))return;if(!Q){Q=new TH.Quaternion();D4=new TH.Quaternion();V=new TH.Vector3();}F.t+=dt;if(!F.id){F.id=1;F.seed+=131*(1+(WORLD.players?WORLD.players.indexOf(p):0));}
-  let k=faceWant(p,R,s);if(k&&!F.set[k])k='';
+  let k=F.force!==undefined?F.force:faceWant(p,R,s);/* force：「模型與動作」頁直接指定表情 */if(k&&!F.set[k])k='';
   // 眨眼：每 2～5.5 秒一次，偶爾連眨兩下；用力和大笑時不眨
   if(F.bl<0&&F.t>F.next&&(k===''||k==='focus'||k==='sad')){F.bl=0;}
   let ey='';if(F.bl>=0){F.bl+=dt;ey=F.bl<.035?'half':F.bl<.1?'shut':F.bl<.15?'half':'';if(F.bl>=.15){F.bl=-1;F.next=F.t+(faceRnd(F)<.16?.12:2+3.5*faceRnd(F));}}

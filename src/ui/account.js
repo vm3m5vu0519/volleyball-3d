@@ -29,7 +29,8 @@ async function acRender() {
   const row = $('acRow'); if (!row) return;
   const info = row.querySelector('.acInfo'), btns = row.querySelector('.acBtns');
   let a; try { a = await cloudAccount(); } catch (e) { info.textContent = '連不上伺服器存檔'; btns.innerHTML = ''; return; }
-  info.textContent = a.phone ? `手機 ${a.phone}（存檔已同步）` : a.name ? `名字 ${a.name}（存檔已同步；換網址或換裝置輸入同一個名字就接得回來）` : '還沒取名字：只有這台瀏覽器能用（存檔已同步）';
+  info.textContent = a.phone ? `手機 ${a.phone}・已同步` : a.name ? `${a.name}・已同步` : '還沒取名字，只存在這台';
+  { const n = row.querySelector('.acNote'); if (n) n.textContent = a.phone ? '別台電腦用手機號碼加連結碼登入，就能接著玩。' : a.name ? '換網址或換裝置，輸入同一個名字就接得回來。' : '取一個名字，換手機或電腦也能接著玩。'; }
   if (!a.phone && !a.name && !acSt.asked) { acSt.asked = true; let skip = false; try { skip = navigator.webdriver || sessionStorage.getItem('ac-name-skip') === '1'; } catch (e) {} if (!skip) acNameDlg(true); }
   btns.innerHTML = (a.phone ? '<button class="tb" data-a="link">產生連結碼</button>' : '<button class="tb" data-a="bind">綁定手機號碼</button>') +
     (a.phone ? '' : `<button class="tb" data-a="name">${a.name ? '換名字登入' : '用名字登入'}</button>`) + (a.phone ? '<button class="tb" data-a="login">換別的帳號登入</button>' : '<button class="tb" data-a="login">用手機登入</button>') + (a.phone ? '<button class="tb" data-a="logout">登出</button>' : '');
@@ -54,7 +55,6 @@ function acNameDlg(first) {
   box.querySelector('#acOk').onclick = go; box.querySelector('#acName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); };
   box.querySelector('#acName').focus();
 }
-export function acNamePrompt() { acNameDlg(true); }
 
 function acBind() {
   const box = acDialog(`<h2>綁定手機號碼</h2><p class="sub">綁定之後，可以在別台電腦用「手機號碼＋連結碼」登入同一個帳號。不會發簡訊；伺服器不存原始號碼，只存號碼的雜湊值（看不出原本的號碼）。</p>
@@ -68,12 +68,12 @@ function acBind() {
 async function acLink() {
   const box = acDialog('<h2>連結碼</h2><p class="sub acMsg">產生中…</p><div class="row"><button class="mb" id="acNo">關閉</button></div>');
   box.querySelector('#acNo').onclick = acClose;
-  try { const r = await cloudLinkCode(); box.querySelector('.acMsg').innerHTML = `在另一台電腦按「在這台登入」，輸入手機號碼和這組碼：<br><b style="display:block;text-align:center;font-size:44px;letter-spacing:8px;color:var(--gold);margin:10px 0">${acEsc(r.code)}</b><br>${r.minutes} 分鐘內有效、只能用一次。不要給別人看。`; }
+  try { const r = await cloudLinkCode(); box.querySelector('.acMsg').innerHTML = `在另一台電腦開「設定 → 帳號 → 管理」，按「用手機登入」，輸入手機號碼和這組碼：<br><b style="display:block;text-align:center;font-size:44px;letter-spacing:8px;color:var(--gold);margin:10px 0">${acEsc(r.code)}</b><br>${r.minutes} 分鐘內有效、只能用一次。不要給別人看。`; }
   catch (e) { acMsg(box, e.message, true); }
 }
 
 function acLoginDlg() {
-  const box = acDialog(`<h2>在這台電腦登入</h2><p class="sub">先在已經登入的電腦：設定 → 帳號 → 產生連結碼。</p>
+  const box = acDialog(`<h2>在這台電腦登入</h2><p class="sub">先在已經登入的電腦：設定 → 帳號 → 管理 → 產生連結碼。</p>
     <div class="row nForm"><span>手機號碼</span><input id="acPhone" inputmode="tel" maxlength="16" placeholder="0912345678"></div><div class="row nForm"><span>連結碼</span><input id="acCode" inputmode="numeric" maxlength="6" placeholder="6 位數"></div><p class="sub acMsg"></p>
     <div class="row"><button class="mb" id="acOk">登入</button><button class="mb" id="acNo">取消</button></div>`);
   box.querySelector('#acNo').onclick = acClose;
@@ -115,7 +115,8 @@ export function init_ui_account() {
   if (!cloudOn) return;
   const h = $('vSet') && $('vSet').querySelector('.box h2'); if (!h) return;
   const row = document.createElement('div'); row.className = 'row'; row.id = 'acRow';
-  row.innerHTML = '<span>帳號</span><span class="sub acInfo">讀取中…</span><span class="acBtns" style="display:flex;gap:6px;flex-wrap:wrap"></span>';
+  row.innerHTML = '<span>帳號</span><span class="sub acInfo">讀取中…</span><button class="tb acTog" type="button" aria-expanded="false">管理</button><div class="acMore" hidden><p class="sub acNote"></p><span class="acBtns" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>';
+  { const t = row.querySelector('.acTog'), m = row.querySelector('.acMore'); t.onclick = () => { m.hidden = !m.hidden; t.setAttribute('aria-expanded', String(!m.hidden)); t.textContent = m.hidden ? '管理' : '收起'; if (!m.hidden) row.scrollIntoView({ block: 'center' }); }; }
   h.after(row);
   new MutationObserver(() => { if (!$('vSet').hidden) acRender(); }).observe($('vSet'), { attributes: true, attributeFilter: ['hidden'] });
   setTimeout(acRender, 2500);

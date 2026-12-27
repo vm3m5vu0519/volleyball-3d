@@ -21,7 +21,7 @@ export const SPEC=[
   {id:'read',st:'blk',name:'攔網判讀',fx:'電腦隊友讀攻擊方向、起跳時機（自己操控時沒有效果）',noun:'讀心者',adj:'讀心',col:'#d0b0ff',cry:'',ai:1}];
 export const SP={};for(const s of SPEC)SP[s.id]=s;
 export const SP_IDS=SPEC.map(s=>s.id);
-export const SP_GAME=2,SP_WIN=1,SP_START=8,SP_SIG=8,SP_TITLE=5,SP_NETMAX=6;
+export const SP_GAME=2,SP_WIN=1,SP_START=8,SP_SIG=8,SP_TITLE=5;
 // 升下一級要幾點：0～4 級 1 點、5～9 級 2 點、10～14 級 3 點……
 export const spNeed=L=>1+Math.floor((L|0)/5);
 // 等級 → 等同幾點能力：前面漲得快（5 級約 +1.5、10 級約 +2.5、20 級約 +3.4），後面每級只多一點點但不會停

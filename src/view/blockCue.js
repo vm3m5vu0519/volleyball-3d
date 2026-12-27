@@ -13,7 +13,6 @@ import { S } from '../model/settings.js';
 import { predict, stepB } from '../sim/ball/physics.js';
 import { BLK } from '../sim/duel/attackBlock.js';
 import { heightAfter, jumpProf, timeToApex } from '../sim/player/motion.js';
-import { backRow } from '../sim/rules/rotation.js';
 import { WORLD, sd } from '../sim/world.js';
 import { tutCue, tutOn } from '../sim/modes/training.js';
 import { MATCH } from '../sim/modes/config.js';
@@ -35,7 +34,7 @@ export function blockCross(h){const b=WORLD.ball;if(!h||!b||WORLD.state!=='play'
   return{t:L.t+BC_FLY(L.x),z:L.z,exact:false};}
 
 // 還在地上、在網前：現在按攔網的話早或晚幾秒。toPress>0＝還要等這麼久再按；<0＝已經晚了
-export function blockCueInfo(h){if(!h||h.y>0||h.dive>0||h.rec>0||h.stun>0||Math.abs(h.x)>BC_ZONE||backRow(h))return null;
+export function blockCueInfo(h){if(!h||h.y>0||h.dive>0||h.rec>0||h.stun>0||Math.abs(h.x)>BC_ZONE)return null;
   const c=blockCross(h);if(!c)return null;return{toPress:c.t-jumpProf(h,0,'blk').tApex,z:c.z,dz:Math.abs(h.z-c.z),exact:c.exact,far:Math.abs(h.x)>BLK.netX};}
 
 export function drawBlockCue(g,cw,ch,sc){const h=WORLD.human,b=WORLD.ball;BCUE.on=false;BCUE.show=0;BCUE.toPress=null;BCUE.label='';

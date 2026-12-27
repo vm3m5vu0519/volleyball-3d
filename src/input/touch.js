@@ -17,6 +17,8 @@ import { WORLD, inMatch, sd } from '../sim/world.js';
 import { togglePause } from '../ui/pause.js';
 import { CAMC } from './camera.js';
 import { TCH } from './devices.js';
+import { TS } from '../model/loadout.js';
+import { skCost } from '../sim/skills/runtime.js';
 
 const touchSt={el:null,stick:null,look:null,shown:false,raf:0};
 const TC_N={atk:'扣球',tip:'吊球',jump:'跳',rcv:'接球',block:'攔網',stype:'球種',srv:'發球'};
@@ -130,12 +132,12 @@ function touchFrame(){touchSt.raf=TCH.on?requestAnimationFrame(touchFrame):0;con
   if(show!==touchSt.shown){touchSt.shown=show;el.hidden=!show;if(!show)touchRelease();}
   if(!show)return;
   if(innerHeight>innerWidth&&!NET.on){togglePause();return;}   // 手機拿直的：單機先暫停（連線不能停，只顯示提示）
-  const pct=full0(h);el.querySelectorAll('.tcS1,.tcS2').forEach(b=>{const n=b.classList.contains('tcS2')?'技能2':'技能',id=b.classList.contains('tcS2')?h.eq2:h.eq,t=h.skS&&h.skS[id]?n+'<small>發動中</small>':(h.sk||0)>=100?n+'<small>可以用 ×'+Math.floor(h.sk/100)+'</small>':n+'<small>'+pct+'%</small>';if(b._t!==t){b._t=t;b.innerHTML=t;}});
+  const pct=full0(h);el.querySelectorAll('.tcS1,.tcS2').forEach(b=>{const n=b.classList.contains('tcS2')?'技能2':'技能',id=b.classList.contains('tcS2')?h.eq2:h.eq,t=h.skS&&h.skS[id]?n+'<small>發動中</small>':(h.sk||0)>=(id&&TS[id]?skCost(TS[id]):100)?n+'<small>可以用 ×'+Math.floor(h.sk/100)+'</small>':n+'<small>'+pct+'%</small>';if(b._t!==t){b._t=t;b.innerHTML=t;}});
   const sim=TCH.sim=!(S.tcm|0);if(el.classList.contains('sim')!==sim){el.classList.toggle('sim',sim);touchRelease();}
   if(sim){const c=touchCtx(h);[['#tcM',c[0]],['#tcN',c[1]]].forEach(([q,a])=>{const b=el.querySelector(q);if(b.dataset.a!==a){b.dataset.a=a;b.textContent=TC_N[a]||'';b.style.visibility=a?'':'hidden';}});}
-  const serve=WORLD.state==='serve'&&WORLD.server===h,full=(h.sk||0)>=100&&!h.skOn;
+  const serve=WORLD.state==='serve'&&WORLD.server===h;
   const on={play:!serve,serve,any:true,sk:!!h.eq,sk2:!!h.eq2,set:h.role==='set'&&!serve&&(!sim||(WORLD.state==='play'&&!!WORLD.ball&&WORLD.ball.setter===h&&WORLD.ball.touches===1&&WORLD.ball.lastTeam===h.team)),atkr:h.role!=='set'&&!serve};
-  el.querySelectorAll('.tcBtn[data-w]').forEach(b=>{const v=!on[b.dataset.w];if(b.hidden!==v){b.hidden=v;if(v)b.classList.remove('dn');}if(b.dataset.w==='sk'||b.dataset.w==='sk2')b.classList.toggle('full',full);});}
+  el.querySelectorAll('.tcBtn[data-w]').forEach(b=>{const v=!on[b.dataset.w];if(b.hidden!==v){b.hidden=v;if(v)b.classList.remove('dn');}if(b.dataset.w==='sk'||b.dataset.w==='sk2'){const s=TS[b.dataset.w==='sk2'?h.eq2:h.eq];b.classList.toggle('full',!!s&&(h.sk||0)>=skCost(s));}});}
 const full0=h=>Math.min(100,Math.floor(h.sk||0));
 function touchRelease(){for(const k in TCH.held)TCH.held[k]=false;if(touchSt.el)touchSt.el.querySelectorAll('.tcM,.tcSub').forEach(b=>b._h='');touchSt.look=null;if(touchSt.stickEnd)touchSt.stickEnd();if(touchSt.el)touchSt.el.querySelectorAll('.dn').forEach(b=>b.classList.remove('dn'));}
 

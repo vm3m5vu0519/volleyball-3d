@@ -5,7 +5,7 @@ import { mimicEnv } from './mimic-play.mjs';
 import { makeMimic, MIMIC_P } from './bots/mimic.mjs';
 const env = await mimicEnv(4), { sim, G, newGame, lineup } = env, { W, S, MATCH } = sim, { POLICY } = await sim.imp('sim/ai/policy.js');
 function run(label, setup) {
-  reseed(77); MATCH.mode = 'free'; S.diff = 'normal'; S.win = 15; S.team = 4; S.learnAI = 0; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; newGame(); setup();
+  reseed(77); MATCH.mode = 'free'; S.diff = 'normal'; S.win = 15; S.learnAI = 0; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; newGame(); setup();
   const c = { 倒影扣: 0, 倒影發: 0, 徒弟扣: 0, 徒弟照原本: 0, 徒弟發: 0, 其他: 0 }, a0 = POLICY.atk, s0 = POLICY.srv;
   POLICY.atk = (p, B) => { const r = a0(p, B); if (p.team !== W.ME) c.倒影扣++; else if (r) c.徒弟扣++; else c.徒弟照原本++; return r; };
   POLICY.srv = p => { const r = s0(p); if (p.team !== W.ME) c.倒影發++; else if (r) c.徒弟發++; return r; };

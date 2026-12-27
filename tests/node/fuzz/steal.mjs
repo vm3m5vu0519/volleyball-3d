@@ -2,13 +2,13 @@
 //   steal＝跑到擊球點起跳、把球搶來扣；fake＝在自己的位置空跳、不打（球由原本的攻手打）。
 //   同一位球員連續做很多次，看對方攔網有沒有跟他跳、跟的機率有沒有隨次數改變（對方會學）。
 //   2026-12-02 使用者：「如果舉球沒有要舉給我，我中途跑去扣了敵人好像都防不住」「如果我起跳了，對面 AI 會被騙跳，但這是有機率的，做太多次他就會反應過來」
-//   node tests/node/fuzz/steal.mjs [--mode steal|fake|mix] [--team 4|6] [--n 次數] [--seed 種子] [--role mb|oh|op] [--type high|half|fast]
+//   node tests/node/fuzz/steal.mjs [--mode steal|fake|mix] [--n 次數] [--seed 種子] [--role mb|oh|op] [--type high|half|fast]
 import { createSim, reseed } from '../headless.mjs';
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
-const TEAM = +opt('--team', 4), NT = +opt('--n', 300), SEED = +opt('--seed', 3), MODE = opt('--mode', 'steal'), ROLE = opt('--role', 'mb'), OFF = +opt('--off', 1.2), LATE = +opt('--late', .12), RUN = +opt('--run', 0), SMART = argv.includes('--smart'), SIDE = +opt('--side', 0)   /* early：離球路橫向幾公尺（往自己後場那一側）＝靠吸球才打得到 */, TYPE = opt('--type', 'high'), DIFF = opt('--diff', 'normal');
+const NT = +opt('--n', 300), SEED = +opt('--seed', 3), MODE = opt('--mode', 'steal'), ROLE = opt('--role', 'mb'), OFF = +opt('--off', 1.2), LATE = +opt('--late', .12), RUN = +opt('--run', 0), SMART = argv.includes('--smart'), SIDE = +opt('--side', 0)   /* early：離球路橫向幾公尺（往自己後場那一側）＝靠吸球才打得到 */, TYPE = opt('--type', 'high'), DIFF = opt('--diff', 'normal');
 
-const sim = await createSim({ seed: SEED, teamSize: TEAM });
+const sim = await createSim({ seed: SEED });
 const { W, imp, HOOKS } = sim;
 const { INTENT } = await imp('sim/intent.js');
 const { newBall, predict } = await imp('sim/ball/physics.js');
@@ -18,7 +18,6 @@ const { jumpProf, timeToApex } = await imp('sim/player/motion.js');
 const { HANDUP, OVERY } = await imp('data/court.js');
 const { blockRects, BSTAT } = await imp('sim/duel/attackBlock.js');
 const { team, sd } = await imp('sim/world.js');
-const { backRow } = await imp('sim/rules/rotation.js');
 const { laneFor } = await imp('sim/actions/set.js');
 const RX = await imp('sim/ai/react.js'), RSTAT2 = RX.RSTAT2, jbOf = RX.jbOf || (() => 0);   // 舊版沒有 jbOf、bite（拿舊版程式來比的時候）
 
@@ -35,10 +34,10 @@ const origPoint = HOOKS.point; HOOKS.point = (w, why) => { if (W.state === 'play
 function trial(mode) {
   const ME = W.ME, O = 1 - ME;
   setupServe(O); W.state = 'play'; W.ball = newBall(); W.PC = {};
-  const mine = team(ME), p = mine.find(q => q.role === ROLE && !backRow(q)) || mine.find(q => q.role === ROLE);
+  const mine = team(ME), p = mine.find(q => q.role === ROLE) || mine.find(q => q.role === ROLE);
   for (const q of W.players) { q.human = false; q.stun = 0; }
   p.human = true; W.human = p;
-  const setter = mine.find(q => q.role === 'set'), other = mine.find(q => q !== p && q !== setter && q.role !== 'set' && !backRow(q)) || mine.find(q => q !== p && q !== setter);
+  const setter = mine.find(q => q.role === 'set'), other = mine.find(q => q !== p && q !== setter && q.role !== 'set') || mine.find(q => q !== p && q !== setter);
   const passer = mine.find(q => q !== p && q !== setter && q !== other) || setter;
   passer.x = sd(ME) * 6.5; passer.z = 0; W.ball.x = passer.x + sd(ME) * -.3; W.ball.y = 1; W.ball.z = 0; W.ball.lastTeam = ME; W.ball.lastP = passer; W.ball.touches = 1; W.ball.hitK = 'oth'; W.ball.cool = .25;
   doPass(passer, .9, false, null); W.ball.passSer = W.ball.serial; W.ball.setPlan = { h: other, type: TYPE };
@@ -103,7 +102,7 @@ const sum = (L, tag) => { const hit = L.filter(r => r.who), me = L.filter(r => r
   const cnt = {}; for (const r of L) cnt[r.result] = (cnt[r.result] || 0) + 1;
   console.log(`${tag}（${L.length} 球）　他自己打到 ${pc(me.length, L.length)}（得分 ${pc(me.filter(r => r.result === 'WIN').length, me.length)}、球速 ${(me.reduce((a, r) => a + (r.v || 0), 0) / (me.length || 1)).toFixed(1)}、吸球距離平均 ${(me.reduce((a, r) => a + (r.snap || 0), 0) / (me.length || 1)).toFixed(2)} 最遠 ${Math.max(0, ...me.map(r => r.snap || 0)).toFixed(2)}、擊球時正面攔網平均 ${(me.reduce((a, r) => a + r.up, 0) / (me.length || 1)).toFixed(2)} 人）` +
     `　隊友打 ${pc(ot.length, L.length)}（得分 ${pc(ot.filter(r => r.result === 'WIN').length, ot.length)}、正面攔網 ${(ot.reduce((a, r) => a + r.up, 0) / (ot.length || 1)).toFixed(2)} 人）　攔網手跟他跳 ${pc(L.filter(r => r.bit > 0).length, L.length)}　起跳前就被盯 ${pc(L.filter(r => r.mark > 0).length, L.length)}　可信度 ${(L.reduce((a, r) => a + (r.jb || 0), 0) / (L.length || 1)).toFixed(2)}　${JSON.stringify(cnt)}`); };
-console.log(`== 搶球／假跳　${TEAM} 人制　${MODE}　${ROLE}　舉 ${TYPE}　${DIFF} ==`);
+console.log(`== 搶球／假跳　${MODE}　${ROLE}　舉 ${TYPE}　${DIFF} ==`);
 for (const m of ['steal', 'early', 'fake']) { const L = out.filter(r => r.mode === m && r.result !== 'mine').sort((a, b) => a.k - b.k); if (!L.length) continue; sum(L, m + ' 全部');
   for (const [a, b] of [[0, 2], [2, 5], [5, 10], [10, 20], [20, L.length]]) if (L.some(r => r.k >= a)) sum(L.filter(r => r.k >= a && r.k < b), `  同一場第 ${a + 1}${b > 20 ? " 球之後" : "～" + b + " 球"}`); }
 const ex = out.find(r => r.result === 'EXC'); if (ex) console.log(ex.err);

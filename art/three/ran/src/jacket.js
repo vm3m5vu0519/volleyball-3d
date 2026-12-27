@@ -1,4 +1,3 @@
-import { fitAtlas } from './strand.js'
 import { table, range, section, Y, lerp, clamp, smooth } from './geo.js'
 import { torso, legPoint } from './body.js'
 import { tone, plate, seam, tint, soften, egg, cord } from './cloth.js'
@@ -15,7 +14,7 @@ const SLV = table([[0, 7, 309, 60, 9, 8], [.12, 13, 315, 63, 12, 7.4], [.35, 20.
 const JT = [.12, .4, .7, 1], slv = t => { const [x, r, z] = SLV(t); return [x, Y(r), z] }
 export const jacketChains = () => ['L', 'R'].map(s => ({ name: 'sleeve' + s, parent: 'hips', stiff: 40, grav: 9, pts: JT.map(t => { const p = slv(t); return [s === 'L' ? p[0] : -p[0], p[1], p[2]] }) }))
 const slvSkin = t => { if (t < .06) return [['hips', 1]]; let k = 0; while (k < 2 && t > JT[k + 1]) k++; const s = clamp((t - JT[k]) / (JT[k + 1] - JT[k])), p = clamp(.5 - s), n = k < 2 ? clamp(s - .5) : 0, o = [[`sleeveL_${k}`, 1 - p - n]]; if (p) o.push([k ? `sleeveL_${k - 1}` : 'hips', p]); if (n) o.push([`sleeveL_${k + 1}`, n]); return o }
-export function jacket(b) { jacket0(b); fitAtlas(b) }
+export function jacket(b) { jacket0(b) }
 function jacket0(b) {
   b.tag('coat')
   // 後片和下襬的羅紋

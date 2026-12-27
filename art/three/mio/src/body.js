@@ -1,4 +1,3 @@
-import { fitAtlas } from './strand.js'
 import { table, range, section, Y, lerp, clamp, smooth } from './geo.js'
 import { torsoUV, shoeUV, shortsUV, kneeUV, CUT, ang } from './paint.js'
 import { tone, tint, plate, seam, rim, cord, webbing, ring, button, buckle, soften, egg, fitAware } from './cloth.js'
@@ -15,7 +14,7 @@ export const leg = table([[360, 29, 28.8, 1, 33.7], [376, 29.5, 27.5, 1.5, 31.7]
 export const arm = table([[178, 38, -9, 8, 9], [185, 43, -9, 11, 12.5], [195.4, 47.7, -9, 12, 13.5], [211.6, 54.7, -9.5, 11.5, 13], [231.0, 63.9, -11, 10.8, 12.2], [252.6, 75.2, -14, 10, 11], [273.2, 87.1, -16, 9.8, 10.2], [294.8, 100.1, -15.5, 9.8, 10.2], [316.4, 113.0, -12, 9.2, 9.8], [338.0, 126.5, -7, 8, 9], [354.2, 137.3, -4, 7, 8.4], [368.2, 146.0, -1, 6.8, 8.6]])
 export const torsoSkin = along([[142, 'head'], [156, 'neck2'], [168, 'neck'], [183, 'chest2'], [214, 'chest2'], [237, 'chest'], [254, 'chest'], [274, 'spine2'], [291, 'spine2'], [309, 'spine'], [320, 'spine'], [338, 'hips']])
 export const armSkin = along([[174, 'chest2'], [182, 'clavicleL'], [191.1, 'shoulderL'], [200.8, 'upperArmL'], [211.6, 'upT0L'], [221.3, 'upT0L'], [238.6, 'upTwL'], [262.4, 'upTwL'], [279.6, 'elbowL'], [298.0, 'lowerArmL'], [312.0, 'foTw1L'], [335.8, 'foTw2L'], [349.8, 'foTw2L'], [369.3, 'handL']])
-export const legSkin = along([[388, 'hips'], [409, 'hipL'], [434, 'thT0L'], [440, 'thT0L'], [453, 'thT1L'], [467, 'thT1L'], [490, 'upperLegL'], [511, 'kneeL'], [534, 'lowerLegL'], [668, 'lowerLegL'], [682, 'ankleL'], [694, 'footL']])
+export const legSkin = along([[368, 'hips'], [388, 'hipL'], [406, 'thT0L'], [426, 'thT0L'], [447, 'thT1L'], [467, 'thT1L'], [490, 'upperLegL'], [511, 'kneeL'], [534, 'lowerLegL'], [668, 'lowerLegL'], [682, 'ankleL'], [694, 'footL']])
 const sole = z => { const k = smooth(16, 40, z); return [['footL', 1 - k], ['toeL', k]] }
 export function armPoint(row, u, grow = 0, deep = grow) {
   const [x, z, rx, rz] = arm(row), x0 = arm(row - 3)[0], x1 = arm(row + 3)[0]; let dx = x1 - x0, dy = -6, l = Math.hypot(dx, dy); if (row < 196) { dx = .52; dy = -.85; l = 1 } dx /= l; dy /= l
@@ -88,7 +87,7 @@ const EL = table([[0, 165], [.112, 165], [.124, 172], [.135, 183], [.149, 196], 
 export const topEdge = u => { u = ((u % 1) + 1) % 1; return u > .5 ? ER(1 - u)[0] : EL(u)[0] }
 const wrapU = u => ((u % 1) + 1) % 1, onTop = (r, u, g = 0) => topAt(r, wrapU(u), g + .9)
 const outN = (r, u) => { const p = onTop(r, u + .004), q = onTop(r, u - .004), t = [p[0] - q[0], p[2] - q[2]], l = Math.hypot(...t) || 1; return [-t[1] / l, .06, t[0] / l] }
-export function outfit(b) { outfit0(b); fitAtlas(b) }
+export function outfit(b) { outfit0(b) }
 function outfit0(b) {
   under(b)
   b.tag('top')

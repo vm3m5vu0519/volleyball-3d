@@ -3,14 +3,14 @@ import { resSnd } from '../audio/bank.js';
 import { $ } from '../core/dom.js';
 import { COL } from '../data/court.js';
 import { ROLE } from '../data/roles.js';
-import { charOf, mateId, prep } from '../model/lineup.js';
+import { charOf, mateId } from '../model/lineup.js';
 import { PK, PK_N, pfNeed } from '../data/proficiency.js';
-import { MATCH } from '../sim/modes/config.js';
+import { MATCH, realMatch } from '../sim/modes/config.js';
 import { TS } from '../model/loadout.js';
 import { WORLD, team } from '../sim/world.js';
 import { TU, tourAfter } from './tour.js';
 import { show } from './screens.js';
-import { playStory } from './story.js';
+import { STY, playStory } from './story.js';
 import { errOf, ptsOf } from '../model/career.js';
 import { liveFill } from '../view/liveArt.js';
 import { careerAfter } from './career.js';
@@ -55,7 +55,7 @@ export function profHTML(R){if(!R)return'';const L=PK.filter(k=>R.gain[k]&&(R.ga
 const clamp01=x=>Math.max(0,Math.min(1,x||0));
 // 最上面：這場表現最好的人（我方）的立繪＋我自己的四個大數字（2026-12-25，暫時版）
 export function resHero(win){let el=$('resHero');if(!el){el=document.createElement('div');el.id='resHero';$('resN').after(el);}
-  const me=WORLD.human||WORLD.players.find(p=>p.human),ps=team(WORLD.ME);if(!me||!me.ms||!ps.length||MATCH.mode==='train'){el.hidden=true;return;}el.hidden=false;
+  const me=WORLD.human||WORLD.players.find(p=>p.human),ps=team(WORLD.ME);if(!me||!me.ms||!ps.length||!realMatch()){el.hidden=true;return;}el.hidden=false;
   const val=p=>{const o=p.ms||{};return ptsOf(o)+(o.ast||0)*.5+(o.dig||0)*.3-errOf(o)*.5;},mvp=ps.reduce((m,p)=>val(p)>val(m)?p:m),a=artOfChar(mvp.ch.id),o=me.ms;
   el.dataset.w=win?'1':'0';el.style.setProperty('--ac',a?a.color||'var(--gold)':'var(--gold)');
   const D=[['pow','得分',ptsOf(o),1,'得分好手'],['blk','攔網',o.blk||0,1.5,'網前鐵壁'],['rcv','防守',o.dig||0,.6,'後排守護者'],['set','助攻',o.ast||0,.5,'進攻指揮']],top=D.reduce((m,d)=>d[2]*d[3]>m[2]*m[3]?d:m);   // top：這場你最亮眼的一項（各項好拿的程度不同，先加權再比）
@@ -63,16 +63,16 @@ export function resHero(win){let el=$('resHero');if(!el){el=document.createEleme
 // 結算頁打開之後，四個數字從 0 跳到這場的數字（每個 0.3 秒內；關掉介面動畫就直接顯示）
 function resCount(){if(document.body.dataset.anim==='0'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const L=[...document.querySelectorAll('#resHero .rhN b[data-n]')],t0=performance.now();
   const f=t=>{let go=false;L.forEach((b,i)=>{const p=Math.max(0,Math.min(1,(t-t0-150-i*80)/300)),n=+b.dataset.n;b.textContent=Math.round(n*p);if(p<1)go=true;});if(go)requestAnimationFrame(f);};requestAnimationFrame(f);setTimeout(()=>L.forEach(b=>b.textContent=b.dataset.n),1200);}
-// 還有沒配的點：能力點（自己和隊友）、專精點。回傳 {n, go}；go＝openProfile 的參數（帶到該配點的那一頁）
-export function ptsLeft(pf){if(!pf)return{n:0,go:null};let n=0,go=null;const a=Math.max(0,allocLeft(pf)),s=pf.spp|0;n+=a+s;if(a+s>0)go={tab:'me'};
-  for(const r in pf.mates||{}){const m=pf.mates[r],l=Math.max(0,mateLeft(pf,r)),p=m.spp|0;n+=l+p;if(l+p>0&&!go)go={tab:'team',mate:r,mtab:l>0?'st':'sp'};}return{n,go};}
-// 結算頁的「去配點（+N）」：有沒配的點才出現，按了直接到「我的球隊」該配的那一頁
-export function ptsBtn(){const b=$('bPts');if(!b)return;const P=NET.on?{n:0}:ptsLeft(profCur());b.hidden=!(P.n>0&&P.go);if(b.hidden)return;b.innerHTML=`<span>去配點 <b>+${P.n}</b></span>`;b.onclick=()=>openProfile(P.go);}
+// 還有沒配的能力點（自己和隊友）。專精點不催：那一頁自己寫著「可以先不管」。回傳 {n, go}；go＝openProfile 的參數（帶到該配點的那一頁）
+export function ptsLeft(pf){if(!pf)return{n:0,go:null};let n=0,go=null;const a=Math.max(0,allocLeft(pf));n+=a;const me=n;if(a>0)go={tab:'me'};
+  for(const r in pf.mates||{}){const m=pf.mates[r],l=Math.max(0,mateLeft(pf,r));n+=l;if(l>0&&!go)go={tab:'team',mate:r,mtab:'st'};}return{n,me,go};}
+// 結算頁的「去配點（+N）」：N 只算自己的點（隊友的加在一起會變成 +68 這種看不懂的數字）；自己配完了、隊友還有才寫「幫隊友配點」。有沒配的點才出現，按了直接到「我的球隊」該配的那一頁
+export function ptsBtn(){const b=$('bPts');if(!b)return;const P=NET.on?{n:0}:ptsLeft(profCur());b.hidden=!(P.n>0&&P.go);if(b.hidden)return;b.innerHTML=`${P.me>0?`<span>去配點 <b>+${P.me}</b></span>`:'<span>幫隊友配點</span>'}`;b.onclick=()=>openProfile(P.go);}
 // GR：settleProf 的結果
 export function showResults(win,GR){resHero(win);$('resG').innerHTML=profHTML(GR);resSnd(GR);ptsBtn();
   const cr=careerAfter(win),tu=!cr&&MATCH.mode==='tour'?tourAfter(win):null;$('bAgain').hidden=false;$('bAgain').textContent=tu&&!win?'換技能前先再打一次':'再來一場';$('bMenu').textContent=cr?'回生涯 ▶':tu?'回全國大賽 ▶':'回主選單';if(cr){$('bAgain').hidden=true;$('bMenu').dataset.to='vCareer';}else delete $('bMenu').dataset.to;
   putStats(true);const nx=$('bNext');if(nx){nx.hidden=!(tu&&tu.next);nx.textContent='下一場 ▶';if(tu&&tu.next)TU.sel=tu.next;if(tu&&win)TU.view='map';}
-  $('resT').textContent=win?'勝利！':'落敗…';$('resS').textContent=(WORLD.setLog&&WORLD.setLog.length?WORLD.setLog.concat([WORLD.score]).map(x=>x[0]+'-'+x[1]).join('　'):`${WORLD.score[0]} - ${WORLD.score[1]}`);
+  $('resT').textContent=win?'勝利！':'落敗…';$('resS').textContent=(WORLD.setLog&&WORLD.setLog.length?WORLD.setLog.concat([WORLD.score]).map(x=>x[WORLD.ME]+'-'+x[1-WORLD.ME]).join('　'):`${WORLD.score[WORLD.ME]} - ${WORLD.score[1-WORLD.ME]}`)/* 我們的分數放前面 */;
   $('resN').textContent=cr||(tu?tu.msg:(win?'漂亮的比賽！':'再來一場！'));$('vOver').dataset.w=win?'1':'0';show('vOver');resCount();
   // 全國大賽：賽後劇情（贏、輸各只自動播一次），打贏最後一所接尾聲
-  if(tu){const id=MATCH.school,me=WORLD.score[WORLD.ME],op=WORLD.score[1-WORLD.ME];playStory(id+(win?'.win':'.lose'),()=>{if(win&&id==='wangzhe')playStory('ending',null,{once:true});},{once:true,extra:{win:win?1:0,shutout:win&&op<8?1:0,close:Math.abs(me-op)<=2?1:0}});}}
+  if(tu){const id=MATCH.school,me=WORLD.score[WORLD.ME],op=WORLD.score[1-WORLD.ME];/* 先讓人看到比分，再接劇情；這段時間按了別的按鈕離開就不播（路線圖可以重看） */setTimeout(()=>{if($('vOver').hidden||STY.on)return;playStory(id+(win?'.win':'.lose'),()=>{if(win&&id==='wangzhe')playStory('ending',null,{once:true});},{once:true,extra:{win:win?1:0,shutout:win&&op<8?1:0,close:Math.abs(me-op)<=2?1:0}});},2600);}}

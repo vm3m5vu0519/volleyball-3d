@@ -14,8 +14,8 @@ export const fitPoint = (p, k) => { const d = mixShift(p, k === 'pony' ? hang(p[
 // 一整塊網格：頂點照格子移動，法線照格子的變形轉。part＝body、hair、jacket
 // 頭那一張面只降後腦和頭頂（都在頭髮底下），正面整片不動：face.js 自己的 headThin 會讓鼻樑多一條細線、虹膜上有灰斑，先關掉
 function headBack(b) {
-  const i = (b.grids || []).findIndex(g => g.N === 216); if (i < 0) return; const g = b.grids[i], full = g.f1 - g.f0, f1 = b.grids[i + 1].f0, z = v => b.p[v * 3 + 2], r = v => b.a[v * 4 + 1]
-  thin(b, { only: [{ ...g, f1, full, tol: () => 1.6 }], protect: (_, v) => z(v) > -8 && r(v) > 200 }); b.grids = b.grids.filter(q => q.N !== 216)
+  const i = (b.grids || []).findIndex(g => g.N === 216); if (i < 0) return; const g = b.grids[i], f1 = g.f1 < b.grids[i + 1].f0 ? g.f1 : b.grids[i + 1].f0, z = v => b.p[v * 3 + 2], r = v => b.a[v * 4 + 1]
+  thin(b, { only: [{ ...g, f1, keep: false, full: 1e9 /* 眼眶已挖掉：只畫原本還在的面 */, tol: () => 1.6 }], protect: (_, v) => z(v) > -8 && r(v) > 200 }); b.grids = b.grids.filter(q => q.N !== 216)
 }
 export function fitMesh(b, part) { headBack(b)
   thin(b, { eps: BODY, part: { ...PART, top: .3, base: .5, knee: .4 } }); if (!GRID.body) return; const set = new Set(Object.entries(b.bi).filter(([n]) => /^(pony|wisp)/.test(n)).map(([, i]) => i)), n = b.p.length / 3

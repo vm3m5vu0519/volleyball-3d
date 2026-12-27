@@ -1,12 +1,11 @@
 // 劇情播放器（2026-12-07，暫時版）：蓋滿畫面的一層。立繪進出場、說話的人亮其他人暗、打字效果、選項、自動播、跳過、紀錄。
 // 點一下或按空白鍵／Enter：字還在跑就先顯示整句，不然下一句；Esc＝跳過整段（選項的旗標不會立）。播完呼叫 done。
-import { $ } from '../core/dom.js';
-import { artById, artFaceCss } from '../data/lobbyArt.js';
+import { artById } from '../data/lobbyArt.js';
 import { RIVAL_NICK, STORY_BEFORE, STORY_BG, STORY_RAR, STORY_TIP } from '../data/story.js';
 import { SFX } from '../audio/synth.js';
 import { chibiUrl } from '../data/lobbyArt.js';
-import { aceBust } from './aceArt.js';
-import { emoArt, propArt, sceneArt } from './sceneArt.js';
+import { aceBust, aceOf } from './aceArt.js';
+import { emoArt, propArt, sceneArt, scenePre } from './sceneArt.js';
 import { playReveal } from './reveal.js';
 import { profCur } from '../model/profile.js';
 import { ENT_LINE } from '../data/entrances.js';
@@ -27,7 +26,7 @@ function build(){const el=document.createElement('div');el.id='story';el.innerHT
     const o=e.target.closest('.stOpt');if(o){e.stopPropagation();pick(+o.dataset.k);return;}
     if(e.target.closest('.stLog')){q('.stLog').hidden=true;return;}tap();});
   document.body.appendChild(el);return el;}
-function onKey(e){if(!STY.on)return;if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!STY.wait)tap();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish();}else e.stopPropagation();}
+function onKey(e){if(!STY.on)return;if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!STY.wait)tap();else if(!e.repeat&&performance.now()-STY.chAt>450){const o=[...STY.el.querySelectorAll('.stOpt')],k=o.indexOf(document.activeElement);pick(k<0?0:k);}}else if(STY.wait&&/^Arrow(Up|Down)$/.test(e.key)){e.preventDefault();e.stopPropagation();const o=[...STY.el.querySelectorAll('.stOpt')],k=o.indexOf(document.activeElement);if(o.length)o[(k+(e.key==='ArrowDown'?1:o.length-1)+o.length)%o.length].focus();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish();}else e.stopPropagation();}
 function act(a){if(a==='skip')finish();else if(a==='auto'){STY.auto=!STY.auto;q('[data-a=auto]').setAttribute('aria-pressed',STY.auto);if(STY.auto&&!STY.typing&&!STY.wait)next();}
   else if(a==='log'){const L=q('.stLog');L.innerHTML='<h4>對話紀錄<small>點一下關閉</small></h4>'+STY.log.map(x=>`<p><b>${esc(x[0])}</b>${esc(x[1])}</p>`).join('');L.hidden=!L.hidden;L.scrollTop=L.scrollHeight;}}
 // 這段劇情是哪一所學校的：先看場景代號（hedi.pre → hedi），自訂或試播的才退回上一場比賽的學校
@@ -35,9 +34,11 @@ const stSchool=()=>SCHOOLS[String(STY.sid||'').split('.')[0]]||SCHOOLS[MATCH.sch
 // 對手的半身圖（2026-12-26，暫時版）：ui/aceArt.js 程式畫的，每一位王牌髮型、表情、球衣都不一樣
 function rivalArt(w){const nm=RIVAL_NICK[w]||fill(w);for(const id in SCHOOLS)if(SCHOOLS[id].stars.some(x=>x.name===nm))return{rv:1,color:SCHOOLS[id].col,name:nm,school:SCHOOLS[id].name};return null;}
 const figArt=w=>artById(w)||(w==='me'||w==='n'?null:rivalArt(w));
+// 對這位王牌該怎麼打（一句）。資料裡的他／她照這位王牌改
+export const aceTip=st=>{const t=STORY_TIP[(st.traits||[])[0]];return t?t.replace(/[他她](?!們)/g,aceOf(st.name).w.f?'她':'他'):'';};
 // 把 {王牌} 這類代稱換成這一場對手抽到的王牌（沒有就留空）
 function fill(t){if(!t||t.indexOf('{')<0)return t;const sc=stSchool(),st=(sc&&sc.stars&&sc.stars[0])||{},tr=TRAITS[(st.traits||[])[0]]||{};
-  return t.replace(/{王牌}/g,st.name||'對手的王牌').replace(/{位置}/g,(ROLE[st.role]||{}).name||'').replace(/{特質說明}/g,ENT_LINE[(st.traits||[])[0]]||'很強').replace(/{對策}/g,STORY_TIP[(st.traits||[])[0]]||'把自己的球打好，一分一分拿。').replace(/{特質}/g,tr.name||'王牌');}
+  return t.replace(/{王牌}/g,st.name||'對手的王牌').replace(/{位置}/g,(ROLE[st.role]||{}).name||'').replace(/{特質說明}/g,ENT_LINE[(st.traits||[])[0]]||'很強').replace(/{對策}/g,aceTip(st)||'把自己的球打好，一分一分拿。').replace(/{特質}/g,tr.name||'王牌');}
 const nameOf=w=>{w=fill(w);if(w==='me'){const pf=profCur();return pf?pf.name:'你';}if(w==='n')return'';const a=artById(w);return a?a.name:w;};
 // 對手的畫風跟隊友的立繪不同，所以不站在一起：對手固定在右邊一塊學校顏色的斜色塊裡，這時隊友只留一位（最後說話的）在左邊
 function vsSide(){const K=Object.keys(STY.figs),rv=K.find(k=>STY.figs[k].dataset.pos==='rv'),M=K.filter(k=>k!==rv);if(!M.includes(STY.mate))STY.mate=M[M.length-1]||'';STY.el.classList.toggle('vs',!!rv);STY.el.classList.toggle('vsm',!!rv&&!!M.length);for(const k of M)STY.figs[k].classList.toggle('on',k===STY.mate);}
@@ -81,7 +82,7 @@ function pick(k){const c=STY.wait;if(!c)return;const o=c.opts[k];if(o&&o.set){ST
 function next(){clearTimeout(STY.autoT);while(STY.i<STY.steps.length){const s=STY.steps[STY.i++];if(!storyCond(s.if,STY.extra))continue;
     if(s.t==='say'){if(STY.said)q('.stTitle').hidden=true;STY.said=1;const a=figArt(s.who);if(a)fig(s.who);speak(s.who);q('.stFigs').querySelectorAll('.stEmo').forEach(e=>{if(e.dataset.n)delete e.dataset.n;else e.remove();});{const m=q('.stMeE');if(m.dataset.n)delete m.dataset.n;else m.hidden=true;}STY.camL=STY.camL||'';if(STY.camL&&s.who!==STY.camL&&s.who!=='me'&&s.who!=='n'){camTo('');STY.camL='';}const nm=nameOf(s.who),nb=q('.stName'),txt=fill(s.text);nb.textContent=nm;nb.hidden=!nm;nb.style.setProperty('--lb',a?a.color:s.who==='me'?'#ff7a1a':s.who==='n'?'#fff':'#c9d1e0');
       q('.stBox').classList.toggle('narr',s.who==='n');STY.log.push([nm,txt]);autoEmo(s.who,txt);{const e=STY.figs[s.who]&&STY.figs[s.who].querySelector('.stEmo');if(e)delete e.dataset.n;}if(STY.cbN>0&&--STY.cbN===0)chibiOff();type(txt);return;}
-    if(s.t==='choice'){STY.wait=s;q('.stTitle').hidden=true;/* 章名不要蓋住選項 */const c=q('.stCh');c.innerHTML=s.opts.map((o,k)=>`<button class="stOpt" data-k="${k}">${esc(fill(o.text))}</button>`).join('');c.hidden=false;vsSide();STY.el.classList.add('ch');const b=c.querySelector('button');if(b)b.focus();return;}
+    if(s.t==='choice'){STY.wait=s;STY.chAt=performance.now();q('.stTitle').hidden=true;/* 章名不要蓋住選項 */const c=q('.stCh');c.innerHTML=s.opts.map((o,k)=>`<button class="stOpt" data-k="${k}">${esc(fill(o.text))}</button>`).join('');c.hidden=false;vsSide();STY.el.classList.add('ch');const b=c.querySelector('button');if(b)b.focus();return;}
     if(s.t==='bg'){setBg(STORY_BG[s.a[0]]?s.a[0]:'gym');q('.stProp').hidden=true;camTo('');chibiOff();}
     else if(s.t==='emo')emo(s.a[0],s.a[1]);
     else if(s.t==='act')doAct(s.a[0],s.a[1]);
@@ -110,7 +111,7 @@ export function playStory(id,done,opt){opt=opt||{};if(STY.on)finish();
   const cs=!opt.steps&&storyIsTour(id)?storyTour(id):null;   // 大賽：照實際上場的人換角
   if(!opt.steps&&storyIsTour(id)&&!cs){if(done)done();return false;}
   STY.steps=opt.steps||(cs?cs.steps:storySteps(id));STY.i=0;STY.done=done||null;STY.id=opt.nosave?'':id;STY.sid=id;STY.ex={};STY.act0={};STY.camL='';STY.cbN=0;STY.who='';clearInterval(STY.faceT);STY.faceT=(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches)?0:setInterval(faceTick,70);STY.extra=cs?{...cs.extra,...opt.extra}:opt.extra||null;STY.figs={};STY.log=[];STY.wait=null;STY.auto=false;STY.on=true;
-  STY.el=build();setBg('gym');STY.el.classList.toggle('still',!motionOk());addEventListener('keydown',onKey,true);next();return true;}
+  scenePre(STY.steps.filter(s=>s.t==='bg').map(s=>s.a[0]));STY.el=build();{const b0=STY.steps.find(s=>s.t==='bg');setBg(b0&&STORY_BG[b0.a[0]]?b0.a[0]:'gym');}STY.el.classList.toggle('still',!motionOk());addEventListener('keydown',onKey,true);next();return true;}
 export const storyStop=()=>finish();
 // 網址帶 #story=場景代號：開起來直接播那一段（劇情編輯器的「在遊戲裡試播」用），不記進度
 export function init_ui_story(){const m=/^#story=(.+)$/.exec(typeof location!=='undefined'&&location.hash||'');if(m)setTimeout(()=>playStory(decodeURIComponent(m[1]),null,{nosave:true,force:true}),900);}

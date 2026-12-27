@@ -7,6 +7,8 @@
 //     → 條件分弱／中／強三個池子（FEAT_TIER），每場每個池子各抽一個；強池子裡有「大絕覺醒」：帶上場的主動技能升級成另一招（FEAT_AWAKE）
 //   這裡只有定義。抽條件、計數、解鎖在 sim/feats/state.js，對球場計算的影響全部在 sim/feats/effects.js
 import { CHARS } from './characters.js';
+import { mapCh } from './chars/index.js';
+import { ROLE } from './roles.js';
 
 // 條件（事件）：什麼時候算一次，寫在 sim/feats/state.js
 //   2026-11-30 使用者（第五輪）：「吊球得分根本不可能⋯每一張卡片都要重做，你的觸發條件也很沒創意，你也可以做那種例如我打的球被同一個人接過三次，下一次可能你的球打到他會彈開或者接不好」
@@ -24,8 +26,7 @@ export const FEAT_EV={
   set:'完美舉球',ast:'助攻',setVar:'連三球舉給不同人',srvp:'發球破壞一傳',ace:'發球得分',late:'比賽後段拿分',long:'贏下長回合',
   pass:'完美一傳',recv:'接發球到位',behind:'落後時扣球得分',run:'球隊連得 3 分',perfk:'完美扣球得分',tipk:'吊球得分'};   // 最後一行是舊條件（卡片沒有用，測試還會用到）
 export const FEAT_TG=['dugBy','blkBy','srvSame','digSame','blkSame'];   // 針對同一個對手：每個對手各算各的
-export const FEAT_ROW=['killRow','recvRow','srvRun','setRow'];                    // 連續：中斷就歸零
-export const FEAT_ROLE={oh:'左攻手',op:'右攻手',mb:'中間手',set:'舉球員'};
+export const FEAT_ROLE={oh:ROLE.oh.name,op:ROLE.op.name,mb:ROLE.mb.name,set:ROLE.set.name};
 // 三個池子：弱＝容易達成、東西小；中＝要打出自己的打法；強＝很難，但拿到的東西會改變比賽
 export const FEAT_TIER={1:{name:'弱',col:'#9fb0c8'},2:{name:'中',col:'#5ad1ff'},3:{name:'強',col:'#ffd23f'}};
 // 解鎖的東西：t 屬於哪個池子、name 名字、get 效果、counter 怎麼剋它
@@ -56,27 +57,24 @@ export const FEATS=[
 export const FEAT={};for(const f of FEATS)FEAT[f.id]=f;
 export const SRV_FEATS=FEATS.filter(f=>f.srv).map(f=>f.id);
 
-// 大絕覺醒：帶上場的主動技能（data/skilltree.js 的 id）升級成什麼。原本的效果照舊，發動的時候再多拿 give 裡的解鎖（用法、剋法跟平常拿到的一樣）
+// 大絕覺醒：帶上場的主動技能升級成「真・○○」。原本的效果照舊，發動的時候再多拿 give 裡的解鎖（用法、剋法跟平常拿到的一樣）；照這一招用在哪個時機分（data/skills/vocab.js 的 EV）
 export const FEAT_AWAKE={
-  power:{name:'隕石重砲',give:['fire','brk'],sh:'＋火力全開＋破牆'},
-  precise:{name:'穿針',give:['edge'],sh:'＋死角'},
-  pierce:{name:'崩牆',give:['brk','fire'],sh:'＋破牆＋火力全開'},
-  curve:{name:'幻影迴旋',give:['edge','fire'],sh:'＋死角＋火力全開'},
-  feint:{name:'千面',give:['dump'],sh:'＋二次進攻'},
-  eye:{name:'絕對接球',give:['iron','press'],sh:'＋鐵壁＋壓迫'},
-  guard:{name:'不落',give:['iron'],sh:'＋鐵壁'},
-  step:{name:'神速',give:['iron','edge'],sh:'＋鐵壁＋死角'},
-  kipup:{name:'不倒翁',give:['fire'],sh:'＋火力全開'},
-  focus:{name:'入神',give:['iron','edge'],sh:'＋鐵壁＋死角'},
-  wall:{name:'絕壁',give:['press','iron'],sh:'＋壓迫＋鐵壁'},
-  kill:{name:'處刑',give:['press','fire'],sh:'＋壓迫＋火力全開'},
-  toss:{name:'神之手',give:['link'],sh:'＋超快攻連動'},
-  ace:{name:'流星發球',give:['press','iron'],sh:'＋壓迫＋鐵壁'},
-  timeout:{name:'戰術暫停',give:['iron','press'],sh:'＋鐵壁＋壓迫'},
-  allout:{name:'總攻擊',give:['link','fire'],sh:'＋超快攻連動＋火力全開'}};
+  sync:{give:['link','fire'],sh:'＋超快攻連動＋火力全開'},
+  spk:{give:['fire','brk'],sh:'＋火力全開＋破牆'},
+  tip:{give:['dump','edge'],sh:'＋二次進攻＋死角'},
+  fake:{give:['fire'],sh:'＋火力全開'},
+  rcv:{give:['iron','press'],sh:'＋鐵壁＋壓迫'},
+  dig:{give:['iron','press'],sh:'＋鐵壁＋壓迫'},
+  any:{give:['iron','press'],sh:'＋鐵壁＋壓迫'},
+  div:{give:['iron','fire'],sh:'＋鐵壁＋火力全開'},
+  set:{give:['link'],sh:'＋超快攻連動'},
+  blk:{give:['press','iron'],sh:'＋壓迫＋鐵壁'},
+  srv:{give:['press','iron'],sh:'＋壓迫＋鐵壁'},
+  move:{give:['iron','edge'],sh:'＋鐵壁＋死角'},
+  etc:{give:['iron','press'],sh:'＋鐵壁＋壓迫'}};
 
 // 2026-12-01 使用者：「有些條件其實很難達成，像是天花板發球，我可能在我發球前一次都達成不了，然後我整場只發一次球，他的條件還是要我發球破壞一傳」
-//   量測（tests/node/feats-reach.mjs，全電腦）：4 人制打 15 分每人只輪到發球 1.9 次；發球類弱卡只有 23～27% 的場次達成、強卡有 0～2% 的。
+//   量測（tests/node/feats-reach.mjs，全電腦）：打 15 分每人只輪到發球 1.9 次；發球類弱卡只有 23～27% 的場次達成、強卡有 0～2% 的。
 //   改法：靠發球的弱卡降到 1 次；幾乎做不到的降次數或換條件；need 是「打到 25 分」的次數，比賽分數少就照比例減（state.js featNeed）；
 //         「比賽後段拿分」的門檻跟著比賽長度（六成分數之後）；拿到天花板發球的人下一次我方發球權直接換他發（rules/rally.js）。
 // 卡片：id、t 池子（1 弱 2 中 3 強）、name 名字、ev 條件、need 要幾次、give 拿到什麼
@@ -167,20 +165,8 @@ export const POOL_N=10;
 export const FEAT_CARD={};for(const c of FEAT_CARDS)FEAT_CARD[c.id]=c;
 
 // 每種球員自己的三個池子：{1:弱, 2:中, 3:強}，每個池子至少 4 張卡（FEAT_CARDS 的 id）；開賽時每個池子各抽一張
-//   照這種球員的打法挑（重砲型靠重扣、防守型靠接球、高牆型靠攔網⋯）
-const POOL_CORE={
-  oh1:{1:['w_kill','w_recv','w_long','w_srvp','w_spinL'],2:['m_grudge','m_tool','m_heavy','m_back','m_row'],3:['s_kill','s_heavy','s_row','s_revenge']},
-  oh2:{1:['w_kill','w_blk','w_dig','w_long','w_spinL','w_dropB'],2:['m_tool','m_grudge','m_row','m_lock','m_back'],3:['s_kill','s_row','s_stuff','s_late']},
-  oh3:{1:['w_recv','w_dig','w_kill','w_save','w_spinR','w_drop'],2:['m_grudge','m_seen','m_hunt','m_dig','m_row'],3:['s_kill','s_dig','s_long','s_late']},
-  mb1:{1:['w_blk','w_quick','w_long','w_kill','w_dropB'],2:['m_lock','m_seen','m_quick','m_tool'],3:['s_stuff','s_blk','s_row','s_late']},
-  mb2:{1:['w_quick','w_kill','w_blk','w_run','w_spinL'],2:['m_quick','m_row','m_tool','m_lock','m_grudge'],3:['s_row','s_kill','s_ace','s_stuff']},
-  mb3:{1:['w_blk','w_dig','w_quick','w_recv','w_drop'],2:['m_lock','m_seen','m_quick','m_dig'],3:['s_stuff','s_kill','s_late','s_long']},
-  op1:{1:['w_dig','w_save','w_srvp','w_recv','w_spinR'],2:['m_hunt','m_seen','m_dig','m_grudge','m_back'],3:['s_dig','s_rival','s_ace','s_long']},
-  op2:{1:['w_kill','w_blk','w_long','w_srvp','w_spinL','w_drop'],2:['m_heavy','m_tool','m_lock','m_grudge','m_row'],3:['s_kill','s_heavy','s_stuff','s_revenge']},
-  op3:{1:['w_recv','w_dig','w_save','w_long','w_spinR','w_drop'],2:['m_seen','m_dig','m_hunt','m_grudge'],3:['s_dig','s_rival','s_long','s_late']},
-  s1:{1:['w_set','w_var','w_ast','w_dig','w_skyS','w_drop'],2:['m_set','m_ast','m_var','m_hunt'],3:['s_set','s_ast','s_long','s_late']},
-  s2:{1:['w_ast','w_blk','w_var','w_dig','w_dropB','w_run'],2:['m_var','m_ast','m_lock','m_hunt'],3:['s_ast','s_stuff','s_ace','s_run']},
-  s3:{1:['w_ast','w_var','w_set','w_run','w_skyS'],2:['m_ast','m_set','m_var','m_hunt'],3:['s_ast','s_set','s_run','s_ace']}};
+//   寫在 data/chars/<代號>.js 的 feats，照這種球員的打法挑（重砲型靠重扣、防守型靠接球、高牆型靠攔網⋯）
+const POOL_CORE=mapCh('feats');
 // 每個池子補到 POOL_N 張：先放上面照打法挑的（核心），不夠的從這個位置抽得到的同一級卡片補；同位置的三種球員從不同的地方開始補，補進來的才不會都一樣
 export const FEAT_POOL={};for(const k in POOL_CORE){const role=k[0]==='s'?'set':k.slice(0,2),no=+k.slice(-1)-1;FEAT_POOL[k]={};
   for(const t of [1,2,3]){const L=[...POOL_CORE[k][t]],C=FEAT_CARDS.filter(c=>c.t===t&&!L.includes(c.id)&&(!CARD_R[c.id]||CARD_R[c.id].split(',').includes(role)));

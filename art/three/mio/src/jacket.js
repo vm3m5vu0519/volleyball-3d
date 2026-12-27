@@ -1,4 +1,3 @@
-import { fitAtlas } from './strand.js'
 import { table, range, section, Y, lerp, clamp, smooth } from './geo.js'
 import { armPoint, armSkin, arm } from './body.js'
 import { coatUV, sleeveUV, collarUV } from './paint.js'
@@ -21,7 +20,7 @@ const sleeveAt = (r, u) => { const a = u * 6.283, w = smooth(232, 262, r) * smoo
 const armOf = () => [['upTwL', .7], ['upT0L', .3]]
 // 手臂的大方向：從手臂中心往外（垂直手臂），陰影照這個算
 const armDir = p => { const s = Math.sign(p[0]) || 1, [x, z] = arm(746 - p[1]), dx = Math.abs(p[0]) - x; return [s * dx, dx * .55, p[2] - z] }
-export function jacket(b) { jacket0(b); fitAtlas(b) }
+export function jacket(b) { jacket0(b) }
 function jacket0(b) {
   b.tag('coat')
   // 背後和前面兩片：外面畫皺褶，裡面有自己的裡布，上下緣有厚度

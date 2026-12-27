@@ -5,10 +5,10 @@ import { artById, chibiUrl } from '../data/lobbyArt.js';
 import { load } from '../core/storage.js';
 import { CHARS } from '../data/characters.js';
 import { COL } from '../data/court.js';
-import { ROLE } from '../data/roles.js';
+import { ROLE, ROLES } from '../data/roles.js';
 import { prep } from '../model/lineup.js';
 import { netWrapFx } from '../net/host.js';
-import { NET, netAiCan, netAiCh, netCaptain, netInitSlots, netLeave, netLobby, netN, netSeat, netSkin, netSkinOk, netStart, slotRoles } from '../net/session.js';
+import { NET, netAiCan, netAiCh, netCaptain, netLeave, netLobby, SEATS, netSeat, netSkin, netSkinOk, netStart } from '../net/session.js';
 import { SKINS } from '../view/character/skins.js';
 import { seatOver } from '../net/rejoin.js';
 import { netConnect, netDefaultURL, netRooms, netSend } from '../net/transport.js';
@@ -26,14 +26,14 @@ export function netOver(){seatOver();putStats(true);if(document.pointerLockEleme
   $('bAgain').hidden=!NET.host;$('bNext').hidden=true;$('bMenu').textContent='回到房間';show('vOver');}
 export function renderNet(){const conn=$('nConn'),room=$('nRoom');if(!conn)return;conn.hidden=NET.on;room.hidden=!NET.on;
   if(!$('nUrl').value)$('nUrl').value=netDefaultURL();if(!$('nName').value)$('nName').value=load('vb-netname','')||'';
-  $('nWarn').hidden=!!netDefaultURL();
+  $('nWarn').hidden=true;   /* 房間清單裡已經寫了怎麼連（roomsHTML），不要兩句一起出現 */
   if(!NET.on){roomsTick(true);return;}
-  if(NET.host){const seats=NET.slots.filter(s=>s&&s.owner).length,k=NET.code+':'+netN()+':'+seats;if(k!==NET.metaK){NET.metaK=k;netSend({t:'meta',team:netN(),seats});}}
+  if(NET.host){const seats=NET.slots.filter(s=>s&&s.owner).length,k=NET.code+':'+seats;if(k!==NET.metaK){NET.metaK=k;netSend({t:'meta',seats});}}
   $('nCodeShow').textContent=NET.code;$('nLink').textContent=location.protocol.startsWith('http')&&netDefaultURL()?location.origin+'/':'(伺服器網址)';
   const g=$('nSlots');g.innerHTML='';
   for(const t of [0,1]){const col=document.createElement('div');col.className='nTeam';const cap=netCaptain(t),capN=cap?(cap===NET.id?'你':NET.peers[cap]||'玩家'):'';
     col.innerHTML=`<h4 style="color:${COL[t].ui}">${COL[t].name}</h4><p class="sub" style="margin:0 0 6px;font-size:11.5px">${cap?`隊長：${capN}（最先坐下的人，決定 AI 隊友）`:'還沒有人坐：AI 由房主決定'}</p>`;
-    slotRoles().forEach((r,k)=>{const i=t*netN()+k,s=NET.slots[i]||{},me=s.owner===NET.id,b=document.createElement('button');b.className='nSlot'+(me?' me':s.owner?' taken':'');
+    ROLES.forEach((r,k)=>{const i=t*SEATS+k,s=NET.slots[i]||{},me=s.owner===NET.id,b=document.createElement('button');b.className='nSlot'+(me?' me':s.owner?' taken':'');
       const ch=(CHARS[r].find(c=>c.id===s.ch)||CHARS[r][0]);
       b.innerHTML=`<span class="nr">${ROLE[r].name}</span><span class="nn">${s.owner?(me?'你・':'')+s.name+(s.owner===cap?'（隊長）':''):'AI'}</span><span class="nc">${s.owner?ch.name:ch.type}</span>`;
       b.disabled=!!s.owner&&!me;b.onclick=()=>{const pf=profNet(profCur()),chId=pf&&CHARS[r].some(c=>c.id===pf.look)?pf.look:prep.chars[r],sk0=pf&&pf.skin||(prep.skinPin&&prep.skinPin[r]?prep.skins[r]:''),sk=netSkinOk(sk0)?sk0:'';
@@ -51,17 +51,17 @@ export function renderNet(){const conn=$('nConn'),room=$('nRoom');if(!conn)retur
     g.appendChild(col);}
   const n=Object.keys(NET.peers).length;$('nPeers').textContent=`房間裡 ${n} 人：`+Object.values(NET.peers).join('、');
   $('nHostOpt').hidden=!NET.host;$('nWait').hidden=NET.host;$('nGo').hidden=!NET.host;
-  if(NET.host){press($('nWin'),String(NET.win));press($('nDiff'),NET.diff);if($('nTeam'))press($('nTeam'),String(netN()));}}
+  if(NET.host){press($('nWin'),String(NET.win));press($('nDiff'),NET.diff);}}
 
 // 房間列表：在大廳（還沒進房間）時每 3 秒問一次伺服器；點「加入」直接進去
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let RT=0,RBUSY=false;
 const nrNone=(who,t,d)=>`<div class="nrEmpty"><i style="background-image:url(${chibiUrl(artById(who))})"></i><div><b>${t}</b><span>${d}</span></div></div>`;
-export function roomsHTML(L){if(!L)return nrNone('ran','還看不到別人的房間','這個頁面沒有連到伺服器。跟開伺服器的朋友要網址，用那個網址打開遊戲就會連上。');
+export function roomsHTML(L){if(!L)return nrNone('ran','現在還不能連線','跟開伺服器的朋友要網址，用那個網址打開遊戲；或在下面「換伺服器」填他的網址。');
   if(!L.length)return nrNone('momo','現在沒有人開房間','按「開房間」開一間，朋友打開遊戲就會在這裡看到。');
   return L.slice().sort((a,b)=>(a.playing-b.playing)||(b.at-a.at)).map(r=>{const full=r.n>=r.max,st=r.playing?'比賽中':full?'滿了':'等人加入';
-    return`<div class="nrRow${r.playing||full?' off':''}"><div class="nrN"><b>${esc(r.name||'房主')} 的房間</b><small>${r.team} 人制・${r.n} ／ ${r.max} 人・房號 ${esc(r.code)}</small></div><span class="nrS">${st}</span><button class="mb" data-nrjoin="${esc(r.code)}" ${r.playing||full?'disabled':''}>加入</button></div>`;}).join('');}
-async function roomsTick(now){const box=$('nRooms');if(!box)return;clearTimeout(RT);if($('vNet').hidden||NET.on)return;
+    return`<div class="nrRow${r.playing||full?' off':''}"><div class="nrN"><b>${esc(r.name||'房主')} 的房間</b><small>${r.n} ／ ${r.max} 人・房號 ${esc(r.code)}</small></div><span class="nrS">${st}</span><button class="mb" data-nrjoin="${esc(r.code)}" ${r.playing||full?'disabled':''}>加入</button></div>`;}).join('');}
+async function roomsTick(now){const box=$('nRooms');if(!box)return;clearTimeout(RT);if($('vNet').hidden||NET.on)return;if(!netDefaultURL()&&!box.dataset.h)box.innerHTML=box.dataset.h=roomsHTML(null);
   if(!RBUSY){RBUSY=true;const L=await netRooms();RBUSY=false;if(!$('vNet').hidden&&!NET.on){const h=roomsHTML(L);if(box.dataset.h!==h){box.dataset.h=h;box.innerHTML=h;}}}
   RT=setTimeout(roomsTick,3000);}
 
@@ -76,7 +76,6 @@ export function init_ui_lobby(){
   $('nGo').onclick=netStart;$('neRooms').onclick=()=>{toMenu('vNet');renderNet();};
   $('nWin').onclick=e=>{const b=e.target.closest('button');if(!b)return;NET.win=+b.dataset.v;netLobby();};
   $('nDiff').onclick=e=>{const b=e.target.closest('button');if(!b)return;NET.diff=b.dataset.v;netLobby();};
-  if($('nTeam'))$('nTeam').onclick=e=>{const b=e.target.closest('button');if(!b||+b.dataset.v===netN())return;NET.team=+b.dataset.v;netInitSlots();netLobby();};
   $('nCopy').onclick=()=>{const t=`${$('nLink').textContent} 房號 ${NET.code}`;try{navigator.clipboard.writeText(t).then(()=>netStatus('已複製'),()=>{});}catch(e){}};
   netWrapFx();})();
 

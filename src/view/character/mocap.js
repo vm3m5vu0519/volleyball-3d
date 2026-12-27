@@ -20,6 +20,8 @@ export const MSLOT={ready:{n:'接球姿勢',d:'按住右鍵時循環播放；標
   serve:{n:'發球',d:'拋球到擊球，「關鍵」標在手打到球',key:'擊球'},
   land:{n:'落地',d:'腳著地後的緩衝，「關鍵」標在腳碰到地',key:'著地'}};
 export const DEFAULT_MOCAP={};
+// 扣球、發球的片段一律存成「左手打」（比賽時右撇子再翻過來，見 bodyMotion.js）：看碰球那一格哪隻手比較高，影片裡是右手打的就標記要翻
+export function handFix(c,slot){if(c&&c.body&&/^(spike|serve)$/.test(slot)&&Array.isArray(c.f)&&c.f[c.key])c.body.mirror=c.f[c.key][6][1]>c.f[c.key][5][1]?1:0;return c;}
 export function saveMocap(){const own={};for(const k in MOCAP)if(MOCAP[k]&&!MOCAP[k].builtin)own[k]=MOCAP[k];store('v3d-mocap',own);}
 // MediaPipe 世界座標（x 右、y 下、z 遠離鏡頭）→ 人物座標，並以起點那一幀的身體方向當正面、腿長縮放成遊戲人物
 export function buildClip(world,a,k,b,fps,slot,mirror){
@@ -45,7 +47,6 @@ export const clipDur=c=>(c.f.length-1)/c.fps;export const clipKey=c=>c.key/c.fps
 export function playAct(p,slot,from,opt={}){const c=MOCAP[slot];if(!c||!p)return;const t=clamp(from==null?0:from,0,clipDur(c));
   p.act={slot,t,rate:opt.rate||1,hold:opt.hold??null,loop:!!opt.loop,w:p.act&&p.act.slot!==slot?(p.act.w||0)*.5:(p.act?p.act.w:0),until:opt.until??null};}
 export const actKey=(p,slot,lead)=>{const c=MOCAP[slot];if(c)playAct(p,slot,clipKey(c)-lead);};
-export function stopAct(p){if(p.act)p.act.stop=true;}
 export function tickAct(p,dt){const a=p.act;if(!a)return 0;const c=MOCAP[a.slot];if(!c){p.act=null;return 0;}
   const D=clipDur(c);
   if(a.hold!=null)a.t+=(a.hold-a.t)*Math.min(1,dt*14);else{a.t+=dt*a.rate;if(a.loop&&a.t>D)a.t=a.t%D;}
@@ -64,7 +65,7 @@ export function blendMocap(R,P,p,w){const pts=sampleClip(MOCAP[p.act.slot],p.act
 
 
 export function init_view_character_mocap(){
-MOCAP=Object.assign({},DEFAULT_MOCAP,load('v3d-mocap',{}));
+MOCAP=Object.assign({},DEFAULT_MOCAP,load('v3d-mocap',{}));for(const k in MOCAP)handFix(MOCAP[k],k);
 // 取片段在 t 秒的 17 個點（人物座標，骨盆中心為原點），寫進 out
 _mp=Array.from({length:17},()=>new TH.Vector3());
 // 把片段的點放到世界座標：腳在地上時骨盆高度用最低的腳決定，空中用遊戲的跳躍高度

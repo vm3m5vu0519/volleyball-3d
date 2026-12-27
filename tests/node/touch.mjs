@@ -44,6 +44,7 @@ await touch(cdp, 'touchEnd', []); await p.waitForTimeout(100);
 ok(await p.evaluate(() => !INP.A('fwd')), '手指放開＝停');
 // 按鈕：按下去那一格 T 是 true，放開後 A 是 false
 const btn = async sel => { const r = await p.locator(sel).first().boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+await p.evaluate(() => { S.tcm = 1; }); await p.waitForTimeout(400);   // 這支測的是完整排法；預設的簡單排法由 touch-simple.mjs 測
 const vis = await p.evaluate(() => [...document.querySelectorAll('#tc .tcBtn')].filter(x => !x.hidden).map(x => x.textContent));
 console.log('  現在看得到的按鈕：', vis.join(' '));
 const aSel = vis.includes('發球') ? '.tcBtn[data-w="serve"].tcA' : '.tcBtn[data-w="play"].tcA';

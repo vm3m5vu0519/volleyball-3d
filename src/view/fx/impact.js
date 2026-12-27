@@ -109,7 +109,7 @@ export function blockSpec(kind,c){const L=[],A=o=>L.push(o),DN=-UP;
   else{const side=kind==='tool'?(R()<.5?0:Math.PI):UP;A({tex:'ring',col:c,s0:.2,s1:2.2,life:.28,a:.8});
     for(let i=0;i<(kind==='tool'?9:6);i++){const a=side+(R()-.5)*1.2,s=5+R()*7;A({tex:'shard',col:R()<.5?c:W,vu:Math.cos(a)*s,vv:Math.sin(a)*s,drag:4,s0:.4+R()*.4,s1:.05,life:.2+R()*.2,rot:a});}}
   return L;}
-export function blockFx2(x,y,z,kind){if(!cam)return;if(kind!=='stuff'&&kind!=='tool')return;impShow(blockSpec(kind,blkCol()),x,y,z,false);}
+export function blockFx2(x,y,z,kind){if(!cam)return;if(kind!=='stuff'&&kind!=='tool')return;{const L=blockSpec(kind,blkCol());if(kind==='tool')for(const o of L){o.s0*=.6;o.s1*=.6;}impShow(L,x,y,z,false);} /* 打穿、打手出界縮小：以前的框跟半面網一樣大，把攔網的人和扣球的人都蓋住 */}
 // 重球落地：地上放射的光條、一圈往外的環、往上噴的碎片和一道短光柱
 export function landSpec(c,big){const L=[],A=o=>L.push(o);
   for(let i=0;i<8;i++)A({tex:'line',flat:true,col:i%2?W:c,s0:2,s1:(4.5+R()*2)*big,life:.32+R()*.1,rot:i/8*Math.PI+R()*.2,a:1});

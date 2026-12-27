@@ -137,7 +137,6 @@ export function carBadges(c){const w=y=>c.log.filter(x=>x.vs&&x.win&&(x.y||1)===
   return CAR_BADGE.filter(b=>T[b.id]).map(b=>b.id);}
 // 把這一輪的徽章收進校史室，回傳新拿到的
 export function carBook(c){if(c.rival&&c.rival.w>0&&!CAR.beat.includes(c.rival.id))CAR.beat.push(c.rival.id);const L=carBadges(c).filter(id=>!CAR.book.includes(id));CAR.book.push(...L);return L;}
-export const carLegacy=n=>CAR_LEGACY.filter(g=>n>=g.n);
 // 存讀
 export const CAR=load('v3d-career',{cur:null,hall:[]})||{cur:null,hall:[]};carLoadFix(CAR);
 // 整份存檔補欄位：以前的名人堂也換算成徽章（只算看得出來的）

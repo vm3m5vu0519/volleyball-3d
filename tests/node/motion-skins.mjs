@@ -25,7 +25,7 @@ const DRIVER = `async ()=>{
     for(let k=0;k<3;k++){for(let i=0;i<5;i++)stepP();shot(c,p,5+k,0,0,nm+' 跑步 正面 '+k);}
     out[(id||'mannequin')+'-run']=cv.toDataURL('image/jpeg',.9);
     // 拍手：得分那一隊的第 3 位（編號除以 4 餘 2 的是拍手）
-    const q=players[2];q.vx=q.vz=0;q.y=0;q.x=-4;q.z=0;q.yaw=Math.PI/2;q.dive=q.stun=q.rec=q.swing=0;WORLD.state='point';window.ptWin=0;WORLD.stT=0;
+    const q=players[2];q.vx=q.vz=0;q.y=0;q.x=-4;q.z=0;q.yaw=Math.PI/2;q.dive=q.stun=q.rec=q.swing=0;WORLD.state='point';WORLD.serveTeam=0;WORLD.stT=0;
     const cv2=mk(8),c2=cv2.getContext('2d');let n=0;
     for(let i=0;i<64;i++){WORLD.stT+=1/60;__vt(1000/60);ALPHA=1;poseRig(q,rigs[2],1/60);if(i>=32&&i%4===0){shot(c2,q,n,0,n<5?0:.9,nm+' 拍手 '+(n<5?'正面 ':'斜側 ')+n);n++;}}
     out[(id||'mannequin')+'-clap']=cv2.toDataURL('image/jpeg',.9);}

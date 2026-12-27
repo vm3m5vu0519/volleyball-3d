@@ -1,14 +1,13 @@
 // 球員移動速度、跳躍曲線（屬性怎麼影響動作）
-import { skM } from '../../model/loadout.js';
 import { PG, PHANGK, PHANGV } from '../../data/court.js';
 import { D } from '../../data/difficulty.js';
 import { runSpeedBase } from '../../model/mechanics.js';
 import { tg } from '../../model/tune.js';
 import { TIPR } from '../../data/balance.js';
 import { tipDrag } from '../ai/tipRead.js';
-import { ncRun } from '../skills/cards.js';
+import { kRun } from '../skills/kit.js';
 
-export const spd=p=>runSpeedBase(p)*tg('move')*(p.human?1.05:D(p).spd*p.skill)*(p.approach?1.25:1)*(p.skS&&p.skS.step?1+.28*skM(p,'step'):1)*ncRun(p)*tipDrag(p,TIPR.run); /* 新卡：攻守轉換（沒帶＝×1） */
+export const spd=p=>runSpeedBase(p)*tg('move')*(p.human?1.05:D(p).spd*p.skill)*(p.approach?1.25:1)*kRun(p)*tipDrag(p,TIPR.run); /* kRun：角色技能的跑速（沒有＝×1） */
 // 攔網跳：低、快、幾乎不滯空（真實攔網起跳到落地約 0.6–0.7 秒）；扣球跳才有明顯滯空
 export const pGravK=(vy,hang,jk)=>jk==='blk'?(vy<0?1.35:Math.abs(vy)<PHANGV?.9:1.05):hang>0?.1:Math.abs(vy)<PHANGV?(vy<0?.7:PHANGK):1;
 export const _jp={};

@@ -3,11 +3,13 @@
 //   只管「抽到什麼條件、什麼時候算一次、什麼時候解鎖和用掉」；解鎖之後怎麼影響球場計算在 effects.js。定義在 data/feats.js
 //   對外：featInit（開賽）、featTouch（每次碰球）、featSnap（對方碰球前記下這一球）、featWin（扣球／發球／攔網得分）、featNote（記一次事件）、featHas／featUse、featPoint（每分結束）、featSet（測試用：指定條件）
 import { rnd } from '../../core/math.js';
+import { SK_COST, SK_MAX } from '../../data/balance.js';
 import { COL } from '../../data/court.js';
-import { FEAT, FEATS, FEAT_AWAKE, FEAT_CARD, FEAT_POOL, FEAT_ROW, FEAT_TG, SRV_FEATS, featType } from '../../data/feats.js';
+import { TS } from '../../model/loadout.js';
+import { FEAT, FEATS, FEAT_AWAKE, FEAT_CARD, FEAT_POOL, FEAT_TG, SRV_FEATS, featType } from '../../data/feats.js';
 import { isQ } from '../../data/sets.js';
 import { say } from '../feedback.js';
-import { MATCH } from '../modes/config.js';
+import { realMatch } from '../modes/config.js';
 import { WORLD, team } from '../world.js';
 
 // 碰球品質到這個數字才算「完美」（跟畫面上的 PERFECT 一樣）
@@ -27,8 +29,8 @@ export const MARKS=FEATS.filter(f=>f.mark).map(f=>f.id);
 export const DMARKS=FEATS.filter(f=>f.dmark).map(f=>f.id);
 export const LONG_N=8;    // 「長回合」：這一球兩隊加起來碰了幾下以上
 
-// 能量灌滿：加多少、最多存到多少（跟 sim/skills/runtime.js 的 SK_COST、SK_MAX 一樣；這裡不 import 它，免得兩個模組互相依賴）
-export const CHARGE=100,CHARGE_MAX=300;
+// 能量灌滿：加多少、最多存到多少（跟技能量表同一份數字，data/balance.js）
+export const CHARGE=SK_COST,CHARGE_MAX=SK_MAX;
 // 從這種球員的三個池子各抽一張卡（弱、中、強）：同一場不會抽到兩個一樣的條件
 export function featDeal(p,win){const P=FEAT_POOL[featType(p)]||{},L=[];
   for(const tier of [1,2,3]){const left=(P[tier]||[]).map(id=>FEAT_CARD[id]).filter(c=>c&&!L.some(x=>x.ev===c.ev));if(!left.length)continue;const c=left[Math.floor(rnd()*left.length)];L.push({card:c.id,name:c.name,ev:c.ev,need:featNeed(c.need,win),id:c.give,n:0,tier});}return L;}
@@ -37,11 +39,11 @@ export function featInit(win){WORLD.ftRun={t:-1,n:0};WORLD.ftR=null;WORLD.ftDef=
 export const featHas=(p,id)=>!!(p&&p.ft&&p.ft.has[id]);
 export function featUse(p,id){if(!featHas(p,id))return false;p.ft.has[id]--;return true;}
 // 大絕覺醒：這個人發動 id 這張主動技能時，是不是升級版（回傳 FEAT_AWAKE 的那一筆，不是就 null）
-export const featAwake=(p,id)=>featHas(p,'awake')&&FEAT_AWAKE[id]||null;
+export function featAwake(p,id){const s=featHas(p,'awake')&&TS[id];if(!s)return null;const A=FEAT_AWAKE[Object.keys(s.ev||{}).find(k=>FEAT_AWAKE[k])]||FEAT_AWAKE.etc;return{...A,name:'真・'+s.name};}
 // 發動升級版的那一刻：把多出來的解鎖直接放到手上（已經有的不會變少）
 export function featAwakeGive(p,id){const A=featAwake(p,id);if(!A)return null;for(const k of A.give)p.ft.has[k]=Math.max(p.ft.has[k]|0,FEAT[k].uses||1);return A;}
 // 記一次事件。只算這個人這一場抽到的條件；已經解鎖還沒用完的時候不再累積；用掉之後從 0 重新算。arg：攔網時是被攔到的攻手
-export function featNote(p,ev,arg){if(!p||!p.ft||MATCH.mode==='train')return;
+export function featNote(p,ev,arg){if(!p||!p.ft||!realMatch())return;
   for(const e of p.ft.list){if(e.ev!==ev||p.ft.has[e.id])continue;const F=FEAT[e.id];
     if(FEAT_TG.includes(ev)){if(!arg||arg.team===p.team)continue;const T=e.tn||(e.tn={});T[arg.id]=(T[arg.id]|0)+1;e.n=Math.max(...Object.values(T));if(T[arg.id]<e.need)continue;T[arg.id]=0;e.n=Math.max(0,...Object.values(T));   // 針對同一個對手：每個人各算各的，畫面上顯示最接近的那個
       if(F.dmark){arg[F.id]={by:p.id,n:LOCK_PTS};e.done=(e.done|0)+1;say(`${p.ch.name}「${e.name||F.name}」→ ${arg.ch.name} ${F.name}`,F.col,true);continue;}}
@@ -66,10 +68,9 @@ export function featSnap(){const B=WORLD.ball;B.ftSnap={tip:B.tip,perfect:B.perf
 // 攔網摸到球但沒攔下來（撐起、擦到手）：只算「摸到球」
 export function featBlkT(b,a){featNote(b,'blkT',a);rally().blk.add(b);}
 export function featBlkd(b,a){featNote(b,'blkT',a);rally().blk.add(b);featNote(b,'blk',a);featNote(b,'blkSame',a);if(a){featNote(a,'blkBy',b);featBreak(a,'killRow');}}
-// 解鎖的發球（天花板、右旋／左旋／下墜跳發）：這個人手上有哪一種（沒有就 null）；這一隊誰有（rules/rally.js 換發球的時候問；4 人制直接換他發，6 人制照輪轉、交給輪到的人）
+// 解鎖的發球（天花板、右旋／左旋／下墜跳發）：這個人手上有哪一種（沒有就 null）；這一隊誰有（rules/rally.js 換發球的時候問，直接換他發）
 export const featSrv=p=>SRV_FEATS.find(k=>featHas(p,k))||null;
 export const featSkyOf=(t,notId)=>team(t).find(p=>p.id!==notId&&featSrv(p))||null; /* notId：上一輪才發過球的人不能連續插隊（不然同一個人一直拿到一直發） */
-export function featSkyGive(from,to){if(!from||!to||from===to||!to.ft)return;for(const k of SRV_FEATS){if(!featHas(from,k))continue;from.ft.has[k]=0;if(from.srvType===k)from.srvType='stand';to.ft.has[k]=1;if(to.human)to.srvType=k;}}
 // 連續型的條件中斷：歸零
 export function featBreak(p,ev){if(p&&p.ft)for(const e of p.ft.list)if(e.ev===ev&&!p.ft.has[e.id])e.n=0;}
 // 舉球員舉給誰（sim/feats/effects.js 的 linkSet 呼叫）：連續三球舉給三個不同的人算一次

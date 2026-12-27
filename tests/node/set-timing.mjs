@@ -1,6 +1,6 @@
 // 舉球節奏量測：AI 對打，逐格推進，記錄每一波「一傳飛多久 → 舉球員出手 → 舉球飛多久 → 攻手擊球」，照球路分類
 // 規格（docs/SPEC.md）：一傳約 1.0 秒、舉球約 0.7 秒（快攻約 0.5 秒）
-// 用法：npm run build && node tests/node/set-timing.mjs [分鐘=6] [6＝六人制]
+// 用法：npm run build && node tests/node/set-timing.mjs [分鐘=6]
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';

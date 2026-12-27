@@ -12,7 +12,8 @@ import { rebuildRigs } from '../view/character/rig.js';
 import { SKINS, loadRemote } from '../view/character/skins.js';
 import { slotsHTML } from './prep.js';
 import { PV, pvArtNow, pvShow } from './preview.js';
-import { mateChar, openProfile } from './profile.js';
+import { mateChar } from './profile/mates.js';
+import { openProfile } from './profile.js';
 import { show } from './screens.js';
 import { icon } from './icons.js';
 

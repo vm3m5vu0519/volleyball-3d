@@ -1,7 +1,7 @@
 // 位置（左攻、中間快攻、右攻、舉球）與各情境的站位
 
 
-export const ROLES=['oh','mb','op','set'];export const PLAYABLE=['oh','mb','op','set'];
+export const ROLES=['oh','mb','op','set'];export const PLAYABLE=ROLES;
 export const ROLE={oh:{name:'左攻手',short:'左',desc:'左邊網前的主力攻手，舉球員最常托給你'},
   mb:{name:'中間手',short:'中',desc:'網中央的快攻和攔網。舉球前先起跳，舉球員就會托快攻給你'},
   op:{name:'右攻手',short:'右',desc:'右邊網前的攻手，也負責攔對方的左攻手'},

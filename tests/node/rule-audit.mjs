@@ -5,7 +5,7 @@
 //   node tests/node/rule-audit.mjs --only ai4,probe   只跑指定的組
 //   node tests/node/rule-audit.mjs --nobase     不跑舊版對照
 // 輸出：out/rule-audit/<組>.json（每組的數字和案例）、out/rule-audit/summary.txt
-// 組：ai4／ai6（全電腦，普通）、ai4h（全電腦，地獄）、soft4／soft6（每個人都帶「軟手攔網」，能量滿就發動）、
+// 組：ai4／ai6（全電腦，普通）、ai4h（全電腦，地獄）、soft4／soft6（每個人都帶同一招「攔到的球彈高」的主動技能，從資料挑 ev.blk.soft 的；能量滿就發動）、
 //     bot4／bot4set／bot6（腳本玩家當真人：主攻會攔網、舉球員）、tour（全國大賽白鷺，有影子王牌）、app（徒弟隊友＋電腦學我）、
 //     ai4nolag（關掉 brain.js 的起步延遲，對照發球站位）、probe（腳本玩家發球：站原地／走到最前面／拋球後往前走 × 四種發球）
 import fs from 'node:fs';
@@ -23,10 +23,11 @@ if (argv[0] === '--run') {
   const o = JSON.parse(argv[1]);
   const { createSim, reseed } = await import(pathToFileURL(o.headless).href);
   const { makeMimic, MIMIC_P } = await import(pathToFileURL(path.join(ROOT, 'tests', 'node', 'bots', 'mimic.mjs')).href);
-  const sim = await createSim({ seed: 3, teamSize: o.team }), { W, HOOKS, S, MATCH, imp } = sim;
+  const sim = await createSim({ seed: 3 }), { W, HOOKS, S, MATCH, imp } = sim;
   const G = { W, rnd: Math.random, ...(await imp('sim/intent.js')), ...(await imp('sim/ball/physics.js')), ...(await imp('sim/world.js')), ...(await imp('sim/rules/rally.js')), ...(await imp('sim/player/motion.js')),
-    ...(await imp('sim/actions/set.js')), ...(await imp('sim/rules/rotation.js')), ...(await imp('data/court.js')) };
+    ...(await imp('sim/actions/set.js')), ...(await imp('data/court.js')) };
   const lineup = await imp('model/lineup.js'), rt = await imp('sim/skills/runtime.js'), M = G.M, HALF = M.half;
+  const SOFT = o.conf.soft ? (await imp('data/skilltree.js')).TSK.find(s => s.a === 1 && !s.if && s.ev && s.ev.blk && s.ev.blk.soft).id : '';   // 軟手攔網：第一招沒有條件的
   const margin = p => Math.abs(p.x) - HALF;   // 離底線幾公尺：正＝在場外（底線後面），負＝已經進到場內
 
   // ── 獨立裁判 ──
@@ -88,7 +89,7 @@ if (argv[0] === '--run') {
       if (evs.length) { const e = evs[evs.length - 1]; e.gt = B.touches; if (e.kind === 'body') e.isBlock = !!B.blockTouch;
         if (e.kind === 'touch') { e.act = B.atk ? 'spike' : B.tip ? 'tip' : ({ 1: 'pass', 2: 'set', 3: 'over' }[B.touches] || 't' + B.touches); if (e.act === 'set' && e.y > .2) e.tags.push('跳舉'); if (e.act !== 'set' && e.act !== 'pass' && B.touches === 2) e.tags.push('二次球'); }
         if (prevNet) e.tags.push('掛網後'); if (e.pose === 'dig') e.tags.push('飛撲'); if (e.kind === 'body') e.tags.push('身體碰撞'); }
-      for (const e of evs) { if (skUsed.includes('softblk') && e.kind === 'block') e.tags.push('軟手攔網'); const p = W.players.find(q => q.id === e.pid); if (p.traits && p.traits.includes('shadow')) e.tags.push('影子王牌'); if (!p.human && p.team === W.ME && (p.mateLv | 0) > 0) e.tags.push('徒弟隊友'); judge(e); } }
+      for (const e of evs) { if (SOFT && skUsed.includes(SOFT) && e.kind === 'block') e.tags.push('軟手攔網'); const p = W.players.find(q => q.id === e.pid); if (p.traits && p.traits.includes('shadow')) e.tags.push('影子王牌'); if (!p.human && p.team === W.ME && (p.mateLv | 0) > 0) e.tags.push('徒弟隊友'); judge(e); } }
     if (pointEv) { R.rallies++; const k = pointEv.why || '(落地得分)'; R.whistles[k] = (R.whistles[k] | 0) + 1; last = last2 = poss = vis = null; }
   }
   const stepAll = (think, f) => { before(); if (think) think(); const go = sim.step(); after(f); return go; };
@@ -99,7 +100,7 @@ if (argv[0] === '--run') {
   if (C.nolag) (await imp('sim/ai/brain.js')).LAG.jump = 99;   // 對照：關掉「電腦球員起步有先後」（brain.js settle），看發球站位是不是它造成的
   if (o.suite === 'probe') {
     // 腳本玩家發球：真人能不能自己走進場內發球
-    reseed(4242); MATCH.mode = 'free'; S.diff = 'normal'; S.win = 25; S.team = 4; S.learnAI = 0; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; G.newGame();
+    reseed(4242); MATCH.mode = 'free'; S.diff = 'normal'; S.win = 25; S.learnAI = 0; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; G.newGame();
     const h = W.human, keys = new Set(), trig = new Set(), bot = { keys, trig, yaw: W.ME ? -Math.PI / 2 : Math.PI / 2, pitch: .3, fwd: { x: G.tnet(W.ME), z: 0 }, aim: { x: G.sd(1 - W.ME) * 6.5, z: 0, ok: true }, A: k => keys.has(k), T: k => trig.has(k), spinNow: () => [0, 0], spinBtn: () => 0, consume() { trig.clear(); } };
     G.INTENT.local = G.INTENT.cur = bot; cur = { seed: 4242, tag: null }; let f = 0;
     const run = (think, n) => { for (let i = 0; i < n; i++) { stepAll(think, f++); } };
@@ -117,13 +118,13 @@ if (argv[0] === '--run') {
   } else for (const seed of o.seeds) {
     cur = { seed, tag: null }; reseed(seed); sv = null; landWatch = null; last = last2 = poss = vis = null; let MB = null;
     S.learnAI = C.learn || 0;
-    if (C.bot) { MATCH.mode = C.tour ? 'tour' : 'free'; if (C.tour) MATCH.school = C.tour; S.diff = C.diff || 'normal'; S.win = 25; S.team = o.team; lineup.prep.side = 0; lineup.prep.role = C.role || 'oh'; MATCH.noProf = false; G.newGame();
+    if (C.bot) { MATCH.mode = C.tour ? 'tour' : 'free'; if (C.tour) MATCH.school = C.tour; S.diff = C.diff || 'normal'; S.win = 25; lineup.prep.side = 0; lineup.prep.role = C.role || 'oh'; MATCH.noProf = false; G.newGame();
       MB = makeMimic(G, { ...MIMIC_P, block: C.block ?? 0 }); if (C.app) for (const p of W.players) if (p.team === W.ME && !p.human) p.mateLv = 99; }
-    else sim.newMatch({ teamSize: o.team, win: 25, diff: C.diff || 'normal' });
-    if (C.soft) for (const p of W.players) { p.tree.softblk = 1; p.eq = 'softblk'; }
+    else sim.newMatch({ win: 25, diff: C.diff || 'normal' });
+    if (C.soft) for (const p of W.players) { p.tree = { ...p.tree, [SOFT]: 1 }; p.eq = SOFT; }   /* 技能表要整個換新的物件（kit.js 照物件記） */
     let f = 0;
     for (; f < MAXF; f++) {
-      if (C.soft) for (const p of W.players) if ((p.sk || 0) >= 100 && !rt.skHas(p, 'softblk')) rt.skActivate(p, 0);
+      if (C.soft) for (const p of W.players) if ((p.sk || 0) >= 100 && !rt.skHas(p, SOFT)) rt.skActivate(p, 0);
       if (!stepAll(MB ? MB.think : null, f) || W.state === 'over') break; }
     endMatch(seed, f); process.stderr.write(`${o.suite}#${seed} ${W.score.join(':')}  `);
   }
@@ -135,19 +136,16 @@ if (argv[0] === '--run') {
 const QUICK = has('--quick'), ONLY = opt('--only', null), OUT = path.join(ROOT, 'out', 'rule-audit'), HEADLESS = path.join(ROOT, 'tests', 'node', 'headless.mjs');
 const seq = (a, n) => Array.from({ length: n }, (_, i) => a + i), N = (full, q) => QUICK ? q : full;
 const SUITES = [
-  { suite: 'ai4', team: 4, seeds: seq(1001, N(20, 3)), conf: {}, base: true, base2: true },
-  { suite: 'ai6', team: 6, seeds: seq(2001, N(20, 3)), conf: {}, base: true, base2: true },
-  { suite: 'ai4nolag', team: 4, seeds: seq(1001, N(5, 2)), conf: { nolag: 1 } },
-  { suite: 'ai4h', team: 4, seeds: seq(3001, N(6, 1)), conf: { diff: 'hell' } },
-  { suite: 'soft4', team: 4, seeds: seq(4001, N(8, 2)), conf: { soft: 1 } },
-  { suite: 'soft6', team: 6, seeds: seq(4101, N(5, 1)), conf: { soft: 1 } },
-  { suite: 'bot4', team: 4, seeds: seq(5001, N(6, 2)), conf: { bot: 1, role: 'oh', block: .6 }, base: true },
-  { suite: 'bot4set', team: 4, seeds: seq(5101, N(3, 1)), conf: { bot: 1, role: 'set' } },
-  { suite: 'bot4mb', team: 4, seeds: seq(5201, N(3, 1)), conf: { bot: 1, role: 'mb', block: .9 } },
-  { suite: 'bot6', team: 6, seeds: seq(6001, N(4, 1)), conf: { bot: 1, role: 'oh', block: .6 } },
-  { suite: 'tour', team: 4, seeds: seq(7001, N(2, 1)), conf: { bot: 1, role: 'oh', block: .3, tour: 'bailu' } },
-  { suite: 'app', team: 4, seeds: seq(8001, N(3, 1)), conf: { bot: 1, role: 'oh', block: .3, app: 1, learn: 3 } },
-  { suite: 'probe', team: 4, seeds: [0], conf: {} },
+  { suite: 'ai4', seeds: seq(1001, N(20, 3)), conf: {}, base: true, base2: true },
+  { suite: 'ai4nolag', seeds: seq(1001, N(5, 2)), conf: { nolag: 1 } },
+  { suite: 'ai4h', seeds: seq(3001, N(6, 1)), conf: { diff: 'hell' } },
+  { suite: 'soft4', seeds: seq(4001, N(8, 2)), conf: { soft: 1 } },
+  { suite: 'bot4', seeds: seq(5001, N(6, 2)), conf: { bot: 1, role: 'oh', block: .6 }, base: true },
+  { suite: 'bot4set', seeds: seq(5101, N(3, 1)), conf: { bot: 1, role: 'set' } },
+  { suite: 'bot4mb', seeds: seq(5201, N(3, 1)), conf: { bot: 1, role: 'mb', block: .9 } },
+  { suite: 'tour', seeds: seq(7001, N(2, 1)), conf: { bot: 1, role: 'oh', block: .3, tour: 'bailu' } },
+  { suite: 'app', seeds: seq(8001, N(3, 1)), conf: { bot: 1, role: 'oh', block: .3, app: 1, learn: 3 } },
+  { suite: 'probe', seeds: [0], conf: {} },
 ].filter(s => !ONLY || ONLY.split(',').includes(s.suite));
 fs.mkdirSync(OUT, { recursive: true });
 const runSuite = (s, headless, tag) => { const out = path.join(OUT, s.suite + (tag ? '.' + tag : '') + '.json'), t0 = Date.now();

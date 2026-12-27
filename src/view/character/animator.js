@@ -15,11 +15,21 @@ import { vrmPost } from './vrmRuntime.js';
 import { armClear } from './clear.js';
 import { ballR, contactIK, predictRel, hitHand } from './contact.js';
 import { TH } from '../renderer.js';
+import { rigs } from './rig.js';
 
 const GUP=1.15;   // 飛撲後畫面上的起身演多久（秒）；要跑的時候會加快，要碰球、起跳就馬上讓出來
+// 得分之後大家停下來，常常兩個人站在同一點、疊成一個人：畫面上往旁邊讓開，發球前再慢慢走回模擬的位置（只動模型，不影響下一球）
+const ROOM=.95;
+function restRoom(p,R,dt){const O=R.rm||(R.rm=[0,0]),g=R.g.position;let tx=0,tz=0;
+  if(WORLD.state==='point'&&!p.human&&!(p.y>0)&&!(p.dive>0)){const T=WORLD.players,i=T.indexOf(p);
+    for(let j=0;j<T.length;j++){const q=T[j];if(q===p||q.team!==p.team||!q.human&&j>i&&!(q.dive>0))continue;   // 後面的人讓前面的人；玩家和趴在地上的人不動
+      const m=rigs[j]&&rigs[j].rm||[0,0],dx=g.x+tx-q.x-m[0],dz=g.z+tz-q.z-m[1],d=Math.hypot(dx,dz);if(d>=ROOM)continue;const k=(ROOM-d)/(d>.05?d:1);tx+=(d>.05?dx:0)*k;tz+=(d>.05?dz:i%2?1:-1)*k;}
+    if(Math.abs(g.x+tx)<.4)tx=Math.sign(p.x)*.4-g.x;}
+  const ex=tx-O[0],ez=tz-O[1],e=Math.hypot(ex,ez),st=Math.min(e,(WORLD.state==='play'?2.4:1.3)*dt);if(e>1e-4){O[0]+=ex/e*st;O[1]+=ez/e*st;}else{O[0]=tx;O[1]=tz;}
+  g.x+=O[0];g.z+=O[1];}
 export function poseRig(p,R,dt){
   const a=PRES.ALPHA;
-  R.g.position.set(lerp(p.ox,p.x,a),lerp(p.oy,p.y,a),lerp(p.oz,p.z,a));R.g.rotation.y=angLerp(p.oyaw??p.yaw,p.yaw,a);
+  R.g.position.set(lerp(p.ox,p.x,a),lerp(p.oy,p.y,a),lerp(p.oz,p.z,a));R.g.rotation.y=angLerp(p.oyaw??p.yaw,p.yaw,a);restRoom(p,R,dt);
   // 新規格的角色：趴著、剛要起身時身體不會一格轉 180 度（球賽裡的面向是瞬間換的），越站起來轉得越快，站好以後追上就照原本的
   if(R.glb&&R.glb.body){
     // 玩家發球：模擬的面向停在最後走路的方向，站定以後畫面上轉回來面對球網（發球本來就往那邊打）；發完一直到再走動、模擬的面向改變為止

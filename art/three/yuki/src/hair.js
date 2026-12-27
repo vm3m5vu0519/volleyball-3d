@@ -18,12 +18,12 @@ const rowSkin = (C, at, v) => { let i = 0; while (i < C.length - 2 && at > C[i +
 const HEAD = [['head', 1]], hold = () => HEAD, CHAINS = [], SHEETS = [], ON = []
 // 髮束貼圖放在布料圖右下角（鞋面縮窄後空出來的）
 setAtlas({ w: 2048, h: 2048, box: [770, 1350, 1278, 690] })
-const LILAC = { root: '#c3b0ea', mid: '#dccdf8', tip: '#ebdffc', shade: '#ad96e0', line: '#8069b8', hi: '#fffdff', glow: '#f1e8ff' }, PONY = { ...LILAC, tip: '#c0abf0', fade: .5 }
+const LILAC = { root: '#c0abee', mid: '#d6c4f6', tip: '#e3d5fc', shade: '#ab93e2', line: '#7d64b8', hi: '#fbf4ff', glow: '#ecdffd' }, PONY = { ...LILAC, tip: '#c1aaf0', fade: .5 }
 export const HAIRSETS = [{ name: 'front', n: 3, ...LILAC, band: 1 }, { name: 'frontS', n: 2, ...LILAC, band: .5 }, { name: 'plain', n: 2, ...LILAC }, { name: 'half', n: 2, ...LILAC, half: 1 }, { name: 'pony', n: 2, ...PONY, band: 1 }, { name: 'ponyH', n: 2, ...PONY, half: 1 },
-  { name: 'dark', n: 1, root: '#9480cc', mid: '#ac98de', tip: '#b5a2e6', shade: '#8974c6', line: '#5a459a', glow: '#bdaaea' }, { name: 'under', n: 2, root: '#a895dc', mid: '#beade9', tip: '#c8b8f0', shade: '#947fce', line: '#66509f', glow: '#c2b1ee', flat: 1 }]
+  { name: 'dark', n: 1, root: '#9c86ca', mid: '#b29cda', tip: '#bba6e0', shade: '#917bc3', line: '#66509b', glow: '#c1aee5' }, { name: 'under', n: 2, root: '#ad98d8', mid: '#c0ace4', tip: '#c9b8ea', shade: '#9c86cc', line: '#715ba3', glow: '#c5b3e8', flat: 1 }]
 const T2 = k => { const m = k.match(/^(\D+)(\d)$/); return tileOf(HAIRSETS, m[1], +m[2]) }
 const crossing = (pts, row) => { let L = 0; const a = [0]; for (let i = 1; i < pts.length; i++) a.push(L += Math.hypot(...add(pts[i].p, pts[i - 1].p, -1))); for (let i = 1; i < pts.length; i++) if (FLOOR - pts[i].p[1] >= row(pts[i].p[0]) && FLOOR - pts[i - 1].p[1] < row(pts[i - 1].p[0])) return a[i] / L; return null }
-const ringRow = x => 81 - 5 * smooth(12, 38, Math.abs(x))
+const ringRow = x => 83.5 - 6 * smooth(12, 38, Math.abs(x))
 const put = (pts, tile, o = {}) => ON.push({ pts, tile: T2(tile), nF: 6, line: 1.25, tall: 10, ...o, band: /^(front|pony\d)/.test(tile) ? o.band ?? crossing(pts, o.ring || ringRow) : null })
 
 // ---- 齊瀏海：從分線往下散開，髮尾是平的，長短差一點點。CONV＝每一列往分線收多少；HEMX＝髮尾弧線
@@ -32,9 +32,9 @@ const bangAt = (x, r, up = 0) => { const { p, n } = P(ang(clamp(x, -40, 40), Mat
 const BC = [-33, -22, -11, 0, 11, 22, 33].map((x, i) => { const h = HEMX(x), J = [h - 22, h - 11, h]; CHAINS.push({ name: 'fringe' + i, stiff: 190, limit: .12, pts: J.map(r => bangAt(x, r).p) }); return { name: 'fringe' + i, at: x, J } })
 SHEETS.push({ cols: range(-35, 35, 3.5), n: 7, tile: 'under0', reps: 2, at: (x, v) => { const r = lerp(58, 90, v); return { ...bangAt(x * CONV(r)[0], r, -.5), skin: rowSkin(BC, x, r) } } })
 // 一片一片，寬窄不同，髮尾中間留一條細縫看得到皮膚。[左邊, 右邊, 比弧線長多少, 高低, 貼圖]
-for (const [a, c, len, up, k] of [[-36.5, -22.4, .7, .8, 'plain0'], [-21.8, -12.4, -.3, .1, 'frontS0'], [-11.8, 7.4, .2, .7, 'front0'], [8, 11.6, -.4, .1, 'plain1'], [12.2, 22.8, .3, .7, 'front1'], [23.4, 36.5, .6, .1, 'plain1']]) {
+for (const [a, c, len, up, k] of [[-36.5, -22.4, .7, .8, 'frontS0'], [-21.8, -12.4, -.3, .1, 'frontS0'], [-11.8, 7.4, .2, .7, 'front0'], [8, 11.6, -.4, .1, 'frontS1'], [12.2, 22.8, .3, .7, 'front1'], [23.4, 36.5, .6, .1, 'frontS1']]) {
   const x0 = (a + c) / 2, w = (c - a) / 2, tip = HEMX(x0) + len
-  put(range(0, 1, 1 / 16).map(v => { const r = lerp(54.4, tip, v ** .92), q = bangAt(x0 * CONV(r)[0], r, up * smooth(0, .25, v)); return { ...q, w: (w + 1.1 * smooth(1, .72, v) - .12 - .45 * smooth(.72, 1, v)) * CONV(r)[0] * lerp(.8, 1, smooth(0, .4, v)), th: lerp(.4, 1.3, smooth(0, .4, v)) * lerp(1, .8, smooth(.85, 1, v)), skin: rowSkin(BC, x0, r) } }), k, { nF: w > 6 ? 8 : 4, span: w < 3 ? [.3, .72] : [0, 1], cup: .06 + .009 * w, blunt: { x0, tip, tilt: 0 }, tall: 15, line: .8 }) }
+  put(range(0, 1, 1 / 16).map(v => { const r = lerp(54.4, tip, v ** .92), q = bangAt(x0 * CONV(r)[0], r, up * smooth(0, .25, v)); return { ...q, w: (w + 1.1 * smooth(1, .72, v) - .12 - .45 * smooth(.72, 1, v)) * CONV(r)[0] * lerp(.8, 1, smooth(0, .4, v)), th: lerp(.4, 1.3, smooth(0, .4, v)) * lerp(1, .8, smooth(.85, 1, v)), skin: rowSkin(BC, x0, r) } }), k, { nF: w > 6 ? 8 : 4, span: w < 3 ? [.3, .72] : [0, 1], cup: .06 + .009 * w, blunt: { x0, tip, tilt: 0 }, tall: 14, line: .8 }) }
 
 const fan = (G, S) => { const pt = q => q.length === 2 ? (p => [p[0], FLOOR - p[1], p[2]])(P(q[0], q[1], 1).p) : q, L = G.map(([u, ...Q]) => [u, ...Q.flatMap(pt)]), N = G[0].length - 1, U = table(L)
   const at0 = (u, t) => { const q = U(clamp(u)), T = clamp(t, 0, N - 1), i = Math.min(N - 2, Math.floor(T)), f = T - i, g = k => { if (k < 0) { const a = g(0), b = g(1); return a.map((v, m) => 2 * v - b[m]) } if (k > N - 1) { const a = g(N - 1), b = g(N - 2); return a.map((v, m) => 2 * v - b[m]) } return q.slice(k * 3, k * 3 + 3) }, a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2), p = [0, 1, 2].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f ** 3)); return [p[0], Y(p[1]), p[2]] }
@@ -56,9 +56,11 @@ for (const s of [1, -1]) { const S = s > 0 ? 'A' : 'B', J = [4.2, 5.1, 6, 7], C 
   // 一大片（前緣就是導線 0）、往耳後帶的一片、拱下面的陰影、一根細尾
   const arch = { bump: 2.4, n: 26 }
   run(GF, s, .05, .03, 4.6, 1.5, .06, 5.6, sk, 'dark0', { ...arch, bump: 1.4, nF: 4, th: .8, prof: { root: .5, peak: .15, end: .5 } })
-  run(GF, s, .7, .92, 99, 2.2, .02, 6.6, sk, 'plain0', { ...arch, fit: .78, nF: 8, dive: 4.4, prof: { root: .9, peak: .2, end: .66, sharp: .6 } })
-  run(GF, s, .46, .2, 99, 2.9, .02, 6.5, sk, 'plain1', { ...arch, fit: .36, nF: 6, prof: { root: .9, peak: .2, end: .5, sharp: .8 } })
+  run(GF, s, .7, .92, 99, 2.2, .02, 6.6, sk, 'frontS0', { ...arch, tall: 14, fit: .78, nF: 8, dive: 4.4, prof: { root: .9, peak: .2, end: .66, sharp: .6 } })
+  run(GF, s, .46, .2, 99, 2.9, .02, 6.5, sk, 'frontS1', { ...arch, tall: 14, fit: .36, nF: 6, prof: { root: .9, peak: .2, end: .5, sharp: .8 } })
   run(GF, s, .23, s > 0 ? .08 : .11, 99, 3.8, .02, s > 0 ? 6.95 : 6.6, sk, s > 0 ? 'front2' : 'frontS1', { ...arch, fit: .46, nF: 8, cup: .16, th: 2, tall: 14, prof: { root: .9, peak: .2, end: .45, sharp: .85 } })
+  // 耳朵前面的一束：蓋住鬢角那塊直邊的皮膚，髮尾落在耳朵前緣
+  run(GF, s, .56, .42, 99, 1.8, .5, 6.75, sk, 'plain0', { n: 22, fit: .46, nF: 6, cup: .12, tall: 12, prof: { root: .7, peak: .3, end: .55, sharp: .8 } })
   run(GF, s, .4, .16, 2, 5, 1.6, s > 0 ? 6.3 : 6.7, sk, 'plain1', { n: 18, nF: 4, prof: { root: .15, peak: .5, end: .55 } }) }
 
 // ---- 收到左肩的那一大片：從分線斜著往她左下方走，後面和右後方繞過脖子後面，全部集中到綁的地方
@@ -98,7 +100,7 @@ const loose = (name, Q, w, bones, tile, o = {}) => { const T = table(Q.map((q, i
   put(range(0, k, k / 18).map(i => { const [x, r, z] = T(i), t = i / k; return { p: [x, Y(r), z], n: unit([x, .1, z]), row: r, w: w * width(t, { root: .15, peak: .45, end: .5 }), th: 1 * smooth(1.03, .6, t) + .05, skin: rowSkin([C, { ...C, at: 1 }], 0, t) } }), tile, { nF: 4 }) }
 const scalp = (a, r, up = 3) => { const p = P(a, r, up).p; return [p[0], FLOOR - p[1], p[2]] }
 loose('lockC0', [scalp(108, 88), scalp(112, 104), [48, 122, -24], [53.5, 138, -11], [54.5, 152, -4], [50, 163, 5], [43, 169.5, 11]], 2.8, 4, 'plain0')
-loose('lockR4', [scalp(-92, 84, 4), scalp(-102, 100, 4.4), [-46.5, 115, -18], [-51, 130, -14], [-51, 144, -8], [-46, 156, -1], [-37, 164, 5]], 2.8, 4, 'plain1')
+loose('lockR4', [scalp(-92, 84, 1), scalp(-102, 100, 3.6), [-46.5, 115, -18], [-51, 130, -14], [-51, 144, -8], [-46, 156, -1], [-37, 164, 5]], 2.8, 4, 'plain1')
 
 // ---- 低側馬尾：前七成是一束，最後才分開；整束一起往前彎再往她右邊收成一個尖
 const SP = table([[0, 31.6, 165, 20.5], [.08, 33.4, 175, 28.5], [.18, 36.4, 189, 35.5], [.3, 39.4, 203, 40], [.44, 41.6, 221, 43], [.6, 41, 242, 43.4], [.78, 36.4, 265, 42.4], [.9, 30.6, 280, 41.6], [1, 23, 291, 41]]), GW = table([[0, 6, 5.4], [.04, 7.6, 6.4], [.09, 11, 8.4], [.16, 14, 9.6], [.28, 15.8, 10], [.48, 13.4, 8.6], [.7, 8.6, 6], [.88, 4, 3], [1, 1.6, 1.4]])
@@ -118,7 +120,7 @@ export function hair(b) {
   // 眉毛：立繪是從瀏海透出來的，所以做成貼在瀏海表面的一筆，七成跟眉骨走（表情會動）、三成跟瀏海晃
   b.tag('hair')
   { const Q = table([[0, 9.5, 92.6, .12], [.2, 15, 91.2, .5], [.5, 23.5, 91.4, .5], [.78, 31, 94, .36], [1, 34.4, 96, .06]]), W = [[13, 'browIn'], [23, 'browMid'], [33, 'browOut']]
-    for (const m of [-1, 1]) b.strand({ id: 0, mat: 'brow', nA: 5, line: 0, calm: .9, pts: range(0, 1, 1 / 14).map(t => { const [x, r, w] = Q(t), q = bangAt(m * x, r, 2.8), i = x < 23 ? 0 : 1, k = clamp((x - W[i][0]) / (W[i + 1][0] - W[i][0])), S = m > 0 ? 'L' : 'R'
+    for (const m of [-1, 1]) b.strand({ id: 0, mat: 'brow', nA: 5, line: 0, calm: .9, pts: range(0, 1, 1 / 14).map(t => { const [x, r, w] = Q(t), q = bangAt(m * x, r, 1.7 + .95 * smooth(0, .25, t) * smooth(1, .8, t)), i = x < 23 ? 0 : 1, k = clamp((x - W[i][0]) / (W[i + 1][0] - W[i][0])), S = m > 0 ? 'L' : 'R'
       return { ...q, w, th: .16, bones: [[W[i][1] + S, .7 * (1 - k)], [W[i + 1][1] + S, .7 * k], ...rowSkin(BC, m * x, r).map(([n, v]) => [n, v * .3])] } }), skin: q => q.bones }) }
   // 綁馬尾的黑色布帶：繞三圈，斜斜的
   b.tag('band')

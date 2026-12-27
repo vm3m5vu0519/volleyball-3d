@@ -20,7 +20,9 @@ import { init_sim_modes_match } from './sim/modes/match.js';
 import { init_sim_skills_runtime } from './sim/skills/runtime.js';
 import { init_ui_tour } from './ui/tour.js';
 import { init_ui_account } from './ui/account.js';
-import { init_ui_accessoryPanel } from './ui/accessoryPanel.js';
+import { init_ui_aceArt } from './ui/aceArt.js';
+import { init_ui_sceneArt } from './ui/sceneArt.js';
+import { init_ui_lab } from './ui/lab/page.js';
 import { init_ui_lobby } from './ui/lobby.js';
 import { init_ui_lobbyArt } from './ui/lobbyArt.js';
 import { init_ui_modeArt } from './ui/modeArt.js';
@@ -28,14 +30,12 @@ import { init_ui_story } from './ui/story.js';
 import { init_ui_tutorial } from './ui/tutorial.js';
 import { init_ui_career } from './ui/career.js';
 import { init_ui_menu, init_ui_menu_2 } from './ui/menu.js';
-import { init_ui_mocapTool } from './ui/mocapTool.js';
 import { init_ui_pause } from './ui/pause.js';
 import { init_ui_tunePanel } from './ui/tunePanel.js';
 import { init_ui_prep, init_ui_prep_2 } from './ui/prep.js';
 import { init_ui_stage } from './ui/stage.js';
 import { init_ui_screens } from './ui/screens.js';
 import { init_ui_settings } from './ui/settings.js';
-import { init_ui_skinEditor } from './ui/skinEditor.js';
 import { init_ui_profile } from './ui/profile.js';
 import { init_view_ball, init_view_ball_2, init_view_ball_3 } from './view/ball.js';
 import { init_view_camera } from './view/camera.js';
@@ -51,7 +51,7 @@ import { init_view_fx_particles } from './view/fx/particles.js';
 import { init_view_fx_skillFx } from './view/fx/skillFx.js';
 import { init_view_fx_custom } from './view/fx/custom.js';
 import { init_view_fx_impact } from './view/fx/impact.js';
-import { init_view_hud } from './view/hud.js';
+import { init_view_hud } from './view/hud/draw.js';
 import { init_view_hudCanvas } from './view/hudCanvas.js';
 import { init_view_markers } from './view/markers.js';
 import { init_view_particles } from './view/particles.js';
@@ -62,7 +62,7 @@ import { init_view_scratch } from './view/scratch.js';
 import { init_view_tell } from './view/tell.js';
 import { init_view_trajectory } from './view/trajectory.js';
 import { init_audio_bank } from './audio/bank.js';
-import { init_audio_music } from './audio/music.js';
+import { init_audio_watch } from './audio/watch.js';
 
 init_app_debug();
 init_model_settings();
@@ -83,12 +83,12 @@ init_view_scratch();
 init_view_character_skeleton();
 init_view_character_rig();
 init_view_character_mocap();
-init_ui_mocapTool();
 init_model_lineup_2();
-init_ui_skinEditor();
 init_view_character_skins();
 init_view_character_accessories();
-init_ui_accessoryPanel();
+init_ui_lab();
+init_ui_aceArt();        // 王牌立繪、劇情背景：圖載不到時換成程式畫的
+init_ui_sceneArt();
 init_view_character_accessories_2();
 init_model_lineup_3();
 init_view_character_vrmRuntime();
@@ -134,4 +134,4 @@ init_ui_modeArt();     // 模式主題（暫時版）
 init_ui_lobbyArt();   // 大廳立繪（暫時版）：放最後，不影響前面各段的執行順序
 init_ui_tutorial();   // 首次遊玩教學（暫時版）：主選單的入口按鈕
 init_audio_bank();   // 按鈕聲（bank.js）
-init_audio_music();  // 音樂：切到背景分頁停住
+init_audio_watch();  // 聲音：切到背景分頁停住

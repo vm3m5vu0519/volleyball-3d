@@ -1,11 +1,11 @@
 // 玩家鏡頭近處的精細度：①同一格畫面，完整版和省面版差在哪（把自己那位、最近的隊友裁出來放大） ②真的跑比賽，量每秒幾格
-// 用法：npm run build && node tests/node/near-detail.mjs [輸出夾 out/near] ；ONLY=shots、fps 或 ms（同一格畫面輪流用三種畫法各畫一次，量毫秒，不怕電腦忙）；RSS=1.5 多量「3D 畫面用 1.5 倍解析度畫」；SEC=每種設定跑幾秒（8）；ROUNDS=輪幾次（2）；TEAM=4 或 6；GFX=畫質 0～3；SIZE=1920x1080（網頁的大小）；DPR=螢幕縮放（1.5＝Windows 150%）
+// 用法：npm run build && node tests/node/near-detail.mjs [輸出夾 out/near] ；ONLY=shots、fps 或 ms（同一格畫面輪流用三種畫法各畫一次，量毫秒，不怕電腦忙）；RSS=1.5 多量「3D 畫面用 1.5 倍解析度畫」；SEC=每種設定跑幾秒（8）；ROUNDS=輪幾次（2）； 或 6；GFX=畫質 0～3；SIZE=1920x1080（網頁的大小）；DPR=螢幕縮放（1.5＝Windows 150%）
 import fs from 'node:fs'; import path from 'node:path'; import { chromium } from '@playwright/test'; import { serve } from './serve.mjs';
 const OUT = path.resolve(process.argv[2] || 'out/near'), E = process.env, [VW, VH] = (E.SIZE || '1920x1080').split('x').map(Number); fs.mkdirSync(OUT, { recursive: true });
 const S0 = await serve([process.cwd(), process.cwd() + '/newfiles']), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: +(E.DPR || 1) }); p.on('pageerror', e => console.log('頁面錯誤', e.message));
 if (E.ONLY !== 'fps') await p.addInitScript('window.__manual=1');
 await p.goto(`http://127.0.0.1:${S0.port}/test.html`); await p.waitForFunction(() => typeof TEMP_SKINS !== 'undefined' && TEMP_SKINS.filter(b => b.ch).every(b => SKINS[b.id]), null, { timeout: 150000 });
-await p.evaluate(({ t, g }) => { try { STP.off = true; } catch {} try { MD.on = false; } catch {} S.team = t; if (g != null) { S.gfx = g; applyGfx(); } prep.role = 'oh'; }, { t: +(E.TEAM || 4), g: E.GFX == null ? null : +E.GFX }); await p.click('#mStart'); await p.waitForTimeout(500); await p.click('#pGo'); await p.waitForTimeout(1500);
+await p.evaluate(({ g }) => { try { STP.off = true; } catch {} try { MD.on = false; } catch {} if (g != null) { S.gfx = g; applyGfx(); } prep.role = 'oh'; }, { g: E.GFX == null ? null : +E.GFX }); await p.click('#mStart'); await p.waitForTimeout(500); await p.click('#pGo'); await p.waitForTimeout(1500);
 // 我方：晴（自己）、嵐、澪，再加其他位置本來的人
 await p.evaluate(() => { const ids = ['b-t-haru', 'b-t-ran', 'b-t-mio']; let i = 0; human.skinId = ids[0]; for (const q of players) if (q.team === ME && q !== human && i < 2) q.skinId = ids[++i]; rebuildRigs(); });
 if (!E.ONLY || E.ONLY === 'shots') {

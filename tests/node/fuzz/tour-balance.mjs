@@ -3,11 +3,11 @@
 // 大賽平衡：玩家隊（模板 AI，玩家那位用起始能力 5 的角色檔案）對每所學校的勝率
 import { createSim } from '../headless.mjs';
 const N=+process.argv[2]||10, PROF=process.argv[3]!=='noprof', ONLY=process.argv[4];
-const sim=await createSim({seed:11,teamSize:4,profile:PROF});
+const sim=await createSim({seed:11,profile:PROF});
 const { SCHOOL_ORDER, SCHOOLS } = await sim.imp('data/tournament.js');
 const PF=await sim.imp('model/profile.js');const fresh=()=>{const p=PF.profCur();const L=Math.round(+(process.env.LVK||0)*SCHOOL_ORDER.indexOf(CUR));if(p){for(const k in p.lv){p.lv[k]=L;p.xp[k]=0;}}};let CUR='';
 for(const id of SCHOOL_ORDER){if(ONLY&&id!==ONLY)continue;CUR=id;let w=0,pts=[0,0],kills={};const T0=Date.now();
-  for(let m=0;m<N;m++){fresh();sim.newMatch({mode:'tour',school:id,teamSize:4});
+  for(let m=0;m<N;m++){fresh();sim.newMatch({mode:'tour',school:id});
     if(m===0){const o=sim.W.players.filter(p=>p.team===1);if(!o.some(p=>p.traits&&p.traits.length))console.log('!! 沒有特質',id);}
     let f=0;while(sim.step()&&f<60*60*60)f++;const W=sim.W;
     const sw=W.sets&&(SCHOOLS[id].sets>1)?W.sets[0]>W.sets[1]:W.score[0]>W.score[1];if(sw)w++;

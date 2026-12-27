@@ -71,8 +71,11 @@ function faceShape(ms,mt,J,fs){if(!J.bang&&!J.mature)return;const box=re=>{const
 export function mouthClean(m,src,D){if(!D||!D.mouth||src&&[].concat(src).some(q=>q.userData.kind!=='face'))return;const f=m.onBeforeCompile,k=m.customProgramCacheKey(),[x,y,r]=D.mouth.map(v=>v.toFixed(4));m.onBeforeCompile=sh=>{f(sh);sh.vertexShader=sh.vertexShader.replace('+normalize(normal)*',`+normalize(normal)*smoothstep(${(r*1.15).toFixed(4)},${(r*1.7).toFixed(4)},length(position.xy-vec2(${x},${y})))*`);};m.customProgramCacheKey=()=>k+[x,y,r];}
 
 // 球衣、褲子的圖：同一套顏色、同一隊、同一個號碼只畫一次
-const jCache={};
-export function jerseyTex(sk,part,c,num){const J=sk.jersey,D=sk.gltf.jersey,K=q=>q==='T'?c.shirt:q==='D'?c.dark:q,key=[part,JSON.stringify(J),sk.gltf.scene.uuid,c.shirt,part==='top'?num:0].join('|');if(jCache[key])return jCache[key];
+//   對手每場隨機配號碼和顏色，全部留著的話每打一場多十幾 MB 顯示記憶體（大賽 20 場 206 → 650 MB，手機會當）。
+//   只留最近用過的 JMAX 張（一場八個人約 24 張）；丟掉的如果還有人穿著，three.js 下次畫的時候會自己重新上傳
+const jCache=new Map(),JMAX=40;
+function jKeep(k,t){jCache.delete(k);jCache.set(k,t);while(jCache.size>JMAX){const [o,q]=jCache.entries().next().value;jCache.delete(o);q.dispose();}return t;}
+export function jerseyTex(sk,part,c,num){const J=sk.jersey,D=sk.gltf.jersey,K=q=>q==='T'?c.shirt:q==='D'?c.dark:q,key=[part,JSON.stringify(J),sk.gltf.scene.uuid,c.shirt,part==='top'?num:0].join('|');const old=jCache.get(key);if(old)return jKeep(key,old);
   const cv=document.createElement('canvas'),x=cv.getContext('2d'),R=(col,a,b,w,h)=>{x.fillStyle=K(col);x.fillRect(a,b,w,h);};
   if(part==='top'){const H=cv.height=512;cv.width=1024;const px=512/(2*JW),Y=y=>H*(1-(y-D.t0)/(D.t1-D.t0)),tw=D.xs*.80;
     for(const bk of[0,1]){const o=512*bk,cx=o+256,X=v=>cx+v*px;x.save();x.beginPath();x.rect(o,0,512,H);x.clip();R(J.base,o,0,512,H);
@@ -87,4 +90,4 @@ export function jerseyTex(sk,part,c,num){const J=sk.jersey,D=sk.gltf.jersey,K=q=
   else if(part==='col'){cv.width=cv.height=4;R(J.collar,0,0,4,4);}
   else{const H=cv.height=1024;cv.width=256;const Y=y=>H*(1-(y-D.b0)/(D.b1-D.b0)),B=(col,a,b)=>R(col,0,Y(b),256,Y(a)-Y(b)),X=v=>128+v/JL*128;B(J.leg||SKIN_C,D.b0,D.b1);if(J.leg)for(const s of[-1,1]){const p=X(s*.115),q=X(s*JL);R(J.stripe,Math.min(p,q),Y(D.ky-.12),Math.abs(q-p),Y(D.fy+.16)-Y(D.ky-.12));}B(J.shorts,D.hem,D.b1);for(const s of[-1,1]){const p=X(s*.135),q=X(s*JL);R(J.stripe||J.side,Math.min(p,q),0,Math.abs(q-p),Y(D.hem));}
     B(J.trim,D.hem,D.hem+.014);B(J.pad||'#26262f',D.ky-.085,D.ky+.065);B('#45454f',D.ky-.045,D.ky+.03);B(J.sock||'#26262f',D.b0,D.fy+.13);B(J.trim,D.fy+.118,D.fy+.13);}
-  const t=jCopy(new TH.CanvasTexture(cv),{flipY:false,wrapS:TH.ClampToEdgeWrapping,wrapT:TH.ClampToEdgeWrapping,encoding:TH.LinearEncoding});return jCache[key]=t;}
+  const t=jCopy(new TH.CanvasTexture(cv),{flipY:false,wrapS:TH.ClampToEdgeWrapping,wrapT:TH.ClampToEdgeWrapping,encoding:TH.LinearEncoding});return jKeep(key,t);}

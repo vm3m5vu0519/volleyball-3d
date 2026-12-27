@@ -24,7 +24,7 @@ G.hook = {
 };
 const t0 = Date.now();
 for (let m = 0; m < N; m++) {
-  reseed(40000 + m); MATCH.mode = 'free'; S.diff = DIFF; S.win = 25; S.team = 4; S.learnAI = 0; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; newGame(); hist = { atk: [], srv: [] };
+  reseed(40000 + m); MATCH.mode = 'free'; S.diff = DIFF; S.win = 25; S.learnAI = 0; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; newGame(); hist = { atk: [], srv: [] };
   const MB = makeMimic(G, P); for (let f = 0; f < 60 * 60 * 30; f++) { MB.think(); if (!sim.step() || W.state === 'over') break; }
   if ((m + 1) % 20 === 0) console.log(`收集 ${m + 1}/${N} 場　扣球 ${D.atk.length}　發球 ${D.srv.length}　${Math.round((Date.now() - t0) / 1000)} 秒`);
 }

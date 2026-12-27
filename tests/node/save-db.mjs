@@ -1,5 +1,6 @@
 // 帳號＋存檔資料庫（SQLite）測試
 // 用法：npm run build && npm run stage && node tests/node/save-db.mjs
+//   （或直接測正在發佈的那份：VB_PLAY=out/share）
 //   複製 out/play 到 out/save-test（全新的資料庫），開伺服器，測 API，再用兩個獨立的瀏覽器（模擬兩台電腦）
 //   走一次：A 綁手機 → 產生連結碼 → B 登入 → 兩邊都有存檔，選「用帳號的」→ B 拿到 A 的存檔。截圖在 out/save-test-shots/
 import fs from 'node:fs';
@@ -9,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const PLAY = path.join(ROOT, 'out', 'play'), T = path.join(ROOT, 'out', 'save-test'), SHOT = path.join(ROOT, 'out', 'save-test-shots');
+const PLAY = path.join(ROOT, process.env.VB_PLAY || 'out/play'), T = path.join(ROOT, 'out', 'save-test'), SHOT = path.join(ROOT, 'out', 'save-test-shots');
 if (!fs.existsSync(path.join(PLAY, 'savedb.js'))) { console.log('先執行 npm run build && npm run stage'); process.exit(1); }
 fs.rmSync(T, { recursive: true, force: true }); fs.rmSync(SHOT, { recursive: true, force: true }); fs.mkdirSync(SHOT, { recursive: true });
 fs.cpSync(PLAY, T, { recursive: true, filter: s => path.relative(PLAY, s).split(path.sep)[0] !== 'save' });
@@ -79,7 +80,7 @@ try {
   const tokOf = p => p.waitForFunction(() => localStorage.getItem('vb-save-token'), null, { timeout: 30000 }).then(h => h.jsonValue());
   const waitKv = async (tok, f) => { for (let i = 0; i < 60; i++) { const kv = (await api('save', { tok })).j.kv; if (f(kv)) return kv; await new Promise(r => setTimeout(r, 500)); } return null; };
   const rename = (p, n) => p.evaluate(n => { const d = JSON.parse(localStorage.getItem('vb-profiles')); d.slots[d.cur].name = n; d.slots[d.cur].games = 7; localStorage.setItem('vb-profiles', JSON.stringify(d)); }, n);
-  const openSet = p => p.evaluate(() => { document.getElementById('vSet').hidden = false; });
+  const openSet = p => p.evaluate(() => { document.getElementById('vSet').hidden = false; const t = document.querySelector('#acRow .acTog'); if (t && t.getAttribute('aria-expanded') !== 'true') t.click(); });
 
   const A = await pc(), ta = await tokOf(A);
   ok(!!(await waitKv(ta, kv => kv['vb-profiles'])), 'A：開遊戲自動開帳號，角色檔案上傳');
@@ -97,7 +98,7 @@ try {
   const Bp = await pc(), tb = await tokOf(Bp);
   await rename(Bp, 'B路人'); await Bp.reload(); await tokOf(Bp);
   await waitKv(tb, kv => (kv['vb-profiles'] || '').includes('B路人'));
-  await openSet(Bp); await Bp.locator('#acRow button', { hasText: '在這台登入' }).click();
+  await openSet(Bp); await Bp.locator('#acRow button', { hasText: '用手機登入' }).click();
   await Bp.fill('#acPhone', '0987654321'); await Bp.fill('#acCode', lc); await Bp.click('#acOk');
   await Bp.locator('#vAcc h2', { hasText: '要用哪一份存檔' }).waitFor({ timeout: 10000 });
   await Bp.screenshot({ path: path.join(SHOT, '4-要用哪一份.png') });

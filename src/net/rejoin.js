@@ -24,12 +24,11 @@ export function netHold(id){NET.hid.delete(id);const p=WORLD.players.find(q=>q.o
 // 房主：斷線的人回來了。先把整場的設定寄給他（他那邊如果已經是別場就重新建立），再送一次完整快照
 export function netBack(id){NET.gone.delete(id);
   if(!NET.started){netSend({t:'lobbyback',to:id});return;}
-  const p=WORLD.players.find(q=>q.owner===id);NET.last={};netSend({t:'start',to:id,back:1,mid:NET.mid,slots:NET.slots,win:NET.win,diff:NET.diff,team:NET.team,serve:NET.startAs.serve,rot:NET.startAs.rot,frozen:!!NET.frozen,by:NET.frozenBy||''});
+  const p=WORLD.players.find(q=>q.owner===id);NET.last={};netSend({t:'start',to:id,back:1,mid:NET.mid,slots:NET.slots,win:NET.win,diff:NET.diff,serve:NET.startAs.serve,frozen:!!NET.frozen,by:NET.frozenBy||''});
   if(p){p.rc=rcNew(p.team);p.awayAt=0;netAway(p,false,'回來了');}}
 
 // ── 成員端 ──
 const R={boot:false,on:false,t0:0,n:0,ws:null,tm:0};
-export const netRetrying=()=>R.on;
 export const netRetryLeft=()=>Math.max(0,Math.ceil((RE_MS-(performance.now()-R.t0))/1000));
 export function netRetryStop(){R.on=false;clearTimeout(R.tm);if(R.ws){const w=R.ws;R.ws=null;w.onopen=w.onclose=w.onerror=w.onmessage=null;if(NET.ws!==w)try{w.close();}catch(e){}}netNote('');}
 function netGiveUp(msg){netEnd('回不到剛才的比賽',msg+'。');}

@@ -37,7 +37,7 @@ const server=http.createServer((req,res)=>{
   if((req.url||'').startsWith('/api/'))return SAVE.handle(req,res);
   // 目前開著的房間（大廳直接列出來讓大家加入，不用輸入代碼）
   if((req.url||'').split('?')[0]==='/rooms'){res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','access-control-allow-origin':'*'});
-    return res.end(JSON.stringify([...rooms.values()].map(r=>({code:r.code,name:r.host.name,n:1+r.peers.size,max:8,playing:!!r.locked,team:r.meta&&r.meta.team||4,seats:r.meta&&r.meta.seats||1,at:r.at}))));}
+    return res.end(JSON.stringify([...rooms.values()].map(r=>({code:r.code,name:r.host.name,n:1+r.peers.size,max:8,playing:!!r.locked,seats:r.meta&&r.meta.seats||1,at:r.at}))));}
   let u;try{u=decodeURIComponent((req.url||'/').split('?')[0]);}catch(e){res.writeHead(400);return res.end();}   // 壞掉的網址不能讓伺服器當掉
   if(u==='/')u='/index.html';else if(u==='/studio'||u==='/studio/')u='/studio.html';
   const f=path.normalize(path.join(ROOT,u));
@@ -124,7 +124,7 @@ server.on('upgrade',(req,sock)=>{
     if(c===r.host){
       if(m.t==='lock'){r.locked=!!m.v;if(m.v)r.matchN=(r.matchN|0)+1;netlog(r,c,m.v?'start':'end',{n:1+r.peers.size});return;}
       if(m.t==='bye'){c.bye=true;c.close();return;}   /* 房主自己按離開（跟斷線分開，成員看到的說明不一樣） */
-      if(m.t==='meta'){r.meta={team:m.team===6?6:4,seats:Math.max(1,Math.min(12,m.seats|0))};return;} /* 房間列表顯示用：幾人制、幾個位置有真人 */
+      if(m.t==='meta'){r.meta={seats:Math.max(1,Math.min(8,m.seats|0))};return;} /* 房間列表顯示用：幾個位置有真人 */
       if(m.to!==undefined){const p=r.peers.get(m.to);if(p)p.send(s);}
       else for(const p of r.peers.values())p.send(s);}
     else if(m.t==='bye'){c.bye=true;c.close();}   /* 自己按離開：不保留位子 */

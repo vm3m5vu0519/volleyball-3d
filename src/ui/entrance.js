@@ -22,7 +22,6 @@ import { NET } from '../net/session.js';
 import { MATCH } from '../sim/modes/config.js';
 import { PRES } from '../sim/pres.js';
 import { WORLD } from '../sim/world.js';
-export const ENT_DUR=ENT_TIME.full;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const EVS=['keydown','pointerdown','mousedown','touchstart'],EVO={capture:true,passive:false};
 const shown=new WeakSet(),skipTxt=()=>TCH&&TCH.on?'點一下跳過':'按任意鍵或點一下跳過';   // 觸控模式沒有鍵盤
@@ -49,14 +48,14 @@ const head=(D,i,n)=>`<div class="enSch">${esc(D.school)}<span>${D.school?'・':'
 function fullHTML(D,i,n){const ln=D.tr.filter(t=>t.line&&!(D.note&&D.note.k===t.k));
   return `<div class="enRays"></div><b class="enBig" aria-hidden="true">${esc(String(D.school).slice(0,1))}</b><div class="enFig" aria-hidden="true">${aceBust(D.name)}</div><div class="enFlash"></div><div class="enCard">${head(D,i,n)}
     <div class="enTitle${aceNick(D.name).length>6?' lg':''}">${esc(aceNick(D.name)||D.title)}</div>
-    <div class="enName">${esc(D.name)}${D.pos?`<small>${esc(D.pos)}</small>`:''}${aceNick(D.name)&&D.title?`<em>${esc(D.title)}</em>`:''}</div>${chips(D)}
+    <div class="enName">${esc(D.name)}${D.pos?`<small>${esc(D.pos)}</small>`:''}</div>${chips(D)}
     ${ln.length?`<div class="enLn">${ln.map(t=>`<div><b style="color:${esc(t.col)}">${esc(t.name)}</b>${esc(t.line)}</div>`).join('')}</div>`:''}
     ${D.quote?`<div class="enQuote">「${esc(D.quote)}」</div>`:''}
     ${D.note?`<div class="enSaw"><em>${esc(D.note.head)}</em>${D.note.lines.map((s,k)=>`<div style="animation-delay:${3.3+k*.35}s">・${esc(s)}</div>`).join('')}</div>`:''}</div>`;}
 // 只有字卡：一張小卡。一句話只放第一個有寫的特質
 function miniHTML(D,i,n){const t=D.tr.find(t=>t.line);
   return `<div class="enMini"><i class="enMF" aria-hidden="true">${aceBust(D.name)}</i>${head(D,i,n)}
-    <div class="enMN"><b>${esc(D.name)}</b>${D.pos?`<small>${esc(D.pos)}</small>`:''}${D.title?`<em>${esc(D.title)}</em>`:''}</div>${chips(D)}
+    <div class="enMN"><b>${esc(D.name)}</b>${D.pos?`<small>${esc(D.pos)}</small>`:''}${aceNick(D.name)||D.title?`<em>${esc(aceNick(D.name)||D.title)}</em>`:''}</div>${chips(D)}
     ${t?`<div class="enLn"><div>${esc(t.line)}</div></div>`:''}
     ${D.quote?`<div class="enQuote">「${esc(D.quote)}」</div>`:''}<div class="enHint">${skipTxt()}</div></div><div class="enShade"></div>`;}
 function padDown(){try{const L=navigator.getGamepads?navigator.getGamepads():[];for(const g of L)if(g&&g.buttons&&[...g.buttons].some(b=>b&&(b.pressed||b.value>.5)))return true;}catch(e){}return false;}
@@ -88,7 +87,7 @@ export function playEntrance(done){
   {const oi=document.getElementById('oppIntro');if(oi)oi.classList.remove('on');}   // 上一場的對手陣容列表還在的話先收掉
   document.body.appendChild(el);document.body.classList.add('entOn');   // 演出時比分、按鍵先藏起來，一次只看一樣
   // 演出中所有按鍵、點擊、觸控都收走（不會漏到暫停、比賽操作）；開始後一小段時間不收跳過，免得按「開始比賽」的那一下就跳掉
-  const skip=e=>{if(e){if(e.type!=='keydown'||!(e.ctrlKey||e.metaKey||e.altKey||/^Fd+$/.test(e.code||'')))e.preventDefault();   /* 瀏覽器自己的快速鍵（重新整理、全螢幕…）不擋 */e.stopImmediatePropagation();if(e.repeat)return;}if(!cur||performance.now()-cur.t00<ENT_TIME.guard*1000)return;endEntrance(false);};
+  const skip=e=>{if(e){if(e.type!=='keydown'||!(e.ctrlKey||e.metaKey||e.altKey||/^F\d+$/.test(e.code||'')))e.preventDefault();   /* 瀏覽器自己的快速鍵（重新整理、全螢幕…）不擋 */e.stopImmediatePropagation();if(e.repeat)return;}if(!cur||performance.now()-cur.t00<ENT_TIME.guard*1000)return;endEntrance(false);};
   cur={el,L,i:-1,mode,done,skip,raf:0,t0:0,t00:performance.now(),dur:0,slam:false,seg:null,p:null,pad:padDown()};
   for(const p of L)shown.add(p);   // 這一段會介紹到的人先全部記下來（比賽中的登場字卡不再跳）
   PRES.paused=true;

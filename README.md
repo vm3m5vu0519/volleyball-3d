@@ -27,7 +27,7 @@
 | `src/net/` | 多人連線：連線、房間與座位、快照、房主端、成員端 |
 | `src/audio/` | 合成音效 |
 | `src/view/` | 3D 畫面：渲染器、場館、球、角色（骨架、動作、VRM、配件）、特效、鏡頭、HUD |
-| `src/ui/` | DOM 畫面：選單、設定、賽前準備、技能樹、培養、訓練、大廳、套皮編輯器、動作擷取工具 |
+| `src/ui/` | DOM 畫面：選單、設定、賽前準備、技能樹、培養、訓練、大廳、模型與動作頁 |
 | `src/app/` | 啟動、主迴圈、設定、跨系統狀態、除錯相容層 |
 | `src/shell.html` | 網頁外殼（選單、設定、介面） |
 | `src/studio/` | 角色工作室（獨立網頁 `dist/studio.html`，伺服器路徑 `/studio`；見 [docs/studio-design.md](docs/studio-design.md)） |

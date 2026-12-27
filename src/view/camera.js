@@ -25,7 +25,6 @@ export function shotFor(){const h=WORLD.human;if(!h)return'ground';
   if(WORLD.state==='play'&&WORLD.ball.setter===h&&WORLD.ball.touches===1&&WORLD.ball.lastTeam===h.team)return'set';
   if(WORLD.state==='play'&&Math.abs(h.x)<4)return'net';
   return'ground';}
-export const SHOTN={net:'網前',serve:'發球',wait:'等待發球',air:'空中',block:'攔網',dive:'飛撲',approach:'助跑',receive:'接球',set:'舉球',ground:'跑位',point:'得分'};
 // 滑鼠控制鏡頭方向（像開放世界遊戲），每個動作只調整鏡頭的距離、高度、俯角，切換時平滑過去
 // 鏡頭貼在背後偏低、廣角；空中稍微拉高好瞄準
 // [後方距離, 額外高度, 額外俯角, 視角]：照實測（規格表 §4）
@@ -58,9 +57,12 @@ function fpTrack(h,hx,hz,hy,dt){const m=fpMode(h),B=WORLD.ball,lv=S.fpTrack===un
     CAMC.camPitchT+=(clamp(tb+(.6-tb)*w,-1.3,.9)-CAMC.camPitchT)*k;}
   FPT.ly=CAMC.camYawT;FPT.lp=CAMC.camPitchT;}
 // 鏡頭震動：幾個不同頻率的正弦相加（連續的晃，不是每格亂跳），幅度跟以前每格亂跳的那版一樣大（取平方會讓球落地的小震動整個消失）。不用比賽的亂數
-let shkT=0;const SHK=[0,0,0];
-function shakeOff(dt,k){shkT+=dt;const n=Math.min(1,PRES.shake),a=n>0?n*k:0,t=shkT;SHK[0]=a*(Math.sin(t*47)+.5*Math.sin(t*83+1.3));SHK[1]=a*(Math.sin(t*53+2.1)+.5*Math.sin(t*91+.4));SHK[2]=a*.6*Math.sin(t*41+4);return SHK;}
-export const cs={d:4.4,l:.2,pt:0,f:62};export let blurPx=0;export let baseFov=70;
+//   得分那一刻不左右抖：鏡頭只往下輕輕沉一下再回來（2026-12-27 使用者：得分後畫面會抖）。球落地後大家在看結果，快速的晃只會覺得是畫面壞掉
+let shkT=0,shkN=0,shkP=0;const SHK=[0,0,0];
+function shakeOff(dt,k){shkT+=dt;const n=Math.min(1,PRES.shake);if(n>shkN+.001)shkP=n;shkN=n;
+  if(WORLD.state==='point'){const u=n>0&&shkP>0?1-n/shkP:0;SHK[0]=SHK[2]=0;SHK[1]=-Math.min(.3,shkP)*k*Math.sin(Math.PI*u);return SHK;}
+  const a=n>0?n*k:0,t=shkT;SHK[0]=a*(Math.sin(t*47)+.5*Math.sin(t*83+1.3));SHK[1]=a*(Math.sin(t*53+2.1)+.5*Math.sin(t*91+.4));SHK[2]=a*.6*Math.sin(t*41+4);return SHK;}
+export const cs={d:4.4,l:.2,pt:0,f:62};export let baseFov=70;
 // 王牌登場演出的鏡頭（PRES.intro＝{p, t}，ui/entrance.js 推進時間）：
 //   0～1.6 秒從遠處低角度推近到臉前（環繞約 40 度），稱號砸下來時震一下，之後很慢地繞、再貼近一點
 function introCam(dt){const I=PRES.intro,p=I.p,t=I.t,e=x=>1-Math.pow(1-clamp(x,0,1),3),a=e(t/1.6),b=clamp((t-1.6)/5,0,1);
@@ -94,8 +96,9 @@ export function updateCamera(dt){
     const ptCam=WORLD.state==='point';
     if(ptCam)camS.ptEnd=WORLD.time;
     // 得分結束、回到發球站位時，鏡頭位置和方向都用 1 秒慢慢滑過去，不會一下子跳走
-    if(!ptCam){const tr=WORLD.time-(camS.ptEnd??-9)<1.2,kp=1-Math.exp(-dt*(tr?3.5:12));_P.set(_T.x-fx*cs.d,Math.max(.35,_T.y-fy*cs.d),_T.z-fz*cs.d);camS.p.lerp(_P,kp);
-      _L.set(camS.p.x+fx*10,camS.p.y+fy*10,camS.p.z+fz*10);if(tr)camS.l.lerp(_L,1-Math.exp(-dt*4));else camS.l.copy(_L);}
+    if(!ptCam){const tt=WORLD.time-(camS.ptEnd??-9),tr=tt<1.2,rk=clamp(tt/.6,0,1),re=rk*rk*(3-2*rk),kp=1-Math.exp(-dt*(tr?6*re:12));   // 慢慢起步再加速：一開始就全速的話第一格就跳 30 公分
+      _P.set(_T.x-fx*cs.d,Math.max(.35,_T.y-fy*cs.d),_T.z-fz*cs.d);camS.p.lerp(_P,kp);
+      _L.set(camS.p.x+fx*10,camS.p.y+fy*10,camS.p.z+fz*10);if(tr)camS.l.lerp(_L,1-Math.exp(-dt*7*re));else camS.l.copy(_L);}
     // 得分：鏡頭甩過球網，從高空俯看落點，3 秒後甩回發球位置（甩動時加動態模糊）
     if(false){const L=WORLD.lastLand,side=sd(h.team),a=(WORLD.stT-.3)*.12;
       // 影片：鏡頭移到網柱旁邊、約 5 公尺高，斜斜往下看網前的球員
@@ -112,7 +115,7 @@ export function updateCamera(dt){
   if(WORLD.human&&WORLD.state!=='menu'&&WORLD.state!=='over'){cam.position.x=clamp(cam.position.x,-M.half-M.gx+.5,M.half+M.gx-.5);cam.position.z=clamp(cam.position.z,-M.wid-M.gz+.5,M.wid+M.gz-.5);cam.position.y=Math.min(cam.position.y,10.6);}   // 比賽中鏡頭留在場館裡（牆 |x|=half+7、|z|=wid+6、天花板 11）
   cam.lookAt(camS.l);
   {const nr=mode===3&&WORLD.human&&WORLD.state!=='menu'&&WORLD.state!=='over'?.32:.1;if(cam.near!==nr){cam.near=nr;cam.updateProjectionMatrix();}}   // 第一人稱：貼在臉旁邊的肩膀、衣領不畫（不然會被切成一大塊擋住畫面），伸出去的手照畫
-  const f=fov-(PRES.slowT>0||PRES.bulletT>0?4:0);baseFov+=(f-baseFov)*Math.min(1,dt*8);const nf=baseFov+PRES.fovKick;if(Math.abs(cam.fov-nf)>.01){cam.fov=nf;cam.updateProjectionMatrix();}
+  const f=fov-(PRES.slowT>0||PRES.bulletT>0?4:0);baseFov+=(f-baseFov)*Math.min(1,dt*(WORLD.state==='point'||WORLD.time-(camS.ptEnd??-9)<1.2?3:8));const nf=baseFov+PRES.fovKick;if(Math.abs(cam.fov-nf)>.01){cam.fov=nf;cam.updateProjectionMatrix();}
   CAMC.camFwd=mode===2?{x:0,z:-1}:{x:Math.sin(CAMC.camYaw),z:Math.cos(CAMC.camYaw)};}
 
 export function init_view_camera(){

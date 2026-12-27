@@ -4,7 +4,7 @@ import { fitMesh } from './fit.js'
 import { buildRig, Springs } from './rig.js'
 import { skin, hands, outfit, neck } from './body.js'
 import { jacket, jacketAt, jacketChains } from './jacket.js'
-import { hair, hairChains, paintHair } from './hair.js'
+import { hair, hairChains } from './hair.js'
 import { face, faceBones, moveFace, paintFace, EXPR } from './face.js'
 import { paintAtlas, SIZE } from './paint.js'
 import { makeBall } from './ball.js'
@@ -16,8 +16,8 @@ export function makeCharacter() {
   add('body', face, neck, skin, hands, outfit); add('hair', hair); add('jacket', jacket)
   const ball = makeBall(); group.add(ball)
   const canvas = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c }, texture = c => { const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; return t }
-  const pc = canvas(SIZE); paintAtlas(pc.getContext('2d')); shared.paint.value = texture(paintHair(pc))
-  const fc = canvas(2048), ctx = fc.getContext('2d'), tex = texture(fc); shared.face.value = tex
+  const pc = canvas(SIZE); paintAtlas(pc.getContext('2d')); shared.paint.value = texture(pc)
+  const fc = canvas(3164), ctx = fc.getContext('2d'), tex = texture(fc); shared.face.value = tex
   let last = ''
   const express = (e, hairOn = true) => { const o = { ...EXPR, ...e }; moveFace(rig, o); const k = JSON.stringify(Object.values(o).map(v => Math.round(v * 50))) + hairOn; if (k === last) return; last = k; paintFace(ctx, o, hairOn ? 1 : 0); tex.needsUpdate = true }
   express({}); const springs = new Springs(rig)

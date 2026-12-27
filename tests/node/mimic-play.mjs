@@ -1,6 +1,6 @@
 // 讓「照使用者打法寫的腳本」（tests/node/bots/mimic.mjs）在無畫面模擬裡打好幾場，用跟 record-play.mjs 一樣的格式記下來，
 // 再用 record-analyze.mjs 分析，跟使用者自己打的那一場對照。也給 mimic-tune.mjs 呼叫（mimicEnv、playMimic）。
-//   node tests/node/mimic-play.mjs [--n 場數] [--diff normal] [--role oh] [--team 4] [--params 參數檔.json]   → out/recordings/mimic-*.jsonl
+//   node tests/node/mimic-play.mjs [--n 場數] [--diff normal] [--role oh] [--params 參數檔.json]   → out/recordings/mimic-*.jsonl
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createSim, reseed } from './headless.mjs';
@@ -8,21 +8,21 @@ import { makeMimic, MIMIC_P } from './bots/mimic.mjs';
 const ACTS = ['fwd', 'back', 'left', 'right', 'jump', 'atk', 'rcv', 'tip', 'block', 'mod', 'call', 'cam', 'pause', 'stype', 's1', 's2', 's3', 'skill', 'skill2'];
 const r2 = v => Math.round(v * 100) / 100;
 // 準備好模擬（一次就好，之後可以一直打）
-export async function mimicEnv(TEAM = 4) {
-  const sim = await createSim({ seed: 3, teamSize: TEAM }), { W, imp } = sim;
+export async function mimicEnv() {
+  const sim = await createSim({ seed: 3 }), { W, imp } = sim;
   const G = { W, rnd: Math.random, ...(await imp('sim/intent.js')), ...(await imp('sim/ball/physics.js')), ...(await imp('sim/world.js')), ...(await imp('sim/rules/rally.js')), ...(await imp('sim/player/motion.js')),
-    ...(await imp('sim/actions/set.js')), ...(await imp('sim/rules/rotation.js')), ...(await imp('data/court.js')) };
+    ...(await imp('sim/actions/set.js')), ...(await imp('data/court.js')) };
   const { newGame } = await imp('sim/rules/rally.js'), lineup = await imp('model/lineup.js');
   return { sim, G, newGame, lineup };
 }
 // 用參數 P 打 N 場，回傳記錄（跟 record-play.mjs 同格式的物件陣列）和比數
-export function playMimic(env, P, { N = 3, DIFF = 'normal', ROLE = 'oh', TEAM = 4, seed0 = 500, log = false } = {}) {
+export function playMimic(env, P, { N = 3, DIFF = 'normal', ROLE = 'oh', seed0 = 500, log = false } = {}) {
   const { sim, G, newGame, lineup } = env, { W, S, MATCH } = sim, lines = [];
   let won = 0, ptsF = 0, ptsA = 0;
   for (let m = 0; m < N; m++) {
-    reseed(seed0 + m); MATCH.mode = 'free'; S.diff = DIFF; S.win = 25; S.team = TEAM; lineup.prep.side = 0; lineup.prep.role = ROLE; MATCH.noProf = false; newGame();
+    reseed(seed0 + m); MATCH.mode = 'free'; S.diff = DIFF; S.win = 25; lineup.prep.side = 0; lineup.prep.role = ROLE; MATCH.noProf = false; newGame();
     const MB = makeMimic(G, P), L = MB.bot, h0 = W.human;
-    lines.push({ k: 'match', info: `free/${DIFF},${DIFF}/${TEAM}/${h0.role}`, me: W.ME, name: 'mimic' });
+    lines.push({ k: 'match', info: `free/${DIFF},${DIFF}/${h0.role}`, me: W.ME, name: 'mimic' });
     let lastSc = '', lastHit = -1;
     const oc = L.consume; L.consume = function () {
       const h = W.human, B = W.ball;
@@ -42,10 +42,10 @@ export function playMimic(env, P, { N = 3, DIFF = 'normal', ROLE = 'oh', TEAM = 
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
-  const N = +opt('--n', 6), DIFF = opt('--diff', 'normal'), ROLE = opt('--role', 'oh'), TEAM = +opt('--team', 4), PF = opt('--params', null);
+  const N = +opt('--n', 6), DIFF = opt('--diff', 'normal'), ROLE = opt('--role', 'oh'), PF = opt('--params', null);
   const P = PF ? { ...MIMIC_P, ...JSON.parse(fs.readFileSync(PF, 'utf8')) } : MIMIC_P;
-  const env = await mimicEnv(TEAM), r = playMimic(env, P, { N, DIFF, ROLE, TEAM, log: true });
-  fs.mkdirSync('out/recordings', { recursive: true }); const FILE = `out/recordings/mimic-${ROLE}-${DIFF}-${TEAM}.jsonl`;
+  const env = await mimicEnv(), r = playMimic(env, P, { N, DIFF, ROLE, log: true });
+  fs.mkdirSync('out/recordings', { recursive: true }); const FILE = `out/recordings/mimic-${ROLE}-${DIFF}.jsonl`;
   fs.writeFileSync(FILE, r.lines.map(x => JSON.stringify(x)).join('\n') + '\n');
-  console.log(`\n${N} 場（${TEAM} 人制 ${ROLE}、${DIFF}）：勝 ${r.won}，平均 ${r.ptsF.toFixed(1)}:${r.ptsA.toFixed(1)}　→ ${FILE}`);
+  console.log(`\n${N} 場（${ROLE}、${DIFF}）：勝 ${r.won}，平均 ${r.ptsF.toFixed(1)}:${r.ptsA.toFixed(1)}　→ ${FILE}`);
 }

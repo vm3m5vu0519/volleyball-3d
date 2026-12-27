@@ -4,7 +4,7 @@ import { TH } from '../renderer.js';
 
 // 遊戲邏輯驅動一副隱形骨架（髖、膝、腳、脊椎、肩、肘、手、頭），每一幀把模型的每節骨頭轉到和骨架同一個方向。
 // 骨頭名稱支援 Mixamo（mixamorig:*）與 Unreal／Quaternius（pelvis、thigh_l…），所以換任何人形 GLB 都能直接用。
-export const L1=.45;export const L2=.45;export const FOOT=.075;export const HIPY=.98;
+export const L1=.45;export const L2=.45;export const HIPY=.98;
 export const ALIAS={Hips:['Hips','pelvis'],Spine:['Spine','spine_01'],Neck:['Neck','neck_01'],Head:['Head','head'],HeadTop_End:['HeadTop_End'],
   LeftShoulder:['LeftShoulder','clavicle_l'],RightShoulder:['RightShoulder','clavicle_r'],LeftArm:['LeftArm','upperarm_l'],RightArm:['RightArm','upperarm_r'],
   LeftForeArm:['LeftForeArm','lowerarm_l'],RightForeArm:['RightForeArm','lowerarm_r'],LeftHand:['LeftHand','hand_l'],RightHand:['RightHand','hand_r'],

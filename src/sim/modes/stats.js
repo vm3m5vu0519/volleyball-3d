@@ -1,16 +1,16 @@
 // 比賽表現統計、賽後經驗值結算
 import { pfGains, profCards, profCur, profGain, profMates, profSp } from '../../model/profile.js';
-import { MATCH } from './config.js';
-import { WORLD, team } from '../world.js';
+import { MATCH, realMatch, soloMatch } from './config.js';
+import { WORLD } from '../world.js';
 
 // 比賽中記錄表現（只記我方）
 export let PERF={};
-export function perf(p,k,n=1){if(!p||p.team!==WORLD.ME||MATCH.mode==='net'||MATCH.mode==='train')return;const o=PERF[p.id]||(PERF[p.id]={});o[k]=(o[k]||0)+n;}
+export function perf(p,k,n=1){if(!p||p.team!==WORLD.ME||!soloMatch())return;const o=PERF[p.id]||(PERF[p.id]={});o[k]=(o[k]||0)+n;}
 export function perfReset(){PERF={};BLAME=null;}
 // 全場數據（兩隊每個人都記，賽後結算畫面顯示）：存在球員身上（p.ms），連線時跟著快照同步到其他玩家
 //   atk 攻擊次數／kill 攻擊得分／atkE 攻擊失誤／blkd 被攔死｜bj 攔網起跳／blk 攔網得分｜srv 發球／ace 發球得分／srvE 發球失誤
 //   ast 助攻（托出去的球直接得分）／dig 防守起球／err 其他失誤（接壞、連擊、觸網…）／oth 其他得分（推過去的球直接落地）
-export function ms(p,k,n=1){if(!p||MATCH.mode==='train')return;const o=p.ms||(p.ms={});o[k]=(o[k]||0)+n;}
+export function ms(p,k,n=1){if(!p||!realMatch())return;const o=p.ms||(p.ms={});o[k]=(o[k]||0)+n;}
 // 熟練度：比賽中做了什麼動作就累積分數（p.pfx，跟著快照同步，連線時每個人自己結算自己的）；賽後 model/profile.js 的 pfGains 換算
 //   所有模式都記（訓練也算）；只記到小數一位，避免快照一直送
 export function pfx(p,k,n){if(!p||!n)return;const o=p.pfx||(p.pfx={});o[k]=Math.round(((o[k]||0)+n)*10)/10;}
@@ -30,6 +30,6 @@ export function statPoint(w){const ep=BLAME;BLAME=null;if(WORLD.state!=='play')r
 // 比賽（或訓練）結束：自己操控的球員結算熟練度，存進目前的角色檔案；回傳 {name, gain:{k:{xp,from,to}}}（顯示在結束畫面）
 //   連線時每個人在自己的瀏覽器結算自己的球員（p.pfx、p.ms 都跟著快照同步過來）
 export function settleProf(win){const h=WORLD.human,pf=profCur();if(!h||!pf||WORLD.profDone)return null;WORLD.profDone=true;
-  const solo=!(MATCH.mode==='net'||MATCH.mode==='train'||MATCH.noProf);
-  return{name:pf.name,sp:MATCH.mode==='train'||MATCH.noProf?0:profSp(pf,win,solo?WORLD.players.filter(p=>p.team===WORLD.ME&&p!==h).map(p=>p.role):[]),gain:profGain(pf,pfGains(h.pfx,h.ms,win)),cards:h.pfLo?profCards(pf,h.pfLo,h.skN):[],
-    mates:MATCH.mode==='net'||MATCH.mode==='train'||MATCH.noProf?[]:profMates(pf,WORLD.players.filter(p=>p.team===WORLD.ME&&p!==h).map(p=>({r:p.role,ms:p.ms})),win)};}
+  const solo=soloMatch()&&!MATCH.noProf;
+  return{name:pf.name,sp:!realMatch()||MATCH.noProf?0:profSp(pf,win,solo?WORLD.players.filter(p=>p.team===WORLD.ME&&p!==h).map(p=>p.role):[]),gain:profGain(pf,pfGains(h.pfx,h.ms,win)),cards:h.pfLo?profCards(pf,h.pfLo,h.skN):[],
+    mates:!solo?[]:profMates(pf,WORLD.players.filter(p=>p.team===WORLD.ME&&p!==h).map(p=>({r:p.role,ms:p.ms})),win)};}

@@ -22,14 +22,14 @@ import { keepApart, updatePlayer } from './player/motor.js';
 import { IO } from './ports.js';
 import { PRES } from './pres.js';
 import { crossNet, gameOver, setupServe } from './rules/rally.js';
-import { skTick } from './skills/runtime.js';
+import { kTick } from './skills/kit.js';
 import { WORLD, sd, tnet } from './world.js';
 import { hasT } from './traits.js';
 import { psOf } from '../data/playstyles.js';
 import { jsrvMul } from './ai/mood.js';
-import { featHas, featSrv } from './feats/state.js';
+import { featSrv } from './feats/state.js';
 import { learnOn, learnSrvKind } from './ai/learned.js';
-import { MATCH } from './modes/config.js';
+import { realMatch } from './modes/config.js';
 import { COVERR, PACE } from '../data/balance.js';
 import { isCover } from './ai/cover.js';
 // 電腦發球：大家站好了就發（以前固定等 2.6 秒）；有人還沒站好最多等 PACE.srvMax
@@ -49,7 +49,7 @@ export function update0(dt){
   PRES.parts.forEach(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.big){q.vx*=.94;q.vz*=.94;q.vy=q.vy*.94-.6*dt;}else q.vy-=9*dt;q.t-=dt;});PRES.parts=PRES.parts.filter(q=>q.t>0&&q.y>-.2);
   if(WORLD.state==='menu'||WORLD.state==='over')return;
   if(INTENT.cur.T('cam')){S.cam=((S.cam|0)+1)%IO.CAMN.length;saveS();IO.syncSeg();say('鏡頭：'+IO.CAMN[S.cam],'#c9bde0');}
-  humanInput(dt);INTENT.eachRemote(()=>humanInput(dt));skTick(dt);skAI();trainTick(dt);brain(0);brain(1);
+  humanInput(dt);INTENT.eachRemote(()=>humanInput(dt));kTick(dt);skAI();trainTick(dt);brain(0);brain(1);
   WORLD.players.forEach(p=>{const it=INTENT.remoteOf(p);it?withIntent(p,it,()=>updatePlayer(p,dt)):updatePlayer(p,dt);});keepApart();
   for(let i=0;i<WORLD.players.length;i++)for(let j=i+1;j<WORLD.players.length;j++){const a=WORLD.players[i],b=WORLD.players[j];if(a.team!==b.team)continue;
     const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>0&&d<.55){const k=(.55-d)/2/d;a.x-=dx*k;a.z-=dz*k;b.x+=dx*k;b.z+=dz*k;}}
@@ -58,7 +58,7 @@ export function update0(dt){
     if(!WORLD.ball.toss)placeHeld();
     // 玩家拿著球一直不發（離開座位、連線時掛著）：SRV_WAIT 秒後自動幫他發一顆飄球，比賽不會卡住（正式規則是 8 秒要發出去）
     if(s.human&&!WORLD.ball.toss&&WORLD.stT<=SRV_WAIT)s.autoSrv=0;
-    if(s.human&&!WORLD.ball.toss&&WORLD.stT>SRV_WAIT&&MATCH.mode!=='train'){startToss(s,'stand');s.autoSrv=WORLD.time+WORLD.ball.tossT;}
+    if(s.human&&!WORLD.ball.toss&&WORLD.stT>SRV_WAIT&&realMatch()){startToss(s,'stand');s.autoSrv=WORLD.time+WORLD.ball.tossT;}
     if(s.human&&WORLD.ball.toss&&s.autoSrv&&WORLD.time>=s.autoSrv-.02){s.autoSrv=0;doServe(s,WORLD.ball.tossKind==='stand'?'stand':WORLD.ball.tossKind,.5);return;}
     if(!s.human&&!WORLD.ball.toss&&WORLD.ball.aiK&&(Math.abs(s.x-s.tx)<.12||WORLD.stT>4.6)){s.tk=WORLD.ball.aiK;startToss(s,s.tk);if(jumpSrv(s.tk)){s.tx=srvContact(s,s.tk).x-tnet(s.team)*.3;}}
     else if(!s.human&&!WORLD.ball.toss&&!WORLD.ball.aiK&&srvReady()){s.tk=featSrv(s)||(learnOn(s)?learnSrvKind():hasT(s,'floater')?(rnd()<.6?'jf':'jfloat'):rnd()<aiJumpServeChance(s)*(hasT(s,'server')?2.2:1)*(psOf(s).jsrv||1)*jsrvMul(s)*(WORLD.tac&&WORLD.tac[s.team].srv==='bomb'?1.8:1)?'jump':rnd()<.35?'jf':rnd()<.35?'jfloat':'stand');WORLD.ball.aiK=s.tk;   /* 先決定發哪一種；大力跳發要先退後再拋（上一行等他走到位） */

@@ -1,108 +1,124 @@
-// 音效：WebAudio 即時合成、環境音、歡呼（音樂在 music.js，素材音效在 bank.js）
+// 音效播放：總線、先算好的音色、左右和遠近、比賽裡用的 SFX（音色配方在 recipes.js，自動觸發的在 watch.js，介面聲在 bank.js，歡呼在 crowd.js）
+// 沒有背景音樂（2026-12-27 使用者：背景音樂拿掉）；全部用程式算出來，不下載任何聲音檔
 import { clamp } from '../core/math.js';
+import { M, BR } from '../data/court.js';
 import { S } from '../model/settings.js';
+import { MATCH } from '../sim/modes/config.js';
+import { gameOver } from '../sim/rules/rally.js';
 import { WORLD, inMatch } from '../sim/world.js';
-import { sndLoad, uiSnd } from './bank.js';
-import { audioVol, musicTick, scoreSeen } from './music.js';
+import { uiSnd } from './bank.js';
+import { cheer, crowdMake } from './crowd.js';
+import { dspNew } from './dsp.js';
+import { SND, SND_ORDER } from './recipes.js';
+import { watchTick } from './watch.js';
 import { cam } from '../view/renderer.js';
 
-// 擊球＝短促的「啪」：一段濾波雜訊（皮革拍擊）＋一個快速下滑的低頻（球體的悶響）；扣球再加高頻的爆裂和一點破音
-// 聲音會依球在畫面左右、離鏡頭遠近做立體聲和音量
-// 2026-12-06 使用者的朋友回報手機上「爆音、有雜音」。手邊沒有那支手機，沒辦法重現；離線量過最吵的組合，原本的峰值大約 0.5，沒有被硬切，所以不是音量破表。
-//   照手機上常見的原因做了這幾件事（tests/node/audio-peak.mjs 量峰值和底噪）：
-//   - 手機忙著畫 3D 時聲音緩衝會斷斷續續（劈啪聲）：手機改用比較大的緩衝（latencyHint 'playback'，音效會晚一點點）。
-//   - 手機喇叭小，扣球、落地那種很低的重低音會破：手機在總線前面切掉 110 Hz 以下。
-//   - 場館底噪是一直在放的濾波雜訊，手機上聽起來就是沙沙聲：音量降到原本的六成以下、手機再減半、4 秒才重複一次、主選單不放。
-//   - 總線最後加軟性限幅（輸出最大 0.92），同一瞬間最多疊 5 個音效，當保險。
 export let AC=null;export let MASTER=null;export let NOISE=null;export let AMB=null;
+export const COARSE=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;   // 手機、平板
+// 手機用比較大的緩衝（latencyHint 'playback'）：忙著畫 3D 時才不會斷斷續續、劈啪響（2026-12-06 朋友回報手機有雜音）
 export function ensureAudio(){if(AC){if(AC.state!=='running'&&AC.resume&&!document.hidden){const p=AC.resume();if(p&&p.catch)p.catch(()=>{});}return;}   /* iPhone 接電話後是 interrupted */ try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:COARSE?'playback':'interactive'});}catch(e){return;}
   MASTER=masterBus(AC);
-  const n=AC.sampleRate*4,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=sndRnd()*2-1;NOISE=b;ambience();sndLoad('ui');crowdMake();}
-// 總線：回傳要接進來的那個節點
-export function masterBus(ac){const pre=ac.createGain();pre.gain.value=.5;const cp=ac.createDynamicsCompressor();cp.threshold.value=-20;cp.knee.value=10;cp.ratio.value=8;cp.attack.value=.001;cp.release.value=.12;
-  const ws=ac.createWaveShaper(),N=2048,c=new Float32Array(N);for(let i=0;i<N;i++){const x=i/(N-1)*2-1;c[i]=Math.tanh(x*1.6)/Math.tanh(1.6)*.92;}ws.curve=c;   /* 輸出最大 0.92，永遠碰不到滿格 */
-  const post=ac.createGain();post.gain.value=1;   /* 壓縮器自己會把小聲的補大約 3 倍，前面降 0.5，合起來比原本略小聲 */let head=pre;if(COARSE){head=ac.createBiquadFilter();head.type='highpass';head.frequency.value=110;head.Q.value=.5;head.connect(pre);}pre.connect(cp);cp.connect(post);post.connect(ws);ws.connect(ac.destination);
-  // 體育館的回音：兩段短延遲、去掉高頻，很小聲。沒有的話每一下擊球都像在耳邊的錄音間
-  for(const [dt,g,p] of [[.041,.11,-.6],[.067,.08,.6]]){const d=ac.createDelay(.2),l=ac.createBiquadFilter(),v=ac.createGain(),fb=ac.createGain();d.delayTime.value=dt;l.type='lowpass';l.frequency.value=1700;v.gain.value=g;fb.gain.value=.42;head.connect(d);d.connect(l);l.connect(fb);fb.connect(d);l.connect(v);
-    if(ac.createStereoPanner){const s=ac.createStereoPanner();s.pan.value=p;v.connect(s);s.connect(pre);}else v.connect(pre);}
-  head.mix=ws;   /* 音樂直接接在最後的軟性限幅前面，不經過壓縮器：音樂不會把擊球聲壓扁 */return head;}
-const COARSE=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;   // 手機、平板（喇叭小，底噪聽起來像雜訊）
+  const n=AC.sampleRate*4,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=sndRnd()*2-1;NOISE=b;ambience();sndWarm();crowdMake();}
+
+// ── 總線 ──
+//   大聲的（擊球、哨音、大招）→ 壓縮器 ┐　只管很多聲音疊在一起的時候。門檻不能低、反應不能快：不然扣球最前面那聲「啪」會被壓掉 8 dB（量過）
+//   小聲的（鞋聲、介面、底噪）─────────┼→ 軟性限幅（最大 0.885，也就是 −1 dBFS 以下）→ 喇叭
+//   場館殘響 ─────────────────────────┘
+//   小聲的不經過壓縮器：重扣那一下不會把鞋聲、底噪一起壓掉。回傳大聲的入口，.soft＝小聲的入口，.rev＝殘響的入口
+export function masterBus(ac){const sum=ac.createGain(),ws=ac.createWaveShaper(),N=4097,c=new Float32Array(N);sum.gain.value=.5;   /* 曲線的橫軸是 ±2，先減半送進去 */
+  for(let i=0;i<N;i++){const x=(i/(N-1)*2-1)*2,a=Math.abs(x);c[i]=Math.sign(x)*(a<.62?a:.62+.265*Math.tanh((a-.62)/.265));}ws.curve=c;sum.connect(ws);ws.connect(ac.destination);
+  const cp=ac.createDynamicsCompressor(),post=ac.createGain();cp.threshold.value=-4;cp.knee.value=4;cp.ratio.value=8;cp.attack.value=.012;cp.release.value=.12;post.gain.value=.78;   /* 壓縮器會自己把整體補大約 2 dB，這裡扣回來 */cp.connect(post);post.connect(sum);
+  const cut=()=>{if(!COARSE)return null;const h=ac.createBiquadFilter();h.type='highpass';h.frequency.value=105;h.Q.value=.6;return h;};   /* 手機喇叭放很低的重低音會破，先切掉 */
+  const head=ac.createGain(),soft=ac.createGain(),h1=cut(),h2=cut();if(h1){head.connect(h1);h1.connect(cp);soft.connect(h2);h2.connect(sum);}else{head.connect(cp);soft.connect(sum);}
+  // 場館：空的木地板體育館。前 60 毫秒是牆和天花板的幾個早期反射，後面越來越暗的尾巴
+  const rev=ac.createConvolver(),wet=ac.createGain();rev.buffer=roomIR(ac,COARSE?.5:1.15);wet.gain.value=.4;rev.connect(wet);wet.connect(sum);head.wet=wet;
+  head.soft=soft;head.rev=rev;return head;}
+export function roomIR(ac,sec){const sr=ac.sampleRate,n=Math.round(sr*sec),b=ac.createBuffer(2,n,sr);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let y=0,z=0;const t0=sr*.018;
+    for(let i=0;i<n;i++){const t=i/sr,k=Math.exp(-t*7)*.55+.13;y+=(sndRnd()*2-1-y)*k;z+=(y-z)*.04;d[i]=i<t0?0:(y-z)*Math.exp(-t*(6.2/sec))*Math.min(1,(i-t0)/(sr*.03))*Math.min(1,(n-1-i)/(sr*.05));}
+    for(let i=0;i<9;i++){const p=Math.round(sr*(.013+.052*(i+sndRnd())/9)),g=(.5-.04*i)*(sndRnd()<.5?-1:1);for(let j=0;j<24&&p+j<n;j++)d[p+j]+=g*Math.exp(-j/7);}}return b;}
+
 // 聲音用自己的亂數：不動到遊戲共用的 Math.random，固定種子的測試才不會因為多播一聲就整場不一樣
 let sndSeed=Date.now()|0;
 export const sndRnd=()=>{sndSeed=sndSeed+0x6D2B79F5|0;let t=Math.imul(sndSeed^sndSeed>>>15,1|sndSeed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
-let recent=[];
-export function spot3(){try{if(typeof cam==='undefined'||!WORLD.ball)return{pan:0,vol:1};const v=new THREE.Vector3(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z),dist=cam.position.distanceTo(v);v.project(cam);
-  return{pan:clamp(v.x*.8,-.9,.9),vol:clamp(1.25-dist/22,.35,1)};}catch(e){return{pan:0,vol:1};}}
-// 音效音量：設定 80 是原本的大小（S.sfxVol，見 music.js）
-export const sfxGain=()=>S.sound?Math.pow(audioVol('sfxVol')/80,2):0;
-export function out(vol,pan){const g=AC.createGain();g.gain.value=vol*sfxGain();let node=g;if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(MASTER);}else g.connect(MASTER);return node;}
-export function nz(dst,t,dur,type,f,q,peak,att=.002){const s=AC.createBufferSource();s.buffer=NOISE;s.playbackRate.value=.9+sndRnd()*.2;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;
-  const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl);fl.connect(g);g.connect(dst);s.start(t,sndRnd());s.stop(t+dur+.02);}
-export function tn(dst,t,f0,f1,dur,peak,type='sine'){const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
-  const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+.003);g.gain.exponentialRampToValueAtTime(.001,t+Math.max(dur,.01));o.connect(g);g.connect(dst);o.start(t);o.stop(t+dur+.02);}
-export function play(fn,vol=1,pos=true){if(!S.sound||!AC||!NOISE||typeof document!=='undefined'&&document.hidden)return;   /* 背景分頁時聲音停住，不擋的話回來會一次全部響 */
-  const now=AC.currentTime;recent=recent.filter(x=>now-x<.06);if(recent.length>=5)return;recent.push(now);   /* 同一瞬間疊太多只會糊成一團爆音 */
-  const p=pos?spot3():{pan:0,vol:1},d=out(vol*p.vol,p.pan);fn(d,AC.currentTime+.005);}
-export function beep(f,d=.08,type='square',v=.07){play((o,t)=>tn(o,t,f,f,d,v,type),1,false);}
-// 力道 0～1：觸發點沒有傳力道，自己看球速。上一格的球速＝飛過來多快（接球用），現在的球速＝打出去多快（扣球、發球用）
+
+// ── 先算好的音色 ──
+// 每個音效有好幾個版本（SND[名稱].n），開聲音之後趁空檔慢慢算好；還沒算到就要用，當場算一個（短音效約 1～4 毫秒）
+export const BANK={};let bakeQ=[],bakeJ=null,bakeT=0;
+export const SND_REF=-8;   // lv 是 0 的音效（完美扣球）的響度
+function sndJob(k,i){const s=SND[k],sr=Math.min(48000,AC.sampleRate),ch=[];for(let c=0;c<(s.st?2:1);c++){const d=dspNew(sr,s.sec,(sndRnd()*1e9|0)+i*7919);s.mk(d);d.end(.9);ch.push(d);}
+  return{k,ops:ch.flatMap(d=>d.ops),n:0,done(){const b=AC.createBuffer(ch.length,ch[0].out.length,sr);ch.forEach((d,c)=>b.getChannelData(c).set(d.out));(BANK[k]||(BANK[k]={L:[],last:-1})).L.push({b,g:Math.pow(10,(s.lv+SND_REF-sndLoud(ch,sr))/20)});}};}
+// 響度：人耳加權（低音打折、高音加分）後最大聲的 50 毫秒。照這個配音量，每個版本聽起來一樣大
+export function sndLoud(ch,sr){const W=Math.round(sr*.05),a=1-Math.exp(-2*Math.PI*60/sr),h=1-Math.exp(-2*Math.PI*1700/sr),n=ch[0].out.length,E=new Float32Array(Math.ceil(n/240)+1);for(const c of ch){const x=c.out;let l=0,m=0;for(let i=0;i<n;i++){l+=a*(x[i]-l);const y=x[i]-l;m+=h*(y-m);const z=y+(y-m)*.58;E[i/240|0]+=z*z/ch.length;}}
+  const w=Math.max(1,Math.round(W/240));let s=0,b=0;for(let i=0;i<E.length;i++){s+=E[i];if(i>=w)s-=E[i-w];if(s>b)b=s;}return 10*Math.log10(b/(w*240)+1e-12);}
+export function sndWarm(){const add=k=>{const n=SND[k].n,m=COARSE?Math.ceil(n/2):n;for(let i=BANK[k]?BANK[k].L.length:0;i<m;i++)bakeQ.push([k,i]);};bakeQ=[];SND_ORDER.forEach(add);for(const k in SND)if(!SND_ORDER.includes(k))add(k);
+  if(!bakeT)bakeT=setTimeout(sndBake,30);}
+// 一次只算幾毫秒，算不完下次再算：畫面不會頓
+function sndBake(){bakeT=0;if(!AC)return;const t=performance.now(),lim=inMatch()?2:4;while(performance.now()-t<lim){if(!bakeJ){const q=bakeQ.shift();if(!q)return;bakeJ=sndJob(q[0],q[1]);}if(bakeJ.n<bakeJ.ops.length)bakeJ.ops[bakeJ.n++]();else{bakeJ.done();bakeJ=null;}}
+  bakeT=setTimeout(sndBake,16);}
+function sndPick(k){let B=BANK[k];if(!B||!B.L.length){const j=sndJob(k,0);j.ops.forEach(o=>o());j.done();B=BANK[k];}
+  const n=B.L.length;let i=n>1?Math.floor(sndRnd()*(n-1)):0;if(n>1&&i>=B.last&&B.last>=0)i++;B.last=i;return B.L[i];}   // 不會連續兩次用同一個版本
+
+// ── 左右和遠近 ──
+const SP0={pan:0,vol:1,d:4};
+export function spotAt(x,y,z){try{if(!inMatch()||!cam)return SP0;const e=cam.matrixWorldInverse.elements,a=e[0]*x+e[4]*y+e[8]*z+e[12],b=e[1]*x+e[5]*y+e[9]*z+e[13],c=e[2]*x+e[6]*y+e[10]*z+e[14],d=Math.hypot(a,b,c);
+  return d>=0?{pan:clamp(a/(Math.abs(c)+4)*.95,-.85,.85),vol:clamp(1.3-d/22,.32,1),d}:SP0;}catch(e){return SP0;}}
+export const spotBall=()=>WORLD.ball?spotAt(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z):SP0;
+
+// ── 播放 ──
+// 音效音量：設定 80 是原本的大小（S.sfxVol 0～100，沒設過當 80）
+export const sfxGain=()=>{if(!S.sound)return 0;const v=S.sfxVol===undefined?80:+S.sfxVol;return Math.pow((v>=0?Math.min(100,v):80)/80,2);};
+export const VOX=new Set();const VOX_MAX=COARSE?16:28,lastAt={};
+// k＝音效名稱；vol＝倍率；at＝位置（spotAt 的結果，不給就是正中間）；wait＝幾秒後；pri＝重要程度（0 鞋聲、介面，1 一般，2 擊球）：聲音太多時先丟不重要的
+export function sndPlay(k,{vol=1,at=SP0,wait=0,pri=1,rate=0}={}){const G=sfxGain();if(!(G>0)||!AC||!NOISE||!SND[k]||typeof document!=='undefined'&&document.hidden)return null;   /* 背景分頁時聲音停住，不擋的話回來會一次全部響 */
+  const now=AC.currentTime;if(!wait&&now-(lastAt[k]??-1)<.03)return null;if(!wait)lastAt[k]=now;   /* 同一瞬間同一種只響一次 */
+  if(VOX.size>=VOX_MAX-(pri?0:8)){let w=null;for(const v of VOX)if(v.pri<pri&&(!w||v.pri<w.pri))w=v;if(!w)return null;w.stop();}
+  const B=sndPick(k),s=AC.createBufferSource(),g=AC.createGain(),L=[s,g];s.buffer=B.b;const tone=SND[k].st||k[0]==='u'||k[0]==='w';s.playbackRate.value=(1+(sndRnd()*2-1)*(tone?.004:.045))*(rate||1);   /* 有音高的只差一點點，不然會走音 */
+  g.gain.value=B.g*vol*at.vol*G*(1+(sndRnd()*2-1)*(tone?.05:.11));let o=s;
+  if(at.d>10){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=16000*Math.exp(-(at.d-10)/12);f.Q.value=.5;o.connect(f);o=f;L.push(f);}   /* 遠的聲音比較悶 */
+  o.connect(g);const bus=pri?MASTER:MASTER.soft;if(at.pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=at.pan;g.connect(p);p.connect(bus);L.push(p);}else g.connect(bus);
+  const rv=SND[k].rev;if(rv){const r=AC.createGain();r.gain.value=rv*(.7+Math.min(1,at.d/22)*.9);g.connect(r);r.connect(MASTER.rev);L.push(r);}   /* 越遠殘響比例越高 */
+  const v={k,pri,stop(){try{g.gain.setTargetAtTime(0,AC.currentTime,.008);s.stop(AC.currentTime+.05);}catch(e){}VOX.delete(v);}};s.onended=()=>{VOX.delete(v);for(const x of L)try{x.disconnect();}catch(e){}};
+  VOX.add(v);s.start(now+wait+(wait?0:.002));return v;}
+
+// ── 力道 ──
+// 觸發點沒有傳力道，自己看球速（公尺／秒）。上一格的球速＝飛過來多快（接球用），現在的球速＝打出去多快（扣球、發球用）
 let ballV=0;
 const ballNow=()=>{const b=WORLD.ball;return b&&!b.held?Math.hypot(b.vx||0,b.vy||0,b.vz||0):0;};
 export const forceOf=(v,lo,hi)=>clamp((v-lo)/(hi-lo),0,1);
-const F_IN=()=>forceOf(Math.max(ballV,ballNow()),5,22),F_OUT=()=>forceOf(ballNow(),10,25);
-const vary=()=>.94+sndRnd()*.12;   // 每一下音高差一點點，連續聽才不像同一個錄音
-// 五種擊球的差別：墊球＝悶而厚（前臂）；托球＝又輕又高的兩下（手指）；扣球＝先「啪」再重低音；攔網＝兩隻手掌硬碰硬、沒有重低音；落地＝最低沉、帶木地板的共鳴
-// 每種擊球的音量 [最輕, 最重]：照量出來的響度配的（tests/node/audio.mjs 會檢查順序：重扣 > 攔死 > 重落地 > 重墊 > 托球）
-export const HIT_LV={spike:[1.46,2.52],sup:[2.23,2.46],stuff:[0.41,0.41],floor:[0.53,0.47],hit:[0.92,0.7],block:[1.96,2.9],set:[1.56,1.56]};
-const lvOf=(n,k)=>HIT_LV[n][0]+(HIT_LV[n][1]-HIT_LV[n][0])*k;
+// 範圍照電腦對打 36 分鐘量到的球速分布：扣球中間值 18、最快 27 左右；完美扣球中間值 27
+const F_IN=()=>forceOf(Math.max(ballV,ballNow()),6,28),F_OUT=()=>forceOf(ballNow(),11,28);
+// 依力道選音色（L＝由輕到重），同一級裡面再差 4 分貝
+function byForce(L,cut,k,vol=1){let i=0;while(i<cut.length&&k>=cut[i])i++;const a=i?cut[i-1]:0,z=i<cut.length?cut[i]:1;sndPlay(L[i],{at:spotBall(),pri:2,vol:vol*Math.pow(10,((k-a)/(z-a||1)*4-2)/20)});}
+const ballSndAt=(k,vol=1)=>sndPlay(k,{at:spotBall(),pri:2,vol});
+// 哨音；whAt＝上一次吹的時間（剛吹過就不再吹發球哨）
+export let whAt=-1e9;
+export function blowWh(k,o){whAt=performance.now();sndPlay(k,{pri:2,...o});}
+// 這一局打完，整場比賽就結束了嗎（一局制，或再贏這一局就夠了）
+export const matchEnds=()=>{const n=MATCH.sets||1,w=WORLD.score[0]>WORLD.score[1]?0:1;return n<=1||((WORLD.sets||[0,0])[w]|0)+1>=Math.ceil(n/2);};
 export const SFX={
-  hit:(k=F_IN())=>play((o,t)=>{const r=vary();nz(o,t,.05+.05*k,'lowpass',650+900*k,.8,.55+.6*k);tn(o,t,(175+40*k)*r,72,.1+.06*k,.4+.4*k);if(k>.35)nz(o,t,.02,'bandpass',1900,1.1,.5*k);},lvOf('hit',k)),
-  set:()=>play((o,t)=>{const r=vary();nz(o,t,.022,'bandpass',2700*r,1.8,.5);nz(o,t+.016,.026,'bandpass',3300*r,2,.36);tn(o,t,430*r,300,.05,.16);tn(o,t+.016,480*r,330,.045,.1);},lvOf('set',0)),
-  // 扣球：越重，爆裂聲越亮、低音越沉越長
-  spike:(k=F_OUT())=>play((o,t)=>{const r=vary();nz(o,t,.05+.03*k,'highpass',2100-600*k,.7,.85+.5*k,.001);nz(o,t,.08+.05*k,'bandpass',1250*r,.8,.8+.35*k,.001);tn(o,t,140*r,45,.14+.05*k,.55+.3*k);},lvOf('spike',k)),
-  // 完美扣球：再多一層更重的低頻和場館裡的尾音
-  sup:(k=F_OUT())=>play((o,t)=>{const r=vary();nz(o,t,.08,'highpass',1500,.7,1.35,.001);nz(o,t,.15,'bandpass',1050*r,.7,1.15,.001);tn(o,t+.004,128*r,38,.24+.08*k,.6);tn(o,t+.004,256*r,90,.07,.25,'triangle');nz(o,t+.03,.4,'bandpass',900,.5,.24);},lvOf('sup',k)),
-  // 攔網：兩隻手掌前後差一點點碰到球，中頻、短、硬
-  block:(k=F_IN())=>play((o,t)=>{const r=vary();nz(o,t,.032,'bandpass',1150*r,1.6,.9+.5*k,.001);nz(o,t+.011,.04,'bandpass',1700*r,1.8,.6+.4*k,.001);tn(o,t,(310+60*k)*r,170,.06,.4+.2*k,'triangle');},lvOf('block',k)),
-  // 攔死：同樣的手掌聲，後面接球被壓下去的重音
-  stuff:()=>play((o,t)=>{const r=vary();nz(o,t,.04,'bandpass',1150*r,1.4,1.4,.001);nz(o,t+.011,.05,'bandpass',1700*r,1.6,1,.001);tn(o,t,330*r,150,.07,.55,'triangle');tn(o,t+.02,120*r,42,.24,.95);nz(o,t+.05,.3,'lowpass',420,.7,.4);},lvOf('stuff',0)),
-  // 球掛網：網子沙沙晃動
-  net:()=>play((o,t)=>{for(let i=0;i<5;i++)nz(o,t+i*.035,.06,'bandpass',600+i*90,2,.35*(1-i*.15));},1),
-  // 球落地：地板的悶響＋木地板共鳴（210、335 Hz）；越快越重
-  floor:(k=forceOf(ballNow(),4,22))=>play((o,t)=>{const r=vary();tn(o,t,(96+16*k)*r,40,.15+.12*k,.55+.5*k);tn(o,t,210*r,200,.06+.05*k,.16+.2*k);tn(o,t,335*r,325,.05,.08+.12*k);nz(o,t,.035+.03*k,'lowpass',600+500*k,.7,.45+.35*k);},lvOf('floor',k)),
-  // 球鞋摩擦地板（飛撲、落地）
-  squeak:()=>play((o,t)=>tn(o,t,2600+sndRnd()*700,1900,.07,.12,'triangle'),1),
-  // 哨音：兩個接近的高頻加顫音
-  whistle:()=>play((o,t)=>{[2850,3180].forEach(f=>{const os=AC.createOscillator(),lfo=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain();os.frequency.value=f;lfo.frequency.value=28;lg.gain.value=90;lfo.connect(lg);lg.connect(os.frequency);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.11,t+.02);g.gain.setValueAtTime(.11,t+.42);g.gain.exponentialRampToValueAtTime(.001,t+.5);os.connect(g);g.connect(o);os.start(t);lfo.start(t);os.stop(t+.52);lfo.stop(t+.52);});},1,false),
-  point:()=>{SFX.whistle();cheer();},
-  // 場上叫球、切換選項；在選單裡（裝卡、配點）換成介面音效
-  call:()=>{if(!inMatch())return uiSnd('equip');play((o,t)=>tn(o,t,880,880,.06,.14,'triangle'),1,false);},
+  hit:(k=F_IN())=>byForce(['hit0','hit1'],[.45],k),
+  set:()=>ballSndAt('set'),
+  tip:()=>ballSndAt('tip'),
+  palm:()=>ballSndAt('palm'),                       // 平飄、站著發球
+  knock:()=>ballSndAt('knock'),                     // 被重扣打飛
+  spike:(k=F_OUT())=>byForce(['spike0','spike1','spike2'],[.3,.68],k),
+  sup:(k=F_OUT())=>ballSndAt('sup',.84+.16*k),      // 完美扣球
+  block:(k=F_IN())=>byForce(['block0','block1'],[.55],k),
+  stuff:()=>ballSndAt('stuff'),
+  net:()=>ballSndAt('net'),
+  // 比賽中球落地：場內是木地板，場外比較乾
+  floor:(k=forceOf(ballNow(),6,30))=>{const b=WORLD.ball;if(inMatch()&&b&&(Math.abs(b.x)>M.half+BR||Math.abs(b.z)>M.wid+BR))ballSndAt('out',.6+.4*k);else byForce(['floor0','floor1'],[.4],k);},
+  // 球彈來彈去（得分後）、碰到牆、網柱、人：v＝撞上去的速度
+  bounce:(v=5,kind='floor')=>{const k=clamp(v/9,.08,1);if(kind==='floor')ballSndAt(k>.85?'floor1':'floor0',k>.85?.6:Math.pow(k,1.1)*1.15);else ballSndAt(kind,Math.pow(k,1.2));},
+  whistle:()=>blowWh('whServe'),
+  // 得分：哨音長短看是一般得分、這一局結束、還是整場結束
+  point:()=>{blowWh(inMatch()&&gameOver()?matchEnds()?'whGame':'whSet':'whPoint');cheer();},
+  // 場上叫球、切換選項；在選單裡（裝卡、配點）換成帶上技能的聲音
+  call:()=>inMatch()?sndPlay('uTab',{pri:0,vol:1.5}):uiSnd('equip'),
   talent:()=>uiSnd('level')};
-// 場館環境音：很低的人聲底噪；得分時短暫歡呼
-export function ambience(){try{const s=AC.createBufferSource();s.buffer=NOISE;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=420;f.Q.value=.3;AMB=AC.createGain();AMB.gain.value=ambVol();s.connect(f);f.connect(AMB);AMB.connect(MASTER);s.start();}catch(e){}}
-export function ambVol(){return (WORLD.state==='menu'?0:COARSE?.001:.002)*sfxGain();}
-// 每格呼叫：進出主選單時底噪慢慢開關（不要突然出現或消失）
-export function ambTick(){ballV=ballNow();try{musicTick();}catch(e){}if(!AMB||!AC)return;const v=ambVol();if(Math.abs(AMB._v-v)>1e-4||AMB._v===undefined){AMB._v=v;AMB.gain.setTargetAtTime(v,AC.currentTime,.4);}}
-// ── 歡呼：像一群人，不是雜訊 ──
-// 做法：幾十個「人」各自一個帶鋸齒的嗓音（男低女高、起音和結束時間都不一樣、音高先升後降），經過母音的共振（啊、欸、喔），再加零零落落的拍手。
-// 用離線算圖先做好兩段放著（不佔主執行緒），得分時直接播：yay＝我方得分；ooh＝對方得分（短、低、沒有拍手）。還沒做好時用舊的雜訊版
-export const CROWD={yay:null,ooh:null,busy:false};
-const VOWEL=[[[800,1],[1250,.6],[2700,.25]],[[520,1],[1850,.5],[2600,.25]],[[480,1],[880,.6],[2500,.12]]];   // 啊、欸、喔
-export function crowdRender(kind,sr){const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OC)return Promise.resolve(null);const yay=kind==='yay',len=yay?2.6:1.5,ac=new OC(2,Math.round(len*sr),sr),R=sndRnd,mst=ac.createGain();mst.gain.value=1;mst.connect(ac.destination);
-  const n=Math.round(sr*.5),nb=ac.createBuffer(1,n,sr),nd=nb.getChannelData(0);for(let i=0;i<n;i++)nd[i]=R()*2-1;
-  const grp=(yay?[0,0,1,2]:[2,2]).map((v,i,A)=>{const inp=ac.createGain(),o=ac.createGain();o.gain.value=1;for(const [f,g] of VOWEL[v]){const b=ac.createBiquadFilter(),q=ac.createGain();b.type='bandpass';b.frequency.setValueAtTime(f*.82,0);b.frequency.linearRampToValueAtTime(f*(.98+R()*.08),.28);b.frequency.linearRampToValueAtTime(f*.85,len);b.Q.value=5;q.gain.value=g;inp.connect(b);b.connect(q);q.connect(o);}
-    if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=A.length>1?(i/(A.length-1)*2-1)*.7:0;o.connect(p);p.connect(mst);}else o.connect(mst);return inp;});
-  const N=yay?34:16;for(let i=0;i<N;i++){const fem=R()<.45,f0=(fem?250+R()*130:125+R()*90)*(yay?1.12:.92),t0=R()*R()*.35,d=Math.min(len-t0-.05,(yay?1.1:.55)+R()*(yay?1.2:.6)),o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();o.type='sawtooth';
-    o.frequency.setValueAtTime(f0*(yay?.8:1.05),t0);o.frequency.linearRampToValueAtTime(f0*(yay?1.15+R()*.15:1),t0+.18+R()*.15);o.frequency.linearRampToValueAtTime(f0*(yay?.95:.72),t0+d);l.frequency.value=4.5+R()*3;lg.gain.value=f0*.018;l.connect(lg);lg.connect(o.frequency);
-    const v=(.5+R()*.5)*.16;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.06+R()*.12);g.gain.setValueAtTime(v*.85,t0+d*.55);g.gain.linearRampToValueAtTime(0,t0+d);o.connect(g);g.connect(grp[i%grp.length]);
-    const br=ac.createBufferSource(),bg=ac.createGain();br.buffer=nb;br.loop=true;bg.gain.value=.1;br.connect(bg);bg.connect(g);br.start(t0,R()*.4);br.stop(t0+d);   /* 每個人的氣音 */
-    o.start(t0);l.start(t0);o.stop(t0+d+.01);l.stop(t0+d+.01);}
-  if(yay)for(let i=0;i<14;i++){const f=1100+R()*1100,iv=.17+R()*.09,p0=(R()*2-1)*.8,v=.12+R()*.12;for(let t=.25+R()*.35;t<len-.35;t+=iv*(.9+R()*.2)){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),k=v*Math.min(1,(len-.2-t)/1.2);s.buffer=nb;b.type='bandpass';b.frequency.value=f;b.Q.value=1.4;g.gain.setValueAtTime(k,t);g.gain.exponentialRampToValueAtTime(.0008,t+.045);s.connect(b);b.connect(g);if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=p0;g.connect(p);p.connect(mst);}else g.connect(mst);s.start(t,R()*.4,.05);}}
-  return new Promise(ok=>{ac.oncomplete=e=>ok(e.renderedBuffer);const p=ac.startRendering();if(p&&p.then)p.then(ok,()=>ok(null));}).then(b=>{if(!b)return null;let pk=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>pk)pk=a;}}   /* 峰值統一 0.8，最後 0.25 秒淡出 */
-    const F=Math.round(sr*.25);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=.8/(pk||1)*Math.min(1,(d.length-1-i)/F);}return b;});}
-export async function crowdMake(){if(CROWD.busy||CROWD.yay||!AC)return;CROWD.busy=true;try{const sr=Math.min(44100,AC.sampleRate);CROWD.yay=await crowdRender('yay',sr);CROWD.ooh=await crowdRender('ooh',sr);}catch(e){}CROWD.busy=false;}
-// 我方得分歡呼大聲，對方得分只有短短的「喔」；分不出來（訓練、試播）就當我方
-export function cheer(k){if(!S.sound||!AC||!NOISE||document.hidden)return;if(!k){const a=scoreSeen(),b=WORLD.score,m=WORLD.ME||0;k=a&&b&&b[1-m]>a[1-m]&&b[m]===a[m]?'ooh':'yay';}const cb=CROWD[k];
-  if(cb){const s=AC.createBufferSource();s.buffer=cb;s.playbackRate.value=.95+sndRnd()*.1;s.connect(out((k==='yay'?.42:.3)*(COARSE?.75:1),0));s.start(AC.currentTime+.08);return;}
-  const t=AC.currentTime,d=out(1,0),s=AC.createBufferSource();s.buffer=NOISE;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=900;f.Q.value=.4;
-  const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(COARSE?.09:.13,t+.25);g.gain.exponentialRampToValueAtTime(.001,t+1.8);s.connect(f);f.connect(g);g.connect(d);s.start(t);s.stop(t+1.9);}
+
+// 場館環境音：很低的空調底噪
+export function ambience(){try{const s=AC.createBufferSource();s.buffer=NOISE;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=420;f.Q.value=.3;AMB=AC.createGain();AMB.gain.value=ambVol();s.connect(f);f.connect(AMB);AMB.connect(MASTER.soft);s.start();}catch(e){}}
+export function ambVol(){return (WORLD.state==='menu'?0:COARSE?.0014:.0028)*sfxGain();}
+// 每格呼叫：看場上發生什麼事（watch.js）；進出主選單時底噪慢慢開關（不要突然出現或消失）
+export function ambTick(){if(!AC||!MASTER)return;try{watchTick();}catch(e){}ballV=ballNow();if(!AMB)return;const v=ambVol();if(Math.abs(AMB._v-v)>1e-4||AMB._v===undefined){AMB._v=v;AMB.gain.setTargetAtTime(v,AC.currentTime,.4);}}

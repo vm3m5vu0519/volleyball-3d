@@ -5,7 +5,7 @@ const OUT = path.resolve(process.argv[2] || 'shots/lod'); fs.mkdirSync(OUT, { re
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', e => console.log('頁面錯誤', e.message)); p.on('console', m => { if (/error|warn/.test(m.type()) && !/404/.test(m.text())) console.log(m.type(), m.text().slice(0, 300)); });
 await p.addInitScript(INIT); await p.addInitScript('Object.defineProperty(window,"__skinOnlyUsed",{get:()=>false,set(){}})'); await p.goto(`http://127.0.0.1:${S0.port}/test.html`);
 await p.waitForFunction(() => typeof TEMP_SKINS !== 'undefined' && TEMP_SKINS.filter(b => b.ch).every(b => SKINS[b.id]), null, { timeout: 120000 });
-await p.evaluate(() => { try { STP.off = true; } catch {} try { MD.on = false; } catch {} S.team = 6; prep.role = 'oh'; }); await p.click('#mStart'); await p.waitForTimeout(500); await p.click('#pGo'); await p.waitForTimeout(800);
+await p.evaluate(() => { try { STP.off = true; } catch {} try { MD.on = false; } catch {} prep.role = 'oh'; }); await p.click('#mStart'); await p.waitForTimeout(500); await p.click('#pGo'); await p.waitForTimeout(800);
 const r = await p.evaluate(want => {
   const perf = Object.getPrototypeOf(performance).now, now = () => perf.call(performance), gl = renderer.getContext(), ids = want ? want.split(',') : TEMP_SKINS.filter(b => b.ch).map(b => b.id); human.human = false; let i = 0; for (const q of players) if (q.team === ME) q.skinId = ids[i++ % 3]; __seed(3); rebuildRigs();
   render(1 / 60); const W = renderer.domElement.width, H = renderer.domElement.height, grab = () => { const u = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, u); return u; }, url = () => renderer.domElement.toDataURL('image/png');

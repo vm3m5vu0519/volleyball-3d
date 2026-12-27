@@ -21,15 +21,21 @@ import { BLOBM, blobs, rigs } from './character/rig.js';
 import { aimM, blob, cueM, disc, dropL, meRing, ring, ring2 } from './markers.js';
 import { NP, ptsM } from './particles.js';
 import { fxRender } from './post.js';
-import { RS, cam, ctex, renderer, sun } from './renderer.js';
+import { TH, RS, cam, ctex, renderer, sun } from './renderer.js';
 import { ribbon, updRibbon } from './ribbon.js';
 import { dummy, ray, tmpC } from './scratch.js';
 import { tellD, tellM } from './tell.js';
-import { pr } from '../model/loadout.js';
+import { kInfo } from '../sim/skills/kit.js';
 import { hasT } from '../data/traits.js';
 import { updTraj } from './trajectory.js';
 
 let srvAimO=null;
+// 半透明的人先畫一遍「只記深度、不上色」：身體和衣服在同一個模型裡，直接變透明會看到衣服底下的皮膚。共用原本的材質和骨架，只在變透明時才畫
+function seeZ(R,on){let L=R.zs;if(!on){if(L&&L.on){L.on=false;for(const z of L)z.visible=false;}return;}
+  if(!L){L=R.zs=[];const A=[];R.g.traverse(o=>{if(o.isMesh&&o!==R.aura&&o.material&&![].concat(o.material).some(m=>m.userData.wasT||m.side===TH.BackSide))A.push(o);});
+    for(const o of A){const z=o.isSkinnedMesh?new TH.SkinnedMesh(o.geometry,o.material):new TH.Mesh(o.geometry,o.material);if(o.isSkinnedMesh){z.bindMode=o.bindMode;z.bind(o.skeleton,o.bindMatrix);}z.src=o;z.renderOrder=49;z.castShadow=z.receiveShadow=false;z.userData.ro0=49;
+      z.onBeforeRender=(r,s,c,g,m,q)=>{o.onBeforeRender(r,s,c,g,m,q);m.colorWrite=false;};z.onAfterRender=(r,s,c,g,m,q)=>{o.onAfterRender(r,s,c,g,m,q);m.colorWrite=true;};o.parent.add(z);L.push(z);}}
+  L.on=true;for(const z of L){const o=z.src;z.visible=o.visible;z.geometry=o.geometry;z.material=o.material;z.frustumCulled=o.frustumCulled;z.renderOrder=49;if(o.morphTargetInfluences){z.morphTargetInfluences=o.morphTargetInfluences;z.morphTargetDictionary=o.morphTargetDictionary;}z.position.copy(o.position);z.quaternion.copy(o.quaternion);z.scale.copy(o.scale);}}
 export function render(dt){
   if(!renderer)return;
   // 動態解析度：每格平均超過 19 毫秒（低於約 52 fps）就降低 3D 畫面解析度，順暢優先；夠快時再慢慢調回
@@ -47,14 +53,15 @@ export function render(dt){
   WORLD.players.forEach((p,i)=>rigs[i]&&poseRig(p,rigs[i],dt));
   // 打擊頓點：模擬停住的那幾格，打球的人輕輕抖一下（只動畫面上的模型位置，下一格 poseRig 會重設），不會整個人凍住
   if(PRES.hitstop>0&&S.shake)WORLD.players.forEach((p,i)=>{if(rigs[i]&&p.hit&&WORLD.time-p.hit.t<1e-6){const a=Math.min(1,PRES.hitstop/.08)*.014,t=performance.now()*.12;rigs[i].g.position.x+=Math.sin(t)*a;rigs[i].g.position.z+=Math.cos(t*1.3)*a*.6;}});
-  // 擋在鏡頭前面的隊友變半透明，看得到自己和球
+  // 擋在鏡頭前面的隊友變半透明，看得到自己和球（先用 seeZ 記深度，只看得到最外面那一層；不然會透出衣服底下的身體）
   WORLD.players.forEach((p,i)=>{const Rg=rigs[i];if(!Rg)return;const cx=cam.position.x,cz=cam.position.z,dd=Math.hypot(cx-p.x,cz-p.z);let block=false;
     if(WORLD.human&&!p.human){const hx=WORLD.human.x-cx,hz=WORLD.human.z-cz,L=Math.hypot(hx,hz)||1,t=((p.x-cx)*hx+(p.z-cz)*hz)/L;block=t>0&&t<L-.3&&Math.abs((p.x-cx)*hz-(p.z-cz)*hx)/L<.9;}
     {const fp=p===WORLD.human&&(S.cam|0)===3&&WORLD.state!=='menu'&&WORLD.state!=='over',hb=Rg.glb&&(Rg.glb.RB||Rg.glb.B)&&(Rg.glb.RB||Rg.glb.B).Head,hide=fp&&!hb;if(Rg.g.visible===hide)Rg.g.visible=!hide;
       if(hb&&!!hb.userData.fpHide!==fp){if(fp){hb.userData.fpS0=hb.scale.clone();hb.scale.multiplyScalar(.001);}else hb.scale.copy(hb.userData.fpS0);hb.userData.fpHide=fp;}}   // 第一人稱：自己的身體不畫（不然鏡頭在頭裡面）
     const fade=!p.human&&(S.cam|0)!==2&&!PRES.intro&&!(WORLD.state==='point'&&gameOver())&&(dd<2.6||block),op=fade?(block?.3:clamp((dd-1.2)/1.4,.2,1)):1;   /* 王牌登場特寫（PRES.intro）、贏球特寫時不變透明 */
     // 2026-12-04：以前只改單一材質的網格，臉、頭髮這種多材質的沒變，所以靠近鏡頭的人只剩一顆頭浮在空中（截圖複查看到好幾次）→ 多材質的也一起改
-    if(Rg.op!==op){Rg.op=op;Rg.g.traverse(o=>{if(o.isMesh&&o!==Rg.aura&&o.material)for(const m of [].concat(o.material)){if(m.userData.op0===undefined){m.userData.op0=m.opacity;m.userData.wasT=!!m.transparent;}m.transparent=op<1||!!m.userData.wasT;m.opacity=op*m.userData.op0;m.depthWrite=!m.userData.wasT&&op>=1;/* 半透明的隊友不擋深度，後面的球才看得到 */}});}});
+    if(Rg.op!==op){Rg.op=op;Rg.g.traverse(o=>{if(o.isMesh&&o!==Rg.aura&&o.material){if(o.userData.ro0===undefined)o.userData.ro0=o.renderOrder;o.renderOrder=op<1?50:o.userData.ro0;for(const m of [].concat(o.material)){const u=m.userData;if(u.op0===undefined){u.op0=m.opacity;u.wasT=!!m.transparent;}if(u.vis0===undefined)u.vis0=m.visible;m.transparent=op<1||!!u.wasT;m.opacity=op*u.op0;m.depthWrite=!u.wasT;m.visible=u.vis0&&(op>=1||m.side!==TH.BackSide);}}});}seeZ(Rg,op<1);});
+  //   半透明時：黑色描邊的殼要收起來（不然會從身體裡透出來，整個人變成黑影），自己照樣寫深度（只看得到最外面那一層），排在最後畫（後面的球和光帶先畫好，看得穿）
   if(!BLOBM.map){BLOBM.map=ctex(64,64,(c,w)=>{const g=c.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.75)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,w);});BLOBM.color.set('#2a1606');BLOBM.needsUpdate=true;}BLOBM.opacity=.55;   // 腳下的接觸陰影：每一種畫質都有（中、高畫質的真影子是斜的，腳底少了這一塊人會像浮著）
   // 陽光永遠在自己這一隊的左後上方：跟角色身上的光（鏡頭左邊）同一邊，影子落在右前方
   {const s=sd(WORLD.ME),q=sun.position;if(q.z!==5*s)q.set(3*s,20,5*s);}
@@ -74,7 +81,7 @@ export function render(dt){
   {let hh=null;if(S.tell!=0&&WORLD.state==='play')hh=team(1-WORLD.ME).find(q=>q.y>.15&&q.plan&&q.plan.aim);tellM.visible=tellD.visible=!!hh;
     if(hh){const tx=sd(WORLD.ME)*hh.plan.aim.d,tz=hh.plan.aim.z,sx=lerp(hh.ox,hh.x,PRES.ALPHA),sz=lerp(hh.oz,hh.z,PRES.ALPHA),dx=tx-sx,dz=tz-sz,L=Math.hypot(dx,dz)||1;
       // 看穿（對策技能）：一起跳就完整出現、比較亮；百變攻手、左撇子（沒有「左手習慣」）比較晚才看得出來
-      const me=WORLD.human,rd=pr(me,'c_read')>0,late=!rd&&(hasT(hh,'multi')||hasT(hh,'lefty')&&!(pr(me,'c_lefty')>0)),k=rd?1:clamp((hh.airT||0)/(late?.75:.35),0,1)*(late?.7:1);
+      const me=WORLD.human,rd=kInfo(me,'read'),late=!rd&&(hasT(hh,'multi')||hasT(hh,'lefty')&&!kInfo(me,'lefty')),k=rd?1:clamp((hh.airT||0)/(late?.75:.35),0,1)*(late?.7:1);
       tellM.position.set((sx+tx)/2,.025,(sz+tz)/2);tellM.rotation.set(-Math.PI/2,0,0);tellM.rotation.y=Math.atan2(dx,dz)+Math.PI;tellM.scale.set(hh.plan.k==='tip'?.7:1.1,L,1);
       {const nd=clamp((Math.hypot(tx-cam.position.x,tz-cam.position.z)-2.5)/4,.25,1);tellM.material.opacity=(.08+.2*k)*(rd?1.4:1)*nd;}   /* 落點離鏡頭很近時光帶會放大成一大片白，調淡 */tellD.position.set(tx,.026,tz);tellD.scale.setScalar(hh.plan.k==='tip'?.9:1.3);tellD.material.opacity=.15+.35*k;   /* 2026-12-26：實心圓改成細圈，靠近鏡頭時不會變成一大片白 */}}
   let showL=false;const hc=hitCue(WORLD.human);
@@ -87,7 +94,7 @@ export function render(dt){
   ring.visible=disc.visible=ring2.visible=showL;if(!showL)dropL.visible=false;
   meRing.visible=false;if(WORLD.human){{const R0=rigs[WORLD.players.indexOf(WORLD.human)],q=R0?R0.g.position:WORLD.human;meRing.position.set(q.x,.03,q.z);}meRing.material.opacity=.55+.3*Math.sin(WORLD.time*5);}
   // 舉球暗號的打點（只有被托球的玩家看得到）：顏色照球路，一閃一閃
-  const cue=setCue(WORLD.human)||hc;cueM.visible=!!(cue&&!cue.other);if(cueM.visible){cueM.position.set(cue.x,.035,cue.z);cueM.material.color.set(CUE_COL[cue.k]);cueM.scale.setScalar(2+.25*Math.sin(WORLD.time*9));}
+  const cue=setCue(WORLD.human)||hc;cueM.visible=!!(cue&&!cue.other);if(cueM.visible){cueM.position.set(cue.x,.035,cue.z);cueM.material.color.set(CUE_COL[cue.type]);cueM.scale.setScalar(2+.25*Math.sin(WORLD.time*9));}
   // 瞄準落點：發球時、扣球（在空中、自己隊的第二／三球）時都顯示準星對到的落點；球已經掉過擊球點（晚打）變橘色＝會打得比較深、比較弱
   const H=WORLD.human,spAim=!!H&&WORLD.state==='play'&&H.y>0&&!H.hitDone&&WORLD.ball.lastTeam===H.team&&WORLD.ball.touches>=1&&WORLD.ball.lastP!==H;
   aimM.visible=!!H&&(WORLD.state==='serve'&&WORLD.server===H||spAim);if(aimM.visible){const a=humanAim(H.team),lateB=spAim&&WORLD.ball.vy<0&&WORLD.ball.y<H.y+HANDUP-.1;aimM.material.color.set(lateB?'#ffa040':'#c8ff3a');aimM.position.set(sd(1-H.team)*a.d,.03,a.z);aimM.scale.setScalar(1+.06*Math.sin(WORLD.time*10));aimM.rotation.z=WORLD.time*1.8;}

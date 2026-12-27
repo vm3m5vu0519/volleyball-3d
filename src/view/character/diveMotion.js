@@ -12,7 +12,7 @@ import { WORLD, sd } from '../../sim/world.js';
 import { predictRel } from './contact.js';
 
 const dvS=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);},dvW=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const DV_LIFT=.43,DV_KEY=.595,DV_GAP=.245;   // 離地、片段原本碰球的時刻；dive2 比 dive 早這麼多秒趴到地上
+const DV_LIFT=.43,DV_GAP=.245;   // 離地、片段原本碰球的時刻；dive2 比 dive 早這麼多秒趴到地上
 const DV_PRONE=[.62,1.24],DV_RUN=1.72,DV_END=2.1;   // dive2：趴著不動的那段、可以直接跑出去的時刻、站好的時刻
 const dvHand=q=>[(q.L.w[0]+q.R.w[0])/2,(q.L.w[1]+q.R.w[1])/2,(q.L.w[2]+q.R.w[2])/2];
 let dvTab=null;
@@ -30,7 +30,8 @@ export function diveSoon(p){const W=WORLD,b=W.ball;if(!b||W.state!=='play'||p.y>
 // 身體一格最多走多遠：不管是趕著碰球還是補位置，都不能比真人衝刺還快（球快落地才撲的時候，剩下的時間趨近 0，照算會一格衝半公尺）
 const dvCap=(D,x,z,h,m)=>{const dx=D.x-x,dz=D.z-z,l=Math.hypot(dx,dz),L=m*h+.002;if(l>L){D.x=x+dx*L/l;D.z=z+dz*L/l;}const v=Math.hypot(D.vx,D.vz);if(v>m){D.vx*=m/v;D.vz*=m/v;}};
 // 等速追：位置用臨界阻尼的彈簧跟著目標走，速度不會一格跳掉
-const dvSpring=(D,x,z,vx,vz,w,h)=>{const ax=w*w*(x-D.x)+2*w*(vx-D.vx),az=w*w*(z-D.z)+2*w*(vz-D.vz);D.vx+=ax*h;D.vz+=az*h;D.x+=D.vx*h;D.z+=D.vz*h;};
+//   更新率低時一格拆成幾小步（跟 gmSway 一樣的理由：一步跨太大會越彈越遠）
+const dvSpring=(D,x,z,vx,vz,w,H)=>{const n=Math.ceil(Math.min(H,.25)*60-.01)||1,h=H/n;for(let i=0;i<n;i++){const ax=w*w*(x-D.x)+2*w*(vx-D.vx),az=w*w*(z-D.z)+2*w*(vz-D.vz);D.vx+=ax*h;D.vz+=az*h;D.x+=D.vx*h;D.z+=D.vz*h;}};
 const dvTurn=(D,y,w,h,m)=>{const a=clamp(w*w*dvW(y-D.y)-2*w*D.yv,-160,160);D.yv=clamp(D.yv+a*h,-m,m);D.y+=D.yv*h;};
 // 上半身（胸、頭、手）先混進蹬地那格的前傾、手往前伸，腳和骨盆不動
 function dvLean(q,w,m,T){if(!(w>.02))return q;let a=T.sampleBody(BODY_CLIPS.dive,.27);if(m)a=T.mirrorBody(a);const o=[0,1,2].map(i=>q.hp[i]-a.hp[i]),sh=S=>({...a[S],w:a[S].w.map((n,i)=>n+o[i])}),x=T.mixBody(q,{...q,cq:a.cq,nq:a.nq,L:sh('L'),R:sh('R')},w),r={...q,cq:x.cq,nq:x.nq};for(const S of'LR'){const y=x[S];r[S]={...q[S],w:y.w,e:y.e,d:y.d,n:y.n};}return r;}

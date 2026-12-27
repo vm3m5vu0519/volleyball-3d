@@ -4,7 +4,6 @@
 import { TH } from '../renderer.js';
 import { cutLod } from './lod.js';
 
-export const KIT_ZH={base:'素體',hair:'頭髮',band:'頭帶',ear:'耳環',top:'上衣',shorts:'短褲',belt:'腰帶',arm:'護臂',elbow:'護肘',wrist:'護腕',gloves:'手套／指套',strap:'綁帶',knee:'護膝',shoes:'鞋子',coat:'外套',socks:'襪子',chain:'腰鏈',clip:'髮夾'};
 const kitJson=g=>g&&g.parser&&g.parser.json,kitOf=g=>{const j=kitJson(g),c=j&&j.extensions&&j.extensions.VB_cel;return c&&c.parts?c:null;};
 const kitMeshes=r=>{const L=[];r.traverse(o=>{if(o.isSkinnedMesh)L.push(o);});return L;};
 // 這個模型有哪幾件可以穿脫

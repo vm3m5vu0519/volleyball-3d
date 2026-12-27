@@ -35,7 +35,11 @@ const celFrag=`
 uniform sampler2D face, paint; uniform float op, lum; varying vec3 vL; varying float vRing; uniform vec3 hairA, acc, eyeC, iris; uniform float eyeOn, accOn, hairOn, smile;
 #define light vL
 #define ringShift vRing
+#ifdef CEL_CLAY
+#define mode 1.
+#else
 #define mode 0.
+#endif
 #define capeShade 1.
 varying vec3 vN, vCol, vTint, vView; varying vec4 vAux; varying vec4 vEx;
 void main(){

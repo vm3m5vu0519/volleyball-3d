@@ -15,7 +15,7 @@ import { heightAfter, jumpProf, pGravK, timeToApex } from '../sim/player/motion.
 import { WORLD, sd } from '../sim/world.js';
 import { MATCH } from '../sim/modes/config.js';
 import { tutCue, tutOn } from '../sim/modes/training.js';
-import { proj } from './hud.js';
+import { proj } from './hud/draw.js';
 
 export const JC_LOAD=.12;   // 按跳到離地（control.js：p.loadT=.12）
 export const JC_LEAD=.03;   // 電腦隊友在 lead<=.04 的那一格離地，平均約 .03

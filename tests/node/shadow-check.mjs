@@ -8,7 +8,7 @@ const N = +opt('--n', 4), SCH = opt('--school', 'bailu');
 const env = await mimicEnv(4), { sim, G, newGame, lineup } = env, { W, S, MATCH } = sim, { POLICY } = await sim.imp('sim/ai/policy.js');
 const cnt = { atk: 0, srv: 0, sets: 0, toShadow: 0 }, cells = {}, wins = [];
 for (let m = 0; m < N; m++) {
-  reseed(77 + m); MATCH.mode = 'tour'; MATCH.school = SCH; S.team = 4; lineup.prep.side = 0; lineup.prep.role = 'oh'; newGame();
+  reseed(77 + m); MATCH.mode = 'tour'; MATCH.school = SCH; lineup.prep.side = 0; lineup.prep.role = 'oh'; newGame();
   const sh = W.players.find(p => p.traits && p.traits.includes('shadow'));
   if (m === 0) console.log('影子王牌：' + (sh ? `${sh.ch.name}（${sh.role}）` : '沒有') + '　插座：' + (POLICY.atk ? '已裝上' : '空的'));
   const A = POLICY.atk, Sv = POLICY.srv;

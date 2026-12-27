@@ -5,7 +5,7 @@ const N = +(process.argv[2] || 6), K = +(process.argv[3] || 90), S0 = await serv
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', e => console.log('頁面錯誤', e.message));
 await p.addInitScript(INIT); await p.addInitScript('Object.defineProperty(window,"__skinOnlyUsed",{get:()=>false,set(){}})'); await p.goto(`http://127.0.0.1:${S0.port}/${process.env.PAGE || 'test.html'}`);
 await p.waitForFunction(() => typeof TEMP_SKINS !== 'undefined' && TEMP_SKINS.filter(b => b.ch).every(b => SKINS[b.id]), null, { timeout: 120000 });
-await p.evaluate(() => { try { STP.off = true; } catch {} try { MD.on = false; } catch {} S.team = 6; prep.role = 'oh'; }); await p.click('#mStart'); await p.waitForTimeout(500); await p.click('#pGo'); await p.waitForTimeout(800);
+await p.evaluate(() => { try { STP.off = true; } catch {} try { MD.on = false; } catch {} prep.role = 'oh'; }); await p.click('#mStart'); await p.waitForTimeout(500); await p.click('#pGo'); await p.waitForTimeout(800);
 const r = await p.evaluate(({ N, K, near, only }) => {
   const perf = Object.getPrototypeOf(performance).now, now = () => perf.call(performance), gl = renderer.getContext(), px = new Uint8Array(4), med = a => +a.slice().sort((x, y) => x - y)[a.length >> 1].toFixed(2);
   const ext = gl.getExtension('WEBGL_debug_renderer_info'), gpu = ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL), ids = TEMP_SKINS.filter(b => b.ch).map(b => b.id); if (near) window.__noLod = 1;

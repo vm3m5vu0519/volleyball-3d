@@ -9,22 +9,24 @@ export const EPS = { pos: .3, nor: .12, hairNor: .3, uv: .003, ex: .15, line: .3
 export const BODY = { pos: .4, nor: .15, hairNor: .6, row: 20, ex: .4, shade: .2, line: .6, w: .25 }
 // 表面貼著薄片（花紋、縫線、鞋帶）的套件收緊一點，底下的面變粗薄片才不會陷進去
 export const PART = { band: .3, shoes: .6, top: .6, shorts: .3, knee: .55, coat: .35, arm: .3, gloves: .3, elbow: .6, strap: .6, chain: .6, hair: 2.5, ear: .08, clip: .3 }
+// 會彎的套件：骨頭權重照直線內插最多差多少。太鬆的話鼠蹊、膝蓋的環狀線會被拿光，抬腿時大腿變方、護膝裂開
+export const BEND = { base: .08, shorts: .08, knee: .1 }
 export function thin(b, { eps = {}, part = PART, keep = ['hand', 'gloves'], protect, only } = {}) {
   const G = only || b.grids; if (!G || !G.length || !only && b.thinned) return; if (!only) b.thinned = true
   const E = { ...EPS, ...eps }, { p, n, c, t, a, b: x, si, sw, ix } = b, R = b.runs || [], out = [], runs = [], runAt = f => { let k = -1; while (k + 1 < R.length && R[k + 1][0] <= f) k++; return k < 0 ? null : R[k][1] }
   let last = null; const put = (T, f) => { const g = runAt(f); if (g !== last) { runs.push([out.length, g]); last = g } out.push(...T) }
   // i、k 兩個點之間的 m 可不可以不取
-  let tol = null; const flat = (i, k, m) => { const T = tol ? tol(m) : 1; let l = 0, s = 0; const d = [0, 0, 0]; for (let q = 0; q < 3; q++) { d[q] = p[k * 3 + q] - p[i * 3 + q]; l += d[q] ** 2; s += d[q] * (p[m * 3 + q] - p[i * 3 + q]) } const f = l > 1e-12 ? Math.min(1, Math.max(0, s / l)) : 0
+  let tol = null, WT = E.w; const flat = (i, k, m) => { const T = tol ? tol(m) : 1; let l = 0, s = 0; const d = [0, 0, 0]; for (let q = 0; q < 3; q++) { d[q] = p[k * 3 + q] - p[i * 3 + q]; l += d[q] ** 2; s += d[q] * (p[m * 3 + q] - p[i * 3 + q]) } const f = l > 1e-12 ? Math.min(1, Math.max(0, s / l)) : 0
     let e = 0; for (let q = 0; q < 3; q++) e += (p[i * 3 + q] + d[q] * f - p[m * 3 + q]) ** 2; if (e > (E.pos * T) ** 2) return false
     const kind = a[m * 4], hair = kind > 1.5 && kind < 2.5, paint = kind > 2.5 && kind < 3.5 || kind > 4.5 && kind < 5.5, mix = (A, z, q) => A[i * z + q] + (A[k * z + q] - A[i * z + q]) * f - A[m * z + q]
     if (a[i * 4] !== kind || a[k * 4] !== kind) return false; e = 0; for (let q = 0; q < 3; q++) { e += mix(n, 3, q) ** 2; if (Math.abs(mix(c, 3, q)) + Math.abs(mix(t, 3, q)) > E.col) return false } if (e > ((hair ? E.hairNor : E.nor) * (T < .5 ? .5 : T > 1 ? Math.sqrt(T) : 1)) ** 2) return false
     if (Math.abs(mix(a, 4, 2)) > E.shade || Math.abs(mix(a, 4, 3)) > E.line || hair && Math.abs(mix(a, 4, 1)) > E.row) return false
     for (let q = 0; q < 4; q++) if (Math.abs(mix(x, 4, q)) > (paint && q < 2 ? E.uv : E.ex)) return false
-    const W = {}; for (let q = 0; q < 4; q++) { W[si[i * 4 + q]] = (W[si[i * 4 + q]] || 0) + sw[i * 4 + q] * (1 - f); W[si[k * 4 + q]] = (W[si[k * 4 + q]] || 0) + sw[k * 4 + q] * f; W[si[m * 4 + q]] = (W[si[m * 4 + q]] || 0) - sw[m * 4 + q] } for (const q in W) if (Math.abs(W[q]) > E.w) return false
+    const W = {}; for (let q = 0; q < 4; q++) { W[si[i * 4 + q]] = (W[si[i * 4 + q]] || 0) + sw[i * 4 + q] * (1 - f); W[si[k * 4 + q]] = (W[si[k * 4 + q]] || 0) + sw[k * 4 + q] * f; W[si[m * 4 + q]] = (W[si[m * 4 + q]] || 0) - sw[m * 4 + q] } for (const q in W) if (Math.abs(W[q]) > WT) return false
     return true }
   let at = 0; for (const g of [...G].sort((u, v) => u.f0 - v.f0)) {
     for (; at < g.f0; at += 3) put([ix[at], ix[at + 1], ix[at + 2]], at)
-    const pt = part[runAt(g.f0)] ?? 1; tol = g.tol || (() => pt); const M = g.rows.length, id = (i, j) => g.start + i * g.N + j % g.N, tag = runAt(g.f0)
+    const pt = part[runAt(g.f0)] ?? 1; WT = only ? E.w : Math.min(E.w, BEND[runAt(g.f0)] ?? 9); tol = g.tol || (() => pt); const M = g.rows.length, id = (i, j) => g.start + i * g.N + j % g.N, tag = runAt(g.f0)
     if (keep.includes(tag) || g.keep) { for (; at < g.f1; at += 3) put([ix[at], ix[at + 1], ix[at + 2]], at); continue }
     // 兩個方向都試，取面數少的：先整條挑「主方向」，再讓留下的每一條自己挑點；相鄰兩條點數不同，用拉鍊方式接，不會有裂縫
     const lock = new Set(); if (protect) for (let i = 0; i < M; i++) for (let j = 0; j < g.N; j++) if (protect(g, id(i, j))) for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) if (i + u >= 0 && i + u < M) { lock.add((i + u) * 4096 + (j + v + g.nA) % g.nA); if (g.closed && (j + v + g.nA) % g.nA === 0) lock.add((i + u) * 4096 + g.nA) }

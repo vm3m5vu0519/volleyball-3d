@@ -1,7 +1,6 @@
 // 選角 3D 預覽、縮圖
 import { artOfChar } from '../data/lobbyArt.js';
 import { $ } from '../core/dom.js';
-import { CHARS } from '../data/characters.js';
 import { ROLE, ROLES } from '../data/roles.js';
 import { st100 } from '../data/proficiency.js';
 import { CHAR_SKIN, TEMP_SKINS } from '../data/skins.js';

@@ -1,9 +1,7 @@
-// 特殊敵人的特質、對策技能：sim 裡共用的查詢（資料在 data/traits.js、data/skilltree.js）
+// 特殊敵人的特質、對策技能：sim 裡共用的查詢（特質在 data/traits.js、技能在 data/skills/）
 import { hasT as hasT0 } from '../data/traits.js';
-import { pr } from '../model/loadout.js';
+import { kInfo } from './skills/kit.js';
 import { team } from './world.js';
 export const hasT=hasT0;
-// 這一隊有沒有人帶某個對策技能（攔網判斷、看穿這類「全隊受益」的效果）
-export const teamPr=(t,id)=>team(t).some(p=>pr(p,id)>0);
-// 對手是左撇子、而且這一隊沒有人會「左手習慣」→ 判斷會被騙
-export const leftyFools=(h,defT)=>hasT(h,'lefty')&&!teamPr(defT,'c_lefty');
+// 對手是左撇子、而且這一隊沒有人帶「看左撇子不會看錯邊」的技能→ 判斷會被騙
+export const leftyFools=(h,defT)=>hasT(h,'lefty')&&!team(defT).some(p=>kInfo(p,'lefty'));

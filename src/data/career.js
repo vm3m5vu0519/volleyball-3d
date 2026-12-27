@@ -1,3 +1,4 @@
+import { CHAR_LIST } from './chars/index.js';
 // 生涯模式的資料（2026-12-07 第一版；2026-12-26 加後續：宿敵、邀約、年度志願、行事曆、抉擇的後果、校史室。都是暫時版）。
 // 一輪最多三個學年，每年 12 週：第 4、8、12 週是正式比賽，其餘每週選一個行動，行動後可能發生一個事件。
 // 設計參考了幾款運動遊戲的生涯／育成模式的共同結構（有限回合、每回合一個選擇、體力和受傷風險、隊友默契、教練信任、最後產出一名畢業球員）。
@@ -21,7 +22,7 @@ export const CAR_AMB={
   heart:{t:'六位隊友默契到 3',i:'team',k:'bond3',n:6,fx:{mood:2},yr:[3]},
 };
 // 隊友故事：默契到 2、到 4 各一段（劇本在 data/careerStory.js 的 bond.<代號>.<默契>）。聽完：第一段幹勁 +1，第二段把他最拿手的教你（能力 +2）
-export const CAR_TALE=[2,4], CAR_TEACH={haru:'pow',mio:'set',gaku:'blk',akane:'spd',momo:'rcv',ran:'blk',jin:'pow',sora:'jmp',hikari:'spd',nagi:'rcv',yuki:'set',saku:'set'};
+export const CAR_TALE=[2,4], CAR_TEACH=Object.fromEntries(CHAR_LIST.map(c=>[c.id,c.career.teach]));
 export const CAR_TERM=['第一學期','第二學期','第三學期'];
 export const CAR_STAT=['pow','jmp','spd','rcv','set','blk'];
 export const CAR_MOOD=['','低潮','沒勁','普通','來勁','絕好調'], CAR_MOOD_X=[0,.6,.8,1,1.2,1.5];
@@ -34,13 +35,11 @@ export const CAR_ACT={
   rest:{name:'休息',desc:'體力 +40；幹勁低落時 +1',sta:40},
 };
 // 隊友（默契對象）：用立繪角色的代號。CAR_JOIN＝那一年才加入的人（播登場動畫），之前不能選、也不會來約
-export const CAR_JOIN={hikari:2,nagi:2,yuki:3,saku:3};
+export const CAR_JOIN=Object.fromEntries(CHAR_LIST.filter(c=>c.career.join).map(c=>[c.id,c.career.join]));
 export const CAR_MATES=['haru','mio','gaku','akane','momo','ran','jin','sora','hikari','nagi','yuki','saku'];
 // 邀約：每週有隊友來約你做一件事，照做＝默契多 1。train／bond＝他頭上冒的那句話；tale＝他想說自己的故事時的開場白（第一段、第二段）
-export const CAR_INVITE={
-  haru:{train:['pow','再三十球！陪我！'],bond:'肚子餓了，走！',tale:['「欸，陪我收球。……有話想說。」','「等我一下！我鞋帶、鞋帶鬆了！」']},mio:{train:['set','托球，我幫你看。'],bond:'……有空嗎。',tale:['「……今天，可以晚五分鐘走嗎。」','「有一件事，我算了三年還沒算出來。」']},gaku:{train:['blk','……攔網。'],bond:'……水。給你。',tale:['「……水。喝完再走。」','「……坐。」他拍了拍旁邊的地板。']},akane:{train:['spd','折返跑，輸的請客！'],bond:'陪我去買鞋！',tale:['「喂！今天走回去，不要跑。」','「先別走！我東西找不到。……騙你的。」']},
-  momo:{train:['rcv','來丟球給我接！'],bond:'便當做太多了！',tale:['「多的便當，還有一個……你要不要？」','「我今天沒有吃完飯。你猜為什麼。」']},ran:{train:['blk','缺一個人扣球。你。'],bond:'剛好順路而已。',tale:['「你。留下來。……不是要罵你。」','「門我來鎖。你先不要走。」']},jin:{train:['pow','來比誰扣得大聲！'],bond:'喂，走了！',tale:['「欸，陪我去買個東西。一下就好。」','「我這件事只講一次。聽好。」']},sora:{train:['jmp','今天要摸到更高。'],bond:'去屋頂吹風？',tale:['「屋頂的門今天沒鎖。要不要上去？」','「你有沒有想過，天空其實很吵？」']},
-  hikari:{train:['spd','快攻快攻！現在！'],bond:'福利社！跑！',tale:['「最後走的人關燈！……今天，我們一起最後。」','「等等我！今天換我等你。」']},nagi:{train:['rcv','爛球，丟給我看看。'],bond:'要不要喝茶？',tale:['「茶泡好了。不急著走吧？」','「有些話，熱的時候說比較好。」']},yuki:{train:['set','想學怎麼騙人嗎？'],bond:'陪我對帳，好嘛。',tale:['「幫我保密一件事。答應了才說。」','「今天不騙你。難得吧？」']},saku:{train:['set','猜猜我舉哪邊。'],bond:'有好東西給你看。',tale:['「有張照片，我想先給你看。」','「獨家。只講給一個人聽。」']}};
+//   每個人的寫在 data/chars/<代號>.js 的 career
+export const CAR_INVITE=Object.fromEntries(CHAR_LIST.map(c=>[c.id,{train:c.career.train,bond:c.career.bond,tale:c.career.tale}]));
 // 宿敵：開局抽一位，每年第 2 週出現、第 8 週碰頭。school＝他的學校（正式比賽真的跟這所打）（畫像在 ui/aceArt.js）、up＝每週成長、col 用學校的顏色
 //   ev[年]＝那一年出現時的選項；劇情在 data/careerStory.js 的 rv.<代號>.<年>
 export const CAR_RIVALS={

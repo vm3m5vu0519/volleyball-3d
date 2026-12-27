@@ -3,10 +3,11 @@ import { table, range, Y, lerp, clamp, smooth, MAT } from './geo.js'
 import { FACE as LK, BANGS, EYE, IRIS } from './look.js'
 import { ROW0, STEP, HALF_WIDTH, DEPTH } from './face-depth.js'
 import { fitShift } from './fit.js'
+import { ART } from './art-tex.js'
 // The head sheet is drawn 1/0.208 times larger than the body sheet
 export const S = .208, bodyRow = r => 59.5 + (r - 76) * S
 const low = r => r > 340 ? 340 + (r - 340) * LK.chin : r, FY = r => Y(bodyRow(low(r))), FX = r => S * (LK.jaw === 1 ? 1 : lerp(1, LK.jaw, smooth(380, 500, r)))
-const DZ = 2, MAPW = 352, MAP0 = 230
+const DZ = 2, MAPW = 452, MAP0 = 230
 // 下巴尖端放圓：最下面一段的半寬照橢圓收，不照原始資料的 V 字
 // 臉的正面輪廓：look.js 的 contour 直接寫 [列, 半寬]（從耳朵下緣到下巴尖），不用猜好幾個參數加起來會變成什麼形狀
 const LINE = LK.contour && table(LK.contour), hw = r => { const o = hwA(r); if (LINE && LK.temple) /* 太陽穴也跟著輪廓收窄（0～1），眼睛旁邊才不會往外張 */ return r < 376 ? o * lerp(1, LINE(376)[0] / S / hwA(376), LK.temple * smooth(290, 376, r)) : lerp(o * lerp(1, LINE(376)[0] / S / hwA(376), LK.temple), LINE(r)[0] / S, smooth(376, 408, r)); if (!LINE || r < 376) return o; return lerp(o, LINE(r)[0] / S, smooth(376, 408, r)) }
@@ -153,12 +154,12 @@ function eyes(b, V0, I0) {
   for (let i = V0; i < n; i++) if (E[i]) { const L = lidSkinAt(E[i][0], E[i][1]).filter(q => q[1] > .004); if (!L.length) continue; if (E[i][0] < X0 + 70) b.a[i * 4 + 3] = 0 /* 內眼角的皮膚閉眼時會摺起來，描邊會從摺縫漏出一條虛線 */; const t = L.reduce((q, v) => q + v[1], 0), old = []; for (let k = 0; k < 4; k++) if (b.sw[i * 4 + k] > 0) old.push([name[b.si[i * 4 + k]], b.sw[i * 4 + k] * (1 - t)]); set(i, [...L.map(([m, w]) => [m + (E[i][2] < 0 ? 'R' : 'L'), w]), ...old]) }
   for (const mirror of [false, true]) { const s = mirror ? -1 : 1, Q = mirror ? 'R' : 'L', fix = p => normalOf(p), CX = 25, CY = 4
     // 眼白：從眼眶邊往裡凹的一片，比眼眶大一圈，斜著看不會露縫
-    b.loft({ ts: range(0, 1, .125), nA: 40, mirror, caps: [true, false], flip: true, bands: [[-1, 'face']], line: 0, shade: () => -1, skin: () => [['head', 1]], normalFrom: fix, extra: (t, u) => { const p = ring(t * 1.1, u, CX, CY); return uvAt((p[0] - CX) / 215 * 56, 568 + (p[1] - CY) / 125 * 11) }, point: (t, u) => { const p = ring(t * 1.1, u, CX, CY); return eyeAt(p[0], p[1], -.45 - 1.15 * (1 - Math.min(1, t) ** 2) - (EYE.whiteIn ?? 0) * smooth(55, 150, p[0]) * smooth(-30, 30, p[1]) /* 眼睛又大又圓的人，閉眼時眼尾會露出眼白，往裡縮（小桃 1.9） */) } })
+    b.loft({ ts: range(0, 1, .125), nA: 40, mirror, caps: [true, false], flip: true, bands: [[-1, 'face']], line: 0, shade: () => -1, skin: () => [['head', 1]], normalFrom: fix, extra: (t, u) => { const p = ring(t * 1.1, u, CX, CY); return uvAt((p[0] - CX) / 215 * 56, 625 + (p[1] - CY) / 125 * 25) }, point: (t, u) => { const p = ring(t * 1.1, u, CX, CY); return eyeAt(p[0], p[1], -.45 - .8 * smooth(126, 92, Math.abs(p[0] - ICX)) - 1.15 * (1 - Math.min(1, t) ** 2) - (EYE.whiteIn ?? 0) * smooth(55, 150, p[0]) * smooth(-30, 30, p[1]) /* 眼睛又大又圓的人，閉眼時眼尾會露出眼白，往裡縮（小桃 1.9） */) } })
     // 虹膜：獨立的一片，跟著眼球骨頭轉
-    b.loft({ ts: range(0, 1, .125), nA: 72, mirror, caps: [true, false], flip: true, bands: [[-1, 'face']], line: 0, shade: () => -1, skin: () => [['eyeL', 1]], normalFrom: fix, extra: (t, u) => { const a = u * Math.PI * 2; return uvAt(s * 138 + s * Math.cos(a) * t * 35, 543 + Math.sin(a) * t * 35) }, point: (t, u) => { const a = u * Math.PI * 2, x = 4 + Math.cos(a) * t * IRX, y = -6 + Math.sin(a) * t * IRY, k = Math.min(1, Math.hypot((x - CX) / 182, (y - CY) / 104)), over = Math.max(0, topY(clamp(x, X0, X1)) - y, y - lowY(clamp(x, X0, X1))); return eyeAt(x, y, -.05 - 1.15 * (1 - k * k) + .12 * (1 - t) - 1.1 * smooth(4, 34, over)) } })
+    b.loft({ ts: range(0, 1, .125), nA: 72, mirror, caps: [true, false], flip: true, bands: [[-1, 'face']], line: 0, shade: () => -1, skin: () => [['eyeL', 1]], normalFrom: fix, extra: (t, u) => { const a = u * Math.PI * 2; return uvAt(s * 138 + s * Math.cos(a) * t * 35, 543 + Math.sin(a) * t * 35) }, point: (t, u) => { const a = u * Math.PI * 2, x = ICX + Math.cos(a) * t * IRX, y = ICY + Math.sin(a) * t * IRY, k = Math.min(1, Math.hypot((x - CX) / 182, (y - CY) / 104)), over = Math.max(0, topY(clamp(x, X0, X1)) - y, y - lowY(clamp(x, X0, X1))); return eyeAt(x, y, -.05 - 1.15 * (1 - k * k) + .12 * (1 - t) - 1.1 * smooth(4, 34, over)) } })
     // 上睫毛：一整片，上緣和下緣各一條曲線（EYE.lashTop、lashLow），所以內眼角可以拉尖、眼尾可以加厚
-    const A = CR(EYE.lashTop, 30), B = CR(EYE.lashLow, 30), GR = !!EYE.inkRamp, swatch = (q, k) => uvAt(70 + 28 * clamp(q), 577 - 19 * clamp(k)), lash = (b, ts, at, out, mat = 'lash', root, tone, tuck = 1) => b.loft({ ts, nA: 10, mirror, bands: [[-1, tone ? 'face' : mat]], line: 0, ...(tone ? { shade: () => -1, extra: tone } : {}), skin: (t, u) => { const k = mat === 'lash2' && root !== undefined ? tuck * smooth(0, .8, t) : 0; return [...lashW(root ?? at(t, u)[0]).map(([a, w]) => [a === 'HEAD' ? 'head' : a + 'L', w * (1 - k)]), ...(k ? [['lidLowL', k]] : [])] }, normalFrom: fix, point: (t, u) => { const p = at(t, u); return eyeAt(p[0], p[1], out(t) + .16 * Math.sin(u * Math.PI * 2)) } })
-    lash(b, range(0, 30, 1), (t, u) => { const k = .5 - .5 * Math.cos(u * Math.PI * 2); return [lerp(B[t][0], A[t][0], k), lerp(B[t][1], A[t][1], k)] }, t => .3 + (EYE.lashOut ?? .45) * smooth(16, 30, t), 'lash', undefined, GR && ((t, u) => swatch(t / 30, .5 - .5 * Math.cos(u * Math.PI * 2))))
+    const A = CR(EYE.lashTop, 30), B = CR(EYE.lashLow, 30), GR = !!EYE.inkRamp, swatch = (q, k) => uvAt(70 + 28 * clamp(q), 577 - 19 * clamp(k)), lash = (b, ts, at, out, mat = 'lash', root, tone, tuck = 1) => b.loft({ ts, nA: tone ? 5 : 10, closed: !tone, mirror, bands: [[-1, tone ? 'face' : mat]], line: 0, ...(tone ? { shade: () => -1, extra: (t, u) => tone(t, u / 2) } : {}), skin: (t, u) => { const k = mat === 'lash2' && root !== undefined ? tuck * smooth(0, .8, t) : 0; return [...lashW(root ?? at(t, u)[0]).map(([a, w]) => [a === 'HEAD' ? 'head' : a + 'L', w * (1 - k)]), ...(k ? [['lidLowL', k]] : [])] }, normalFrom: fix, point: (t, u0) => { const u = tone ? u0 / 2 : u0, p = at(t, u); return eyeAt(p[0], p[1], out(t) + .16 * Math.sin(u * Math.PI * 2)) } })
+    lash(b, range(0, 30, 1), (t, u) => { const k = .5 - .5 * Math.cos(u * Math.PI * 2); return [lerp(B[t][0], A[t][0], k), lerp(B[t][1], A[t][1], k)] }, t => .3 + (EYE.lashOut ?? .45) * smooth(16, 30, t), 'lash', undefined, (t, u) => { const k = .5 - .5 * Math.cos(u * Math.PI * 2), p = [lerp(B[t][0], A[t][0], k), lerp(B[t][1], A[t][1], k)], X = (EX + (p[0] * TC + p[1] * TS) * EZX) * s; return uvAt(X + s * 70, EY + (p[1] * TC - p[0] * TS) * EZY + 275) })
     // 下眼線：下眼瞼外側一段細線（EYE.lowLine：[從哪個 x 開始, 粗細]），短睫毛從線上長出來（EYE.lowFlicks：[根部 x, 往外 dx, 往下 dy, 根部寬]）。都跟著下眼皮動
     if (EYE.lowLine) { const [x0, w0] = EYE.lowLine, x1 = X1 - 14, slim = (ts, nA, at, root) => b.loft({ ts, nA, mirror, bands: [[-1, 'lash2']], line: 0, normalFrom: fix, skin: (t, u) => { const p = root || at(t, u), q = lidSkinAt(clamp(p[0], X0, X1), Math.max(p[1], lowY(clamp(p[0], X0, X1)))), v = q.reduce((n, k) => n + k[1], 0); return [...q.map(([m, k]) => [m + 'L', k]), ['head', Math.max(0, 1 - v)]] }, point: (t, u) => { const p = at(t, u); return eyeAt(p[0], p[1], .2 + .07 * Math.sin(u * Math.PI * 2)) } })
       slim(range(0, 1, .05), 8, (t, u) => { const x = lerp(x0, x1, t), w = w0 * Math.sin(Math.PI * lerp(.02, .8, t)) ** .8; return [x, lowY(x) + 1 + w * .5 * Math.cos(u * Math.PI * 2)] })
@@ -171,7 +172,7 @@ function eyes(b, V0, I0) {
   }
   return I1
 }
-const IRX = EYE.irisW ?? 112, IRY = EYE.irisH ?? 122, uvAt = (x, r) => [.5 + x / MAPW, 1 - (r - MAP0) / MAPW]
+const [ICX, ICY] = EYE.irisC ?? [-2, -6] /* 虹膜中心，照立繪 */, IRX = EYE.irisW ?? 112, IRY = EYE.irisH ?? 122, uvAt = (x, r) => [.5 + x / MAPW, 1 - (r - MAP0) / MAPW]
 const ring = (k, u, cx, cy) => { const f = u * RIM.length, i = Math.floor(f) % RIM.length, p = RIM[i], q = RIM[(i + 1) % RIM.length], t = f - Math.floor(f); return [cx + (lerp(p[0], q[0], t) - cx) * k, cy + (lerp(p[1], q[1], t) - cy) * k] }
 // below row 533 the chin closes to a small rounded end
 const pt = (r, u) => { const [x, z] = pt0(r, u); return r > 533 ? [x, lerp(LK.chinEnd ?? 104, z, Math.sqrt(Math.max(0, 1 - Math.min(.9995, (r - 533) / 13) ** 2)))] : [x, z] }
@@ -194,9 +195,19 @@ export function paintFace(ctx, e, hairShadow = 1) {
   if (LK.warm) { for (const s of [-1, 1]) { blob(ctx, s * 160, 442, 92, LK.warmCol ?? '244,166,142', LK.warm, 1.25); blob(ctx, s * 58, 398, 46, LK.warmCol ?? '244,166,142', LK.warm * .34, .55) } blob(ctx, 0, 556, 52, LK.warmCol ?? '244,166,142', LK.warm * .8, .55) }
   if (LK.chinTint) blob(ctx, 0, 520, 40, '240,170,150', LK.chinTint, .5)
   if (hairShadow) { // shadow of the swept fringe, one step off its real tips
-    const f = c => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-180, 200); for (const [x, y] of BANGS) ctx.lineTo(x, y); ctx.closePath(); ctx.fill() }; f(LK.shadow ?? 'rgba(216,150,138,.62)') }
-  for (const s of [-1, 1]) { fold(ctx, e, s); brow(ctx, e, s); iris(ctx, e, s) } white(ctx); lashInk(ctx)
-  ctx.save(); ctx.translate(0, LK.nose); nose(ctx); ctx.restore(); ctx.save(); ctx.translate(0, LK.mouthY); mouth(ctx, e); ctx.restore()
+    const f = c => { ctx.filter = 'blur(' + 1.6 * k + 'px)'; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-180, 200); for (const [x, y] of BANGS) ctx.lineTo(x, y); ctx.closePath(); ctx.fill(); ctx.filter = 'none' }; f(LK.shadow ?? 'rgba(216,150,138,.62)') }
+  artLayers(ctx, e); for (const s of [-1, 1]) brow(ctx, e, s)
+  ctx.save(); ctx.translate(0, LK.mouthY); mouth(ctx, e); ctx.restore()
+}
+// 立繪的五官一層一層貼上去：臉頰紅暈、眼皮和睫毛、鼻子小點用「相乘」（不動膚色），虹膜和眼白各自貼在自己那一片
+function artLayers(ctx, e) {
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(ART.cheek, -150, 300, 300, 240)
+  for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * EX, EY); ctx.scale(s * EZX, EZY); ctx.rotate(-LK.tilt * EZY / EZX); ctx.drawImage(ART.skin, -210, -190, 500, 330); ctx.globalAlpha = 1 - smooth(.35, .85, closing(e, s)[0]); /* 下眼線和眼尾那塊深色：閉眼時退掉，不會在眼尾留一塊 */ ctx.drawImage(ART.ink, -210, -190, 500, 330); ctx.restore() }
+  // 睫毛片自己的一塊：先把眼睛那附近的皮膚照抄過來，再疊睫毛，所以上緣是柔的、又不會在閉眼時留在眼皮上
+  ctx.globalCompositeOperation = 'source-over'; const q = ctx.canvas.width / MAPW, C = ctx.canvas; for (const s of [-1, 1]) { const x0 = s > 0 ? 20 : -152, y0 = 304; ctx.drawImage(C, (x0 + MAPW / 2) * q, (y0 - MAP0) * q, 132 * q, 66 * q, x0 + s * 70, y0 + 275, 132, 66); ctx.save(); ctx.translate(s * (EX + 70), EY + 275); ctx.scale(s * EZX, EZY); ctx.rotate(-LK.tilt * EZY / EZX); if (closing(e, s)[0] > .7) { /* 閉眼：只留貼著眼皮接縫的一條細線，兩端收尖，上面露出眼皮的顏色 */ const A = CR(EYE.lashTop, 40), B = CR(EYE.lashLow, 40), W = EYE.shutW ?? 20, L = B.map((b, i) => { const a = A[i], t = i / 40, h = W * smooth(.04, .42, t) * smooth(.95, .6, t), l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [b, [b[0] + (a[0] - b[0]) / l * Math.min(h, l), b[1] + (a[1] - b[1]) / l * Math.min(h, l)], [b[0], b[1] + Math.min(8, h)]] }); ctx.fillStyle = '#' + EYE.inkDark.toString(16).padStart(6, '0'); ctx.beginPath(); for (const p of [...L.map(q => q[1]), ...L.map(q => q[2]).reverse()]) ctx.lineTo(...p); ctx.fill() } else ctx.drawImage(ART.lash, -210, -190, 500, 330); ctx.restore() }
+  ctx.globalCompositeOperation = 'multiply'; const k = 1 / (S * (LK.artPx ?? 1.702)); ctx.drawImage(ART.nose, -6.6 * k, 412 + LK.nose, 13 * k, 14 * k / LK.chin); ctx.restore()
+  for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * 138, 543); ctx.scale(s, 1); ctx.beginPath(); ctx.rect(-35.8, -35.8, 71.6, 71.6); ctx.clip(); ctx.drawImage(ART.iris, -35, -35, 70, 70); ctx.restore() }
+  { const X = x => (x - 25) / 215 * 56, Yy = y => 625 + (y - 4) / 125 * 25; ctx.drawImage(ART.white, X(-210), Yy(-190), X(290) - X(-210), Yy(140) - Yy(-190)) }
 }
 function nose(ctx) { const N = LK.noseInk
   blob(ctx, -3, 410, 13, '246,168,146', .42 * N, 1.2); if (LK.noseTri) { ctx.fillStyle = `rgba(236,176,162,${LK.noseTri})`; ctx.beginPath(); ctx.moveTo(-4, 402); ctx.quadraticCurveTo(-10, 414, -9, 420); ctx.quadraticCurveTo(-4, 424, 3, 428); ctx.quadraticCurveTo(2, 414, -4, 402); ctx.fill() }

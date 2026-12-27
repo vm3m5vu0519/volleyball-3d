@@ -1,6 +1,8 @@
 // 對手王牌的半身圖、臉、小人，還有隊友小人的「站」「坐」姿勢（2026-12-26，暫時版）。全部是程式畫的平塗向量圖，跟 Q 版小人同一種粗線條。
 //   一位王牌＝AA_WHO 的一行設定（髮型、髮色、眼睛、嘴、體型、手勢、配件），球衣用學校的代表色。劇情、大賽、比賽開場、生涯共用同一套。
 //   座標：臉的中心是 (0,0)，下巴 y 80、頭頂 y −92；半身圖往下畫到 y 250。
+import { aceArtOf } from '../data/aceArt.js';
+import { mapId } from '../data/chars/index.js';
 import { SCHOOLS } from '../data/tournament.js';
 const AA_INK='#1b2140';
 const aaEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -117,7 +119,7 @@ export const AA_WHO={
   '皇 獅王':{nick:'王者的咆哮',big:1,skin:AA_TAN,hair:['mane','#ffb52e'],eye:['fierce','#c87a00'],brow:'fierce',mouth:'fang',pose:'plain',jk:'fur',jc:'#8a1f2e',jt:'#ffd23f',turn:-8},
   '左京 院':{nick:'沒有聲音的刀',hair:['sleek','#2c2c48','#d8344a'],eye:['half','#d02a3a'],brow:'flat',mouth:'flat',pose:'plain',turn:9},
   '城之內 塔':{nick:'高塔的守門人',big:1,hair:['slick','#eef0f6'],eye:['fierce','#5a7ab0'],brow:'fierce',mouth:'smirk',x:['paint','ring'],pc:'#6a5138',pose:'plain',brow2:'#8a94a8',jk:1,turn:8},
-  '帝 司':{nick:'頭戴皇冠的人',hair:['royal','#a82a5a'],eye:['half','#e0a010'],brow:'fierce',mouth:'smirk',x:['crown'],pose:'plain',jk:'high',jc:'#3a1230',jt:'#ffd23f',tip:-3,turn:-10},
+  '帝 司':{nick:'從不低頭的人',hair:['royal','#a82a5a'],eye:['half','#e0a010'],brow:'fierce',mouth:'smirk',x:['crown'],pose:'plain',jk:'high',jc:'#3a1230',jt:'#ffd23f',tip:-3,turn:-10},
 };
 // 名字 → 設定、學校；清單裡沒有的人（自訂劇情）用名字算一個固定的組合，不會空著
 export function aceOf(name){let sid='';for(const id in SCHOOLS)if(SCHOOLS[id].stars.some(s=>s.name===name)){sid=id;break;}const S=SCHOOLS[sid]||{col:'#8a94b0',name:'？'};let w=AA_WHO[name];
@@ -126,9 +128,12 @@ export function aceOf(name){let sid='';for(const id in SCHOOLS)if(SCHOOLS[id].st
 const aaSvg=(vb,s,c='')=>`<svg class="ace ${c}" viewBox="${vb}" aria-hidden="true">${s}</svg>`;
 const aaTilt=n=>[-5,4,-3,5][String(n).charCodeAt(0)%4];
 const aaAll=(n,tilt,body)=>{const A=n.w?n:aceOf(n),h=AA_HAIR[A.w.hair[0]](A.H),R=x=>'<g transform="rotate('+tilt+' 0 76)">'+x+'</g>';return R(h.back)+body(A)+R(aaHead(A.w,A.H)+h.front+aaOver(A.w,A.col));};
-export const aceBust=name=>{const t=aaTilt(name),big=aceOf(name).w.big;return aaSvg('-200 -226 400 436','<g transform="rotate('+(-t)+' 0 200)'+(big?' translate(0 -6) scale(1.04)':'')+'">'+aaAll(name,t*2.1,A=>aaBody(A.w,A.col,A.mark))+'</g>');};
+// 有立繪的用立繪（data/aceArt.js），畫框跟程式畫的一樣大，外面的排版不用分兩種；圖載不到就換回程式畫的
+const aaBad=new Set(),aaPic=(name,k)=>{const a=aceArtOf(name);if(!a||aaBad.has(name))return'';const s=436/760,[vb,im]=k==='face'?['-136 -160 272 272',`href="${a.face}" x="-136" y="-160" width="272" height="272"`]:['-200 -226 400 436',`href="${a.url}" x="${(-a.x*s).toFixed(1)}" y="-222" width="${(a.w*s).toFixed(1)}" height="${(a.h*s).toFixed(1)}"`];return`<svg class="ace pic" viewBox="${vb}" data-ace="${aaEsc(name)}" data-k="${k}" aria-hidden="true"><image ${im}/></svg>`;};
+export function init_ui_aceArt(){document.addEventListener('error',e=>{const s=e.target&&e.target.closest&&e.target.closest('svg.ace.pic');if(!s)return;aaBad.add(s.dataset.ace);s.outerHTML=(s.dataset.k==='face'?aceFace:aceBust)(s.dataset.ace);},true);}
+export const aceBust=name=>{const pic=aaPic(name,'bust');if(pic)return pic;const t=aaTilt(name),big=aceOf(name).w.big;return aaSvg('-200 -226 400 436','<g transform="rotate('+(-t)+' 0 200)'+(big?' translate(0 -6) scale(1.04)':'')+'">'+aaAll(name,t*2.1,A=>aaBody(A.w,A.col,A.mark))+'</g>');};
 export const aceNick=name=>(AA_WHO[name]||{}).nick||'';
-export const aceFace=name=>aaSvg('-136 -160 272 272',aaAll(name,0,A=>aaBody({...A.w,pose:'plain'},A.col,''),0));
+export const aceFace=name=>aaPic(name,'face')||aaSvg('-136 -160 272 272',aaAll(name,0,A=>aaBody({...A.w,pose:'plain'},A.col,''),0));
 // ── 小人的身體 ── 下巴在 (0,0)。C＝{s 皮膚、t 上衣、a 點綴、p 短褲、k 護膝、o 鞋}
 function aaMini(pose,C,mark){const arm=(d,w=17)=>aaLimb(d,w,C.s),shoe=(x,y)=>aaP(`M${x-20} ${y+14}Q${x-22} ${y-10} ${x-2} ${y-10}Q${x+20} ${y-8} ${x+20} ${y+14}Z`,C.o,4.5)+aaS(`M${x-16} ${y+8}h32`,C.a==='#ffffff'?C.t:C.a,5),leg=(x,y1,x2,y2)=>aaLimb(`M${x} ${y1}L${x2} ${y2}`,24,C.s);
   const shirt=b=>aaP(`M-34 -8Q-50 0 -52 20L-46 ${b}Q0 ${b+12} 46 ${b}L52 20Q50 0 34 -8Z`,C.t)+`<path d="M-46 ${b-14}Q0 ${b-2} 46 ${b-14}L46 ${b-4}Q0 ${b+8} -46 ${b-4}Z" fill="${C.a}"/>`+aaS('M-20 -4Q0 18 20 -4',C.a,8)+(mark?`<text x="0" y="50" font-size="30" font-weight="900" text-anchor="middle" fill="${C.a}">${mark}</text>`:'');
@@ -138,19 +143,6 @@ function aaMini(pose,C,mark){const arm=(d,w=17)=>aaLimb(d,w,C.s),shoe=(x,y)=>aaP
 const aaMiniAll=(A,pose,C,mark)=>'<g transform="translate(0 '+(pose==='sit'?-46:-70)+')">'+aaAll(A,0,()=>'<g transform="translate(0 74)'+(A.w.big?' scale(1.16 1)':'')+'">'+aaMini(pose,C,mark)+'</g>',0)+'</g>';
 export const aceChibi=(name,pose)=>{const A=aceOf(name);return aaSvg('-200 -290 400 472',aaMiniAll(A,pose||(A.w.pose==='cross'?'stand':'hip'),{s:A.w.skin||'#ffe6d6',t:A.col,a:'#ffffff',p:aaDark(A.col,.75),k:'#2a2f45',o:'#ffffff'},(A.w.x||[]).includes('beard')?'':A.mark),'cb');};
 // ── 隊友小人的站、坐姿勢 ──（Q 版圖只有打球的動作，保健室、教室這些地方用這一套）。hair 多一格＝內層、髮尾的顏色；C＝[上衣, 點綴]
-const AA_MATE={
-  haru:{f:1,hair:['ahoge','#fbfaf4','#ff8a2a','#ff8a2a'],eye:['wide','#ff7a1a'],brow:'up',mouth:'grin',brow2:'#8a6a5a',C:['#2b2c38','#ff7a1a']},
-  mio:{f:1,hair:['sleek','#33508f','#35bdf2'],eye:['calm','#3a80f0'],brow:'flat',mouth:'smile',C:['#ffffff','#3aa0ff']},
-  ran:{f:1,hair:['tail','#22344a','#3fe0a8','#2fae88'],eye:['wide','#2fc890'],brow:'fierce',mouth:'shout',C:['#23283a','#3fe0a8']},
-  momo:{f:1,hair:['twin','#ffb8cc','#ff5fb0'],eye:['wide','#ff4f9a'],brow:'up',mouth:'fang',x:['tape'],C:['#2b2c38','#ff5fb0']},
-  jin:{hair:['spike','#2c2836','#e8303a','#c0283a'],eye:['fierce','#ff3030'],brow:'fierce',mouth:'grin',C:['#ffffff','#ff3b3b']},
-  sora:{hair:['flip','#4672c4','#ff9a4a'],eye:['wide','#4a8af0'],brow:'high',mouth:'grin',C:['#ffffff','#2f7dff']},
-  nagi:{hair:['bob','#b88a68'],eye:['calm','#8ac020'],brow:'sad',mouth:'smile',C:['#ffffff','#a6e22e']},
-  hikari:{hair:['wing','#ffe06a','#ffb02a','#f0a020'],eye:['sharp','#e8b800'],brow:'fierce',mouth:'fang',brow2:'#8a6a20',C:['#ffffff','#ffd23f']},
-  akane:{f:1,hair:['tail','#ff9a3c','#22c7b8'],eye:['wide','#22b8a8'],brow:'up',mouth:'grin',C:['#ffffff','#22c7b8']},
-  yuki:{f:1,hair:['wind','#d8c8f4'],eye:['half','#8a5cf0'],brow:'flat',mouth:'smirk',brow2:'#8a76b0',C:['#ffffff','#9b6bff']},
-  gaku:{hair:['part','#b8bcb0'],eye:['calm','#8a4ad0'],brow:'flat',mouth:'flat',brow2:'#6a6e64',C:['#ffffff','#8a5cff']},
-  saku:{hair:['fluff','#eef0b8'],eye:['half','#d8b000'],brow:'up',mouth:'smirk',brow2:'#8a8a50',C:['#ffffff','#e8c000']},
-};
+const AA_MATE=mapId('mini');   // 每個人的寫在 data/chars/<代號>.js
 export const mateSvg=(id,pose)=>{const M=AA_MATE[id];if(!M)return'';const c=M.hair[1],A={w:M,H:{c,d:M.hair[3]||aaDark(c,.3),l:aaLite(c,.6),s:M.hair[2]}},w=M.C[0]==='#ffffff';
   return aaSvg('-200 -290 400 472',aaMiniAll(A,pose,{s:'#ffe6d6',t:M.C[0],a:M.C[1],p:'#23283a',k:w?aaDark(M.C[1],.45):'#ffffff',o:'#ffffff'},''),'cb');};

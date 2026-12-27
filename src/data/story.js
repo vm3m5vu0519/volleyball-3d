@@ -15,13 +15,15 @@ import { CAR_STORY } from './careerStory.js';
 //   @act 角色 動作  jump 跳｜shake 抖｜nod 點頭｜dash 衝進來｜back 退後　　@cam close 角色｜wide  鏡頭推近、拉遠
 //   @prop 道具  中間秀一樣東西（STORY_PROP），下一次換場景或再寫 @prop 不帶名字就收起來　　@se 音效  STORY_SE　　@chibi 角色 角色…  Q 版小人排排跳出來
 //   幕間：STORY_BEFORE[場景]＝第一次播這一場之前，先播的那一段（地區 → 縣市 → 全國之間的日常）
+import { CHAR_LIST } from './chars/index.js';
+
 export const STORY_BG={club:'社辦',gym:'體育館',eve:'傍晚的體育館',street:'放學路上',bus:'遠征巴士',arena:'大賽會場',final:'決賽場',class:'教室',roof:'屋頂',camp:'合宿的夜晚',fest:'祭典',infirm:'保健室',rain:'雨天'};
 export const STORY_EMO=['surprise','question','sweat','anger','heart','spark','note','dots','zzz'], STORY_ACT=['jump','shake','nod','dash','back'], STORY_SE=['whistle','spike','floor','cheer','door'];
 export const STORY_PROP={poster:'招生海報',net:'補過的球網',note:'筆記本',flag:'錦旗',ball:'舊球',form:'報名表',letter:'信',camera:'相機',drink:'熱飲',meat:'烤肉'};
 export const STORY_BEFORE={'gangdu.pre':'inter.1','tiebi.pre':'inter.2','cangqiong.pre':'inter.3'};
 // 哪一段劇情播完有誰加入（播登場動畫，並記在進度裡）；rar＝星數
 export const STORY_JOIN={prologue:['akane','mio','ran'],'hedi.win':['haru'],'nanmen.win':['momo'],'qingshan.win':['sora'],'gangdu.win':['hikari'],'beichen.win':['yuki'],'bailu.win':['jin'],'tiebi.win':['gaku'],'leiting.win':['nagi'],'cangqiong.win':['saku']};   // 實際名單再照陣容和主角調整（model/storyCast.js 的 storyJoins）
-export const STORY_RAR={haru:3,mio:3,jin:3,ran:3};   // 沒列的是 2 星
+export const STORY_RAR=Object.fromEntries(CHAR_LIST.filter(c=>c.rar>2).map(c=>[c.id,c.rar]));   // 登場動畫的星數（data/chars/<代號>.js 的 rar），沒列的是 2 星
 // 每種王牌特質的一句對策（劇本裡的 {對策}；王牌每場重抽，所以賽前提示要跟著抽到的特質走）
 export const STORY_TIP={lefty:'他是左手。看他舉哪隻手，往那邊站一步。',power:'別跟他比力氣。按住接球站穩就好。',spring:'他打得很高，別硬攔。退一步守後面。',libero:'硬扣沒用。打兩個人中間。',magic:'別猜她給誰。等球離手再動。',multi:'他在空中才決定。站好，別被騙走。',server:'他發球很兇。先接高就好。',quick:'他們很快。來不及攔就退下來守。',sniper:'他專打邊線。往線上靠一點。',floater:'他的球會晃。看到最後一刻再伸手。',reader:'他不吃假動作。打快，或打高。',shadow:'她看過你打球。每一球都換方向。',mirror:'她學你的打法。你愛打哪，就守哪。',tower:'正面打不穿。吊腳邊，或打手出界。'};
 export const RIVAL_NICK={'白鳥':'白鳥 雅','隼':'疾風 隼','翔':'鳶沢 翔'};   // 劇本裡的簡稱
@@ -157,7 +159,7 @@ mio: 他最後五分都沒講話。有效。
 [j_momo] momo: 可是它還沒落地啊！
 [j_momo] akane: ……報名表。快。
 [j_momo] momo: 欸？我只是來還打氣筒的——！
-[j_momo] mio: 小桃，八號，自由球員。
+[j_momo] mio: 小桃，八號，右攻手。
 `,
 'nanmen.lose':`
 @bg street

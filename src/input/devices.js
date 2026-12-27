@@ -1,7 +1,6 @@
 // 本機鍵盤、滑鼠狀態與輸入狀態 INP（模擬透過 input/local.js 的本機意圖讀取）
 import { ensureAudio } from '../audio/synth.js';
 import { $ } from '../core/dom.js';
-import { CAMC } from './camera.js';
 import { ACTS, KB } from './keys.js';
 import { mouseRecent } from './spin.js';
 import { NET } from '../net/session.js';
@@ -27,8 +26,6 @@ export function heldBack(){for(const k in physDown)if(physDown[k]&&isBound(k)&&!
 
 export const isBound=c=>ACTS.some(a=>KB[a].includes(c));
 export const mouse={x:0,y:0,in:false};export const cursorG={x:0,z:0,ok:false};
-export function inputVec(){const f=(INP.A('fwd')?1:0)-(INP.A('back')?1:0),r=(INP.A('right')?1:0)-(INP.A('left')?1:0),bf=CAMC.camFwd,rx=-bf.z,rz=bf.x;
-  let x=bf.x*f+rx*r,z=bf.z*f+rz*r;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}return{x,z,mag:Math.min(1,l)};}
 
 export function clearHits(){for(const k in hitK)delete hitK[k];for(const k in TCH.hit)delete TCH.hit[k];}
 

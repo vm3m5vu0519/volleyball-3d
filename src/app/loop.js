@@ -15,13 +15,13 @@ import { HOOKS } from '../sim/hooks.js';
 import { PRES } from '../sim/pres.js';
 import { update } from '../sim/step.js';
 import { WORLD, inMatch } from '../sim/world.js';
-import { mcFrame } from '../ui/mocapTool.js';
+import { labFrame } from '../ui/lab/page.js';
+import { lbOn } from '../ui/lab/state.js';
 import { autoGfxFrame } from '../ui/autoGfx.js';
 import { cutinFrame } from '../ui/cutinWatch.js';
 import { pointArtFrame } from '../ui/pointArt.js';
 import { ambTick } from '../audio/synth.js';
 import { pvFrame } from '../ui/preview.js';
-import { skFrame } from '../ui/skinEditor.js';
 import { render } from '../view/render.js';
 
 
@@ -55,5 +55,5 @@ export function loop(ts){const now=ts/1000;if(!last)last=now;const d=Math.max(0,
   if(window.__manual){requestAnimationFrame(loop);return;}
   const t0=performance.now();
   simFrame(d);
-  const t1=performance.now();render(PRES.paused&&!PRES.intro?0:d);mcFrame(d);skFrame(d);pvFrame(d);cutinFrame(d);pointArtFrame(d);ambTick();autoGfxFrame(d);const t2=performance.now();HOOKS.drawHUD();const t3=performance.now();
+  const t1=performance.now(),lab=lbOn();if(lab)labFrame(d);else render(PRES.paused&&!PRES.intro?0:d);/* 「模型與動作」頁蓋住整個畫面：後面的球場不用畫 */pvFrame(d);cutinFrame(d);pointArtFrame(d);ambTick();autoGfxFrame(d);const t2=performance.now();if(!lab)HOOKS.drawHUD();const t3=performance.now();
   PF.sim+=t1-t0;PF.ren+=t2-t1;PF.hud+=t3-t2;PF.n++;PF.worst=Math.max(PF.worst,t3-t0);requestAnimationFrame(loop);}

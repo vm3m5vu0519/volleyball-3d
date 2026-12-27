@@ -1,5 +1,5 @@
 // 大量模擬統計：無畫面跑 AI 對 AI 幾萬分，整理攻防數據，找玩法問題。
-// 用法：node --no-warnings tests/node/mass.mjs [--points N] [--seed S] [--diff normal] [--team 4|6] [--json out.json]
+// 用法：node --no-warnings tests/node/mass.mjs [--points N] [--seed S] [--diff normal] [--json out.json]
 // 看的東西：
 //   回合：每分過網幾次、得分原因
 //   扣球：扣球當下對方幾人起跳攔網、扣球結果（得分／被攔／被防起）
@@ -11,9 +11,9 @@ import { createSim, reseed } from './headless.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
-const N = +opt('--points', 5000), seed = +opt('--seed', 1), diff = opt('--diff', 'normal'), teamSize = +opt('--team', 4), out = opt('--json', null);
+const N = +opt('--points', 5000), seed = +opt('--seed', 1), diff = opt('--diff', 'normal'), out = opt('--json', null);
 
-const sim = await createSim({ seed, diff, teamSize });
+const sim = await createSim({ seed, diff });
 const { W, HOOKS } = sim;
 const AB = await sim.imp('sim/duel/attackBlock.js'), BSTAT = AB.BSTAT || {};
 const { stepB } = await sim.imp('sim/ball/physics.js');
@@ -58,7 +58,7 @@ function onTouch() {
     inc(R.spk, 'b' + Math.min(3, air)); inc(R.blockAir, 'b' + Math.min(3, near));
     const L0 = landOf(b), dz = L0 ? L0.z - p.z : 0, cross = Math.sign(dz) === -Math.sign(p.z || 1) && Math.abs(dz) > 1.2;
     const reg = !L0 ? '?' : Math.abs(L0.x) > M.half || Math.abs(L0.z) > M.wid ? '出界' : (Math.abs(L0.x) < 3 ? '短' : Math.abs(L0.x) < 6 ? '中' : '深') + (cross ? '斜' : '直');
-    spikeEv = { team: p.team, air, near, res: null, reg, sp: Math.hypot(b.vx, b.vy, b.vz), perfect: !!b.perfect, back: !!(p.pos && (p.pos === 1 || p.pos === 5 || p.pos === 6) && W.players.length > 8) }; spikePend = spikeEv; rally.lastAtkDir = b.vx; rally.atkT = p.team; rally.atkP = p; R.digs.tries++;
+    spikeEv = { team: p.team, air, near, res: null, reg, sp: Math.hypot(b.vx, b.vy, b.vz), perfect: !!b.perfect }; spikePend = spikeEv; rally.lastAtkDir = b.vx; rally.atkT = p.team; rally.atkP = p; R.digs.tries++;
     spikeLog.push(spikeEv);
   }
 }
@@ -89,7 +89,7 @@ const secs = (Date.now() - t0) / 1000;
 const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 + '%' : '-';
 const avg = (a, f) => a.length ? Math.round(a.reduce((s, x) => s + f(x), 0) / a.length * 10) / 10 : '-';
 const q = (a, f, p) => { const v = a.map(f).filter(x => x != null).sort((x, y) => x - y); return v.length ? Math.round(v[Math.floor(p * (v.length - 1))] * 10) / 10 : '-'; };
-console.log(`== ${teamSize}v${teamSize} 對手${diff}　${R.points} 分、${Math.round(steps / 3600)} 分鐘比賽時間、跑了 ${secs.toFixed(0)} 秒 ==`);
+console.log(`== 對手${diff}　${R.points} 分、${Math.round(steps / 3600)} 分鐘比賽時間、跑了 ${secs.toFixed(0)} 秒 ==`);
 const totalCross = Object.entries(R.crossHist).reduce((s, [k, v]) => s + k * v, 0);
 console.log(`每分平均過網 ${(totalCross / R.points).toFixed(2)} 次　分布 ${Object.entries(R.crossHist).map(([k, v]) => `${k}:${pct(v, R.points)}`).join(' ')}`);
 console.log('得分原因：' + Object.entries(R.why).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pct(v, R.points)}`).join('、'));
@@ -114,7 +114,6 @@ if (argv.includes('--stuffWho')) { const a = (R.blocks.stuff || []).filter(e => 
   for (const [k, a] of Object.entries(g).sort((x, y) => y[1].length - x[1].length)) console.log(`  ${k.padEnd(4)} ${String(a.length).padStart(6)} 球（${pct(a.length, sl.length)}）　得分 ${pct(a.filter(s => s.res === 'kill').length, a.length)}　碰攔網 ${pct(a.filter(s => s.res === 'blocked').length, a.length)}　被防起 ${pct(a.filter(s => s.res === 'dug').length, a.length)}`);
   const pf = sl.filter(s => s.perfect), np = sl.filter(s => !s.perfect);
   console.log(`完美擊球 ${pf.length} 球：得分 ${pct(pf.filter(s => s.res === 'kill').length, pf.length)}、碰攔網 ${pct(pf.filter(s => s.res === 'blocked').length, pf.length)}　（一般 得分 ${pct(np.filter(s => s.res === 'kill').length, np.length)}、碰攔網 ${pct(np.filter(s => s.res === 'blocked').length, np.length)}）`);
-  const bk = sl.filter(s => s.back); if (bk.length) console.log(`後排攻擊 ${bk.length} 球（${pct(bk.length, sl.length)}）：得分 ${pct(bk.filter(s => s.res === 'kill').length, bk.length)}、碰攔網 ${pct(bk.filter(s => s.res === 'blocked').length, bk.length)}、被防起 ${pct(bk.filter(s => s.res === 'dug').length, bk.length)}`);
   const sp = sl.map(s => s.sp).sort((a, b) => a - b); console.log(`扣球球速 中位 ${sp[sp.length >> 1].toFixed(1)}　90% ${sp[Math.floor(sp.length * .9)].toFixed(1)} m/s`); }
 // AI 讀人的各種反應發生幾次（ai/react.js）
 try { const { RSTAT2 } = await sim.imp('sim/ai/react.js'); console.log('AI 反應次數：跟著提早起跳 ' + RSTAT2.commit + '、看出推球 ' + RSTAT2.free + '、空中變招 ' + RSTAT2.replan + '、看攔網改舉 ' + RSTAT2.setRead); } catch (e) {}

@@ -15,7 +15,7 @@ else console.log('載入角色', await page.evaluate(async id => { const t = per
 await page.evaluate(d => { S.diff = d; }, DIFF); await page.click('#mStart'); await page.waitForTimeout(700); await page.click(`#pDiff [data-v="${DIFF}"]`).catch(() => {}); await page.click('#pGo'); await page.waitForTimeout(900);
 await page.evaluate(({ id, src, P }) => {
   if (id !== 'team') { WORLD.human.skinId = id; WORLD.human.noSkin = false; } rebuildRigs(); window.__cast = players.map(p => p.team + ' ' + p.role + ' ' + (p.ch && p.ch.name) + ' ' + ((skinOf(p) || {}).name));
-  const G = { W: WORLD, INTENT, predict, team, sd, spot, jumpProf, laneFor, setPhase, timeToApex, backRow, BUMPY, OVERY, HANDUP, M, rnd: Math.random }, MB = (0, eval)('(' + src + ')')(G, P); window.__botStat = MB.S;
+  const G = { W: WORLD, INTENT, predict, team, sd, spot, jumpProf, laneFor, setPhase, timeToApex, BUMPY, OVERY, HANDUP, M, rnd: Math.random }, MB = (0, eval)('(' + src + ')')(G, P); window.__botStat = MB.S;
   const X = window.__mon = { n: 0, dt: [], long: [], nan: 0, out: 0, stuck: [], hair: [], bot: '', events: [] }; let last = performance.now(), key = '', since = last;
   const loop = t => { const d = t - last; last = t; X.n++; X.dt.push(d); if (X.dt.length > 40000) X.dt.shift(); const W = WORLD;
     if (d > 50) X.long.push([Math.round(d), W.state, W.score && W.score.join(':'), Math.round(t / 1000)]);

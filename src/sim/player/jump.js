@@ -21,7 +21,7 @@ export function doJump(p,keepV,app){if(p.y>0||p.dive>0||p.rec>0||p.stun>0)return
   const blkJ=WORLD.state==='play'&&Math.abs(p.x)<1.6&&WORLD.ball&&(p.blkKey||WORLD.ball.lastTeam!==p.team&&Math.sign(WORLD.ball.x)!==sd(p.team));p.jk=blkJ?'blk':'';if(blkJ)sigFx(p,p.sig&&p.sig.stuff?'stuff':'wall');else if(WORLD.state==='play')sigFx(p,'vert');p.blkKey=false;if(blkJ&&WORLD.ball.lastTeam!==null&&WORLD.ball.lastTeam!==p.team)ms(p,'bj');
   if(blkJ&&IO.MOCAP.block){const c=IO.MOCAP.block;IO.playAct(p,'block',Math.max(0,IO.clipKey(c)-.3),{hold:IO.clipKey(c),until:()=>p.y<=0&&p.vy<=0});}
   else if(!(p.act&&p.act.slot==='jump'))IO.actKey(p,'jump',.02);
-  p.app=blkJ?0:app??p.run;p.run=0;p.jx=p.x; /* 起跳位置（後排攻擊看是不是在三公尺線前起跳） */p.vy=jumpProf(p,p.app,p.jk).v;if(!blkJ){const qb=quickBoost(p);if(qb){p.vy=Math.sqrt(p.vy*p.vy+2*PG*QB_H*qb);p.qBoost=qb;}else p.qBoost=0;}if(!keepV){p.vx=0;p.vz=0;}else{p.vx*=.5;p.vz*=.5;}p.hitDone=false;p.swingReq=null;p.prevD=9;p.hoverT=0;jumpAssist(p);}
+  p.app=blkJ?0:app??p.run;p.run=0;p.jx=p.x; /* 起跳位置（技能的「離網幾公尺起跳」條件看這個，sim/skills/kit.js） */p.vy=jumpProf(p,p.app,p.jk).v;if(!blkJ){const qb=quickBoost(p);if(qb){p.vy=Math.sqrt(p.vy*p.vy+2*PG*QB_H*qb);p.qBoost=qb;}else p.qBoost=0;}if(!keepV){p.vx=0;p.vz=0;}else{p.vx*=.5;p.vz*=.5;}p.hitDone=false;p.swingReq=null;p.prevD=9;p.hoverT=0;jumpAssist(p);}
 // 起跳自動修正：攻手對準擊球點、攔網對準球過網的位置；起跳後玩家還能用方向鍵微調
 export function jumpAssist(p){const tA=timeToApex(p)||.3;
   // 一傳還在飛（還沒舉）時起跳的攻手（快攻提早跳、假跳）不往一傳的球修正，不然會在空中被拉到舉球員那邊、離網 3 公尺才打；跳舉的舉球員照舊

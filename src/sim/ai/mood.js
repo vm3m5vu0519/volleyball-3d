@@ -10,7 +10,7 @@ import { RAGE } from '../../data/balance.js';
 import { COL } from '../../data/court.js';
 import { PERS, PERS_IDS } from '../../data/playstyles.js';
 import { say } from '../feedback.js';
-import { MATCH } from '../modes/config.js';
+import { realMatch } from '../modes/config.js';
 import { winPts } from '../modes/match.js';
 import { WORLD } from '../world.js';
 import { SP_IDS } from '../../data/spec.js';
@@ -47,7 +47,7 @@ export const blkMul=p=>{const P=persOf(p);return(P.blk||1)*(P.grit&&behind(p)>=3
 // 舉球員多想把球給他
 export const wantMul=p=>{const P=persOf(p),h=p.hot||0;return(p.zone?8:1)*(P.want||1)*(h>=2?1.5:h<=-2?.6:1)*(P.clutch&&clutch()?1.5:1)*(P.grit&&behind(p)>=3?1.25:1);};
 // 一分結束（w 得分）：更新每個人的手感和兩隊的氣勢
-export function moodPoint(w){if(!WORLD.mom||MATCH.mode==='train')return;let big=false;
+export function moodPoint(w){if(!WORLD.mom||!realMatch())return;let big=false;
   for(const p of WORLD.players){const m=p.ms||{},g=good(p),b=bad(p),ba=(m.blk|0)+(m.ace|0),dg=g-(p.msG|0),db=b-(p.msB|0),was=p.hot||0;
     if(p.team===w&&ba>(p.msBA|0))big=true;p.msG=g;p.msB=b;p.msBA=ba;
     let h=was+dg-db*1.5;if(!dg&&!db)h-=Math.sign(h)*Math.min(.5,Math.abs(h));p.hot=clamp(h,-3,3);

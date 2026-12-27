@@ -58,7 +58,7 @@ const setArt = (page, v) => page.evaluate(v => { openSettings(); document.queryS
 
 for (const [name, opt, mode] of SIZES) {
   const { ctx, page } = await open(opt);
-  await settle(page);
+  await settle(page); await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations === 1).map(a => a.finished.catch(() => 0)))); // 進場動畫停了再量
   // ── 開 ──
   const base0 = await page.evaluate(() => localStorage.getItem('fb-set'));
   let s = await look(page);

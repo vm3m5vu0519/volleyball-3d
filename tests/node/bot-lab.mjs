@@ -20,7 +20,7 @@ const orig = HOOKS.point;
 HOOKS.point = (w, why) => { if (W.state === 'play' && pend) { pend.res = pend.live ? (w === W.ME ? 'kill' : 'err') : (w === W.ME ? 'win' : 'lose'); pend.why = String(why || '').slice(0, 8); rows.push(pend); pend = null; } return orig(w, why); };
 let lastSer = -1;
 for (let m = 0; m < N; m++) {
-  reseed(SEED + m); MATCH.mode = 'free'; S.diff = DIFF; S.win = 25; S.team = 4; S.learnAI = 0; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; newGame();
+  reseed(SEED + m); MATCH.mode = 'free'; S.diff = DIFF; S.win = 25; S.learnAI = 0; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; newGame();
   const MB = makeMimic(G, MIMIC_P), h = W.human;
   for (let f = 0; f < 60 * 60 * 30; f++) {
     if (ALL && W.state === 'serve' && W.server && W.server.team === W.ME && W.server !== h && W.ball && W.ball.held === W.server && !W.ball.toss) { const o = W.server, s = G.spot(o, 'r'); o.x = sd(o.team) * s.d; o.z = s.z; W.server = h; h.x = sd(h.team) * (M.half + 1.4); h.z = 0; W.ball.held = h; }

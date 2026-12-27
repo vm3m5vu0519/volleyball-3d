@@ -1,4 +1,5 @@
 // AI 進攻選擇、落點
+import { TS } from '../../model/loadout.js';
 import { clamp, rnd } from '../../core/math.js';
 import { SMARTR } from '../../data/balance.js';
 import { M } from '../../data/court.js';
@@ -8,9 +9,8 @@ import { aiMul } from '../../model/tune.js';
 import { aiAim } from '../actions/aim.js';
 import { blockRead } from '../actions/block.js';
 import { RSTAT2, openAt, openSpot } from './react.js';
-import { is6 } from '../rules/rotation.js';
 import { tipMem } from './tipRead.js';
-import { WORLD, team } from '../world.js';
+import { team } from '../world.js';
 import { hasT } from '../traits.js';
 import { psOf } from '../../data/playstyles.js';
 import { shotMul } from './mood.js';
@@ -29,6 +29,9 @@ function seamOf(t){const back=team(1-t).filter(q=>q.stun<=0&&Math.abs(q.x)>2.6).
   let best=null;for(let i=0;i<back.length-1;i++){const a=back[i],b=back[i+1],w=Math.hypot(a.x-b.x,a.z-b.z);if(!best||w>best.w)best={w,d:clamp((Math.abs(a.x)+Math.abs(b.x))/2,3.5,7.6),z:(a.z+b.z)/2};}return best;}
 // 各球路大概會打到哪（用來看那裡現在有沒有人守）
 function center(p,k,cross){const side=Math.sign(p.z||1);return k==='short'?{d:2.8,z:cross*2.75}:k==='cut'?{d:2.75,z:cross*3.7}:k==='line'?{d:6.4,z:side*3.8}:k==='deep'?{d:7.3,z:p.z}:k==='tip'?{d:2.4,z:p.z*.5}:null;}
+// 發動中的主動技能要什麼球路（吊球、直線、後場⋯）就偏向打那種，不然能量白花
+const LEAN={line:'line',cross:'cut',deep:'deep',short:'short',edge:'line'};
+function kLean(p,w){if(!p.skS)return;for(const id of Object.keys(p.skS)){const s=TS[id],E=s&&s.ev||{};if(E.tip&&!E.spk)w.tip=((w.tip||0)+.15)*8;else if(E.spk&&!E.tip){w.tip*=.3;w.roll*=.3;}if(E.spk)for(const c of s.if||[]){const k=LEAN[c];if(k)w[k]=((w[k]||0)+.1)*5;}}}
 export function aiPlan(p){const B=blockRead(p.team),t=p.team,cross=-Math.sign(p.z||1),wing=Math.abs(p.z)>1.4;
   if(polOn(p,'atk')){const a=POLICY.atk(p,B);if(a)return{k:a.k==='tip'?'tip':'power',B,aim:{d:a.d,z:a.z},pol:1};}   // 學出來的決策（ai/policy.js）
   const w=B.up&&B.air&&!B.late?{short:.12,power:.1,deep:.3,tool:aiToolShotWeight(p),tip:.2,line:.05,cut:.08,seam:.08,roll:.1}
@@ -42,6 +45,7 @@ export function aiPlan(p){const B=blockRead(p.team),t=p.team,cross=-Math.sign(p.
   const mul=hasT(p,'multi'),iq=clamp(attackIQ(p)+(mul?.4:0),.3,1.4),st=styleOf(p);
   if(mul)for(const k of KINDS)if(w[k]||k==='tip'||k==='roll'||k==='tool'&&B.up)w[k]=(w[k]||0)*.55+.07; // 百變攻手：什麼球路都打
   for(const k of KINDS){if(!w[k])continue;const c=center(p,k,cross);if(c)w[k]*=1+(clamp(openAt(t,c.d,c.z)/2.6,.2,2.2)-1)*clamp(iq+.3,0,1);w[k]*=st[k];}
+  kLean(p,w);   // 發動了扣球或吊球的技能：往用得到它的球路打
   if(sm&&w.seam)w.seam*=clamp(sm.w/4,.6,1.7);
   // 調整面板的進攻風格：積極＝多重扣、打手，消極＝多吊球、短球（預設倍率是 1，不改變原本的機率）
   const ag=aiMul(p,'atk',.4,1.8);if(ag!==1){w.power*=ag;w.tip/=ag;w.short/=ag;w.roll/=ag;}
@@ -65,7 +69,7 @@ export function planAim(p,k,B){const t=p.team,cross=-Math.sign(p.z||1),side=Math
   if(k==='cut')return{d:2.6+rnd()*.9,z:cross*(M.wid-1.3+sn-rnd()*.7*(sn?.5:1))};
   if(k==='line')return{d:4.4+rnd()*2.6+sn*2,z:side*(M.wid-1.2+sn-rnd()*.6*(sn?.5:1))};
   if(k==='seam'){const s=seamOf(t);if(s)return{d:clamp(s.d+(rnd()-.5),3.2,7.8),z:clamp(s.z+(rnd()-.5)*.7,-M.wid+.6,M.wid-.6)};}
-  if(k==='deep')return is6()?aiAim(t,true):{d:6.6+rnd()*1.4,z:clamp(p.z+(rnd()-.5)*2,-M.wid+.6,M.wid-.6)};
+  if(k==='deep')return{d:6.6+rnd()*1.4,z:clamp(p.z+(rnd()-.5)*2,-M.wid+.6,M.wid-.6)};
   if(k==='tool'&&B.b)return{d:5+rnd()*2,z:clamp(B.b.z+(rnd()<.5?-1:1)*.45,-M.wid,M.wid)};
   if(k==='tip')return openSpot(t,1.2,3.6,2);
   if(k==='roll')return openSpot(t,4.2,6.4,3);

@@ -1,6 +1,6 @@
 # 會動的立繪：把劇情用的表情圖（眨眼、說話，skins/_temp/art/expr/<id>.webp）對到拆層用的原圖上，寫進 rig.json 的 expr（暫時版，2026-12-11）。
 # 表情圖的位置是用「遊戲立繪的比例」記的；遊戲立繪是原圖去背裁切縮放來的，所以在原圖上找出同一塊在哪裡（比對顏色，找差最小的位置和比例）。
-# 用法：python tools/chara/l2d-face.py <原圖> <遊戲立繪.webp> <x,y,w,h（lobbyArt 的 expr.box）> <表情圖有幾列> <rig 資料夾> <表情圖網址>
+# 用法：python tools/chara/l2d-face.py <原圖> <遊戲立繪.webp> <x,y,w,h（data/chars/<代號>.js 的 art.expr.box）> <表情圖有幾列> <rig 資料夾> <表情圖網址>
 import sys, json, os
 import numpy as np
 from PIL import Image

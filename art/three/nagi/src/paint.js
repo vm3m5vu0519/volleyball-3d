@@ -1,7 +1,7 @@
 import { table, clamp } from './geo.js'
 // 一張畫布放所有手繪的布料：上衣（繞身體一圈攤平）、短褲（一條腿一片，左右共用）、護膝、鞋側面。座標用 2048 為單位，實際解析度是 SIZE
 export const SHK = .37 // 鞋面橫向壓窄，右邊空出來給髮束貼圖
-export const SIZE = 3072, W = 2048, T = { r0: 164, r1: 330, h: 860 }, SP = { x: 6, y: 886, w: 990, h: 440, r0: 292, r1: 396 }, KP = { x: 1016, y: 886, w: 500, h: 440, r0: 486, r1: 554 }, SL = { x: 1534, y: 886, w: 506, h: 440, r0: 222, r1: 366 }, SH = { y: 1360, h: 680, z0: -40, z1: 64, top: 90 }
+export const SIZE = 3072, W = 2048, T = { r0: 164, r1: 330, h: 860 }, SP = { x: 6, y: 886, w: 990, h: 440, r0: 292, r1: 408 }, KP = { x: 1016, y: 886, w: 500, h: 440, r0: 486, r1: 554 }, SL = { x: 1534, y: 886, w: 506, h: 440, r0: 222, r1: 366 }, SH = { y: 1360, h: 680, z0: -40, z1: 64, top: 90 }
 export const torsoUV = (row, u) => [clamp(u), 1 - (row - T.r0) / (T.r1 - T.r0) * T.h / W]
 const inBox = B => (v, row) => [(B.x + clamp(v) * B.w) / W, 1 - (B.y + clamp((row - B.r0) / (B.r1 - B.r0)) * B.h) / W]
 export const shortsUV = inBox(SP), kneeUV = inBox(KP), nylonUV = inBox(SL)
@@ -11,7 +11,7 @@ const LIGHT = { soft: 'rgba(172,158,214,.17)', mid: 'rgba(178,166,216,.40)', dee
 const half = table([[162, 15.5], [168, 29.3], [170, 33.9], [174, 38.6], [178, 40.8], [186, 42.4], [196, 41.5], [216, 42], [226, 42.5], [236, 42.5], [246, 42], [256, 38.5], [266, 35.5], [276, 34.1], [286, 35.8], [296, 41], [306, 47], [320, 53], [396, 58]])
 // 短褲褲管口的高度：一般排球短褲的長度，外側高一點、後面低一點，外側中間開一個小衩（v：0.05＝前中線、0.5＝外側、0.95＝後中線）
 // 褲口：內側低、外側高（立繪的斜切），後面長一點包住臀部
-export const shortsHem = v => 371 + 11 * Math.cos(v * Math.PI * 2) + 4.5 * Math.max(0, Math.sin((v - .5) * 2 * Math.PI)) - 2.5 * Math.max(0, 1 - Math.abs(v - .5) / .045) ** 1.5
+export const shortsHem = v => 385 + 6 * Math.cos(v * Math.PI * 2) + 9 * Math.max(0, Math.sin((v - .5) * 2 * Math.PI)) - 2.5 * Math.max(0, 1 - Math.abs(v - .5) / .045) ** 1.5
 export const TIGHT = 7.4 // 內搭褲比外褲長多少（1 單位約 0.24 公分）
 const CR = (P, n) => { const m = P.length - 1, out = []; for (let j = 0; j <= n; j++) { const f = j / n * m, i = Math.min(m - 1, Math.floor(f)), q = f - i, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(m, i + 2)]; out.push([0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * q + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * q * q + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * q ** 3))) } return out }
 // 袖口的邊線：第幾列 → 離中線多遠（正面、背面）；holeU＝那一點在繞身體一圈的哪裡

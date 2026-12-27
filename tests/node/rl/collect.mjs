@@ -5,8 +5,8 @@ import { mimicEnv } from '../mimic-play.mjs';
 import { makeMimic, MIMIC_P } from '../bots/mimic.mjs';
 import { forward, sample, netFromJSON } from './nn.mjs';
 import { atkFeat, atkAct, srvFeat, srvAct } from './feat.mjs';
-export async function rlEnv(TEAM = 4) {
-  const env = await mimicEnv(TEAM), { sim } = env, { POLICY } = await sim.imp('sim/ai/policy.js');
+export async function rlEnv() {
+  const env = await mimicEnv(), { sim } = env, { POLICY } = await sim.imp('sim/ai/policy.js');
   return { ...env, POLICY };
 }
 // nets：{atk, srv}（JSON 或已還原的）；opts.greedy：每次挑機率最高的（評估用）；opts.diff：電腦難度
@@ -32,7 +32,7 @@ export function collect(env, netsIn, { N = 2, seed0 = 1, diff = 'normal', greedy
       for (let i = rally.length - 1, g = 1; i >= 0; i--, g *= gamma) { const s = rally[i]; out[s.k].push({ x: s.x, a: s.a, R: (s.imm ?? 0) + RW.wFinal * r * g - RW.wRep * s.rep }); } rally = []; } return orig(w, why); };
   try {
     for (let m = 0; m < N; m++) {
-      reseed(seed0 + m); MATCH.mode = 'free'; S.diff = diff; S.win = 25; S.team = 4; S.learnAI = 0; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; newGame(); rally = [];
+      reseed(seed0 + m); MATCH.mode = 'free'; S.diff = diff; S.win = 25; S.learnAI = 0; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; newGame(); rally = [];
       const MB = makeMimic(G, MIMIC_P);
       hist = { atk: [], srv: [] };
       for (let f = 0; f < 60 * 60 * 30; f++) { MB.think(); if (!sim.step() || W.state === 'over') break; if (W.state !== 'play' && rally.length && W.state !== 'point') { rally = []; pd = null; }

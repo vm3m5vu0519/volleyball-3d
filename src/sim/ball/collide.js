@@ -1,6 +1,6 @@
 // 球和場景的互動：彈跳、滾動、撞網、撞牆、死球
 import { clamp } from '../../core/math.js';
-import { BR, G, M, NETH } from '../../data/court.js';
+import { BR, G, GYM, M, NETH } from '../../data/court.js';
 import { HOOKS } from '../hooks.js';
 import { IO } from '../ports.js';
 import { PRES } from '../pres.js';
@@ -10,11 +10,7 @@ export const BALL_E=.64;export const ROLLF=.55;
 export function standH(x,z){return 0;const W=M.wid,HF=M.half;let h=0;
   const az=Math.abs(z)-(W+6.5);if(az>-.475&&Math.abs(x)<22)h=Math.max(h,.5+Math.min(12,Math.floor((az+.475)/.95))*.5);
   const ax=Math.abs(x)-(HF+8);if(ax>-.475&&Math.abs(z)<15)h=Math.max(h,.5+Math.min(10,Math.floor((ax+.475)/.95))*.5);return h;}
-export function ballSnd(v,kind){if(WORLD.time-PRES.bounceSnd<.05||v<.5)return;PRES.bounceSnd=WORLD.time;const k=clamp(v/9,.12,1);
-  if(kind==='net')IO.play((o,t)=>{for(let i=0;i<4;i++)IO.nz(o,t+i*.03,.05,'bandpass',600+i*90,2,.3*k*(1-i*.15));},1);
-  else if(kind==='wall')IO.play((o,t)=>{IO.tn(o,t,90,40,.14,.7*k);IO.nz(o,t,.06,'lowpass',500,.8,.5*k);},1);
-  else if(kind==='body')IO.play((o,t)=>{IO.tn(o,t,180,90,.07,.45*k);IO.nz(o,t,.03,'lowpass',1400,.8,.4*k);},1);
-  else IO.play((o,t)=>{IO.tn(o,t,120+40*k,50,.13,.75*k);IO.nz(o,t,.04,'lowpass',1000,.8,.55*k);},1);}
+export function ballSnd(v,kind){if(WORLD.time-PRES.bounceSnd<.05||v<.5)return;PRES.bounceSnd=WORLD.time;IO.SFX.bounce(v,kind);}
 // 球的旋轉（給畫面用）：落地時變成滾動，空中保留
 export function spinRoll(b){const r=BRV;b.wx=b.vz/r;b.wz=-b.vx/r;b.wy=(b.wy||0)*.8;}
 // 共用的碰撞：回傳 'wall' 表示撞到場邊（比賽中算出界），'floor' 表示落地
@@ -22,10 +18,10 @@ export function ballCollide(b,dt,dead){let ev=null;const W=M.wid,HF=M.half;
   // 網子（軟）：只在死球時處理；比賽中的掛網、攔網由 crossNet 判定
   if(dead&&b.px!==undefined&&b.px*b.x<=0&&b.px!==b.x&&b.y>NETH-1-BRV&&b.y<NETH+BRV&&Math.abs(b.z)<W+.8){const v=Math.abs(b.vx);if(typeof IO.netHit==='function')IO.netHit(b.z,b.y,clamp(b.vx,-12,12)*.8);b.x=Math.sign(b.px||1)*BRV;b.vx*=-.18;b.vy*=.6;b.vz*=.6;ballSnd(v*.6,'net');}
   // 網柱
-  for(const s of[-1,1]){const dz=b.z-s*(W+.9),dx=b.x,d=Math.hypot(dx,dz),R=.06+BRV;if(d<R&&b.y<2.6){const nx=dx/(d||1),nz=dz/(d||1),vn=b.vx*nx+b.vz*nz;b.x=nx*R;b.z=s*(W+.9)+nz*R;if(vn<0){b.vx-=(1+.55)*vn*nx;b.vz-=(1+.55)*vn*nz;ballSnd(-vn,'wall');ev='wall';}}}
+  for(const s of[-1,1]){const dz=b.z-s*(W+.9),dx=b.x,d=Math.hypot(dx,dz),R=.06+BRV;if(d<R&&b.y<2.6){const nx=dx/(d||1),nz=dz/(d||1),vn=b.vx*nx+b.vz*nz;b.x=nx*R;b.z=s*(W+.9)+nz*R;if(vn<0){b.vx-=(1+.55)*vn*nx;b.vz-=(1+.55)*vn*nz;ballSnd(-vn,'pole');ev='wall';}}}
   // 廣告牆（高 0.9 公尺的軟墊）
   // 體育館的牆（下段軟墊吸收較多，上段硬牆彈得較遠）、天花板
-  const G_=window.GYM||{W:W+M.gz,L:HF+M.gx,H:11},wz=G_.W-BRV-.16,wx=G_.L-BRV-.16;
+  const G_=GYM,wz=G_.W-BRV-.16,wx=G_.L-BRV-.16;
   if(Math.abs(b.z)>wz&&Math.abs(b.pz??b.z)<=wz+.01){const v=Math.abs(b.vz),e=b.y<2.2?.4:.6;b.z=Math.sign(b.z)*wz;b.vz*=-e;b.vx*=.85;ballSnd(v,'wall');ev='wall';}
   if(Math.abs(b.x)>wx&&Math.abs(b.px??b.x)<=wx+.01){const v=Math.abs(b.vx),e=b.y<2.2?.4:.6;b.x=Math.sign(b.x)*wx;b.vx*=-e;b.vz*=.85;ballSnd(v,'wall');ev='wall';}
   if(b.y>G_.H-.9-BRV&&b.vy>0){b.y=G_.H-.9-BRV;b.vy*=-.5;ballSnd(Math.abs(b.vy)*2,'wall');ev=ev||'wall';}

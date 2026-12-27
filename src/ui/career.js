@@ -130,7 +130,7 @@ export function renderCareer(){const box=$('crBody');if(!box)return;const c=CAR.
     <div class="cgDock">${panelHTML(c)}</div>
     </div>`;CRU.pops=[];}
 // 記下這次做了什麼、跳出哪些數字，順便出聲音
-function did(act,note,out){CRU.act=act;CRU.note=note;CRU.last=outText(out);CRU.pops=popsOf(out);CRU.react=null;CRU.news=null;CRU.quit=false;CRU.more=false;CRU.book=false;const good=CRU.pops.some(p=>p.big&&p.up);try{(good?SFX.point:act==='train'||act==='scrim'?SFX.spike:SFX.call)();}catch(e){}}
+function did(act,note,out){CRU.act=act;CRU.note=note;CRU.last=outText(out);CRU.pops=popsOf(out);CRU.react=null;CRU.news=null;CRU.quit=false;CRU.more=false;CRU.book=false;const good=CRU.pops.some(p=>p.big&&p.up);try{(good?SFX.talent:act==='train'||act==='scrim'?SFX.spike:SFX.call)();}catch(e){}}
 // 做一件事 → 存檔 → 有劇情的事件（宿敵）先播劇情再讓玩家選
 function carDo(c,id,arg){const w=c.week,r=carAct(c,id,arg);if(!r.ok)return;did(id,`第 ${w} 週：${CAR_ACT[id].name}`,r.out);CRU.pick='';carSave();renderCareer();const e=carEvent(c);if(e&&e.scene)setTimeout(()=>{if(CAR.cur===c&&c.pend)playStory(e.scene,null);},700);}
 function startMatch(){const c=CAR.cur;if(!c||!carIsMatch(c))return;CRU.news=null;CRU.react=null;MATCH.mode='tour';MATCH.school=carSchool(c);MATCH.career=true;MATCH.boost=carBoost(c);MATCH.mateBoost=carMateBoost(c);show('vPrep');}

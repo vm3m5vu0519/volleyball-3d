@@ -9,7 +9,7 @@ import { mouseRecent } from '../input/spin.js';
 import { S, saveS } from '../model/settings.js';
 import { netQuiet } from './rejoin.js';
 import { NET } from './session.js';
-import { NET_BUF, NET_DT, deser } from './snapshot.js';
+import { NET_BUF, NET_DT, NET_FX, NET_G, deser } from './snapshot.js';
 import { netSend } from './transport.js';
 import { newBall } from '../sim/ball/physics.js';
 import { say } from '../sim/feedback.js';
@@ -23,17 +23,14 @@ import { syncSeg } from '../ui/settings.js';
 import { CAMN } from '../view/camera.js';
 
 export function netPlayEv(ev){for(const [name,args] of ev||[]){const a=args.map(deser);try{
-  const f=name.startsWith('SFX.')?SFX[name.slice(4)]:({burst:HOOKS.burst,hitFx:typeof HOOKS.hitFx==='function'?HOOKS.hitFx:null,blockFx:typeof HOOKS.blockFx==='function'?HOOKS.blockFx:null,landFx:typeof HOOKS.landFx==='function'?HOOKS.landFx:null})[name];
-  if(f)(f.__orig||f).apply(null,a);}catch(e){}}}
+  const f=name.startsWith('SFX.')?SFX[name.slice(4)]:NET_FX.includes(name)?HOOKS[name]:null;
+  if(typeof f==='function')(f.__orig||f).apply(null,a);}catch(e){}}}
 export function netApply(m){
   for(const p of WORLD.players){p.ox=p.x;p.oy=p.y;p.oz=p.z;p.oyaw=p.yaw;}
   (m.P||[]).forEach((d,i)=>{const p=WORLD.players[i];if(!p)return;for(const k in d)p[k]=deser(d[k]);});
   if(m.B){if(!WORLD.ball)WORLD.ball=newBall();WORLD.ball.ox=WORLD.ball.x;WORLD.ball.oy=WORLD.ball.y;WORLD.ball.oz=WORLD.ball.z;for(const k in WORLD.ball)if(!(k in m.B)&&k!=='trail'&&k!=='ox'&&k!=='oy'&&k!=='oz')delete WORLD.ball[k];
     for(const k in m.B)WORLD.ball[k]=deser(m.B[k]);WORLD.ball.trail=WORLD.ball.trail||[];WORLD.ball.trail.push({x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z});if(WORLD.ball.trail.length>30)WORLD.ball.trail.shift();}
-  const G=m.G||{};
-  if('state' in G)WORLD.state=G.state;if(G.score)WORLD.score=G.score;if('serveTeam' in G)WORLD.serveTeam=G.serveTeam;if('server' in G)WORLD.server=deser(G.server);
-  if('stT' in G)WORLD.stT=G.stT;if('time' in G)WORLD.time=G.time;if('slowT' in G)PRES.slowT=G.slowT;if('hitstop' in G)PRES.hitstop=G.hitstop;if('shake' in G)PRES.shake=G.shake;if('flash' in G)PRES.flash=G.flash;
-  if(G.msgs)PRES.msgs=G.msgs;if('SERIAL' in G)WORLD.SERIAL=G.SERIAL;if(G.lastLand)WORLD.lastLand=G.lastLand;if('ballPop' in G)PRES.ballPop=G.ballPop;
+  {const G=m.G||{};for(const k in NET_G)if(k in G)NET_G[k][k]=deser(G[k]);}
   WORLD.PC={}; /* 落點預測的暫存要清掉：成員端不跑模擬，沒清的話落點圈、舉球位置會一直停在舊的地方 */
   netPlayEv(m.ev);}
 // ── 本機預測自己的移動 ──

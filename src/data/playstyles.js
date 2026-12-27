@@ -3,6 +3,8 @@
 //   現在每個人有固定的打法（看得出習慣、可以針對），每隊有戰術（進攻分配、發球策略、防守站位）。
 //   參考真實排球的球員類型和戰術（強力主攻／技巧型、讀球／賭跳攔網、周邊／上提防守、追人／壓深／短發）。
 //   欄位：shot＝各球路的倍率、add＝各球路額外加的權重（sim/ai/planner.js）；jsrv＝選跳發的倍率；hunt＝發球專找弱點；tempo＝愛打快的；blk＝起跳攔網的倍率
+import { mapCh } from './chars/index.js';
+
 export const PSTYLE={
   bal:{name:'均衡',icon:'均',col:'#b8c4d8',desc:'什麼球都打，沒有明顯的習慣'},
   power:{name:'重砲',icon:'砲',col:'#ff6b3d',desc:'幾乎都用力扣、打長球，很少吊球；發球愛用跳發',shot:{power:1.9,deep:1.4,tip:.3,roll:.3,short:.7,cut:.7},jsrv:1.8},
@@ -12,11 +14,10 @@ export const PSTYLE={
   safe:{name:'穩健',icon:'穩',col:'#3ee0a0',desc:'不冒險：多打長球和兩人中間，發球求穩不失誤',shot:{deep:1.6,seam:1.5,line:.6,cut:.6,tool:.7},jsrv:.3},
   wall:{name:'攔網狂',icon:'牆',col:'#9ab0ff',desc:'什麼球都跳起來攔，攔網起跳比別人積極',blk:1.3,shot:{power:1.2,tool:1.2}},
   hunter:{name:'發球獵人',icon:'獵',col:'#ffb020',desc:'發球專找一傳最差的人和兩人中間的縫',hunt:1,jsrv:1.2}};
-export const PSTYLE_IDS=Object.keys(PSTYLE);
 // 每個位置選得到的打法
 export const ROLE_PSTYLE={oh:['bal','power','tech','angle','tempo','safe','hunter'],op:['bal','power','tech','angle','safe','wall','hunter'],mb:['bal','tempo','wall','power','safe'],set:['bal','tech','safe','hunter','wall']};
-// 12 名角色模板原本的打法（照他的類型）
-export const CHAR_PSTYLE={oh1:'power',oh2:'angle',oh3:'safe',mb1:'wall',mb2:'tempo',mb3:'bal',op1:'tempo',op2:'power',op3:'safe',s1:'safe',s2:'tech',s3:'hunter'};
+// 12 名角色模板原本的打法（照他的類型，寫在 data/chars/<代號>.js 的 ps）
+export const CHAR_PSTYLE=mapCh('ps');
 export const psOf=p=>PSTYLE[p&&p.ps]||PSTYLE.bal;
 // 球隊戰術：三個方向各選一種
 export const TACTICS={

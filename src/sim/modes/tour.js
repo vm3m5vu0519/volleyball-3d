@@ -1,5 +1,4 @@
 // 全國大賽：照學校資料（data/tournament.js）建立對手——特殊敵人（王牌）套外型、名字、特質；多局制
-import { CHAR_SKIN } from '../../data/skins.js';
 import { SCHOOLS } from '../../data/tournament.js';
 import { TRAITS, TRAIT_CAP } from '../../data/traits.js';
 import { jumpHeight } from '../../model/mechanics.js';
@@ -11,7 +10,7 @@ export const school=()=>MATCH.mode==='tour'?SCHOOLS[MATCH.school]||null:null;
 // 一位球員套上特質（能力加成，最多 TRAIT_CAP）
 export function addTraits(p,ids){p.traits=(ids||[]).filter(id=>TRAITS[id]);const st=Object.assign({},p.st);
   for(const id of p.traits)for(const k in TRAITS[id].st)st[k]=Math.min(TRAIT_CAP,(st[k]||5)+TRAITS[id].st[k]);p.st=st;p.jumpH=jumpHeight(st);}
-// 對手隊：每位特殊敵人換到同位置的第一個空位（6 人制有兩個同位置時用第一個）
+// 對手隊：每位特殊敵人換到同位置的第一個空位
 export function applySchool(){const S=school();if(!S)return;const opp=team(1-WORLD.ME),used=new Set();
   for(const s of S.stars||[]){const p=opp.find(x=>x.role===s.role&&!used.has(x));if(!p)continue;used.add(p);
     p.ch=Object.assign({},findChar(s.look),{name:s.name});p.name=s.name;p.ace=true;p.star={title:s.title||'',quote:s.quote||'',school:S.name};

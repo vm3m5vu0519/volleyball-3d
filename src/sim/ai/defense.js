@@ -10,7 +10,6 @@
 import { clamp } from '../../core/math.js';
 import { TIPR } from '../../data/balance.js';
 import { M } from '../../data/court.js';
-import { backRow, is6 } from '../rules/rotation.js';
 import { sd } from '../world.js';
 
 const HITX=.9,BLKW=.5,CLAIM=2.4;   // 擊球點離網、一位攔網手擋住的半寬、玩家離一塊多近算他在守
@@ -26,7 +25,7 @@ function assign(ps,zs,cost){let best=null,bc=1e9;const used=zs.map(()=>0),cur=[]
 // t 隊防守；hz 攻手左右位置；blk 攔網手（電腦用要去的位置、已經跳起來或玩家用實際位置）；def 沒攔網的人（含玩家）
 // o：{up 攻手已經起跳、TD 攻手習慣、free 看出是推球、memo 上一格選的區域（避免在兩塊之間來回換）}
 // 回傳 [{p,d,z,k}]：每位電腦防守者要去的位置
-export function defPlan(t,hz,blk,def,o={}){if(is6())return defPlan6(t,hz,def,o);const sdt=sd(t),Z=defZones(hz),bz=blk.map(b=>b.human||b.y>0?b.z:(b.tz??b.z));
+export function defPlan(t,hz,blk,def,o={}){const sdt=sd(t),Z=defZones(hz),bz=blk.map(b=>b.human||b.y>0?b.z:(b.tz??b.z));
   const cover=(d,z)=>{const zn=hz+(z-hz)*HITX/(HITX+d);return bz.some(b=>Math.abs(b-zn)<BLKW);};
   for(const zn of Z){zn.sh=!zn.soft&&cover(zn.d,zn.z);
     if(zn.soft)zn.w*=(bz.length?1.25:.6)*(1+TIPR.fwd*Math.max(0,(o.tipM||0)-TIPR.fwd0)/(1-TIPR.fwd0));else if(zn.sh)zn.w*=.55;
@@ -51,15 +50,4 @@ export function defPlan(t,hz,blk,def,o={}){if(is6())return defPlan6(t,hz,def,o);
   const dist=(p,zn)=>Math.hypot(p.x-sdt*zn.d,p.z-zn.z),out=[];
   const put=(ps,zs)=>{ps=ps.slice(0,zs.length);const a=assign(ps,zs,dist);if(a)ps.forEach((p,i)=>{const zn=zs[a[i]];out.push({p,d:zn.d,z:clamp(zn.z,-M.wid+.3,M.wid-.3),k:zn.k});});};
   put(ai,choose(ai.length,()=>true));
-  return out;}
-// 6 人制：後排三人守後場三塊（整體往斜線那邊偏），沒攔網的前排守網前。位置沿用原本量過的站法——
-//   試過跟 4 人制一樣照攔網的影子動態挑區域，大量模擬扣球直接得分率從 26% 變成 28～32%（短斜線 19%→42%），所以先不用；
-//   只加上「玩家站在哪一塊，電腦就去補別塊」和「總跑動距離最短的排法」
-function defPlan6(t,hz,def,o){const sdt=sd(t),Z=[{k:'L',d:7.4,z:clamp(-hz*.3-3,-3.9,-2)},{k:'mid',d:8.1,z:clamp(-hz*.3,-1.4,1.4)},{k:'R',d:7.4,z:clamp(-hz*.3+3,2,3.9)}];
-  for(const zn of Z){if(o.TD){zn.d+=(o.TD.d-zn.d)*o.TD.c*.12;zn.z+=(o.TD.z-zn.z)*o.TD.c*.12;}if(o.free)zn.d=Math.min(zn.d,5.6);if(zn.k==='mid'&&(o.tipM||0)>TIPR.crowd){zn.d=4.6;zn.z=hz*.4;} /* 一直吊球：中間那位站到攔網後面 */}
-  for(const g of o.guess?[o.guess,o.guess.g2]:[])if(g){const gd=clamp(g.d,1.5,M.half-.6),gz=clamp(g.z,-M.wid+.5,M.wid-.5);let bi=0,bd=1e9;Z.forEach((zn,i)=>{if(zn.k==='guess')return;const dd=Math.hypot(zn.d-gd,zn.z-gz);if(dd<bd){bd=dd;bi=i;}});Z[bi]={k:'guess',d:gd,z:gz};} /* 猜落點：離那一格最近的後排改站過去 */
-  for(const h of def.filter(p=>p.human&&backRow(p))){let bi=-1,bd=CLAIM;Z.forEach((zn,i)=>{const dd=Math.hypot(h.x-sdt*zn.d,h.z-zn.z);if(dd<bd){bd=dd;bi=i;}});if(bi>=0)Z.splice(bi,1);}
-  const ai=def.filter(p=>!p.human),bk=ai.filter(backRow).slice(0,Z.length),out=[],a=bk.length?assign(bk,Z,(p,zn)=>Math.hypot(p.x-sdt*zn.d,p.z-zn.z)):null;
-  if(a)bk.forEach((p,i)=>{const zn=Z[a[i]];out.push({p,d:zn.d,z:zn.z,k:zn.k});});
-  for(const p of ai)if(!backRow(p))out.push({p,d:3.3+(TIPR.off6-3.3)*(1-Math.min(1,(o.tipM||0)*1.5)),z:clamp(p.z*.5-hz*.2,-3,3),k:'tip'});
   return out;}

@@ -1,22 +1,21 @@
 // 發球：拋球、跳發、跳飄、站飄、平飄
 import { SRV_ULT } from '../../data/skilltree.js';
 import { clamp, rnd } from '../../core/math.js';
-import { BR, COL, G, HANDUP, M, NETH, SRVY } from '../../data/court.js';
-import { TS, pr, skM } from '../../model/loadout.js';
+import { BR, G, HANDUP, M, NETH, SRVY } from '../../data/court.js';
+import { TS } from '../../model/loadout.js';
 import { floatServeSpeedBase, jumpFloatBase, jumpServeSpeedBase, servePower } from '../../model/mechanics.js';
 import { humanAim } from './aim.js';
 import { openAt, openSpot } from '../ai/react.js';
-import { driveTo, lobTo, stepB } from '../ball/physics.js';
+import { driveTo, lobTo, predict, stepB } from '../ball/physics.js';
 import { doShake, pop, say, sayTo, sigFx } from '../feedback.js';
 import { HOOKS } from '../hooks.js';
-import { blame, ms, pfx } from '../modes/stats.js';
+import { ms, pfx } from '../modes/stats.js';
 import { IO } from '../ports.js';
-import { skTake } from '../skills/runtime.js';
-import { is6, overlapTeam } from '../rules/rotation.js';
+import { K, KP, kDone } from '../skills/kit.js';
 import { WORLD, sd, team, tnet } from '../world.js';
 import { hasT } from '../traits.js';
 import { SKY_APEX, skyKind } from '../feats/effects.js';
-import { featHas, featSrv } from '../feats/state.js';
+import { featHas } from '../feats/state.js';
 import { FEAT, SRV_FEATS } from '../../data/feats.js';
 import { psOf } from '../../data/playstyles.js';
 import { learnOn, learnSrvAim } from '../ai/learned.js';
@@ -74,33 +73,33 @@ export function doServe(p,kind,q){kind=skyKind(p,kind);if(FEAT[p.srvType]&&!feat
   }
   // 時機越差，落點散得越開：PERFECT 幾乎打在準星上，BAD 可能偏 1.5 公尺以上
   if(hasT(p,'server'))q=Math.max(q,.85); // 發球怪物：發球時機幾乎都很好
-  WORLD.ball.srvUlt=p.skOn==='ace'&&SRV_ULT[kind]?{k:kind,p}:null; /* 要在 skTake 之前設好：畫面特效（HOOKS.skillUse）照這個決定顏色和樣子 */
+  const kC={kind,d,z,bz:WORLD.ball.z};WORLD.ball.srvUlt=KP(p,'srv',kC).ult&&SRV_ULT[kind]?{k:kind,p}:null; /* 要在用掉技能（K）之前設好：畫面特效（HOOKS.skillUse）照這個決定顏色和樣子 */
   if(p.zone)q=Math.max(q,.96); // 覺醒：發球品質拉滿
-  const SKa=skTake(p,['ace']),am=SKa?skM(p,'ace'):0;if(SKa){q=Math.max(q,.92);const U=SRV_ULT[kind];pop(p,(U?U.name:'重砲發球')+'！',U?U.col:TS.ace.col);if(U){WORLD.ball.trailC=U.col;say(`${p.ch.name}：${U.name}！`,U.col,true);}}
-  const sc=Math.pow(1-q,1.5)*(kind==='jump'?3:2.4)*(1-.12*pr(p,'s_serve'));d+=(rnd()-.5)*sc;z+=(rnd()-.5)*sc*.8;
-  const sv=(1+.02*pr(p,'s_serve'))*(1+.1*am)*(hasT(p,'server')?1.07:1);
+  const X=K(p,'srv',kC),AK=X.act&&TS[X.act[0]],SKa=!!X.ult;if(X.floor)q=Math.max(q,X.floor);if(SKa)q=Math.max(q,.92);if(AK)WORLD.ball.trailC=AK.col;
+  if(SKa&&SRV_ULT[kind]){const U=SRV_ULT[kind];pop(p,U.name+'！',U.col);WORLD.ball.trailC=U.col;say(`${p.ch.name}：${AK?AK.name+'・':''}${U.name}！`,U.col,true);}WORLD.ball.kPress=(X.press||0)+(X.spd||0)*.5; /* 球速快也比較難接：弧線要過網，球速本身加不了多少 */
+  const sc=Math.pow(1-q,1.5)*(kind==='jump'?3:2.4)*Math.max(0,1-(X.aim||0));d+=(rnd()-.5)*sc;z+=(rnd()-.5)*sc*.8;
+  const sv=(1+(X.spd||0))*(hasT(p,'server')?1.07:1);
   WORLD.ball.srvFx=fx;if(fx){d=clamp(d,4,8.2);z=clamp(z,-M.wid+.7,M.wid-.7);say(`${p.ch.name}：${FEAT[fx].name}！`,FEAT[fx].col,true);WORLD.ball.trailC=FEAT[fx].col;}
-  if(kind==='jump'){let spd=jumpServeSpeedBase(p)*(.85+.25*q)*sv*(fx?.92:1);setSpin(fx,t);spinDrive(so*d,z,spd);if(!p.human)for(let i=0;i<6&&netY()<NETH+.3;i++){spd*=.95;d=Math.min(d+.25,8.6);spinDrive(so*d,z,spd);} /* AI 跳發：過網太低就稍微放慢、打深一點 */WORLD.ball.power=servePower(p);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',12,3);doShake(.2);IO.SFX.spike();if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q,'air',0,false);}
+  if(kind==='jump'){let spd=jumpServeSpeedBase(p)*(.85+.25*q)*sv*(fx?.92:1);setSpin(fx,t);if(X.spd&&!fx)WORLD.ball.spT=X.spd*3; /* 發得更快：加上旋，過網才往下掉，才能打得又快又不出界 */if(X.bend&&!fx){WORLD.ball.spS=(z>WORLD.ball.z?-1:1)*so*.7;WORLD.ball.spX=sd(t);} /* 技能「過網後往旁邊彎」：落點還是瞄準的地方，路線是弧線 */spinDrive(so*d,z,spd);if(!p.human)for(let i=0;i<6&&netY()<NETH+.3;i++){spd*=.95;d=Math.min(d+.25,8.6);spinDrive(so*d,z,spd);} /* AI 跳發：過網太低就稍微放慢、打深一點 */WORLD.ball.power=servePower(p);HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ffd23f',12,3);doShake(.2);IO.SFX.spike();if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q,'air',0,false);}
   else{if(typeof IO.fxSpawn==='function'){IO.fxSpawn({tex:'ring',col:'#ffffff',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,s0:.15,s1:1.2,life:.28,a:.8});IO.fxSpawn({tex:'glow',col:'#ffffff',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,s0:.7,s1:.2,life:.12,depth:false});}
     d=Math.max(d,2.5);driveTo(so*d,z,floatServeSpeedBase(p)*sv);WORLD.ball.drive=false;
     // 弧度至少要高過網子 0.35 公尺：落點很近網時自動把弧線拉高
     // 跳飄：跳起來在高點打，弧線最平、飄得最兇；平飄：站著打，弧度低；一般飄球：弧度高
-    let ap=srvApex(kind,WORLD.ball.y);if(kind==='sky'){d=clamp(d,3.5,8);say(`${p.ch.name}：天花板發球！`,'#7ad7ff',true);WORLD.ball.trailC='#7ad7ff';}const fl=kind==='sky'?0:((kind==='jf'?jumpFloatBase(p):1)+(SKa?.3*am:0))*(hasT(p,'floater')?1.12:1)*(SKa&&kind==='stand'?1.25:SKa&&kind==='jf'?1.12:1);
+    let ap=srvApex(kind,WORLD.ball.y);if(X.spd&&kind!=='sky')ap=WORLD.ball.y+Math.max(.08,(ap-WORLD.ball.y)/((1+X.spd)*(1+X.spd))); /* 飄球的快慢看弧度：弧線壓平就更快到（過不了網下面會自己抬高） */if(kind==='sky'){d=clamp(d,3.5,8);say(`${p.ch.name}：天花板發球！`,'#7ad7ff',true);WORLD.ball.trailC='#7ad7ff';}const fl=kind==='sky'?0:((kind==='jf'?jumpFloatBase(p):1)+(SKa?.3:0)+(X.flt||0))*(hasT(p,'floater')?1.12:1)*(SKa&&kind==='stand'?1.25:SKa&&kind==='jf'?1.12:1);
     if(kind==='jf')d=Math.max(d,5.2);
-    for(let i=0;i<14;i++){lobTo(so*d,0,z,ap);WORLD.ball.float=fl;if(kind==='sky'||netY()>NETH+.3)break;ap+=.2;}
-    WORLD.ball.float=fl;WORLD.ball.fbk={s:rnd()<.5?-1:1,drop:rnd()<.3?1:rnd()<.5?.5:0};IO.SFX.hit();if(kind==='jf'){doShake(.08);if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q*.6,'air',0,false);}}
+    WORLD.ball.spS=WORLD.ball.spT=0;if(X.bend&&kind!=='sky'){WORLD.ball.spS=(z>WORLD.ball.z?-1:1)*so*.4;WORLD.ball.spX=sd(t);}
+    for(let i=0;i<(X.spd?40:14);i++){lobTo(so*d,0,z,ap);if(WORLD.ball.spS){let ax=so*d,az=z;for(let j=0;j<5;j++){const L=predict(BR);if(!L)break;ax+=(so*d-L.x)*.9;az+=(z-L.z)*.9;lobTo(ax,0,az,ap);}}WORLD.ball.float=fl;if(kind==='sky'||netY()>NETH+(X.spd?.3-Math.min(.14,X.spd):.3))break;ap+=X.spd?.05:.2;}
+    WORLD.ball.float=fl;WORLD.ball.fbk={s:rnd()<.5?-1:1,drop:rnd()<.3?1:rnd()<.5?.5:0};IO.SFX.palm();if(kind==='jf'){doShake(.08);if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q*.6,'air',0,false);}}
   WORLD.ball.lastTeam=t;WORLD.ball.lastP=p;WORLD.ball.touches=0;WORLD.ball.cool=.3;WORLD.state='play';WORLD.ball.hitK='srv';WORLD.ball.prevHit=null;WORLD.ball.prevP=null;ms(p,'srv');pfx(p,'pow',1);if(kind==='jump'||kind==='jf')pfx(p,'jmp',1.5);p.swing=jumpSrv(kind)?.35:.5;p.pose=jumpSrv(kind)?'spike':'serve';IO.actKey(p,'serve',.1);
   if(q>.5)sigFx(p,'srv',WORLD.ball);
-  const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,SERVEN[fx||kind]+' '+lab[0],lab[1]);
-  // 6 人制：發球那一刻檢查站位重疊（前後、左右順序），重疊的隊伍失分
-  if(is6()){const bt=overlapTeam();if(bt!==null){blame({team:bt});HOOKS.point(1-bt,`${COL[bt].name}站位重疊犯規`);}}}
+  const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,SERVEN[fx||kind]+' '+lab[0],lab[1]);kDone(p,'srv',{q});}
 
 
 // 發球輔助線：照目前的準星和發球類型，算出「時機完美」時的球路和落點（不含飄球的晃動和時機誤差；實際發球會因為時機散開）
 // 和 doServe 用同一套算法（driveTo／lobTo＋過網高度修正），算完把球的狀態還原
 export function srvPreview(p,kind){const B=WORLD.ball;if(!B)return null;
   const sv={x:B.x,y:B.y,z:B.z,vx:B.vx,vy:B.vy,vz:B.vz,drive:B.drive,float:B.float,spS:B.spS,spT:B.spT},pc=WORLD.PC;
-  const t=p.team,so=sd(1-t),a=humanAim(t),k=1+.02*pr(p,'s_serve');let d=a.d,z=a.z,c=srvContact(p,kind);
+  const t=p.team,so=sd(1-t),a=humanAim(t),k=1+(KP(p,'srv',{kind,d:a.d,z:a.z,bz:p.z}).spd||0);let d=a.d,z=a.z,c=srvContact(p,kind);
   // 球已經拋出去：擊球點看球本身（拋的時候就決定了會落到哪裡），不能再用球員現在的位置推——跳發、跳飄的人會往前助跑，
   // 用人的位置算，輔助線的起點和落點會一路被帶著跑（實測跳發起點偏 1.4 公尺）。球已經低於擊球高度就從球現在的位置出發
   if(B.toss){const dd=B.vy*B.vy-2*G*(c.y-B.y);if(dd>0&&B.y<=c.y+3){const tt=(B.vy+Math.sqrt(dd))/G;c={x:B.x+B.vx*tt,y:c.y,z:B.z+B.vz*tt};}else c={x:B.x,y:B.y,z:B.z};}

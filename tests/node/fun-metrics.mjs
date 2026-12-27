@@ -11,10 +11,10 @@ import { mimicEnv } from './mimic-play.mjs';
 import { makeMimic, MIMIC_P } from './bots/mimic.mjs';
 import { installPolicy } from './rl/runtime.mjs';
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
-const N = +opt('--n', 10), DIFF = opt('--diff', 'normal'), LEARN = +opt('--learn', 0), JSONOUT = opt('--json', null), TEAM = +opt('--team', 4);
+const N = +opt('--n', 10), DIFF = opt('--diff', 'normal'), LEARN = +opt('--learn', 0), JSONOUT = opt('--json', null);
 const best = fs.existsSync('out/recordings/mimic-best.json') ? JSON.parse(fs.readFileSync('out/recordings/mimic-best.json', 'utf8')).params : {};
 const P = { ...MIMIC_P, ...best };
-const env = await mimicEnv(TEAM), { sim, G, newGame, lineup } = env, { W, S, MATCH, HOOKS } = sim;
+const env = await mimicEnv(), { sim, G, newGame, lineup } = env, { W, S, MATCH, HOOKS } = sim;
 const POLF = opt('--policy', null), POL = POLF ? installPolicy(G, (await sim.imp('sim/ai/policy.js')).POLICY, JSON.parse(fs.readFileSync(POLF, 'utf8'))) : null;
 const cell = (d, z) => (d < 3 ? 0 : d < 6 ? 1 : 2) * 3 + (z < -1.5 ? 0 : z > 1.5 ? 2 : 1);
 const H = a => { const n = a.length; if (!n) return NaN; const c = {}; for (const x of a) c[x] = (c[x] || 0) + 1; return -Object.values(c).reduce((s, v) => s + v / n * Math.log2(v / n), 0); };
@@ -23,7 +23,7 @@ const origPoint = HOOKS.point;
 let rally = null, ME = 0;
 HOOKS.point = (w, why) => { if (W.state === 'play' && rally) { rally.win = w === ME ? 1 : 0; rally.why = String(why || '落地').replace(/[A-Za-z0-9一-鿿]+(隊|方)?/, s => s).slice(0, 10); const k = rally.win ? '真人得' : '電腦得'; R.why[k][rally.why] = (R.why[k][rally.why] || 0) + 1; R.rallies.push(rally); rally = null; } return origPoint(w, why); };
 for (let m = 0; m < N; m++) {
-  reseed(900 + m); MATCH.mode = 'free'; S.diff = DIFF; S.win = 25; S.team = TEAM; S.learnAI = LEARN; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; newGame();
+  reseed(900 + m); MATCH.mode = 'free'; S.diff = DIFF; S.win = 25; S.learnAI = LEARN; lineup.prep.side = 0; lineup.prep.role = 'oh'; MATCH.noProf = false; newGame();
   ME = W.ME; if (POL) POL.reset(); const MB = makeMimic(G, P); let lastSer = -1, lastSide = 0, pend = null, lead = 0, changes = 0, run = 0, maxRun = 0, lastSc = '';
   for (let f = 0; f < 60 * 60 * 30; f++) {
     MB.think(); if (!sim.step() || W.state === 'over') break;
