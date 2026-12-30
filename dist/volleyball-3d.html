@@ -36067,7 +36067,7 @@ var Showcase = class {
     if (!this.ok) return;
     faceDrive(this.p, this.R, Math.min(dt, 0.05), {});
     const off2 = this.hairFree();
-    for (let l = Math.min(dt, 0.1); l > 1e-5; l -= 1 / 60) vrmPost(this.R, Math.min(1 / 60, l));
+    for (let l = Math.min(dt, 0.1); l > 1e-5; l -= 1 / 60) vrmPost(this.R, Math.min(1 / 60, l), this.C && !this.C.real ? castAux : void 0);
     for (const [c, r] of off2) c.r = r;
   }
   // 手舉到肩膀以上（指尖轉球）：長髮不要被手臂架起來橫飛，這隻手暫時不擋頭髮
@@ -36158,7 +36158,7 @@ var Showcase = class {
   // 同事骨架的肩胛、扭轉輔助骨頭：用他自己的程式算
   aux() {
     const C2 = this.C, Y = this.Y;
-    if (!C2) return;
+    if (!C2 || !C2.real) return;
     for (const k in C2.S) if (Y.S[k]) C2.S[k].quaternion.copy(Y.S[k].quaternion);
     shLib().helpers(C2.rig);
     for (const k in C2.S) if (!Y.S[k]) C2.B[k].quaternion.copy(C2.S[k].quaternion);

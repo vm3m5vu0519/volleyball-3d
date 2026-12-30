@@ -6,7 +6,7 @@ import { clamp, lerp } from '../core/math.js';
 import { BIO } from '../data/bio.js';
 import { TEMP_SKINS } from '../data/skins.js';
 import { SHOW_POSE } from '../data/showPose.js';
-import { castSetup } from './cast/cast.js';
+import { castAux, castSetup } from './cast/cast.js';
 import { castLib } from './cast/upstream/motion.js';
 import { bodyPose, mirrorBody } from './character/bodyMotion.js';
 import { faceDrive } from './character/faceMotion.js';
@@ -109,7 +109,7 @@ export class Showcase{
     if(R.faceX){let f=this.S.face||'';const F=a&&a.face;if(F)for(const[x,n]of F)if(t>=x)f=n;R.faceX.force=R.faceX.set[f]?f:'';}
     {let e=0;const E=a&&a.eye;if(E)for(const[x,v]of E)if(t>=x)e=v;this.eye+=(e-this.eye)*(1-Math.exp(-dt*16));const y=EU(0,this.eye*9,0);for(const o of this.eyes)o.b.quaternion.copy(o.q).multiply(y);}}
   // 頭髮、衣襬、表情照真正過了多少時間走
-  finish(dt){if(!this.ok)return;faceDrive(this.p,this.R,Math.min(dt,.05),{});const off=this.hairFree();for(let l=Math.min(dt,.1);l>1e-5;l-=1/60)vrmPost(this.R,Math.min(1/60,l));for(const[c,r]of off)c.r=r;}
+  finish(dt){if(!this.ok)return;faceDrive(this.p,this.R,Math.min(dt,.05),{});const off=this.hairFree();for(let l=Math.min(dt,.1);l>1e-5;l-=1/60)vrmPost(this.R,Math.min(1/60,l),this.C&&!this.C.real?castAux:undefined);/* 舊骨架的肩蓋跟比賽用同一套算法 */for(const[c,r]of off)c.r=r;}
   // 手舉到肩膀以上（指尖轉球）：長髮不要被手臂架起來橫飛，這隻手暫時不擋頭髮
   hairFree(){const X=this.R.glb.vx,o=[];if(!X||!X.cols)return o;for(const s of'LR'){const S=this.Y.S,k=sm(-60,30,S['hand'+s].matrixWorld.elements[13]-S['upperArm'+s].matrixWorld.elements[13]);if(k>0)for(const c of X.cols)if(new RegExp(`_${s}_(Upper|Lower)?(Arm|Hand)|_${s}_(Fore|Hand)`,'i').test(c.b.name)){o.push([c,c.r]);c.r*=1-k*.98;}}return o;}
 
@@ -128,7 +128,7 @@ export class Showcase{
     if(g.th>.01){set('f4a',.45,-m*.1,-m*.1,g.th);set('f4b',0,0,-m*.25,g.th);set('f4c',0,0,-m*.2,g.th);}
     const f=sm(.95,1.35,g.curl)*(1-g.v);if(f>0){for(let i=0;i<4;i++){set('f'+i+'a',0,0,-m*(1.2+.05*i),f);set('f'+i+'b',0,0,-m*1.6,f);set('f'+i+'c',0,0,-m*1,f);}set('f4a',.4,-m*.3,-m*.3,f);set('f4b',0,0,-m*.7,f);set('f4c',0,0,-m*.6,f);}}
   // 同事骨架的肩胛、扭轉輔助骨頭：用他自己的程式算
-  aux(){const C=this.C,Y=this.Y;if(!C)return;for(const k in C.S)if(Y.S[k])C.S[k].quaternion.copy(Y.S[k].quaternion);shLib().helpers(C.rig);for(const k in C.S)if(!Y.S[k])C.B[k].quaternion.copy(C.S[k].quaternion);for(const s of'LR')C.B['scapula'+s].position.copy(C.S['scapula'+s].position).multiplyScalar(1/408);}
+  aux(){const C=this.C,Y=this.Y;if(!C||!C.real)return;for(const k in C.S)if(Y.S[k])C.S[k].quaternion.copy(Y.S[k].quaternion);shLib().helpers(C.rig);for(const k in C.S)if(!Y.S[k])C.B[k].quaternion.copy(C.S[k].quaternion);for(const s of'LR')C.B['scapula'+s].position.copy(C.S['scapula'+s].position).multiplyScalar(1/408);}
   // 球跟著手：片段裡球離手多遠，畫面上就離這隻手多遠
   ballStep(q){const b=this.cb,B=this.ball,A=this.act&&this.act.a;B.on=!!b&&b.s>.02&&!!(this.S.ball||A&&A.clip==='spin');if(!B.on)return;const S=this.Y.S,c=shLib().CLIPS[A&&A.clip||this.S.clip].pose(A&&A.clip?this.act.t:this.T%LOOP),o=this.S.mirror?mirrorBody(c):c,off=V();let sum=0;
     for(const s of'LR'){const w=o[s].w,k=sm(175,100,Math.hypot(b.p[0]-w[0],b.p[1]-w[1],b.p[2]-w[2])),h=V().setFromMatrixPosition(S['hand'+s].matrixWorld);off.addScaledVector(h.sub(V().set(...w)),k);sum+=k;}
