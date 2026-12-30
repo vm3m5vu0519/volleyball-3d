@@ -22848,6 +22848,14 @@ function near2(p, R5, mode, c, r, ar) {
       V.n.x = s * 0.6;
       V.n.normalize();
     }
+    if (mode === "over" && ar) {
+      const y = R5.g.rotation.y, m = i ? 1 : -1, x = Math.cos(y), z = -Math.sin(y), e = 0.5 - (V.n.x * x + V.n.z * z) * m;
+      if (e > 0) {
+        V.n.x += x * m * e;
+        V.n.z += z * m * e;
+        V.n.normalize();
+      }
+    }
     if (fore && V.n.y > -0.5) {
       V.n.y = -0.5;
       V.n.normalize();
@@ -23247,7 +23255,7 @@ function contactIK(p, R5, dt) {
       turnClavicle(R5, i ? "L" : "R", V.p, V.t);
       eff(V.p);
     }
-    const top = fit ? 0.8 : 0;
+    const top = fit && mode !== "over" ? 0.8 : 0;
     miss = Math.max(miss, solve(C2, eff, V.t, top, fit && fore));
     if (wa > 0.98) solve(C2, eff, V.t, top, fit && fore);
     if (fore && !fit) tangent(C2, c, r + CT2.ARM, i ? 1 : -1, p, w);

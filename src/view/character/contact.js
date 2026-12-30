@@ -132,7 +132,8 @@ const UU=[0,0],ES=[0,0];let EX=null;
 // 照片段的手形碰球：手（前臂）已經在球旁邊，只沿著「球心→手」的方向移到剛好貼住球面，不改手從哪一邊碰
 function near(p,R,mode,c,r,ar){const fore=mode==='bump'||mode==='dig',s=sd(p.team);for(const i of [0,1]){const C=armChain(R,i);if(!fore){palmOf(C,V.p);UU[i]=1;}else{C.f.getWorldPosition(V.e);C.h.getWorldPosition(V.p);V.a.subVectors(V.p,V.e);UU[i]=clamp(V.b.subVectors(c,V.e).dot(V.a)/Math.max(1e-6,V.a.lengthSq()),.35,1);V.p.copy(V.e).addScaledVector(V.a,UU[i]);}
     if(ar)V.p.add(ar);   // 先把手照「整個人還差多少」移過去，再貼到球面：手跟球的相對位置跟片段一樣，不會兩隻手擠到球的同一邊
-    V.n.subVectors(V.p,c);if(V.n.lengthSq()<1e-6)V.n.set(0,-1,0);V.n.normalize();if(mode==='block'&&V.n.x*s<.6){V.n.x=s*.6;V.n.normalize();}if(fore&&V.n.y>-.5){V.n.y=-.5;V.n.normalize();}V.T[i].copy(c).addScaledVector(V.n,r+(fore?CT.ARM:CT.PALM));}
+    V.n.subVectors(V.p,c);if(V.n.lengthSq()<1e-6)V.n.set(0,-1,0);V.n.normalize();if(mode==='block'&&V.n.x*s<.6){V.n.x=s*.6;V.n.normalize();}if(mode==='over'&&ar){const y=R.g.rotation.y,m=i?1:-1,x=Math.cos(y),z=-Math.sin(y),e=.5-(V.n.x*x+V.n.z*z)*m;if(e>0){V.n.x+=x*m*e;V.n.z+=z*m*e;V.n.normalize();}}/* 托球：兩手各在球的一邊。臨時托球時手還在身體旁邊，照最近的點貼會疊在一起 */
+    if(fore&&V.n.y>-.5){V.n.y=-.5;V.n.normalize();}V.T[i].copy(c).addScaledVector(V.n,r+(fore?CT.ARM:CT.PALM));}
   if(mode==='dig'){const d=[0,1].map(i=>{const C=armChain(R,i);C.h.getWorldPosition(V.p);return V.p.distanceTo(c);});if(Math.abs(d[0]-d[1])>.3)return[d[0]<d[1]?0:1];}   // 單手貼地、滾翻：片段只有一隻手去碰球，另一隻手不動
   return[0,1];}
 const effOf=(C,mode,u)=>mode==='bump'||mode==='dig'||mode==='blockArm'?(o=>foreOf(C,u,o)):(o=>palmOf(C,o));
@@ -228,7 +229,7 @@ export function contactIK(p,R,dt){if(!CT.on||!WORLD.ball||window.__noct)return 0
   if(fore&&!fit){CH.forEach(C=>{C.u.getWorldPosition(V.s);C.f.getWorldPosition(V.e);C.h.getWorldPosition(V.p);V.a.subVectors(V.p,V.e).normalize();V.b.subVectors(V.e,V.s).normalize();V.q.setFromUnitVectors(V.a,V.b);if(w<1){V.q1.set(0,0,0,1).slerp(V.q,w);V.q.copy(V.q1);}rotW(C.f,V.q);});}
   arms.forEach((i,j)=>{const C=CH[j],eff=effOf(C,mode,UU[i]);eff(V.p);
     // 照權重混合：目標＝現在的位置往真正的目標走 w
-    if(!(wa>0))return;V.t.copy(V.p).lerp(V.T[i],wa);if(fit){turnClavicle(R,i?'L':'R',V.p,V.t);eff(V.p);}const top=fit?.8:0;miss=Math.max(miss,solve(C,eff,V.t,top,fit&&fore));
+    if(!(wa>0))return;V.t.copy(V.p).lerp(V.T[i],wa);if(fit){turnClavicle(R,i?'L':'R',V.p,V.t);eff(V.p);}const top=fit&&mode!=='over'?.8:0;/* 托球不限：臨時托球手要從身體旁邊舉到頭上 */miss=Math.max(miss,solve(C,eff,V.t,top,fit&&fore));
     if(wa>.98)solve(C,eff,V.t,top,fit&&fore);   // 第二次修掉手腕、末端點不在一直線上的小誤差
     if(fore&&!fit)tangent(C,c,r+CT.ARM,i?1:-1,p,w);});
   S.miss=miss;return w;}
