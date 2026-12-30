@@ -11,7 +11,7 @@ import { hitHand } from '../character/contact.js';
 import { diveStep } from '../character/diveMotion.js';
 import { faceDrive } from '../character/faceMotion.js';
 import { footRoll } from '../character/footRoll.js';
-import { gmRot, gmStep } from '../character/groundMotion.js';
+import { gmLean, gmRot, gmShift, gmStep, gmSway } from '../character/groundMotion.js';
 import { mvMeet } from '../character/moveStyle.js';
 import { strideOf, stridePhase, strideRate, strideReach } from '../character/stride.js';
 import { TH } from '../renderer.js';
@@ -107,9 +107,12 @@ export function castDrive(p,R,dt,s){const Y=R.glb.body,C=castSetup(R,Y),M=Y.st||
     if(L.down!==undefined&&!s.air&&t>L.down&&s.run&&s.sp>.9)q=castMix(q,castLoco(Y,R,s.sp,M.gd??dt,Kw),bmSmooth(p.human?.13:.18,p.human?.36:.46,t-L.down)*bmSmooth(.9,2.4,s.sp));else Y.lt=0;
     // 跳起來托球：上半身是托球，骨盆和腿照他的跳躍
     if(M.jl!=null&&/^set/.test(k)){const J=BODY_CLIPS.jump,j=castPose(J,M.jl);if(s.air)j.lf=caLift(J,M.jl);q={...q,hp:j.hp,hq:j.hq,lq:j.lq,lf:j.lf};for(const S of'LR')q[S]={...q[S],b:j[S].b,fq:j[S].fq,k:j[S].k,to:j[S].to};}}
+  if(!dv&&!hold&&(k==='loco'||k==='stand'||/^bump/.test(k)&&t<BODY_CLIPS[k].key-.3))q=gmLean(q,GM,1-(R.ct&&R.ct.w||0),k!=='loco');   // 起步往前傾、急停往後壓低、轉向往內側倒（groundMotion.js）
   if(k!=='loco'&&!/^(spike|block|jump)/.test(k))Y.lt=0;
   const cut=dv?dv.cut||k!==M.k&&!(k==='dive2'&&M.k==='dive'):hop||k!==M.k||k!=='loco'&&k!=='stand'&&!/^lose/.test(k)&&Math.abs(t-M.t)>.05+dt*2.5,h=(p.y>0?p.y:0)/Kc,dy=M.air&&!s.air?M.py||0:0;M.py=h;
   if(!dv)q=bmLook(Y,R,q,k,dt,Kw);q=castBlend(C,q,dt,cut||dy>0,k!==M.k?len*(/^(spike|block|set|dive|bump)/.test(k)||M.k==='loco'?1.25:1.9):hop?.2:.12,dy);M.k=k;M.t=t;M.fD=caOld(q);
+  // 身體有重量：骨盆慢半拍跟上場上的位置，腳照樣踩在地上
+  {const g=R.g.position,S=gmSway(GM,g.x,g.z,dt,!dv&&!s.air&&!hold&&!(p.swing>0)&&(k==='loco'||k==='stand'),p.human),a=Math.cos(R.g.rotation.y),n=Math.sin(R.g.rotation.y);if(dv||hold){S.x=g.x;S.z=g.z;S.ox=S.oz=0;S.vx=dv&&M.lp?M.lp.vx:0;S.vz=dv&&M.lp?M.lp.vz:0;}else if(Math.abs(S.ox)+Math.abs(S.oz)>.001){const u=(1-(R.ct&&R.ct.w||0))/Kc;q=gmShift(q,(S.ox*a-S.oz*n)*u,(S.ox*n+S.oz*a)*u);}}
   q=bmPlant(Y,R,q,dt,Kc,dv?!dv.plant:s.air,k,start,GM);if(!dv&&(k==='stand'||k==='loco'))q=bmNeck(q,M);M.last=q;Y.fl=s.air;
   const f={...q,speed:(dv?dv.sp:s.sp)/Kc};C.fx.update(PRES.hitstop>0?0:dt,f);caWrite(Y,C,f,dt);M.air=s.air;
   {const g=R.g.position,l=M.lp;if(dt>0){const v=l&&Math.hypot(g.x-l.x,g.z-l.z)<.4,e=1-Math.exp(-dt*30);M.lp={x:g.x,z:g.z,y:R.g.rotation.y,vx:v?lerp(l.vx,(g.x-l.x)/dt,e):0,vz:v?lerp(l.vz,(g.z-l.z)/dt,e):0};}}}   // 撲出去時從這裡接（diveMotion.js）

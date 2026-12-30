@@ -23690,7 +23690,7 @@ function gmSway(g2, x, z, dt, on2, hu) {
   }
   const n = Math.ceil(Math.min(dt, 0.25) * 60 - 0.01) || 1, h = dt / n;
   for (let i = 1; i <= n; i++) {
-    const tx = far ? x : x - jx * (1 - i / n), tz = far ? z : z - jz * (1 - i / n), ex = tx - S2.x, ez = tz - S2.z, e = Math.hypot(ex, ez);
+    const tx = far ? x : x - jx * (1 - i / n), tz = far ? z : z - jz * (1 - i / n), ex = tx - vx * h - S2.x, ez = tz - vz * h - S2.z, e = Math.hypot(ex, ez);
     let ax = w * w * ex + 2 * w * (vx - S2.vx), az = w * w * ez + 2 * w * (vz - S2.vz);
     const a = Math.hypot(ax, az), m = (on2 ? hu ? 190 : 75 : 240) * (1 + (e / 0.17) ** 2);
     if (a > m) {
@@ -23753,8 +23753,14 @@ function gmLean(q3, g2, w, stand) {
   let o = q3;
   if (a > 0.05) {
     const br = gmSm(0, 0.45, g2.br);
-    o = gmMove(q3, clamp(s * 3, -18, 18), -Math.min(a * lerp(4.5, 6, br), lerp(24, 30, br), Math.max(0, q3.hp[1] - 232)), f > 0 ? 0 : Math.max(f * 3, -18));
-    o = gmTilt(o, gmMul(gmAx(1, 0, 0, f > 0 ? Math.min(f * 3.6, 20) : Math.max(f * 1.5, -8)), gmAx(0, 0, 1, clamp(-s * 2.6, -13, 13))));
+    o = gmMove(q3, clamp(s * 3.4, -22, 22), -Math.min(a * lerp(4.5, 8, br), lerp(24, 44, br), Math.max(0, q3.hp[1] - 232)), f > 0 ? 0 : Math.max(f * 4.4, -26));
+    o = gmTilt(o, gmMul(gmAx(
+      1,
+      0,
+      0,
+      f > 0 ? Math.min(f * 3.6, 20) : Math.max(f * 2.4, -13)
+      /* 急停：上身留在腳後面，重心低才煞得住 */
+    ), gmAx(0, 0, 1, clamp(-s * 3.1, -16, 16))));
   }
   const b = stand ? gmSm(0, 0.7, g2.br) * w : 0;
   if (b > 0.01) {
@@ -29848,6 +29854,7 @@ function castDrive(p, R5, dt, s) {
       for (const S2 of "LR") q3[S2] = { ...q3[S2], b: j[S2].b, fq: j[S2].fq, k: j[S2].k, to: j[S2].to };
     }
   }
+  if (!dv && !hold && (k === "loco" || k === "stand" || /^bump/.test(k) && t < BODY_CLIPS[k].key - 0.3)) q3 = gmLean(q3, GM, 1 - (R5.ct && R5.ct.w || 0), k !== "loco");
   if (k !== "loco" && !/^(spike|block|jump)/.test(k)) Y.lt = 0;
   const cut = dv ? dv.cut || k !== M2.k && !(k === "dive2" && M2.k === "dive") : hop || k !== M2.k || k !== "loco" && k !== "stand" && !/^lose/.test(k) && Math.abs(t - M2.t) > 0.05 + dt * 2.5, h = (p.y > 0 ? p.y : 0) / Kc, dy = M2.air && !s.air ? M2.py || 0 : 0;
   M2.py = h;
@@ -29856,6 +29863,19 @@ function castDrive(p, R5, dt, s) {
   M2.k = k;
   M2.t = t;
   M2.fD = caOld(q3);
+  {
+    const g2 = R5.g.position, S2 = gmSway(GM, g2.x, g2.z, dt, !dv && !s.air && !hold && !(p.swing > 0) && (k === "loco" || k === "stand"), p.human), a = Math.cos(R5.g.rotation.y), n = Math.sin(R5.g.rotation.y);
+    if (dv || hold) {
+      S2.x = g2.x;
+      S2.z = g2.z;
+      S2.ox = S2.oz = 0;
+      S2.vx = dv && M2.lp ? M2.lp.vx : 0;
+      S2.vz = dv && M2.lp ? M2.lp.vz : 0;
+    } else if (Math.abs(S2.ox) + Math.abs(S2.oz) > 1e-3) {
+      const u = (1 - (R5.ct && R5.ct.w || 0)) / Kc;
+      q3 = gmShift(q3, (S2.ox * a - S2.oz * n) * u, (S2.ox * n + S2.oz * a) * u);
+    }
+  }
   q3 = bmPlant(Y, R5, q3, dt, Kc, dv ? !dv.plant : s.air, k, start, GM);
   if (!dv && (k === "stand" || k === "loco")) q3 = bmNeck(q3, M2);
   M2.last = q3;

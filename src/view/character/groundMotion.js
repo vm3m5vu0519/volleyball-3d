@@ -32,7 +32,7 @@ export function gmStep(M,p,R,dt){const g=M.gm||(M.gm={vx:0,vz:0,sx:0,sz:0,f:0,s:
 export function gmSway(g,x,z,dt,on,hu){const S=g.sw||(g.sw={x,z,px:x,pz:z,vx:0,vz:0,ox:0,oz:0});if(!(dt>0))return S;const jx=x-S.px,jz=z-S.pz;S.px=x;S.pz=z;
   const far=Math.hypot(jx,jz)>.45*Math.max(1,dt*60),vx=far?0:jx/dt,vz=far?0:jz/dt,w=on?hu?34:18:30;/* 玩家自己的人跟緊一點，按下去身體就要動 */if(far){S.x+=jx;S.z+=jz;S.vx=S.vz=0;}   // 換位置（發球輪轉、重新開始）：不要拖過去
   // 一格拆成最多 1/60 秒的小步算：更新率低的電腦（每秒二十幾格）一步跨太大，彈簧會越彈越遠，最後腰和腿的骨頭變成無效數字、整個下半身不見（2026-12-27 使用者回報）
-  const n=Math.ceil(Math.min(dt,.25)*60-.01)||1,h=dt/n;for(let i=1;i<=n;i++){const tx=far?x:x-jx*(1-i/n),tz=far?z:z-jz*(1-i/n),ex=tx-S.x,ez=tz-S.z,e=Math.hypot(ex,ez);let ax=w*w*ex+2*w*(vx-S.vx),az=w*w*ez+2*w*(vz-S.vz);const a=Math.hypot(ax,az),m=(on?hu?190:75:240)*(1+(e/.17)**2);if(a>m){ax*=m/a;az*=m/a;}
+  const n=Math.ceil(Math.min(dt,.25)*60-.01)||1,h=dt/n;for(let i=1;i<=n;i++){const tx=far?x:x-jx*(1-i/n),tz=far?z:z-jz*(1-i/n),ex=tx-vx*h-S.x,ez=tz-vz*h-S.z/* 跟這一小步開始時的目標比；以前跟結束時比，等速跑骨盆會一直超前一格（5.6 公尺/秒是 9 公分），大腿被拉到身體後面 */,e=Math.hypot(ex,ez);let ax=w*w*ex+2*w*(vx-S.vx),az=w*w*ez+2*w*(vz-S.vz);const a=Math.hypot(ax,az),m=(on?hu?190:75:240)*(1+(e/.17)**2);if(a>m){ax*=m/a;az*=m/a;}
     S.vx+=ax*h;S.vz+=az*h;S.x+=S.vx*h;S.z+=S.vz*h;}
   if(!(Math.hypot(S.x-x,S.z-z)<1)){S.x=x;S.z=z;S.vx=S.vz=0;}S.ox=S.x-x;S.oz=S.z-z;return S;}
 export const gmShift=(q,x,z)=>gmMove(q,x,0,z);
@@ -50,7 +50,7 @@ export function gmShuffle(q,g,v,dt,k){g.ph=(g.ph||0)+dt*6.2832*Math.max(v,1.2)/1
 export function gmCrouch(q,k){const o=gmTilt(gmMove(q,0,-62*k,6*k),gmAx(1,0,0,20*k));for(const s of'LR')o[s]={...o[s],w:[o[s].w[0],o[s].w[1]-40*k,o[s].w[2]+12*k]};return o;}
 // 起步、反向：骨盆先往要去的方向送、身體前傾；急停：骨盆留在後面、壓低，前腳大步撐出去。w＝套用幾成（手要去碰球時放掉）
 export function gmLean(q,g,w,stand){if(w<=.01)return q;const f=g.f*w,s=g.s*w,a=Math.hypot(f,s);let o=q;if(a>.05){const br=gmSm(0,.45,g.br);
-    o=gmMove(q,clamp(s*3,-18,18),-Math.min(a*lerp(4.5,6,br),lerp(24,30,br),Math.max(0,q.hp[1]-232)),f>0?0:Math.max(f*3,-18));o=gmTilt(o,gmMul(gmAx(1,0,0,f>0?Math.min(f*3.6,20):Math.max(f*1.5,-8)),gmAx(0,0,1,clamp(-s*2.6,-13,13))));}
+    o=gmMove(q,clamp(s*3.4,-22,22),-Math.min(a*lerp(4.5,8,br),lerp(24,44,br),Math.max(0,q.hp[1]-232)),f>0?0:Math.max(f*4.4,-26));o=gmTilt(o,gmMul(gmAx(1,0,0,f>0?Math.min(f*3.6,20):Math.max(f*2.4,-13)/* 急停：上身留在腳後面，重心低才煞得住 */),gmAx(0,0,1,clamp(-s*3.1,-16,16))));}
   const b=stand?gmSm(0,.7,g.br)*w:0;if(b>.01){const[x,z]=g.bd;if(!g.bs){const e=(k)=>q[k].b[0]*x+q[k].b[2]*z;g.bs=e('L')>e('R')?'L':'R';}o={...o};
     for(const k of'LR'){const l=k===g.bs?128*b:-34*b,p=o[k];o[k]={...p,b:[p.b[0]+x*l,p.b[1],p.b[2]+z*l],w:[p.w[0]+(k==='L'?26:-26)*b,p.w[1]+22*b,p.w[2]]};}}
   return o;}
