@@ -22603,14 +22603,14 @@ function rotW(b, q3) {
   b.quaternion.copy(V.pq.invert()).multiply(V.q1);
   b.updateMatrixWorld(true);
 }
-function solve(C2, eff, T, top) {
+function solve(C2, eff, T, top, st2) {
   C2.u.getWorldPosition(V.s);
   C2.f.getWorldPosition(V.e);
   eff(V.p);
   const l1 = V.s.distanceTo(V.e), l2 = V.e.distanceTo(V.p), D3 = V.s.distanceTo(T), d = clamp(D3, Math.abs(l1 - l2) + 0.01, l1 + l2 - 2e-3);
   V.a.subVectors(V.s, V.e).normalize();
   V.b.subVectors(V.p, V.e).normalize();
-  const a0 = Math.acos(clamp(V.a.dot(V.b), -1, 1)), a1 = Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
+  const a0 = Math.acos(clamp(V.a.dot(V.b), -1, 1)), a10 = Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1)), a1 = st2 ? Math.max(a10, Math.min(a0, 2.53)) : a10;
   V.ax.crossVectors(V.a, V.b);
   const hx = C2.f.userData;
   C2.u.getWorldQuaternion(V.q1);
@@ -23155,7 +23155,7 @@ function contactIK(p, R5, dt) {
   }
   const dgv = nb && p.dive > 0 && mode === "dig";
   if (nb && (fit || mode === "block" || mode === "blockArm" || dgv)) {
-    let v = (PRES.hitstop > 0 ? 0 : 4) * dt, ox = S2.hx || 0, oz = S2.hz || 0;
+    let v = (fit && lock && ground ? 12 : PRES.hitstop > 0 ? 0 : 4) * dt, ox = S2.hx || 0, oz = S2.hz || 0;
     let dx = S2.warp.x - ox, dz = S2.warp.z - oz, L = Math.hypot(dx, dz);
     if (dgv && PRES.hitstop <= 0) v = clamp(L / Math.max(lock || !(S2.pt >= 0) ? 0.12 : S2.pt + dt, dt), 4, 13) * dt;
     if (dgv) {
@@ -23248,8 +23248,8 @@ function contactIK(p, R5, dt) {
       eff(V.p);
     }
     const top = fit ? 0.8 : 0;
-    miss = Math.max(miss, solve(C2, eff, V.t, top));
-    if (wa > 0.98) solve(C2, eff, V.t, top);
+    miss = Math.max(miss, solve(C2, eff, V.t, top, fit && fore));
+    if (wa > 0.98) solve(C2, eff, V.t, top, fit && fore);
     if (fore && !fit) tangent(C2, c, r + CT2.ARM, i ? 1 : -1, p, w);
   });
   S2.miss = miss;
@@ -23653,8 +23653,8 @@ function dvRun(p, R5, dt, h, hs, Y, M2, Kw, T, D3, want2) {
       D3.lo = 1;
       D3.n = 0;
       cut = true;
-      len = 0.2;
-      D3.c4 = clamp((350 - (L ? L.hp[1] : 200)) / 62, 0.6, 2.3);
+      len = 0.28;
+      D3.c4 = clamp((350 - (L ? L.hp[1] : 200)) / 62, 0.6, 1.3);
     }
     D3.vs = lerp(D3.vs ?? Math.min(v, 1), v, 1 - Math.exp(-h * 9));
     q3 = T.loco(D3, D3.vs, h);

@@ -113,7 +113,7 @@ function dvRun(p,R,dt,h,hs,Y,M,Kw,T,D,want){const g=R.g.position,x0=D.x,z0=D.z,p
   if(h>0){dvSpring(D,g.x,g.z,px,pz,15,h);dvCap(D,x0,z0,h,Math.max(9,Math.hypot(px,pz)*1.3));const a=go?Math.atan2(px,pz):Math.hypot(iv.x,iv.z)>.3?Math.atan2(iv.x,iv.z):D.y;dvTurn(D,a,lerp(7,15,dvS(0,.12,D.n)),h,11);}
   const v=Math.hypot(D.vx,D.vz),push=!D.lo&&!(go&&D.n>.1)&&D.n<.3;
   if(push){k='dive2';t=1.4+Math.min(.34,D.n*2);q=dvB(T,t);if(D.m4)q=T.mirrorBody(q);}
-  else{k='loco';if(!D.lo){D.lo=1;D.n=0;cut=true;len=.2;D.c4=clamp((350-(L?L.hp[1]:200))/62,.6,2.3);}D.vs=lerp(D.vs??Math.min(v,1),v,1-Math.exp(-h*9));/* 模擬一格就有速度，步伐慢慢放大 */q=T.loco(D,D.vs,h);q=T.crouch(q,D.c4*(1-dvS(.05,.42,D.n)));}
+  else{k='loco';if(!D.lo){D.lo=1;D.n=0;cut=true;len=.28;D.c4=clamp((350-(L?L.hp[1]:200))/62,.6,1.3);/* 壓太低（以前最多 35 公分）跑步擺動的那隻腳膝蓋會碰地，像跪著走；剩下的高低差交給銜接慢慢收 */}D.vs=lerp(D.vs??Math.min(v,1),v,1-Math.exp(-h*9));/* 模擬一格就有速度，步伐慢慢放大 */q=T.loco(D,D.vs,h);q=T.crouch(q,D.c4*(1-dvS(.05,.42,D.n)));}
   if(D.lo&&D.n>.42||D.n>.3&&!D.lo&&!go){R.gup=0;D.ph=3;D.n=.3;D.hand=1;}else R.gup=.1;
   const rx=D.x-g.x,rz=D.z-g.z;g.x=D.x;g.z=D.z;R.g.rotation.y=R.yv=R.yHold=D.y;return{q,k,t,cut,len,plant:true,ca:null,sp:v,ref:null,rx,rz,hold:false};}
 // 球比片段的手近：手肘彎一點（最多短 32 公分），身體就不用為了對準球急煞到停

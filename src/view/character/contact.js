@@ -46,12 +46,13 @@ export function foreOf(C,u,out){C.f.getWorldPosition(out);C.h.getWorldPosition(V
 // 把骨頭在世界座標裡多轉 q
 function rotW(b,q){b.parent.getWorldQuaternion(V.pq);b.getWorldQuaternion(V.q1);V.q1.premultiply(q);b.quaternion.copy(V.pq.invert()).multiply(V.q1);b.updateMatrixWorld(true);}
 // 兩節骨 IK：把「末端點」（eff＝取得末端點世界座標的函式）移到 T。回傳還差多少（公尺，伸直了也搆不到時 >0）
-function solve(C,eff,T,top){
+function solve(C,eff,T,top,st){
   C.u.getWorldPosition(V.s);C.f.getWorldPosition(V.e);eff(V.p);
   const l1=V.s.distanceTo(V.e),l2=V.e.distanceTo(V.p),D=V.s.distanceTo(T),d=clamp(D,Math.abs(l1-l2)+.01,l1+l2-.002);
   // 手肘：把夾角轉成三角形（l1, l2, d）該有的角度
   V.a.subVectors(V.s,V.e).normalize();V.b.subVectors(V.p,V.e).normalize();
-  const a0=Math.acos(clamp(V.a.dot(V.b),-1,1)),a1=Math.acos(clamp((l1*l1+l2*l2-d*d)/(2*l1*l2),-1,1));
+  const a0=Math.acos(clamp(V.a.dot(V.b),-1,1)),a10=Math.acos(clamp((l1*l1+l2*l2-d*d)/(2*l1*l2),-1,1)),a1=st?Math.max(a10,Math.min(a0,2.53)):a10;   // st＝前臂接球：手肘最多再彎到 35 度，不會為了貼球折起來
+
   V.ax.crossVectors(V.a,V.b);const hx=C.f.userData;C.u.getWorldQuaternion(V.q1);if(V.ax.lengthSq()<.0025&&hx.hx)V.ax.copy(hx.hx).applyQuaternion(V.q1);else if(V.ax.lengthSq()<1e-6)V.ax.set(0,1,0).cross(V.b);else{V.ax.normalize();(hx.hx||(hx.hx=new TH.Vector3())).copy(V.ax).applyQuaternion(V.q1.invert());}V.ax.normalize();   // 接近打直時彎曲平面不穩：用上一次還有彎的時候記住的軸
 
   if(Math.abs(a1-a0)>1e-4){V.q.setFromAxisAngle(V.ax,a1-a0);rotW(C.f,V.q);}
@@ -215,7 +216,7 @@ export function contactIK(p,R,dt){if(!CT.on||!WORLD.ball||window.__noct)return 0
   if(nb&&mode){const v=vy_(mode,dt),g=capY(p,clamp(S.warp.y,wy0-v,wy0+v),mode==='block'?.5:1.2);if(Math.abs(g-S.warp.y)>1e-4){R.g.position.y+=g-S.warp.y;S.warp.y=g;R.g.updateMatrixWorld(true);}S.wy=g;}
   // 攔網：身體左右、前後的補位也限速，定格時不動。以前對方扣球的那幾格一格滑 18 公分、碰球那格再跳 20 公分，人像被球吸過去；剩下的距離讓手臂去搆
   /* 撲救也一樣：球快落地才撲、最後一刻球路一變，整個人會被拉著一格衝半公尺；身體跟得上多少算多少，剩下的手伸過去 */const dgv=nb&&p.dive>0&&mode==='dig';
-  if(nb&&(fit||mode==='block'||mode==='blockArm'||dgv)){let v=(PRES.hitstop>0?0:4)*dt,ox=S.hx||0,oz=S.hz||0;let dx=S.warp.x-ox,dz=S.warp.z-oz,L=Math.hypot(dx,dz);/* 撲救：照還有多久碰球平均分配 */if(dgv&&PRES.hitstop<=0)v=clamp(L/Math.max(lock||!(S.pt>=0)?.12:S.pt+dt,dt),4,13)*dt;/* 最多為了貼球移 1 公尺，再遠就是救不到的球，不要追 */if(dgv){const e=Math.hypot(S.warp.x,S.warp.z);if(e>1){const k=1-1/e,mx=S.warp.x*k,mz=S.warp.z*k;R.g.position.x-=mx;R.g.position.z-=mz;S.warp.x-=mx;S.warp.z-=mz;dx=S.warp.x-ox;dz=S.warp.z-oz;L=Math.hypot(dx,dz);R.g.updateMatrixWorld(true);}}if(L>v){const k=1-v/L,mx=dx*k,mz=dz*k;R.g.position.x-=mx;R.g.position.z-=mz;S.warp.x-=mx;S.warp.z-=mz;R.g.updateMatrixWorld(true);}S.hx=S.warp.x;S.hz=S.warp.z;}else S.hx=S.hz=0;
+  if(nb&&(fit||mode==='block'||mode==='blockArm'||dgv)){let v=(fit&&lock&&ground?12/* 臨時才接球、來不及先補位：用三四格退到位，定格時也照走 */:PRES.hitstop>0?0:4)*dt,ox=S.hx||0,oz=S.hz||0;let dx=S.warp.x-ox,dz=S.warp.z-oz,L=Math.hypot(dx,dz);/* 撲救：照還有多久碰球平均分配 */if(dgv&&PRES.hitstop<=0)v=clamp(L/Math.max(lock||!(S.pt>=0)?.12:S.pt+dt,dt),4,13)*dt;/* 最多為了貼球移 1 公尺，再遠就是救不到的球，不要追 */if(dgv){const e=Math.hypot(S.warp.x,S.warp.z);if(e>1){const k=1-1/e,mx=S.warp.x*k,mz=S.warp.z*k;R.g.position.x-=mx;R.g.position.z-=mz;S.warp.x-=mx;S.warp.z-=mz;dx=S.warp.x-ox;dz=S.warp.z-oz;L=Math.hypot(dx,dz);R.g.updateMatrixWorld(true);}}if(L>v){const k=1-v/L,mx=dx*k,mz=dz*k;R.g.position.x-=mx;R.g.position.z-=mz;S.warp.x-=mx;S.warp.z-=mz;R.g.updateMatrixWorld(true);}S.hx=S.warp.x;S.hz=S.warp.z;}else S.hx=S.hz=0;
   S.need=S.warp.length();
   // 腳放回原地（身體升高超過 10 公分＝小跳，不釘腳）
   const pin=nb?1-sstep((S.warp.y-.04)/.14):S.warp.y<.1?1:0;   // 新規格的角色：慢慢放開，不在 10 公分上下來回切換
@@ -227,7 +228,7 @@ export function contactIK(p,R,dt){if(!CT.on||!WORLD.ball||window.__noct)return 0
   if(fore&&!fit){CH.forEach(C=>{C.u.getWorldPosition(V.s);C.f.getWorldPosition(V.e);C.h.getWorldPosition(V.p);V.a.subVectors(V.p,V.e).normalize();V.b.subVectors(V.e,V.s).normalize();V.q.setFromUnitVectors(V.a,V.b);if(w<1){V.q1.set(0,0,0,1).slerp(V.q,w);V.q.copy(V.q1);}rotW(C.f,V.q);});}
   arms.forEach((i,j)=>{const C=CH[j],eff=effOf(C,mode,UU[i]);eff(V.p);
     // 照權重混合：目標＝現在的位置往真正的目標走 w
-    if(!(wa>0))return;V.t.copy(V.p).lerp(V.T[i],wa);if(fit){turnClavicle(R,i?'L':'R',V.p,V.t);eff(V.p);}const top=fit?.8:0;miss=Math.max(miss,solve(C,eff,V.t,top));
-    if(wa>.98)solve(C,eff,V.t,top);   // 第二次修掉手腕、末端點不在一直線上的小誤差
+    if(!(wa>0))return;V.t.copy(V.p).lerp(V.T[i],wa);if(fit){turnClavicle(R,i?'L':'R',V.p,V.t);eff(V.p);}const top=fit?.8:0;miss=Math.max(miss,solve(C,eff,V.t,top,fit&&fore));
+    if(wa>.98)solve(C,eff,V.t,top,fit&&fore);   // 第二次修掉手腕、末端點不在一直線上的小誤差
     if(fore&&!fit)tangent(C,c,r+CT.ARM,i?1:-1,p,w);});
   S.miss=miss;return w;}

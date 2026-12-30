@@ -281,6 +281,7 @@ src/
       animator.js         每一格擺好一個球員（poseRig）
       armEase.js          沒在碰球時的手臂
       bodyMotion.js       選片段、踩地；舊模型（同事沒有做的角色、對手）的混合和解骨架
+      bodyReach.js        貼球時手離球的差距怎麼分給骨盆、軀幹、鎖骨、手臂；身體動了以後把腳釘回去
       bodyProxy.js        中介骨架：讓一般 VRM 也能用同一套動作
       cel.js              程式模型角色的著色
     cast/               同事 2026-12-29 那套骨架的角色（有 Aux_L_scapula 骨頭的模型）
@@ -292,6 +293,7 @@ src/
       dress.js            套件：穿脫和換裝
       faceMotion.js       臉部表情
       flex.js             上半身的彈性
+      footRoll.js         踩地的腳：腳踝勾到底就抬腳跟
       groundMotion.js     地面動作的重心
       jersey.js           範例角色的便服改成球衣
       lod.js              省面版切換
@@ -299,6 +301,7 @@ src/
       rig.js              建立角色模型、重定向、手部
       skeleton.js         骨架尺寸、骨頭名稱對照與尋找
       skins.js            角色模型（皮膚）登錄與載入
+      stride.js           跑走的步頻、步幅、踩地與騰空的比例
       tails.js            替身加髮束
       toon.js             自訂角色的動漫風著色
       vrm.js              VRM 解析：骨頭對照、顏色
