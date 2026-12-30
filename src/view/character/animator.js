@@ -8,7 +8,7 @@ import { TUNE, hitOff } from '../../model/tune.js';
 import { PRES } from '../../sim/pres.js';
 import { WORLD, sd } from '../../sim/world.js';
 import { bodyDrive, bodyLimit } from './bodyMotion.js';
-import { castAux, castDrive, castSetup } from '../cast/cast.js';
+import { castAux, castDrive, castSetup, castToss } from '../cast/cast.js';
 import { tickAct } from './mocap.js';
 import { RT, retarget } from './rig.js';
 import { HIPY } from './skeleton.js';
@@ -58,7 +58,7 @@ export function poseRig(p,R,dt){
   R.aura.visible=false;tickAct(p,dt);
   if(R.glb&&R.glb.body){
     (!window.__oldBody&&castSetup(R,R.glb.body)?castDrive:bodyDrive)(p,R,dt,{pose,air,run,sp,hitter,blk,crouch,intro:p.introT>0,guard:1-R.idw,gk:1-clamp((R.gup||0)/GUP,0,1),dvk:1-(p.dive+(1-a)/60)/(p.diveT||.5),jserve:B&&B.toss&&jumpSrv(B.tossKind)});
-    bodyLimit(R,dt,contactIK(p,R,dt));armClear(p,R,dt);vrmPost(R,dt,castAux);}
+    castToss(p,R,dt);bodyLimit(R,dt,contactIK(p,R,dt));armClear(p,R,dt);vrmPost(R,dt,castAux);}
   else{standIn(R,sp,dt);if(R.glb){retarget(R);contactIK(p,R,dt);vrmPost(R,dt);}else contactIK(p,R,dt);}
   if(TUNE.mark===p.name&&R.ct&&R.ct.w>0){const g=R.g.position,o=hitOff(p.name,R.ct.mode==='bump'||R.ct.mode==='over'?R.ct.mode:'spike'),fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),r=R.ct.rel;TUNE.mp=[g.x+r.x+fx*o[1]+fz*o[2],g.y+r.y+o[0],g.z+r.z+fz*o[1]-fx*o[2]];TUNE.mt=WORLD.time;}   // 調整面板的擊球點標記
   // 給模擬用：拋球手掌心、擊球手肩膀的世界座標（發球時球放在手上）

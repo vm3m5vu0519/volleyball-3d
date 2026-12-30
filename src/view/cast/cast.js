@@ -8,15 +8,16 @@ import { BODY_CLIPS } from '../../data/bodyClips.js';
 import { BODY_KEYS } from '../../data/bodyKeys.js';
 import { PRES } from '../../sim/pres.js';
 import { WORLD } from '../../sim/world.js';
-import { BM_RUN, bmBestPhase, bmBowOf, bmClip, bmGrav, bmHoldClip, bmLimit, bmLook, bmNeck, bmPick, bmPlant, bmPush, bmRoot, bmSmooth, bmSteer, bmTtg, bodyDur, sampleBody, sampleKeys } from '../character/bodyMotion.js';
-import { hitHand } from '../character/contact.js';
+import { aeHold } from '../character/armEase.js';
+import { BM_RUN, bmBestPhase, bmBowOf, bmClip, bmGrav, bmHoldClip, bmLimit, bmLook, bmNeck, bmPick, bmPlant, bmPush, bmRoot, bmSmooth, bmSteer, bmTtg, bodyDur, bodyRef, sampleBody, sampleKeys } from '../character/bodyMotion.js';
+import { ballR, hitHand } from '../character/contact.js';
 import { diveStep } from '../character/diveMotion.js';
 import { faceDrive } from '../character/faceMotion.js';
 import { gmAlive, gmStep } from '../character/groundMotion.js';
 import { mvEmo, mvMeet, mvOf, mvPose } from '../character/moveStyle.js';
 import { TH } from '../renderer.js';
 import { BIO } from '../../data/bio.js';
-import { CS_REF, castFrom, castTurn, styleInit } from './style.js';
+import { CS_REF, castFrom, castToOld, castTurn, styleInit } from './style.js';
 import { castLib } from './upstream/motion.js';
 
 let caLib=null;const castUp=()=>caLib||(styleInit(TH),caLib=castLib(TH,BIO));   // 他的程式，第一次用到才啟動
@@ -139,3 +140,30 @@ export function castDrive(p,R,dt,s){const Y=R.glb.body,C=castSetup(R,Y),M=Y.st||
   q=bmPlant(Y,R,q,dt,Kc,dv?!dv.plant:s.air,k,start,GM);if(!dv&&(k==='stand'||k==='loco'))q=bmNeck(q,M);M.last=q;Y.fl=s.air;
   const f={...q,speed:(dv?dv.sp:s.sp)/Kc};C.fx.update(PRES.hitstop>0?0:dt,f);caWrite(Y,C,f,dt);M.air=s.air;
   {const g=R.g.position,l=M.lp;if(dt>0){const v=l&&Math.hypot(g.x-l.x,g.z-l.z)<.4,e=1-Math.exp(-dt*30);M.lp={x:g.x,z:g.z,y:R.g.rotation.y,vx:v?lerp(l.vx,(g.x-l.x)/dt,e):0,vz:v?lerp(l.vz,(g.z-l.z)/dt,e):0};}}}   // 撲出去時從這裡接（diveMotion.js）
+
+// ---- 發球：拋球手的手掌、擊球手的肩膀放在跟以前一樣的位置（只給舊骨架角色；茜、澪、晴本來就一樣）
+//   拋球從手掌開始、擊球點在人的左邊或右邊看肩膀（sim/actions/serve.js 的 startToss、srvContact），
+//   手掌差 5 公分、肩膀差 1 公分，拋球時間和按鍵分數就會變。位置照以前解手臂的算法（bodyRef）每格算出來，再真的把手和肩膀移過去：畫面和模擬用同一隻手
+//   手掌只管拿球到放手，放手後 0.25 秒退掉；鎖骨管到球打出去
+const TS_FADE=.25,TS_MAX=.1;let tsV=null;
+const tsS=x=>x*x*(3-2*x);
+// 骨頭在世界座標裡多轉 q
+const tsTurn=(b,q)=>{const{P,Q}=tsV;b.parent.getWorldQuaternion(P);b.getWorldQuaternion(Q).premultiply(q);b.quaternion.copy(P.invert()).multiply(Q);b.updateMatrixWorld(true);};
+// 手腕移到 T：手肘彎多少照三角形算、往原本的方向彎；手掌的朝向不變
+function tsReach(u,f,h,T){const{s,e,w,a,b,x,q,H,P}=tsV;h.getWorldQuaternion(H);u.getWorldPosition(s);f.getWorldPosition(e);h.getWorldPosition(w);const l1=s.distanceTo(e),l2=e.distanceTo(w),d=clamp(s.distanceTo(T),Math.abs(l1-l2)+.01,(l1+l2)*.995);
+  a.subVectors(s,e).normalize();b.subVectors(w,e).normalize();x.crossVectors(a,b);if(x.lengthSq()>1e-6)tsTurn(f,q.setFromAxisAngle(x.normalize(),Math.acos(clamp((l1*l1+l2*l2-d*d)/(2*l1*l2),-1,1))-Math.acos(clamp(a.dot(b),-1,1))));
+  h.getWorldPosition(w);a.subVectors(w,s).normalize();b.subVectors(T,s).normalize();tsTurn(u,q.setFromUnitVectors(a,b));f.getWorldQuaternion(P);h.quaternion.copy(P.invert()).multiply(H);h.updateMatrixWorld(true);}
+
+// castDrive 之後、手貼球（contact.js）之前呼叫
+export function castToss(p,R,dt){const Y=R.glb&&R.glb.body,C=Y&&Y.cast,M=Y&&Y.st;if(!C||C.real||!M||!M.last)return;const B=C.B,srv=WORLD.state==='serve'&&WORLD.server===p,hold=srv&&!WORLD.ball.toss&&!!R.hh,K=Y.ts||(Y.ts={c:0,w:0,s:'R',d:new TH.Vector3()}),st=M.snap>0?1:dt/TS_FADE;
+  K.c=clamp(K.c+(srv?st:-st),0,1);K.w=clamp(K.w+(hold?st:-st),0,1);if(!K.c&&!K.w)return;
+  if(!tsV){const v=()=>new TH.Vector3(),q=()=>new TH.Quaternion();tsV={s:v(),e:v(),w:v(),a:v(),b:v(),x:v(),m:v(),t:v(),q:q(),H:q(),P:q(),Q:q()};}const{w,m,t,q,P}=tsV,Kw=Y.u*R.glb.m.scale.x,L=castToOld(M.last),G=hold?aeHold(L,ballR(0)/Kw):null,S=bodyRef(Y,G?G[0]:L);if(G)R.hh=G[1];   // 拿球的手照掌心朝上的那隻（跳飄的片段跟其他發球相反）
+ 
+  S.hips.updateMatrixWorld(true);if(K.c){const s=hitHand(p)?'L':'R',c=B['clavicle'+s],u=B['upperArm'+s];q.copy(c.quaternion);c.quaternion.slerp(S['clavicle'+s].quaternion,tsS(K.c));u.quaternion.premultiply(q.premultiply(P.copy(c.quaternion).invert()));   // 只移肩膀的位置，上臂的方向不變
+    // 腰彎的分法跟以前不同，上身會偏將近 1 公分：從腰椎轉回來（約 1 度，最多 3 度），腳不動
+    B.hips.updateMatrixWorld(true);const ref=(k,o)=>o.setFromMatrixPosition(S[k].matrixWorld).multiplyScalar(Y.u).applyMatrix4(B.hips.parent.matrixWorld);ref('upperArm'+s,t).sub(ref('hips',m)).add(B.hips.getWorldPosition(m));B.spine.getWorldPosition(m);u.getWorldPosition(w).sub(m).normalize();t.sub(m).normalize();
+    const g=w.angleTo(t),e=tsS(K.c)*Math.min(1,.052/Math.max(g,1e-4));if(g>1e-4)tsTurn(B.spine,q.setFromUnitVectors(w,t).slerp(P.identity(),1-e));}
+  B.hips.updateMatrixWorld(true);if(!K.w)return;
+  if(hold){const s=K.s=R.hh;t.setFromMatrixPosition(S['hand'+s].matrixWorld).lerp(m.setFromMatrixPosition(S['f1a'+s].matrixWorld),.6).multiplyScalar(Y.u).applyMatrix4(B.hips.parent.matrixWorld);
+    B['hand'+s].getWorldPosition(w).lerp(B['f1a'+s].getWorldPosition(m),.6);K.d.subVectors(t,w).clampLength(0,TS_MAX).applyQuaternion(P.copy(R.g.quaternion).invert());}
+  const h=B['hand'+K.s];h.getWorldPosition(t).addScaledVector(w.copy(K.d).applyQuaternion(R.g.quaternion),tsS(K.w));tsReach(B['upperArm'+K.s],B['lowerArm'+K.s],h,t);}

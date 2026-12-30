@@ -43,3 +43,5 @@ export function castFrom(p){const u=clamp(1-2*(p.hq[0]**2+p.hq[2]**2),0,1)*CS_HI
   o.lq=new csL.Quaternion().slerp(new csL.Quaternion(...p.hq).invert().multiply(new csL.Quaternion(...p.cq)),.5).toArray();
   for(const s of'LR'){const a=csArm(o,s),L=CS_LIM;o[s].cl=a.cl;o[s].uq=a.uq.toArray();o[s].el=[a.el[0],a.el[1],clamp(a.el[2],-L.fl,L.fl),clamp(a.el[3],-L.sd,L.sd)];}
   return o;}
+// 反過來：同事骨架的姿勢 → 79 欄的寫法（只換位置，給以前解手臂的算法用）
+export function castToOld(p){const u=clamp(1-2*(p.hq[0]**2+p.hq[2]**2),0,1)*CS_HIP,f=(v,y)=>[v[0]*CS_OLD,v[1]*CS_OLD+y,v[2]*CS_OLD],o={...p,hp:f(p.hp,u)};for(const s of'LR')o[s]={...p[s],w:f(p[s].w,u),b:f(p[s].b,0)};return o;}

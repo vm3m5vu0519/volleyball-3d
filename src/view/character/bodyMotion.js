@@ -411,6 +411,8 @@ function bmFlex(Y,R,p,q,sp,dt,Kw){const F=Y.fx||(Y.fx=new BodyFlex()),g=R.g.posi
 // 同步率量測（tests/node/sync.mjs）：把真人片段原封不動擺一次，記下九段肢體的方向，跟最後畫出來的骨架比
 const BM_SEG=[['upperArmL','lowerArmL'],['lowerArmL','handL'],['upperArmR','lowerArmR'],['lowerArmR','handR'],['upperLegL','lowerLegL'],['lowerLegL','footL'],['upperLegR','lowerLegR'],['lowerLegR','footR'],['hips','neck']];
 export function bmDirs(B,yaw,top){const a=new TH.Vector3(),b=new TH.Vector3(),c=Math.cos(yaw),n=Math.sin(yaw);if(top)top.updateMatrixWorld(true);return BM_SEG.map(([p,q])=>{a.setFromMatrixPosition(B[p].matrixWorld);b.setFromMatrixPosition(B[q].matrixWorld).sub(a).normalize();return[b.x*c-b.z*n,b.y,b.x*n+b.z*c];});}
+// 照以前的算法解一次，只拿位置來參考（發球拿球，cast/cast.js 的 castToss）：不改模型，也不影響下一格
+export function bodyRef(Y,q){const g=Y.gl,f=Y.fl,z=Y.ez;Y.fl=true;Y.ez=0;bmSolve(Y,q,0);Y.gl=g;Y.fl=f;Y.ez=z;return Y.S;}
 function bmRef(Y,q,k,mir,t){if(!q){Y.ref=null;return;}if(mir)q=mirrorBody(q);const g=Y.gl,f=Y.fl,z=Y.ez;Y.fl=true;Y.ez=0;bmSolve(Y,q,0);Y.gl=g;Y.fl=f;Y.ez=z;Y.ref={k,t,d:bmDirs(Y.S,0,Y.S.hips)};}
 // 每一格呼叫一次，整個身體只有這一個動作來源。s＝animator 算好的狀態（在做什麼、跑多快）
 //   選片段（bmPick）→ 取樣、混合 → 銜接（bmInert：換動作時把差距慢慢收掉）→ 腳踩地（bmPlant）→ 頭髮身體的餘勢（bmFlex）→ 解骨架（bmSolve）→ 直接寫進模型

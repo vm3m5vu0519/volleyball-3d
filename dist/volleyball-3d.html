@@ -25825,6 +25825,16 @@ function bmDirs(B2, yaw, top) {
     return [b.x * c - b.z * n, b.y, b.x * n + b.z * c];
   });
 }
+function bodyRef(Y, q3) {
+  const g2 = Y.gl, f = Y.fl, z = Y.ez;
+  Y.fl = true;
+  Y.ez = 0;
+  bmSolve(Y, q3, 0);
+  Y.gl = g2;
+  Y.fl = f;
+  Y.ez = z;
+  return Y.S;
+}
 function bmRef(Y, q3, k, mir, t) {
   if (!q3) {
     Y.ref = null;
@@ -29152,6 +29162,11 @@ function castFrom(p) {
   }
   return o;
 }
+function castToOld(p) {
+  const u = clamp(1 - 2 * (p.hq[0] ** 2 + p.hq[2] ** 2), 0, 1) * CS_HIP, f = (v, y) => [v[0] * CS_OLD, v[1] * CS_OLD + y, v[2] * CS_OLD], o = { ...p, hp: f(p.hp, u) };
+  for (const s of "LR") o[s] = { ...p[s], w: f(p[s].w, u), b: f(p[s].b, 0) };
+  return o;
+}
 
 // src/view/cast/upstream/motion.js
 function castLib(THREE2, { W: W6, HIT, DATA }) {
@@ -29972,6 +29987,75 @@ function castDrive(p, R5, dt, s) {
     }
   }
 }
+var TS_FADE = 0.25, TS_MAX = 0.1;
+var tsV = null;
+var tsS = (x) => x * x * (3 - 2 * x);
+var tsTurn = (b, q3) => {
+  const { P: P3, Q: Q2 } = tsV;
+  b.parent.getWorldQuaternion(P3);
+  b.getWorldQuaternion(Q2).premultiply(q3);
+  b.quaternion.copy(P3.invert()).multiply(Q2);
+  b.updateMatrixWorld(true);
+};
+function tsReach(u, f, h, T) {
+  const { s, e, w, a, b, x, q: q3, H, P: P3 } = tsV;
+  h.getWorldQuaternion(H);
+  u.getWorldPosition(s);
+  f.getWorldPosition(e);
+  h.getWorldPosition(w);
+  const l1 = s.distanceTo(e), l2 = e.distanceTo(w), d = clamp(s.distanceTo(T), Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.995);
+  a.subVectors(s, e).normalize();
+  b.subVectors(w, e).normalize();
+  x.crossVectors(a, b);
+  if (x.lengthSq() > 1e-6) tsTurn(f, q3.setFromAxisAngle(x.normalize(), Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1)) - Math.acos(clamp(a.dot(b), -1, 1))));
+  h.getWorldPosition(w);
+  a.subVectors(w, s).normalize();
+  b.subVectors(T, s).normalize();
+  tsTurn(u, q3.setFromUnitVectors(a, b));
+  f.getWorldQuaternion(P3);
+  h.quaternion.copy(P3.invert()).multiply(H);
+  h.updateMatrixWorld(true);
+}
+function castToss(p, R5, dt) {
+  const Y = R5.glb && R5.glb.body, C2 = Y && Y.cast, M2 = Y && Y.st;
+  if (!C2 || C2.real || !M2 || !M2.last) return;
+  const B2 = C2.B, srv = WORLD.state === "serve" && WORLD.server === p, hold = srv && !WORLD.ball.toss && !!R5.hh, K2 = Y.ts || (Y.ts = { c: 0, w: 0, s: "R", d: new TH.Vector3() }), st2 = M2.snap > 0 ? 1 : dt / TS_FADE;
+  K2.c = clamp(K2.c + (srv ? st2 : -st2), 0, 1);
+  K2.w = clamp(K2.w + (hold ? st2 : -st2), 0, 1);
+  if (!K2.c && !K2.w) return;
+  if (!tsV) {
+    const v = () => new TH.Vector3(), q4 = () => new TH.Quaternion();
+    tsV = { s: v(), e: v(), w: v(), a: v(), b: v(), x: v(), m: v(), t: v(), q: q4(), H: q4(), P: q4(), Q: q4() };
+  }
+  const { w, m, t, q: q3, P: P3 } = tsV, Kw = Y.u * R5.glb.m.scale.x, L = castToOld(M2.last), G3 = hold ? aeHold(L, ballR(0) / Kw) : null, S2 = bodyRef(Y, G3 ? G3[0] : L);
+  if (G3) R5.hh = G3[1];
+  S2.hips.updateMatrixWorld(true);
+  if (K2.c) {
+    const s = hitHand(p) ? "L" : "R", c = B2["clavicle" + s], u = B2["upperArm" + s];
+    q3.copy(c.quaternion);
+    c.quaternion.slerp(S2["clavicle" + s].quaternion, tsS(K2.c));
+    u.quaternion.premultiply(q3.premultiply(P3.copy(c.quaternion).invert()));
+    B2.hips.updateMatrixWorld(true);
+    const ref = (k, o) => o.setFromMatrixPosition(S2[k].matrixWorld).multiplyScalar(Y.u).applyMatrix4(B2.hips.parent.matrixWorld);
+    ref("upperArm" + s, t).sub(ref("hips", m)).add(B2.hips.getWorldPosition(m));
+    B2.spine.getWorldPosition(m);
+    u.getWorldPosition(w).sub(m).normalize();
+    t.sub(m).normalize();
+    const g2 = w.angleTo(t), e = tsS(K2.c) * Math.min(1, 0.052 / Math.max(g2, 1e-4));
+    if (g2 > 1e-4) tsTurn(B2.spine, q3.setFromUnitVectors(w, t).slerp(P3.identity(), 1 - e));
+  }
+  B2.hips.updateMatrixWorld(true);
+  if (!K2.w) return;
+  if (hold) {
+    const s = K2.s = R5.hh;
+    t.setFromMatrixPosition(S2["hand" + s].matrixWorld).lerp(m.setFromMatrixPosition(S2["f1a" + s].matrixWorld), 0.6).multiplyScalar(Y.u).applyMatrix4(B2.hips.parent.matrixWorld);
+    B2["hand" + s].getWorldPosition(w).lerp(B2["f1a" + s].getWorldPosition(m), 0.6);
+    K2.d.subVectors(t, w).clampLength(0, TS_MAX).applyQuaternion(P3.copy(R5.g.quaternion).invert());
+  }
+  const h = B2["hand" + K2.s];
+  h.getWorldPosition(t).addScaledVector(w.copy(K2.d).applyQuaternion(R5.g.quaternion), tsS(K2.w));
+  tsReach(B2["upperArm" + K2.s], B2["lowerArm" + K2.s], h, t);
+}
 
 // src/view/character/clear.js
 var CLR_ = null;
@@ -30155,6 +30239,7 @@ function poseRig(p, R5, dt) {
   tickAct(p, dt);
   if (R5.glb && R5.glb.body) {
     (!window.__oldBody && castSetup(R5, R5.glb.body) ? castDrive : bodyDrive)(p, R5, dt, { pose, air, run, sp: sp2, hitter, blk, crouch, intro: p.introT > 0, guard: 1 - R5.idw, gk: 1 - clamp((R5.gup || 0) / GUP, 0, 1), dvk: 1 - (p.dive + (1 - a) / 60) / (p.diveT || 0.5), jserve: B2 && B2.toss && jumpSrv(B2.tossKind) });
+    castToss(p, R5, dt);
     bodyLimit(R5, dt, contactIK(p, R5, dt));
     armClear(p, R5, dt);
     vrmPost(R5, dt, castAux);
