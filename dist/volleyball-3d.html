@@ -29999,6 +29999,16 @@ function castBlend(C2, q3, dt, cut, len, dy) {
   return r;
 }
 var CA_AUX = { shoulder: "shoulder", upTw: "upTw", elbow: "elbow", foTw1: "foTw1", foTw2: "foTw2", hip: "hip", knee: "knee", ankle: "ankle", scapula: "scapula" };
+var caSole = (m) => {
+  let y = 9;
+  m.traverse((o) => {
+    if (!o.isSkinnedMesh || !o.visible || o.userData.outline) return;
+    const g2 = o.geometry;
+    if (!g2.boundingBox) g2.computeBoundingBox();
+    y = Math.min(y, g2.boundingBox.min.y);
+  });
+  return Math.abs(y) < 0.1 ? y : 0;
+};
 function castSetup(R5, Y) {
   const m = R5.glb.m;
   if (Y.cast !== void 0) return Y.cast;
@@ -30052,10 +30062,12 @@ function castSetup(R5, Y) {
       for (const k2 of new Set(Object.values(rest))) k2[1] += dy;
       S2.hips.position.y += dy;
     } else dy = 0;
+    dy += caSole(m) * PX;
   }
   const main = Y.main.filter((k2) => k2 !== "hips"), pos = {};
   for (const k2 in S2) pos[k2] = S2[k2].position.clone();
   const C2 = Y.cast = { B: B2, S: S2, pos, main, real, k, dy, arm: null, fx: new (castUp()).Flex(), rig: { root: S2.hips, rest, index, version: 1, get: (n) => S2[n] }, v: new TH.Vector3(), a: new TH.Vector3(), b: new TH.Vector3(), q: new TH.Quaternion(), q2: new TH.Quaternion() };
+  if (!real) C2.rig.ankle0 = 62;
   if (!real) C2.arm = [["L", 1], ["R", -1]].map(([s, m2]) => new TH.Quaternion().setFromUnitVectors(S2["lowerArm" + s].position.clone().normalize(), new TH.Vector3(CS_REF[0] * m2, CS_REF[1], CS_REF[2]).normalize()));
   return C2;
 }
@@ -30233,7 +30245,7 @@ function castDrive(p, R5, dt, s) {
   }
   const GM = gmStep(M2, p, R5, dt), hold = WORLD.state === "serve" && WORLD.server === p && !WORLD.ball.toss, flip2 = /^spike|^serve/.test(k) && !hitHand(p);
   let q3, hop = false;
-  R5.hh = hold ? hitHand(p) ? "R" : "L" : null;
+  R5.hh = hold ? (hitHand(p) ? C2.real : !C2.real) ? "R" : "L" : null;
   M2.mt = s.run && s.sp > 0.35 ? (M2.k && M2.k !== "loco" && !/^(stand|serve|bump|set|dive)/.test(M2.k) && !(M2.mt > 0) ? 1 : M2.mt || 0) + dt : 0;
   const start = k === "loco" && M2.mt < 0.26;
   if (dv) q3 = dv.q;
