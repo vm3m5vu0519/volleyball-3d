@@ -26,9 +26,10 @@ import { teamIntro } from './modeArt.js';
 import { playEntrance } from './entrance.js';
 import { press, syncSeg } from './settings.js';
 import { renderPwPick } from './power.js';
+import { PW_ON } from '../data/powers.js';
 
 // 賽前準備頁：模式（自由比賽／從全國大賽畫面進來）、對手強度
-export function renderMode(){const box=$('pMode');if(!box)return;if(MATCH.mode!=='tour'&&MATCH.mode!=='power')MATCH.mode='free';const tu=MATCH.mode==='tour',sc=tu&&SCHOOLS[MATCH.school];$('pModeSec').hidden=tu;
+export function renderMode(){const box=$('pMode');if(!box)return;if(MATCH.mode!=='tour'&&!(PW_ON&&MATCH.mode==='power'))MATCH.mode='free';box.hidden=!PW_ON;/* 超能力模式先藏起來（data/powers.js） */const tu=MATCH.mode==='tour',sc=tu&&SCHOOLS[MATCH.school];$('pModeSec').hidden=tu;
   {const tg=$('pCareerTag');tg.hidden=!tu;if(sc)tg.textContent=`${MATCH.career?'生涯・正式比賽':'全國大賽'}・對手：${sc.name}（${sc.theme}・${sc.sets>1?'三局兩勝':sc.win+' 分'}）`;}
   box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===MATCH.mode));
   $('pFree').hidden=tu;renderPwPick(MATCH.mode==='power');
