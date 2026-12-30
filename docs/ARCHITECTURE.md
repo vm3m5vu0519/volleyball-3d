@@ -280,12 +280,13 @@ src/
       accessories.js      服飾與配件：量測、材質、號碼布、掛到骨頭上
       animator.js         每一格擺好一個球員（poseRig）
       armEase.js          沒在碰球時的手臂
-      bodyMotion.js       選片段、踩地；舊模型（同事沒有做的角色、對手）的混合和解骨架
+      bodyMotion.js       選片段、踩地；舊的混合和解骨架（骨頭不齊的模型、「模型與動作」頁預覽）
       bodyReach.js        貼球時手離球的差距怎麼分給骨盆、軀幹、鎖骨、手臂；身體動了以後把腳釘回去
       bodyProxy.js        中介骨架：讓一般 VRM 也能用同一套動作
       cel.js              程式模型角色的著色
-    cast/               同事 2026-12-29 那套骨架的角色（有 Aux_L_scapula 骨頭的模型）
+    cast/               全身動作：所有 VRM 角色都走這裡（模型沒有的輔助骨只在記憶體裡補）
       cast.js             每格的動作：選片段沿用 bodyMotion.js 的 bmPick，姿勢和關節用 upstream
+      style.js            手寫姿勢、個人風格換算成同事的關節角度（手肘只彎一個方向、手腕有上限）
       upstream/motion.js  同事編輯器的動作程式，原樣搬來，不要手改
       clear.js            手不要插進自己的身體
       contact.js          碰球貼合（只影響畫面）
