@@ -51,7 +51,7 @@ export function diveStep(p,R,dt,s,Y,M,Kw,T){const g=R.g.position,now=WORLD.time-
     if(D.n>.12&&e<.012&&Math.abs(dvW(D.y-R.g.rotation.y))<.03||D.n>1.5){M.D=null;return null;}g.x=D.x;g.z=D.z;R.g.rotation.y=R.yv=D.y;R.yHold=null;return null;}
   if(on&&(!D||D.ph===3||D.id!==M.dN&&p.diveT-p.dive<.03&&D.ph>0)){const o=D,l=M.lp||{x:g.x,z:g.z,vx:p.vx,vz:p.vz,y:R.g.rotation.y};   // 開始：從上一格畫面的位置、速度、面向接下去
     D=M.D={ph:0,t:0,m:false,x:l.x,z:l.z,vx:l.vx/rt,vz:l.vz/rt,/* 起始速度不能比模擬快 */y:l.y,yv:o?o.yv:0,c:M.dw||0,hit:p.hit,r:1,t0:now,yb:.6,cut:0};D.id=M.dN;const vm=Math.hypot(p.vx,p.vz)+.6,v0=Math.hypot(D.vx,D.vz);if(v0>vm){D.vx*=vm/v0;D.vz*=vm/v0;}}
-  const x0=D.x,z0=D.z;
+  const x0=D.x,z0=D.z;D.lf=null;
   // 自己操作的人按著方向鍵：不趴平、不慢慢滑，手撐一下就直接接成壓低的起跑，畫面要跟手。電腦、沒按方向鍵的照舊滑完再起來
   let want=null;if(p.human&&!on&&D.ph>0&&D.ph<4&&WORLD.state==='play'){const iv=dvIntent(p);if(Math.hypot(iv.x,iv.z)>.3)want=iv;}
   if(want||D.ph===4)return dvRun(p,R,dt,h,hs,Y,M,Kw,T,D,want);
@@ -67,7 +67,7 @@ export function diveStep(p,R,dt,s,Y,M,Kw,T){const g=R.g.position,now=WORLD.time-
     // 面向：轉到「身體 → 球」的方向；還有時間就慢慢轉
     const tx=D.sure?D.bx-D.x:p.vx,tz=D.sure?D.bz-D.z:p.vz;if(Math.hypot(tx,tz)>.35&&Tm>.06)dvTurn(D,Math.atan2(tx,tz),clamp(4/Tm,9,17),h,13);
     // 走的路：碰球那一刻身體要在「球往回退一個手臂片段距離」的地方；壓低的那一兩步先把速度收到「剛好到得了」，之後蹬地、騰空都維持這個速度，不會飛到一半停住；速度連續
-    if(D.sure){const a=D.y,c=Math.cos(a),n=Math.sin(a),o=D.off||[0,0],sx=p.x+p.vx*D.T,sz=p.z+p.vz*D.T,ox=D.bx-(o[0]*c+o[1]*n)-sx,oz=D.bz-(o[1]*c-o[0]*n)-sz,ol=Math.min(1,.8/(Math.hypot(ox,oz)||1)),X=sx+ox*ol,Z=sz+oz*ol/* 最多離模擬 0.8 公尺，剩下的手臂伸過去 */,T2=Math.max(Tm,.05),lim=80,kk=Math.max(8,2.4/T2),fx=clamp(kk*((X-D.x)/T2-D.vx),-lim,lim),fz=clamp(kk*((Z-D.z)/T2-D.vz),-lim,lim);D.vx+=fx*h;D.vz+=fz*h;D.x+=D.vx*h;D.z+=D.vz*h;}
+    if(D.sure){const a=D.y,c=Math.cos(a),n=Math.sin(a),o=D.off||[0,0],sx=p.x+p.vx*D.T,sz=p.z+p.vz*D.T,ox=D.bx-(o[0]*c+o[1]*n)-sx,oz=D.bz-(o[1]*c-o[0]*n)-sz,ol=Math.min(1,.8/(Math.hypot(ox,oz)||1)),X=sx+ox*ol,Z=sz+oz*ol/* 最多離模擬 0.8 公尺，剩下的手臂伸過去 */,T2=Math.max(Tm,.05),lim=80,kk=Math.max(8,2.4/T2),fx=clamp(kk*((X-D.x)/T2-D.vx),-lim,lim),fz=clamp(kk*((Z-D.z)/T2-D.vz),-lim,lim);D.vx+=fx*h;D.vz+=fz*h;D.x+=D.vx*h;D.z+=D.vz*h;{const m=5*Math.max(0,D.T-h);D.lf=[clamp(X-D.x,-m,m),0,clamp(Z-D.z,-m,m)];}/* 碰球前還會走到的部分，貼球不用再補 */}
     else dvSpring(D,g.x,g.z,p.vx,p.vz,9,h);}
   else if(h>0&&!hs){const up=D.ph===2&&s.pose==='getup'&&!(p.rec>0),w=up?p.human?lerp(2.5,7.5,dvS(1.45,DV_RUN,D.t2||0)):lerp(.3,4,dvS(1.4,DV_RUN,D.t2||0)):4;if(!p.human&&(D.ph===2&&(D.t2||0)<1.33||D.ph===1&&D.t>.66)){const f=Math.exp(-h*3.4);D.vx*=f;D.vz*=f;D.x+=D.vx*h;D.z+=D.vz*h;}/* 電腦趴著：照摩擦自己往前滑、慢慢停，不跟著模擬一格停住 */else dvSpring(D,g.x,g.z,up&&!p.human?p.vx*dvS(1.4,DV_RUN,D.t2||0):p.vx,up&&!p.human?p.vz*dvS(1.4,DV_RUN,D.t2||0):p.vz,w,h);
     // 起身太慢、人已經跑遠：身體最多落後 1 公尺。電腦在模擬裡撲完 0.15 秒就全速跑，照跟的話是趴著被拖走：讓身體先留在原地（最多落後 2.6 公尺），站起來再用跑的追上
@@ -104,7 +104,7 @@ export function diveStep(p,R,dt,s,Y,M,Kw,T){const g=R.g.position,now=WORLD.time-
   dvCap(D,x0,z0,h,Math.max(p.human?8:7.6,Math.hypot(p.vx,p.vz)*1.25));
   const rx=D.x-g.x,rz=D.z-g.z;/* 畫面比模擬偏多少，手貼球（contact.js）要用 */g.x=D.x;g.z=D.z;R.g.rotation.y=R.yv=R.yHold=D.y;
   let ca=null;if(D.miss&&!D.mt)D.mt=now;if(D.off&&!(D.mt&&now-D.mt>.3)&&(!got||now-(p.hit?p.hit.t:0)<.26)){const c=Math.cos(D.y),n=Math.sin(D.y);ca={m:'dig',x:D.off[0]*c+D.off[1]*n,y:D.oy,z:D.off[1]*c-D.off[0]*n};}
-  return{q,k,t,cut,len,plant,ca,sp:v,ref,rx,rz,hold:D.ph===0};}
+  return{q,k,t,cut,len,plant,ca,left:D.lf,sp:v,ref,rx,rz,hold:D.ph===0};}
 // 想往哪走：自己那位看按鍵（INTENT.cur 只有自己的），連線的其他人只看得到實際速度
 const dvIntent=p=>p===WORLD.human?moveOf(INTENT.cur):Math.hypot(p.vx,p.vz)>.8?{x:p.vx,z:p.vz}:{x:0,z:0};
 // 撐一下就跑（0.1 秒撐地 → 低姿勢起跑 → 0.4 秒內抬到跑步的高度）。位置緊跟模擬，腳步照實際速度踩

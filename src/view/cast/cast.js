@@ -94,7 +94,7 @@ export function castDrive(p,R,dt,s){const Y=R.glb.body,C=castSetup(R,Y),M=Y.st||
   CA_DIVE.loco=(D,v,h)=>{const a=R.ga,b=R.gd,c=Math.cos(D.y),n=Math.sin(D.y);R.gd=1;R.ga=v>.8?clamp(Math.atan2(D.vx*c-D.vz*n,D.vx*n+D.vz*c),-1.3,1.3):0;const q=castLoco(Y,R,v,h,Kw);R.ga=a;R.gd=b;return v<2.4?castMix(caReady(),q,caSm(.6,2.4,v)):q;};
   const dv=diveStep(p,R,dt,s,Y,M,Kw,CA_DIVE);let[k,t,len]=dv?[dv.k,dv.t,dv.len]:bmPick(p,R,s,dt,Y,Kw);
   {const g=R.g.position,l=M.g0,d=l?Math.hypot(g.x-l[0],g.z-l[1]):0;if(!dv&&(d>1.2||d>.3&&M.ws!==WORLD.state))M.snap=2;M.g0=[g.x,g.z];M.ws=WORLD.state;if(M.snap>0){M.snap--;C.D=null;C.lim=null;M.fD=null;Y.pl2=null;Y.lim=Y.lim2=null;M.last=null;M.lp=null;R.yv=undefined;if(M.gm)M.gm.br=0;}}   // 換發球重新站位：直接換成新的，不銜接
-  R.rx=R.ry=R.rz=0;if(dv){R.rx=dv.rx;R.rz=dv.rz;if(Y.ro)Y.ro.o[0]=Y.ro.o[1]=Y.ro.o[2]=0;Y.ca=dv.ca;}else bmRoot(Y,R,p,k,t,dt,Kw);
+  R.rx=R.ry=R.rz=0;if(dv){R.rx=dv.rx;R.rz=dv.rz;if(Y.ro)Y.ro.o[0]=Y.ro.o[1]=Y.ro.o[2]=0;Y.ca=dv.ca;Y.left=dv.left||null;}else bmRoot(Y,R,p,k,t,dt,Kw);
   const GM=gmStep(M,p,R,dt),hold=WORLD.state==='serve'&&WORLD.server===p&&!WORLD.ball.toss,flip=/^spike|^serve/.test(k)&&!hitHand(p);let q,hop=false;R.hh=hold?hitHand(p)?'R':'L':null;
   M.mt=s.run&&s.sp>.35?(M.k&&M.k!=='loco'&&!/^(stand|serve|bump|set|dive)/.test(M.k)&&!(M.mt>0)?1:M.mt||0)+dt:0;const start=k==='loco'&&M.mt<.26;
   if(dv)q=dv.q;
