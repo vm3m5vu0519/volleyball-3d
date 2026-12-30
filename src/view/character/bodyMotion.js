@@ -18,6 +18,7 @@ import { diveSoon, diveStep } from './diveMotion.js';
 import { faceDrive } from './faceMotion.js';
 import { aeGeo, aeHold, aeLand, aeReach, aeRelax, aeStep, aeWant, aeWrist } from './armEase.js';
 import { BodyFlex } from './flex.js';
+import { footRoll } from './footRoll.js';
 import { gmAlive, gmBraking, gmCrouch, gmLean, gmShift, gmShuffle, gmStep, gmSway } from './groundMotion.js';
 import { MOCAP } from './mocap.js';
 import { mvEmo, mvForm, mvMeet, mvOf, mvPose } from './moveStyle.js';
@@ -128,7 +129,7 @@ function bmSolve(Y,p,dt=0){const{S,rest}=Y,{A,B,C,D,t,v,qa,qb,qc,qd,H,K,N,I,m1,m
   // 腰和上胸往相反的方向各讓一點，背不會是一整塊直的板子
   if(p.bend)for(const[n,a,k]of[['spine',p.bend[0],1],['spine2',p.bend[0],.4],['chest',p.bend[1],-.5],['chest2',p.bend[1],-.9]]){v.copy(a).multiplyScalar(k*.8).applyQuaternion(qb.copy(H).invert());const l=v.length();if(l>1e-5)S[n].quaternion.premultiply(qc.setFromAxisAngle(v.divideScalar(l),l));}
   root.updateWorldMatrix(true,false);for(const n of['spine','spine2','chest','chest2'])S[n].updateWorldMatrix(false,false);
-  for(const[s,m]of[['L',1],['R',-1]]){const g=p[s],F=S['foot'+s],toe=S['toe'+s],hd=S['hand'+s];
+  for(const[s,m]of[['L',1],['R',-1]]){const F=S['foot'+s],toe=S['toe'+s],hd=S['hand'+s],hj=bmRot(p.hq,[rest['upperLeg'+s].x,rest['upperLeg'+s].y,rest['upperLeg'+s].z]),g=footRoll([p.hp[0]+hj[0],p.hp[1]+rise+hj[1],p.hp[2]+hj[2]],p[s],S['lowerLeg'+s].position.length(),F.position.length(),[toe.position.x,toe.position.y,toe.position.z],0);   // 腳踝勾到底就抬腳跟（footRoll.js）
     // 腿：從腳掌前緣推回腳踝；腳跟、腳尖低於地板就抬起來
     qc.set(...g.fq);let low=0;{const pitch=Math.asin(clamp(-v.set(0,0,1).applyQuaternion(qc).y,-1,1));toe.rotation.set(-clamp(pitch,0,1)*(1-.75*clamp((g.b[1]-9)/14,0,1)),0,0);
       for(const q of bmHeel)low=Math.min(low,v.set(q[0],q===bmHeel[0]||q===bmHeel[1]?-(Y.ank||62):q[1],q[2]).sub(toe.position).applyQuaternion(qc).y+g.b[1]);for(const q of bmToe)low=Math.min(low,v.set(...q).applyQuaternion(toe.quaternion).applyQuaternion(qc).y+g.b[1]);}
@@ -391,6 +392,8 @@ export function bmPlant(Y,R,q,dt,Kw,off,k,start,GM){const st=Y.pl2||(Y.pl2={L:{o
   if(!(GM.br>.05)||off)st.bk=0;else if(GM.br>.22&&!st.bk&&GM.bw&&!big){st.bk=1;const[x,z]=GM.bw,e=a=>{const S=st[a],w=S.w||[X,Z];return(w[0]-X)*x+(w[1]-Z)*z;},a=e('L')>e('R')?'L':'R',S=st[a],m=(a==='L'?1:-1)*34;GM.bs=a;S.f=S.w||[X,Z];S.u=0;S.du=.075;S.hd=.2;S.on=0;S.wait=0;S.tg=[X+x*118+c*m,Z+z*118-n*m];S.l=60;}
   const last=st.k0==='loco'&&k!=='loco'&&!big&&!off;st.k0=k;   // 跑步停下來：還在空中的那隻腳走完最後一步，踩到定位；以前貼著地板拖過去
   // 人已經停下來、只剩把腳收回站姿：步子愈大花愈久，慢慢收。以前 0.1 秒就收完，看起來人停了腳還在原地快踩
+  // 腿最遠搆到哪裡（腳跟已經抬起來）：踩住的腳超過這裡就先放開，不要等到大腿被拉到身體後面
+  const LS=(Y.cast||Y).S,hB=q.hp[1]-20-7,reach=s=>{const u=LS['lowerLeg'+s].position.length()+LS['foot'+s].position.length()+LS['toe'+s].position.length()*.9;return Math.sqrt(Math.max(3600,u*u*.97-hB*hB));};
   const calm=k!=='loco'&&st.v<1.2,slow=e=>clamp(.2+e/560,.22,.46);
   for(const s of'LR'){const S=st[s],b0=q[s].b;if(!(Math.abs(S.o[0]+S.o[1])<1e9)){S.o=[0,0];S.on=0;S.u=1;S.wait=0;S.w=S.a=S.f=null;}/* 萬一算出無效數字，下一格重來，不要一路傳下去 */const b=st.tw>0?[b0[0],lerp(b0[1],Math.min(b0[1],8),st.tw),b0[2]*(1-.75*st.tw)]:b0,wx=b[0]*c+b[2]*n+X,wz=b[2]*c-b[0]*n+Z,d0=Math.hypot(S.o[0],S.o[1]);if(off||d0>600){S.on=0;S.u=1;S.wait=0;const e=d0>600?0:Math.exp(-dt*20);S.o=[S.o[0]*e,S.o[1]*e];}   // 離地的那一格不要讓腳一下跳回片段的位置
     else{const T=st[s==='L'?'R':'L'];S.hd=Math.max(0,(S.hd||0)-dt);const hd=S.hd>0&&S.tg,low=hd||tn||b[1]<(S.on?17:12.5);let up=0;
@@ -399,9 +402,16 @@ export function bmPlant(Y,R,q,dt,Kw,off,k,start,GM){const st=Y.pl2||(Y.pl2={L:{o
     if(low&&!S.on&&!S.wait&&!(S.u<1)){S.on=1;S.a=[wx+S.o[0],wz+S.o[1]];}else if(!low&&S.on){S.on=0;S.wait=0;}
     if(S.on){S.o=[S.a[0]-wx,S.a[1]-wz];const e=Math.hypot(S.o[0],S.o[1]);
       // 站著挪動、起步、煞車：一腳踩住、另一腳跨過去，兩腳輪流，落在後面比較多的那隻先跨
-      if(e>(hd?175:far)){if(!step){S.on=0;if(e>60){S.u=0;S.f=S.a;S.l=e;S.du=.13;}else S.wait=.12;}else if(!(T.u<.55)&&!(T.on&&Math.hypot(T.o[0],T.o[1])>e+4)||e>150&&!(T.u<.3)||e>240){S.on=0;S.hd=0;S.u=0;S.f=S.a;S.l=e;S.du=calm?slow(e):clamp(.24-e/900-st.v*.02,.1,.24);}}}
+      const ex=b[0]+S.o[0]*c-S.o[1]*n-q.hp[0],ez=b[2]+S.o[1]*c+S.o[0]*n-q.hp[2],back=(ex*c+ez*n)*st.vx+(ez*c-ex*n)*st.vz<0;/* 腳落在身體後面才算；剛落地時腳在前面，要踩住 */
+      if(k==='loco'&&!step&&!hd&&back&&Math.hypot(ex,ez)>reach(s)){S.on=0;S.wait=.1;}
+      else if(e>(hd?175:far)){if(!step){S.on=0;if(e>60){S.u=0;S.f=S.a;S.l=e;S.du=.13;}else S.wait=.12;}else if(!(T.u<.55)&&!(T.on&&Math.hypot(T.o[0],T.o[1])>e+4)||e>150&&!(T.u<.3)||e>240){S.on=0;S.hd=0;S.u=0;S.f=S.a;S.l=e;S.du=calm?slow(e):clamp(.24-e/900-st.v*.02,.1,.24);}}}
     // 跨的這一步在場地上看：從踩住的地方起、到「落地時身體會在的位置」停，起點和終點腳都是靜止的，落地不會再滑
-    if(S.u<1&&!big){S.u=Math.min(1,S.u+dt/S.du);const e=S.u*S.u*(3-2*S.u),h=st.dc?Math.min(.04,(1-S.u)*S.du+.02):(1-S.u)*S.du+Math.min(.07,S.du*.5),tx=hd?S.tg[0]:wx+st.vx*h,tz=hd?S.tg[1]:wz+st.vz*h;S.o=[S.f[0]+(tx-S.f[0])*e-wx,S.f[1]+(tz-S.f[1])*e-wz];S.l=Math.max(S.l,Math.hypot(tx-S.f[0],tz-S.f[1]));up=Math.sin(Math.PI*S.u)*(tn?Math.min(64,18+S.l*.25):k==='loco'||k==='stand'?Math.min(58,14+S.l*.2):Math.min(46,9+S.l*.17));if(S.u>=1&&low){S.on=1;S.a=[wx+S.o[0],wz+S.o[1]];}}
+    if(S.u<1&&!big){S.u=Math.min(1,S.u+dt/S.du);const e=S.u*S.u*(3-2*S.u),h=st.dc?Math.min(.04,(1-S.u)*S.du+.02):(1-S.u)*S.du+Math.min(.07,S.du*.5),tx=hd?S.tg[0]:wx+st.vx*h,tz=hd?S.tg[1]:wz+st.vz*h;S.o=[S.f[0]+(tx-S.f[0])*e-wx,S.f[1]+(tz-S.f[1])*e-wz];
+      // 腳在場上一格最多走多遠（跑步時擺動的腳大約是身體的兩倍多快）；還沒趕到就不落地、保持抬高。以前剩三四格要趕一公尺，腳貼著地一格滑半公尺
+      if(S.w&&dt>0&&!hd){const mx=(3+2.3*st.v)/Kw*dt,ax=wx+S.o[0]-S.w[0],az=wz+S.o[1]-S.w[1],l=Math.hypot(ax,az);if(l>mx){S.o=[S.w[0]+ax*mx/l-wx,S.w[1]+az*mx/l-wz];if(l-mx>14)S.u=Math.min(S.u,.8);}
+        // 也不能落後到腿搆不到：太遠就在空中跟著身體走
+        const ux=b[0]+S.o[0]*c-S.o[1]*n-q.hp[0],uz=b[2]+S.o[1]*c+S.o[0]*n-q.hp[2],r0=Math.hypot(ux,uz),rm=reach(s)*.94;if(r0>rm){const f=rm/r0-1,ex=ux*f,ez=uz*f;S.o=[S.o[0]+ex*c+ez*n,S.o[1]+ez*c-ex*n];}}
+      S.l=Math.max(S.l,Math.hypot(tx-S.f[0],tz-S.f[1]));up=Math.sin(Math.PI*S.u)*(tn?Math.min(64,18+S.l*.25):k==='loco'||k==='stand'?Math.min(58,14+S.l*.2):Math.min(46,9+S.l*.17));if(S.w&&!hd)up=Math.max(up,Math.min(44,Math.hypot(wx+S.o[0]-S.w[0],wz+S.o[1]-S.w[1])*.6));/* 這一格移得愈快抬得愈高，不要貼著地掃過去 */if(S.u>=1&&low){S.on=1;S.a=[wx+S.o[0],wz+S.o[1]];}}
     else if(!S.on){S.u=1;const e=Math.exp(-dt*16);S.o=[S.o[0]*e,S.o[1]*e];if(S.wait)S.wait=Math.max(0,S.wait-dt);}
     S.up=S.on?0:up||Math.min(26,Math.hypot(S.o[0],S.o[1])*.4);}
     S.w=[wx+S.o[0],wz+S.o[1]];S.hy=lerp(S.hy||0,!off&&S.hd>0&&S.tg?1:0,1-Math.exp(-dt*(S.hd>0?45:16)));S.fl=lerp(S.fl||0,!off&&!big&&S.u<1?.8:0,1-Math.exp(-dt*22));const fl=Math.max(S.hy*.9,S.fl>.01?S.fl:0);   // 跨步時腳掌收平，腳尖才不會拖地

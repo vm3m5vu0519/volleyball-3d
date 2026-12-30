@@ -10,7 +10,8 @@ import { BM_RUN, bmBestPhase, bmClip, bmGrav, bmHoldClip, bmLimit, bmLook, bmNec
 import { hitHand } from '../character/contact.js';
 import { diveStep } from '../character/diveMotion.js';
 import { faceDrive } from '../character/faceMotion.js';
-import { gmStep } from '../character/groundMotion.js';
+import { footRoll } from '../character/footRoll.js';
+import { gmRot, gmStep } from '../character/groundMotion.js';
 import { mvMeet } from '../character/moveStyle.js';
 import { strideOf, stridePhase, strideRate, strideReach } from '../character/stride.js';
 import { TH } from '../renderer.js';
@@ -58,10 +59,11 @@ export function castSetup(R,Y){const m=R.glb.m,src=m.getObjectByName('Aux_L_scap
 // 腳搆不搆得到地：遊戲會放大步伐、把踩地的腳釘住，腿有時不夠長。他的程式遇到這種情況，腳低於 12 像素就把骨盆往下拉、高於就不拉，剛好在門檻上時骨盆會一格一格跳。
 //   先在這裡把骨盆平滑地降到剛好搆得到（腳愈低算愈多、快搆不到時就開始慢慢降），交給他的時候那個開關就不會動到
 const HIP_REF=387.7;   // upstream/motion.js 的 HIP0
-function caReach(C,p){const caA=C.a,caB=C.b,caQt=C.q;const S=C.S,R0=C.rig.rest,hip=R0.hips[1],y=p.hp[1],k=lerp(1,hip/HIP_REF,caSm(120,330,y)),q=S.hips.quaternion.set(...p.hq),sole=C.rig.toe0===undefined?0:R0.toeL[1]-C.rig.toe0;let D=0;
+const caRoll=(C,p)=>{const S=C.S,hip=C.rig.rest.hips[1],y=p.hp[1]*lerp(1,hip/HIP_REF,caSm(120,330,p.hp[1])),sole=C.rig.toe0===undefined?0:C.rig.rest.toeL[1]-C.rig.toe0,o={...p};for(const s of'LR'){const u=S['upperLeg'+s].position,t=S['toe'+s].position,h=gmRot(p.hq,[u.x,u.y,u.z]);o[s]=footRoll([p.hp[0]+h[0],y+h[1],p.hp[2]+h[2]],p[s],S['lowerLeg'+s].position.length(),S['foot'+s].position.length(),[t.x,t.y,t.z],sole);}return o;};   // 腳踝勾到底就抬腳跟（footRoll.js）
+function caReach(C,p){p=caRoll(C,p);const caA=C.a,caB=C.b,caQt=C.q;const S=C.S,R0=C.rig.rest,hip=R0.hips[1],y=p.hp[1],k=lerp(1,hip/HIP_REF,caSm(120,330,y)),q=S.hips.quaternion.set(...p.hq),sole=C.rig.toe0===undefined?0:R0.toeL[1]-C.rig.toe0;let D=0;
   for(const s of'LR'){const g=p[s],w=caSm(60,14,g.b[1]);if(w<=0)continue;const A=caA.copy(S['upperLeg'+s].position).applyQuaternion(q),T=caB.copy(S['toe'+s].position).applyQuaternion(caQt.set(...g.fq)),x=g.b[0]-T.x-A.x-p.hp[0],z=g.b[2]-T.z-A.z-p.hp[2],dy=g.b[1]+sole-T.y-A.y-y*k,L=(S['lowerLeg'+s].position.length()+S['foot'+s].position.length())*.988,f=Math.min(Math.hypot(x,z),L*.97),d=-dy-Math.sqrt(L*L-f*f);
     D=Math.max(D,w*(d>40?d:2*Math.log(1+Math.exp(d/2))));}
-  const o=D>.05?{...p,hp:[p.hp[0],y-Math.min(D,60)/k,p.hp[2]]}:{...p},Y1=o.hp[1]*k;
+  const o=D>.05?caRoll(C,{...p,hp:[p.hp[0],y-Math.min(D,60)/k,p.hp[2]]}):{...p};p=o;const Y1=o.hp[1]*k;
   // 腿快伸直的時候膝蓋會變成「一格彈直」：最後一小段距離平滑收住，腳提早一點點離地
   for(const s of'LR'){const g=p[s],A=caA.copy(S['upperLeg'+s].position).applyQuaternion(q),T=caB.copy(S['toe'+s].position).applyQuaternion(caQt.set(...g.fq)),v=[g.b[0]-T.x-A.x-o.hp[0],g.b[1]+sole-T.y-A.y-Y1,g.b[2]-T.z-A.z-o.hp[2]],L=S['lowerLeg'+s].position.length()+S['foot'+s].position.length(),d=Math.hypot(...v),a=L*.98,m=L*.0165;
     if(d>a){const c=(a+m*(1-Math.exp(-(d-a)/m)))/d-1;o[s]={...g,b:g.b.map((x,i)=>x+v[i]*c)};}}
