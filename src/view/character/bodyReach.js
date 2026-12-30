@@ -1,11 +1,11 @@
 // 手離球還差一點時，整個身體一起分擔（2026-12-30）：骨盆高低 → 軀幹轉、傾 → 鎖骨 → 手臂，最後才平移整個人。
 //   以前差多少就把整個人平移多少，碰球前幾格像被球吸過去；真人是腰、肩、手一起湊。
-//   只給「片段裡有球」的碰球用（墊球、托球、攔網、撲救）；扣球、發球不經過這裡，空中瞄準的手感不變。只改骨頭，不碰模擬。單位公尺
+//   只給「片段裡有球」的碰球用（墊球、托球、撲救）；扣球、發球、攔網不經過這裡，空中瞄準的手感不變。只改骨頭，不碰模擬。單位公尺
 import { clamp } from '../../core/math.js';
 import { footRoll } from './footRoll.js';
 
 // 每種碰球：hip［往下、往上最多讓骨盆動多少］與佔幾成、turn 軀幹最多轉幾度、arm 手臂吸收多少（差距在這個範圍內幾乎不平移）
-export const BR_SET={bump:{hip:[.2,.05],hk:.6,turn:9,arm:.1},over:{hip:[.3,.07],hk:1,turn:8,arm:.1},block:{hip:[0,0],hk:0,turn:12,arm:.13},dig:{hip:[0,0],hk:0,turn:13,arm:.2}};
+export const BR_SET={bump:{hip:[.2,.05],hk:.6,turn:9,arm:.1},over:{hip:[.3,.07],hk:1,turn:8,arm:.1},dig:{hip:[0,0],hk:0,turn:13,arm:.2}};
 let brT_=null;const brTmp=()=>brT_||(brT_={D:new THREE.Vector3(),r:new THREE.Vector3(),w:new THREE.Vector3(),e:new THREE.Vector3(),a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),q:new THREE.Quaternion(),p:new THREE.Quaternion(),k:new THREE.Quaternion()});
 const brSoft=(x,m)=>x<=0?0:m*(1-Math.exp(-x/m));
 // D＝手要移動多少（已經扣掉腳步還會走到的）。算出：O.hip 骨盆高低、O.turn 軀幹轉動（軸×弧度）、O.move 平移、O.arm 留給手臂的

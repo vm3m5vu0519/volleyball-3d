@@ -193,9 +193,10 @@ export function contactIK(p,R,dt){if(!CT.on||!WORLD.ball||window.__noct)return 0
   const fit=ca&&ca.m===mode&&mode!=='spike'&&mode!=='serve';
   // 手臂只在碰球前後各幾格貼住球（wa），其他時間照片段；碰完球之後身體從碰球時的位置慢慢放開
   if(fit){if(lock&&age>1e-6){wa=1-sstep(Math.max(0,age-lg)/(mode==='block'?REL:.06));/* 攔網：手壓完慢慢放開，不要馬上又彈回頭上 */if(S.hk!==h){S.hk=h;S.w0=null;}}else if(lock){wa=1;if(S.hk!==h){S.hk=h;S.w0=null;}}else if(wa<0)wa=w;}else wa=nb&&!lock&&wa>=0&&(mode==='spike'||mode==='serve')?Math.min(wa,w):w;   /* 扣球、發球：身體先慢慢補位，手最後三格才去貼球。揮臂最快的就是這三格，手太早貼過去會在球旁邊先慢下來 */
-  const lf=fit&&!lock&&R.glb.body.left||null,todo=o=>{const u=mode==='dig'&&lock&&h?h:c;o.set(u.x-R.g.position.x-ca.x,u.y-R.g.position.y-ca.y,u.z-R.g.position.z-ca.z);if(lf){o.x-=lf[0];o.y-=lf[1];o.z-=lf[2];}return o;};   // 還差多少（腳步還會自己走到的 left 不算，以前重複補了一次，先衝過頭再退回來）
+  const sp=fit&&mode!=='block';   // 差距分給軀幹、鎖骨、手臂的做法只給墊球、托球、撲救。攔網試過，平移和手離球都變遠（2026-12-30 量測），照原本的補位
+  const lf=sp&&!lock&&R.glb.body.left||null,todo=o=>{const u=mode==='dig'&&lock&&h?h:c;o.set(u.x-R.g.position.x-ca.x,u.y-R.g.position.y-ca.y,u.z-R.g.position.z-ca.z);if(lf){o.x-=lf[0];o.y-=lf[1];o.z-=lf[2];}return o;};   // 還差多少（腳步還會自己走到的 left 不算，以前重複補了一次，先衝過頭再退回來）
   if(fit&&lock&&age>1e-6&&S.w0){V.sh.copy(S.w0).multiplyScalar(w);shift();}
-  else if(fit){/* 差距分給骨盆高低、軀幹、手臂，剩下的才平移（bodyReach.js）。撲救：身體對準真正的碰球點，畫面上的球還差一點點（內插）就讓手臂去補，不然整個人會橫著抖一下 */reachPlan(R,mode,todo(V.sh),ground,S.pl);V.sh.copy(S.pl.move);V.sh.y=clamp(V.sh.y,mode==='dig'?-.3:-.34,mode==='dig'?.12:mode==='block'?.4:.16)+S.pl.hip;V.sh.multiplyScalar(w);shift();if(lock)S.w0=(S.w0||new TH.Vector3()).copy(S.warp);}
+  else if(fit){/* 差距分給骨盆高低、軀幹、手臂，剩下的才平移（bodyReach.js）。撲救：身體對準真正的碰球點，畫面上的球還差一點點（內插）就讓手臂去補，不然整個人會橫著抖一下 */todo(V.sh);if(sp){reachPlan(R,mode,V.sh,ground,S.pl);V.sh.copy(S.pl.move);}else S.pl.hip=0;V.sh.y=clamp(V.sh.y,mode==='dig'?-.3:-.34,mode==='dig'?.12:mode==='block'?.4:.16)+S.pl.hip;if(sp&&ground&&V.sh.y<0)/* 片段本來就蹲很低時，骨盆不再壓到離地 60 公分以下，大腿才不會貼到肚子 */V.sh.y=Math.max(V.sh.y,-Math.max(0,R.glb.body.b.hips.getWorldPosition(V.w).y-.6));V.sh.multiplyScalar(w);shift();if(lock)S.w0=(S.w0||new TH.Vector3()).copy(S.warp);}
   else if(mode==='bump'&&ground){const A0=armChain(R,0),A1=armChain(R,1);A0.u.getWorldPosition(V.s);A1.u.getWorldPosition(V.e);V.s.add(V.e).multiplyScalar(.5);
     A0.u.getWorldPosition(V.a);A0.f.getWorldPosition(V.b);A0.h.getWorldPosition(V.p);const L=V.a.distanceTo(V.b)+.72*V.b.distanceTo(V.p),qy=c.y-(r+CT.ARM)*.9,
       dy=clamp(V.s.y-qy,L*.34,L*(nb?.82:.72)),hd=Math.sqrt(L*L-dy*dy),fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);
@@ -203,9 +204,9 @@ export function contactIK(p,R,dt){if(!CT.on||!WORLD.ball||window.__noct)return 0
   if(mode==='dig'&&!fit){const A0=armChain(R,0),A1=armChain(R,1);A0.u.getWorldPosition(V.s);A1.u.getWorldPosition(V.e);V.s.add(V.e).multiplyScalar(.5);
     A0.u.getWorldPosition(V.a);A0.f.getWorldPosition(V.b);A0.h.getWorldPosition(V.p);const L=V.a.distanceTo(V.b)+.75*V.b.distanceTo(V.p),fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),qy=c.y-(r+CT.ARM)*.95;
     V.sh.set(c.x-fx*L*.97-V.s.x,Math.max(qy-L*.22,.16)-V.s.y,c.z-fz*L*.97-V.s.z).multiplyScalar(w);shift();}
-  if(nb)lean(fit?w:0);
+  if(nb)lean(sp?w:0);
   // 手臂還要補多少：身體實際移動、轉動完之後，片段裡的球離場上的球還有多遠
-  const rest=()=>{if(!fit)return null;const b=R.glb.body.b;todo(S.ar);b.handL.getWorldPosition(V.a);b.handR.getWorldPosition(V.b);V.a.add(V.b).multiplyScalar(.5).sub(b.spine2.getWorldPosition(V.b));S.ar.sub(V.w.crossVectors(S.tr,V.a));const l=S.ar.length();if(l>.45)S.ar.multiplyScalar(.45/l);return S.ar;};
+  const rest=()=>{if(!sp)return null;const b=R.glb.body.b;todo(S.ar);b.handL.getWorldPosition(V.a);b.handR.getWorldPosition(V.b);V.a.add(V.b).multiplyScalar(.5).sub(b.spine2.getWorldPosition(V.b));S.ar.sub(V.w.crossVectors(S.tr,V.a));const l=S.ar.length();if(l>.45)S.ar.multiplyScalar(.45/l);return S.ar;};
   let arms=fit?near(p,R,mode,c,r,rest()):targets(p,R,mode,c,r);const CH=arms.map(i=>armChain(R,i));
   // 還搆不到的部分：整個人往球補。手掌：只補伸直了還不夠的（兩隻手取比較多的）；前臂：太近太遠都補，照「比較擠」的那隻手（寧可另一隻手碰不到，也不要手肘插進球裡）
   V.sh.set(0,0,0);let need=0;
@@ -217,7 +218,7 @@ export function contactIK(p,R,dt){if(!CT.on||!WORLD.ball||window.__noct)return 0
   if(nb&&mode){const v=vy_(mode,dt),g=capY(p,clamp(S.warp.y,wy0-v,wy0+v),mode==='block'?.5:1.2);if(Math.abs(g-S.warp.y)>1e-4){R.g.position.y+=g-S.warp.y;S.warp.y=g;R.g.updateMatrixWorld(true);}S.wy=g;}
   // 攔網：身體左右、前後的補位也限速，定格時不動。以前對方扣球的那幾格一格滑 18 公分、碰球那格再跳 20 公分，人像被球吸過去；剩下的距離讓手臂去搆
   /* 撲救也一樣：球快落地才撲、最後一刻球路一變，整個人會被拉著一格衝半公尺；身體跟得上多少算多少，剩下的手伸過去 */const dgv=nb&&p.dive>0&&mode==='dig';
-  if(nb&&(fit||mode==='block'||mode==='blockArm'||dgv)){let v=(fit&&lock&&ground?12/* 臨時才接球、來不及先補位：用三四格退到位，定格時也照走 */:PRES.hitstop>0?0:4)*dt,ox=S.hx||0,oz=S.hz||0;let dx=S.warp.x-ox,dz=S.warp.z-oz,L=Math.hypot(dx,dz);/* 撲救：照還有多久碰球平均分配 */if(dgv&&PRES.hitstop<=0)v=clamp(L/Math.max(lock||!(S.pt>=0)?.12:S.pt+dt,dt),4,13)*dt;/* 最多為了貼球移 1 公尺，再遠就是救不到的球，不要追 */if(dgv){const e=Math.hypot(S.warp.x,S.warp.z);if(e>1){const k=1-1/e,mx=S.warp.x*k,mz=S.warp.z*k;R.g.position.x-=mx;R.g.position.z-=mz;S.warp.x-=mx;S.warp.z-=mz;dx=S.warp.x-ox;dz=S.warp.z-oz;L=Math.hypot(dx,dz);R.g.updateMatrixWorld(true);}}if(L>v){const k=1-v/L,mx=dx*k,mz=dz*k;R.g.position.x-=mx;R.g.position.z-=mz;S.warp.x-=mx;S.warp.z-=mz;R.g.updateMatrixWorld(true);}S.hx=S.warp.x;S.hz=S.warp.z;}else S.hx=S.hz=0;
+  if(nb&&(fit||mode==='block'||mode==='blockArm'||dgv)){let v=(sp&&lock&&ground?12/* 臨時才接球、來不及先補位：用三四格退到位，定格時也照走 */:PRES.hitstop>0?0:4)*dt,ox=S.hx||0,oz=S.hz||0;let dx=S.warp.x-ox,dz=S.warp.z-oz,L=Math.hypot(dx,dz);/* 撲救：照還有多久碰球平均分配 */if(dgv&&PRES.hitstop<=0)v=clamp(L/Math.max(lock||!(S.pt>=0)?.12:S.pt+dt,dt),4,13)*dt;/* 最多為了貼球移 1 公尺，再遠就是救不到的球，不要追 */if(dgv){const e=Math.hypot(S.warp.x,S.warp.z);if(e>1){const k=1-1/e,mx=S.warp.x*k,mz=S.warp.z*k;R.g.position.x-=mx;R.g.position.z-=mz;S.warp.x-=mx;S.warp.z-=mz;dx=S.warp.x-ox;dz=S.warp.z-oz;L=Math.hypot(dx,dz);R.g.updateMatrixWorld(true);}}if(L>v){const k=1-v/L,mx=dx*k,mz=dz*k;R.g.position.x-=mx;R.g.position.z-=mz;S.warp.x-=mx;S.warp.z-=mz;R.g.updateMatrixWorld(true);}S.hx=S.warp.x;S.hz=S.warp.z;}else S.hx=S.hz=0;
   S.need=S.warp.length();
   // 腳放回原地（身體升高超過 10 公分＝小跳，不釘腳）
   const pin=nb?1-sstep((S.warp.y-.04)/.14):S.warp.y<.1?1:0;   // 新規格的角色：慢慢放開，不在 10 公分上下來回切換
@@ -229,7 +230,7 @@ export function contactIK(p,R,dt){if(!CT.on||!WORLD.ball||window.__noct)return 0
   if(fore&&!fit){CH.forEach(C=>{C.u.getWorldPosition(V.s);C.f.getWorldPosition(V.e);C.h.getWorldPosition(V.p);V.a.subVectors(V.p,V.e).normalize();V.b.subVectors(V.e,V.s).normalize();V.q.setFromUnitVectors(V.a,V.b);if(w<1){V.q1.set(0,0,0,1).slerp(V.q,w);V.q.copy(V.q1);}rotW(C.f,V.q);});}
   arms.forEach((i,j)=>{const C=CH[j],eff=effOf(C,mode,UU[i]);eff(V.p);
     // 照權重混合：目標＝現在的位置往真正的目標走 w
-    if(!(wa>0))return;V.t.copy(V.p).lerp(V.T[i],wa);if(fit){turnClavicle(R,i?'L':'R',V.p,V.t);eff(V.p);}const top=fit&&mode!=='over'?.8:0;/* 托球不限：臨時托球手要從身體旁邊舉到頭上 */miss=Math.max(miss,solve(C,eff,V.t,top,fit&&fore));
+    if(!(wa>0))return;V.t.copy(V.p).lerp(V.T[i],wa);if(sp){turnClavicle(R,i?'L':'R',V.p,V.t);eff(V.p);}const top=sp&&mode!=='over'?.8:0;/* 托球不限：臨時托球手要從身體旁邊舉到頭上 */miss=Math.max(miss,solve(C,eff,V.t,top,fit&&fore));
     if(wa>.98)solve(C,eff,V.t,top,fit&&fore);   // 第二次修掉手腕、末端點不在一直線上的小誤差
     if(fore&&!fit)tangent(C,c,r+CT.ARM,i?1:-1,p,w);});
   S.miss=miss;return w;}

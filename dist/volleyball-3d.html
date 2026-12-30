@@ -22437,7 +22437,7 @@ function footRoll(H, g2, a, c, toe, sole) {
 }
 
 // src/view/character/bodyReach.js
-var BR_SET = { bump: { hip: [0.2, 0.05], hk: 0.6, turn: 9, arm: 0.1 }, over: { hip: [0.3, 0.07], hk: 1, turn: 8, arm: 0.1 }, block: { hip: [0, 0], hk: 0, turn: 12, arm: 0.13 }, dig: { hip: [0, 0], hk: 0, turn: 13, arm: 0.2 } };
+var BR_SET = { bump: { hip: [0.2, 0.05], hk: 0.6, turn: 9, arm: 0.1 }, over: { hip: [0.3, 0.07], hk: 1, turn: 8, arm: 0.1 }, dig: { hip: [0, 0], hk: 0, turn: 13, arm: 0.2 } };
 var brT_ = null;
 var brTmp = () => brT_ || (brT_ = { D: new THREE.Vector3(), r: new THREE.Vector3(), w: new THREE.Vector3(), e: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), q: new THREE.Quaternion(), p: new THREE.Quaternion(), k: new THREE.Quaternion() });
 var brSoft = (x, m) => x <= 0 ? 0 : m * (1 - Math.exp(-x / m));
@@ -23061,7 +23061,8 @@ function contactIK(p, R5, dt) {
       }
     } else if (wa < 0) wa = w;
   } else wa = nb && !lock && wa >= 0 && (mode === "spike" || mode === "serve") ? Math.min(wa, w) : w;
-  const lf = fit && !lock && R5.glb.body.left || null, todo = (o) => {
+  const sp2 = fit && mode !== "block";
+  const lf = sp2 && !lock && R5.glb.body.left || null, todo = (o) => {
     const u = mode === "dig" && lock && h ? h : c;
     o.set(u.x - R5.g.position.x - ca.x, u.y - R5.g.position.y - ca.y, u.z - R5.g.position.z - ca.z);
     if (lf) {
@@ -23075,9 +23076,13 @@ function contactIK(p, R5, dt) {
     V.sh.copy(S2.w0).multiplyScalar(w);
     shift();
   } else if (fit) {
-    reachPlan(R5, mode, todo(V.sh), ground, S2.pl);
-    V.sh.copy(S2.pl.move);
+    todo(V.sh);
+    if (sp2) {
+      reachPlan(R5, mode, V.sh, ground, S2.pl);
+      V.sh.copy(S2.pl.move);
+    } else S2.pl.hip = 0;
     V.sh.y = clamp(V.sh.y, mode === "dig" ? -0.3 : -0.34, mode === "dig" ? 0.12 : mode === "block" ? 0.4 : 0.16) + S2.pl.hip;
+    if (sp2 && ground && V.sh.y < 0) V.sh.y = Math.max(V.sh.y, -Math.max(0, R5.glb.body.b.hips.getWorldPosition(V.w).y - 0.6));
     V.sh.multiplyScalar(w);
     shift();
     if (lock) S2.w0 = (S2.w0 || new TH.Vector3()).copy(S2.warp);
@@ -23105,9 +23110,9 @@ function contactIK(p, R5, dt) {
     V.sh.set(c.x - fx * L * 0.97 - V.s.x, Math.max(qy - L * 0.22, 0.16) - V.s.y, c.z - fz * L * 0.97 - V.s.z).multiplyScalar(w);
     shift();
   }
-  if (nb) lean(fit ? w : 0);
+  if (nb) lean(sp2 ? w : 0);
   const rest = () => {
-    if (!fit) return null;
+    if (!sp2) return null;
     const b = R5.glb.body.b;
     todo(S2.ar);
     b.handL.getWorldPosition(V.a);
@@ -23163,7 +23168,7 @@ function contactIK(p, R5, dt) {
   }
   const dgv = nb && p.dive > 0 && mode === "dig";
   if (nb && (fit || mode === "block" || mode === "blockArm" || dgv)) {
-    let v = (fit && lock && ground ? 12 : PRES.hitstop > 0 ? 0 : 4) * dt, ox = S2.hx || 0, oz = S2.hz || 0;
+    let v = (sp2 && lock && ground ? 12 : PRES.hitstop > 0 ? 0 : 4) * dt, ox = S2.hx || 0, oz = S2.hz || 0;
     let dx = S2.warp.x - ox, dz = S2.warp.z - oz, L = Math.hypot(dx, dz);
     if (dgv && PRES.hitstop <= 0) v = clamp(L / Math.max(lock || !(S2.pt >= 0) ? 0.12 : S2.pt + dt, dt), 4, 13) * dt;
     if (dgv) {
@@ -23251,11 +23256,11 @@ function contactIK(p, R5, dt) {
     eff(V.p);
     if (!(wa > 0)) return;
     V.t.copy(V.p).lerp(V.T[i], wa);
-    if (fit) {
+    if (sp2) {
       turnClavicle(R5, i ? "L" : "R", V.p, V.t);
       eff(V.p);
     }
-    const top = fit && mode !== "over" ? 0.8 : 0;
+    const top = sp2 && mode !== "over" ? 0.8 : 0;
     miss = Math.max(miss, solve(C2, eff, V.t, top, fit && fore));
     if (wa > 0.98) solve(C2, eff, V.t, top, fit && fore);
     if (fore && !fit) tangent(C2, c, r + CT2.ARM, i ? 1 : -1, p, w);
