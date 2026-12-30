@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
@@ -32,8 +33,10 @@ fs.writeFileSync(path.join(baseDir, 'test.html'), baseHtml);
 
 execFileSync(process.execPath, [path.join(ROOT, 'build.mjs')], { cwd: ROOT, stdio: 'inherit' });
 
-const A = await serve([baseDir, ROOT]);
-const B = await serve([ROOT]);
+// git 工作樹副本裡沒有 node_modules：three.js 從實際裝的那個資料夾拿
+const DEPS = path.resolve(createRequire(import.meta.url).resolve('three'), '..', '..', '..', '..');
+const A = await serve([baseDir, ROOT, DEPS]);
+const B = await serve([ROOT, DEPS]);
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const urlA = `http://127.0.0.1:${A.port}/test.html`, urlB = `http://127.0.0.1:${B.port}/test.html`;
 

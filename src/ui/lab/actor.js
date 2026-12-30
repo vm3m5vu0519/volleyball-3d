@@ -14,6 +14,7 @@ import { buildRig, dropRig } from '../../view/character/rig.js';
 import { SKINS } from '../../view/character/skins.js';
 import { vrmPost } from '../../view/character/vrmRuntime.js';
 import { OUTM, TH } from '../../view/renderer.js';
+import { Showcase } from '../../view/showcase.js';
 import { pvFace, pvMakeP } from '../preview.js';
 import { lbLook, lbLookSkin } from './look.js';
 import { lbClip, lbLen } from './moves.js';
@@ -33,7 +34,7 @@ export function lbStand(){if(!LB.sc)return;dropRig(LB.rig,LB.sc);const r=prep.ro
   {const pf=profCur();p.lefty=!!pf&&pf.hand==='L';}p.skinId=lbLookSkin(LB.sel);LB.p=p;LB.rig=buildRig(p,LB.sc);LB.rig.aura.visible=false;LB.src=(SKINS[LB.sel]||0).gltf||null;LB.glb=PRES.GLBSRC;const Y=LB.rig.glb&&LB.rig.glb.body;LB.K=Y?Y.u*LB.rig.glb.m.scale.x:1/408;
   if(!LB.ball){LB.ball=new TH.Mesh(ballGeo(1,10),new TH.MeshPhongMaterial({map:bTex,shininess:18,specular:new TH.Color('#2a2a2a'),emissive:new TH.Color('#2a2a2a')}));const o=new TH.Mesh(ballGeo(1.05,8),OUTM);LB.ball.add(o);LB.sc.add(LB.ball);
     LB.bsh=new TH.Mesh(new TH.CircleGeometry(1,28),new TH.MeshBasicMaterial({color:'#141216',transparent:true,depthWrite:false}));LB.bsh.rotation.x=-Math.PI/2;LB.bsh.renderOrder=-10;LB.sc.add(LB.bsh);}
-  lbFx.f=null;lbHip=null;lbShadows();lbLook();}
+  lbFx.f=null;lbHip=null;LB.act=new Showcase(LB.rig,p);lbShadows();lbLook();}
 export function lbRestand(){if(!$('vLab').hidden)lbStand();}
 // 我的角色現在穿的（還沒載好就先用第一個載好的）
 export function lbMySkin(){const id=pvFace(prep.role);if(id&&SKINS[id].gltf)return id;return Object.keys(SKINS).find(k=>SKINS[k].gltf)||'__none';}
@@ -60,5 +61,10 @@ export function lbPut(o,dt,real,at,tone,mood){const R=LB.rig,p=LB.p,G=R.glb,K=LB
   const b=o.world||o.ball,c=Math.cos(at.yaw),n=Math.sin(at.yaw),w=o.world?b.p:[at.x+b.p[0]*c+b.p[2]*n,b.p[1],at.z+b.p[2]*c-b.p[0]*n],B=LB.ball,r=LB_BALL*K*Math.max(.001,b.s);B.visible=b.s>.02&&!!(G&&G.body);B.position.set(w[0]*K,w[1]*K,w[2]*K);B.scale.setScalar(r);B.rotation.set(b.spin,at.yaw,0,'YXZ');
   {const s=LB_SUN,y=w[1]*K/s[1];LB.bsh.visible=LB.shade&&B.visible;LB.bsh.position.set(B.position.x-s[0]*y,.002,B.position.z-s[2]*y);LB.bsh.scale.set(r,r,r);}
   LB.q=o.q;LB.sp=o.sp;}
+// 展示的動作：姿勢、手指、輔助骨頭都由 showcase.js 擺，這裡只管位置、表情覆寫、球和影子。t：第幾秒；cut：剛換段落
+export function lbShowPut(seg,t,dt,real,cut){const R=LB.rig,A=LB.act;R.g.position.set(0,0,0);R.g.rotation.y=0;if(!A.ok)return null;lbHip=null;
+  if(cut&&LB.q&&!cut.same)A.from(LB.q);if(seg==='live'){if(cut)A.act=null;A.update(dt);}else A.at(seg,t,dt,!!cut);if(LB.face!==null&&R.faceX)R.faceX.force=LB.face;A.finish(real);
+  const b=A.ball,B=LB.ball;B.visible=b.on;B.position.copy(b.p);B.scale.setScalar(Math.max(.001,b.r));B.rotation.set(0,b.spin,.35,'ZYX');{const s=LB_SUN,y=b.p.y/s[1];LB.bsh.visible=LB.shade&&b.on;LB.bsh.position.set(b.p.x-s[0]*y,.002,b.p.z-s[2]*y);LB.bsh.scale.setScalar(Math.max(.001,b.r));}
+  LB.q=A.q;LB.sp=0;return{q:A.q,sp:0,ball:{p:b.p.toArray().map(v=>v/LB.K),s:b.on?1:0,spin:b.spin}};}
 export function lbHead(v){const B=LB.rig&&LB.rig.glb&&LB.rig.glb.B,h=B&&(B.Head||B.Neck);if(!h)return null;h.getWorldPosition(v);v.y+=.075;return v;}
 Object.assign(LBH,{shade:lbShade,stand:lbStand});

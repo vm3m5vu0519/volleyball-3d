@@ -11,6 +11,7 @@ import { INTENT } from '../sim/intent.js';
 import { IO } from '../sim/ports.js';
 import { netOver } from '../ui/lobby.js';
 import { profHTML, releasePointer, showResults } from '../ui/results.js';
+import { PV } from '../ui/preview.js';
 import { show } from '../ui/screens.js';
 import { syncSeg } from '../ui/settings.js';
 import { CAMN } from '../view/camera.js';
@@ -22,6 +23,7 @@ import { skillFx } from '../view/fx/skillFx.js';
 import { drawHUD$fn } from '../view/hud.js';
 import { netHit } from '../view/netMesh.js';
 import { TH, cam } from '../view/renderer.js';
+import { Showcase } from '../view/showcase.js';
 
 // 畫面的特效與 HUD 也走 HOOKS（其他模組會包裝它們：特效錯誤保護、連線事件記錄、技能光環、HUD 特效層）
 Object.assign(HOOKS,{drawHUD:drawHUD$fn,fx2Frame:fx2Frame$fn,hitFx:hitFx$fn,blockFx:blockFx$fn,landFx:landFx$fn});
@@ -45,6 +47,9 @@ Object.assign(HOOKS,{drawHUD:drawHUD$fn,fx2Frame:fx2Frame$fn,hitFx:hitFx$fn,bloc
 // view/netMesh.js：netHit
 // view/renderer.js：TH、cam
 for(const [k,get] of Object.entries({CAMC:()=>CAMC,CAMN:()=>CAMN,MOCAP:()=>MOCAP,NET:()=>NET,SFX:()=>SFX,TH:()=>TH,actKey:()=>actKey,cam:()=>cam,clipKey:()=>clipKey,fxSpawn:()=>fxSpawn,g3:()=>g3,k1:()=>k1,landMark:()=>landMark,netHit:()=>netHit,netOver:()=>netOver,playAct:()=>playAct,profHTML:()=>profHTML,rebuildRigs:()=>rebuildRigs,releasePointer:()=>releasePointer,show:()=>show,showResults:()=>showResults,skillFx:()=>skillFx,syncSeg:()=>syncSeg}))Object.defineProperty(IO,k,{get,enumerable:true});
+
+// 展示台的人用展示專用的動作（直接 import 會讓 preview 跟骨架那一團互相 import）
+PV.make=(R,p)=>new Showcase(R,p);
 
 // 玩家輸入：本機意圖，房主端的遠端意圖（sim/intent.js）
 INTENT.local=localIntent;INTENT.cur=localIntent;INTENT.eachRemote=eachRemote;INTENT.remoteOf=remoteIntent;INTENT.remoteConsume=remoteConsume;

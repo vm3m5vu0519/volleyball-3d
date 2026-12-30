@@ -7,6 +7,7 @@ export const LB={rend:null,sc:null,cam:null,rig:null,p:null,
   K:1/408,                    // 片段的一個像素是幾公尺（每個模型不一樣，換模型時重算）
   sel:'',auto:true,           // 現在站在場上的模型；auto＝還沒自己選過，跟著我的角色
   near:false,slow:false,mode:0,hide:{},face:null,shade:true,
+  act:null,                   // 場上這個人的展示動作（view/showcase.js）
   ball:null,q:null,sp:0};     // ball、q、sp：這一格的球、姿勢、往前走多快
 // 檔案之間要回頭叫的事放這裡（誰做的誰登記），免得兩個檔互相 import
 export const LBH={};
