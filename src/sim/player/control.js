@@ -13,6 +13,7 @@ import { MAGNET, MAGNET_STEAL, doJump } from './jump.js';
 import { pGravK } from './motion.js';
 import { IO } from '../ports.js';
 import { skActivate } from '../skills/runtime.js';
+import { pwPress } from '../ai/powerAI.js';
 import { WORLD, sd, tnet } from '../world.js';
 
 function pickSet(p){if(setPhase(p)||(p.role==='set'&&(WORLD.state==='play'||WORLD.state==='serve'))){const now=setPhase(p);if(INTENT.cur.T('stype'))setTypeStep(p,1);for(const [k,r] of [['s1','oh'],['s2','mb'],['s3','op']])if(INTENT.cur.T(k)){p.setPick={s:now?WORLD.ball.passSer:-1,r};IO.SFX.call&&IO.SFX.call();}}}
@@ -63,7 +64,8 @@ export function humanInput(dt){
   if(INTENT.cur.T('call')&&p.role!=='set'){p.callOn=!p.callOn;p.calledAt=WORLD.time; /* 叫球是切換的：按一下開、再按一下關，開著就一直叫（見 set.js calling） */
     if(p.callOn){talk(p,'給我！');sayTo(p,'叫球中'+(p.reqType&&p.reqType!=='auto'?'：'+REQ_N[p.reqType]:''),'#c9f0ff');}else sayTo(p,'叫球關掉了：照舉球員判斷','#a9b0cc');IO.SFX.call();} /* 頭上只喊「給我！」，要的球路只有自己看得到 */
   if(p.role!=='set'&&INTENT.cur.T('stype')&&!(WORLD.state==='serve'&&WORLD.server===p))reqStep(p,1); // 攻擊手：R／滾輪 決定要哪種球
-  for(const sl of [0,1]){if(sl&&!p.eq2||!INTENT.cur.T(sl?'skill2':'skill'))continue;const r=skActivate(p,sl);
+  if(WORLD.pw){if(INTENT.cur.T('skill')||INTENT.cur.T('skill2'))pwPress(p);}   // 超能力排球：同一顆鍵放超能力
+  else for(const sl of [0,1]){if(sl&&!p.eq2||!INTENT.cur.T(sl?'skill2':'skill'))continue;const r=skActivate(p,sl);
     if(r==='on')sayTo(p,'這張技能已經發動了，還沒用掉','#a9b0cc');else if(!r)sayTo(p,'技能能量還不夠一格（'+Math.floor((p.sk||0)%100)+'%）','#a9b0cc');}
   if(WORLD.state==='serve'&&WORLD.server===p){
     if(!WORLD.ball.toss&&INTENT.cur.T('stype'))srvStep(p,1);

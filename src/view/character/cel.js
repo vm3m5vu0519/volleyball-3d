@@ -6,7 +6,14 @@ import { TH, scene } from '../renderer.js';
 
 const celHead=`#include <common>
 #include <skinning_pars_vertex>
-attribute vec3 aCol, aTint; attribute vec4 aAux; attribute vec4 aEx;
+#include <morphtarget_pars_vertex>
+attribute vec3 aCol;
+#ifdef USE_MORPHTARGETS
+#define aTint vec3(.93, .80, .79)   // 有表情的只有臉：暗面色固定，省一個欄位（顯示卡一次最多 16 個）
+#else
+attribute vec3 aTint;
+#endif
+attribute vec4 aAux; attribute vec4 aEx;
 varying vec3 vN, vCol, vTint, vView, vL; varying vec4 vAux; varying vec4 vEx; varying float vRing;
 uniform vec3 hairA, hairB, acc; uniform vec3 cap; uniform float hairOn, accOn, noAhoge, capOn;
 `,celBody=`
@@ -14,17 +21,20 @@ uniform vec3 hairA, hairB, acc; uniform vec3 cap; uniform float hairOn, accOn, n
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 #include <begin_vertex>
+#ifdef USE_MORPHTARGETS   // 只有 7 個表情：自己加，不用內建那段（它一次吃 8 個欄位，加上著色資料會超過顯示卡的 16 個上限）
+transformed += morphTarget0 * morphTargetInfluences[0] + morphTarget1 * morphTargetInfluences[1] + morphTarget2 * morphTargetInfluences[2] + morphTarget3 * morphTargetInfluences[3] + morphTarget4 * morphTargetInfluences[4] + morphTarget5 * morphTargetInfluences[5] + morphTarget6 * morphTargetInfluences[6];
+#endif
 #include <skinning_vertex>
 vec4 world = modelMatrix * vec4(transformed, 1.);
 vN = normalize(mat3(modelMatrix) * objectNormal);
 vCol = aCol; vTint = aTint;
 if (hairOn > .5 && aAux.x > 1.5 && aAux.x < 2.5) { float sat = max(aCol.r, max(aCol.g, aCol.b)) - min(aCol.r, min(aCol.g, aCol.b)); vCol = mix(hairA, hairB, smoothstep(.22, .38, sat)); if (aAux.x < 2.1) vCol = mix(vCol, hairA * .72, smoothstep(.60, .72, sat) * smoothstep(1.448, 1.492, position.y)); /* 內層挑染（原本是很鮮的顏色）的髮根是平的，往上漸漸變回主色的暗面，斜側才不會看到一塊一塊的方塊；自己加的髮束（種類記成 2.2）不變 */ vTint = vCol * vec3(.74, .70, .80); }   // 替身換髮色：主色和挑染各一個
-if (hairOn > .5 && aAux.x > 7.5 && aCol.r > .5 && aCol.b > .7) vCol = vTint = hairA * .72;
+if (hairOn > .5 && aAux.x > 7.5 && aAux.x < 11.5 && aCol.r > .5 && aCol.b > .7) vCol = vTint = hairA * .72;
 if (capOn > .5 && aAux.x > 2.5 && aAux.x < 3.5 && aEx.y <= 0. && position.y > 1.472 && position.z < -.03) { vCol = cap; vTint = cap * vec3(.74, .70, .80); }   // 綁馬尾的人耳後露出的頭皮塗成髮色
 //   // 頭髮分線的淺灰線也跟著換
 if (accOn > .5 && (aAux.x < .5 || aAux.x > 3.5 && aAux.x < 4.5)) { float s = max(aCol.r, max(aCol.g, aCol.b)) - min(aCol.r, min(aCol.g, aCol.b)), k = smoothstep(.3, .45, s); vCol = mix(vCol, acc, k); vTint = mix(vTint, acc * vec3(.76, .68, .74), k); }   // 衣服上有顏色的配件換成這個人的代表色
  vAux = aAux; vEx = aEx; vView = cameraPosition - world.xyz;
-if (aAux.x > 7.5 && aCol.r > .23 && aCol.r < .27 && aCol.g > .18 && aCol.b > .22) { // 晴頭頂的深色分線：離遠了比一個畫素還細，會斷成一點一點的黑點，越遠越淡（近看不變）
+if (aAux.x > 7.5 && aAux.x < 11.5 && aCol.r > .23 && aCol.r < .27 && aCol.g > .18 && aCol.b > .22) { // 晴頭頂的深色分線：離遠了比一個畫素還細，會斷成一點一點的黑點，越遠越淡（近看不變）
   float k = .8 * smoothstep(1.8, 4., length(vView)); vCol = mix(vCol, hairOn > .5 ? hairA : vec3(.93, .93, .95), k); vTint = mix(vTint, hairOn > .5 ? hairA * vec3(.74, .70, .80) : vec3(.71, .71, .78), k); }
 vRing = -normalize(vView).y * 16.;
 { vec3 r = vec3(viewMatrix[0][0], 0., viewMatrix[2][0]), b = vec3(viewMatrix[0][2], 0., viewMatrix[2][2]); r = length(r) > .001 ? normalize(r) : vec3(1., 0., 0.); b = length(b) > .001 ? normalize(b) : vec3(0., 0., 1.); vL = normalize(-.42 * r + vec3(0., .5, 0.) + .76 * b); }
@@ -42,9 +52,28 @@ uniform sampler2D face, paint; uniform float op, lum; varying vec3 vL; varying f
 #endif
 #define capeShade 1.
 varying vec3 vN, vCol, vTint, vView; varying vec4 vAux; varying vec4 vEx;
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float nz2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); }
 void main(){
   float kind = vAux.x; vec3 n = normalize(vN); bool inner = !gl_FrontFacing; if (inner) n = -n;
   if (mode > 1.5) { gl_FragColor = vec4(normalize((viewMatrix * vec4(n, 0.)).xyz) * .5 + .5, 1.); return; }
+  if (kind > 13.5 && inner) { n = -n; inner = false; }   // 皮膚和五官的貼片正反不一定，都當正面
+  if (kind > 11.5) { // 同事 2026-12-29 那包的模型（tools/chara/three/import_glb.mjs 轉的）。12 布、13 頭髮、14 皮膚、15 臉和五官、16 半透明布；小數＝他原本的材質種類（×.012）。公式照他編輯器 cel.js 的三段：皮膚、畫在貼圖上的、純色的
+    float k0 = floor(fract(kind) / .012 + .5); vec3 V = normalize(vView), pc = texture2D(paint, vEx.xy).rgb * vCol; float raw = dot(n, light), d = raw - vAux.z, f = 1. - abs(dot(n, V)); bool drawn = vEx.w < -.5, hairK = kind > 13. && kind < 13.5;
+    if (mode > .5) pc = kind > 14.5 ? mix(vec3(.25, .32, .42), vec3(.72, .79, .86), smoothstep(.5, .62, dot(pc, vec3(.3, .6, .1)))) : vec3(.72, .79, .86);
+    if (kind > 13.5 && kind < 15.5) { bool fc = kind > 14.5; float s = smoothstep(.52, -.34, d); pc = mix(pc, pc * vec3(.93, .775, .755), s * (fc ? .20 : .80)); pc *= mix(vec3(1.), vec3(.95, .80, .77), smoothstep(.45, .98, f) * (fc ? .14 : .75));
+      if (vEx.w > .01 && !fc) { vec2 h = normalize(light.xz * .9 + V.xz), m = normalize(n.xz + 1e-4); float seg = smoothstep(.36, .52, nz2(vec2(vAux.y * .045 + 2.7, 1.5))), g = smoothstep(.9925, .9990, dot(h, m)); pc = mix(pc, vec3(1., .985, .975), g * seg * vEx.w * smoothstep(.0, .3, raw)); } }   // 手腳上一道一道的細長高光
+    else if (drawn || kind > 15.5) { bool pale = hairK && k0 > 22.5; float soft = pale ? .62 * smoothstep(-.05, .06, raw) + .38 * smoothstep(-.60, .40, raw) : hairK ? smoothstep(-.70, .45, raw) : smoothstep(-.35, .30, raw);
+      vec3 sd = !hairK ? (k0 == 1. || k0 == 5. && pc.r - pc.b > .06 && pc.g > .5 ? vec3(.93, .80, .79) : vec3(.80, .81, .90)) : pale ? vec3(.735, .745, .81) : k0 > 21.5 ? vec3(.62, .76, .92) : k0 > 20.5 ? vec3(.80, .80, .88) : vec3(.80, .72, .74);
+      pc *= mix(mix(sd, vec3(1.), pale ? .06 : .55), vec3(1.), soft); if (inner) pc *= .86; }
+    else { vec3 base = pc, dark = mode > .5 ? vec3(.47, .56, .68) : vTint; float w = max(fwidth(d) * .75, .012), lit = smoothstep(.14 - w, .14 + w, d); pc = mix(dark, mix(mix(base, dark, .38), base, smoothstep(.50, .56, d)), lit);
+      if (inner) pc = dark * .84;
+      if (k0 == 4.) { float s = dot(n, normalize(light + V)); pc = mix(pc, vec3(1.), smoothstep(.90, .93, s) * lit); pc = mix(pc, dark * .62, smoothstep(.58, .62, f) * .6); pc = mix(pc, vec3(.95, .97, 1.), smoothstep(.86, .89, f) * .7); }
+      if (k0 == 9.) { float g = dot(n, normalize(light * vec3(1.3, .8, .7) + V)), g2 = dot(n, normalize(light * vec3(-1.6, .5, .5) + V)); pc = mix(pc, base * 1.9 + vec3(.05, .05, .07), smoothstep(.940, .955, g) * .75 * lit); pc = mix(pc, vec3(.80, .83, .92), smoothstep(.988, .992, g) * .85 * lit); pc = mix(pc, base * 1.6 + vec3(.03, .04, .09), smoothstep(.965, .972, g2) * .7); pc = mix(pc, vec3(.42, .44, .56), smoothstep(.80, .86, f) * .55); }
+      if (k0 == 0. && dot(base, vec3(1.)) < .95 && base.b - base.r > .03) { float g = dot(n, normalize(light * vec3(1.3, .8, .7) + V)); pc = mix(pc, pc * 1.35 + .012, smoothstep(.955, .965, g) * lit); }
+      if (k0 == 0. || k0 == 9.) pc = mix(pc, min(pc * 1.16 + vec3(.06), vec3(1.)), smoothstep(.80, .84, f) * step(0., n.x * .9 + .35) * .5); }
+    // 不乘 lum：顏色照他的原值，壓暗會讓皮膚變灰、銀髮的亮塊不見
+    gl_FragColor = vec4(pc, op * vEx.z); return; }
   // two flat tones: the edge is only as soft as one pixel
   float shade = vAux.z + (kind < .5 ? vEx.y * capeShade : 0.);
   float d = dot(n, light) - shade, edge = kind > 2.5 && kind < 3.5 ? .02 : kind > .5 && kind < 1.5 ? .05 : .16;
@@ -92,6 +121,8 @@ void main(){
       // fine drawn strands: thin lines that start and stop along the lock
       float w1 = fwidth(u) * .75 + .002, near = smoothstep(.22, .07, fwidth(u)); for (int i = 0; i < 3; i++) { float fi = float(i), r1 = fract(id * (23.7 + 11.3 * fi)), r2 = fract(id * (57.1 + 7.9 * fi)), u0 = (r1 - .5) * 1.35 + .10 * sin(t * 5. + r2 * 6.), a0 = .10 + .45 * r2, a1 = a0 + .22 + .35 * r1, w = w1 * smoothstep(a0, a0 + .1, t) * smoothstep(a1, a1 - .12, t); if (abs(sd) > .001) col = mix(col, dark * vec3(.74, .74, .80), smoothstep(w, w * .4, abs(u - u0)) * step(.0021, w) * (i == 2 ? .22 : .42) * near); }
     }
+    if (kind > .5 && kind < 1.5) { // 皮膚：明暗交界靠暗的那側帶一點血色，亮面中間一道很淡的長條光，手腳才不會像平塗
+      float q = dot(n, normalize(light * .55 + normalize(vView))); col = mix(col, vec3(.925, .60, .52), smoothstep(edge - .22, edge, d) * (1. - lit) * .38 * step(vAux.z, .3)); col = mix(col, vec3(1., .972, .955), smoothstep(.93, .985, q) * lit * .6); }
     if (kind > 3.5 && kind < 4.5) { float s = dot(n, normalize(light + normalize(vView))); col = mix(col, vec3(1.), smoothstep(.93, .94, s)) ; }
     if (dot(base, vec3(1.)) < .95 && kind != 2. && !(kind < .5 && vEx.x < -.5) && !(painted && vEx.z < -.5)) { float g = dot(n, normalize(light * vec3(1.3, .8, .7) + normalize(vView))); col = mix(col, col * 1.32 + .01, smoothstep(.966, .971, g)); } // satin glint on black cloth
     float f = 1. - abs(dot(n, normalize(vView))); // thin rim from the horizon behind her
@@ -101,24 +132,29 @@ void main(){
 }`;
 const celLine=`uniform float un; void main(){`+celBody+`
   // 把背面往外推：不管遠近都是一條均勻的墨線（un＝模型一個單位是幾公尺，用來換算成原版的鏡頭距離）
-  vec2 view = vec2(820. * projectionMatrix[1][1] / projectionMatrix[0][0], 820.); float W0 = gl_Position.w / un * 4.33 / projectionMatrix[1][1];
+  vec2 view = vec2(820. * projectionMatrix[1][1] / projectionMatrix[0][0], 820.); float W0 = gl_Position.w / un * (aAux.x > 11.5 ? 11.43 : 4.33) / projectionMatrix[1][1];   // 換算成同樣大小的畫面：同事那包的編輯器鏡頭是 10 度（11.43），我們自己的是 26 度（4.33）
   vec4 m = projectionMatrix * viewMatrix * (world + vec4(vN * un, 0.)); vec2 dir = (m.xy / m.w - gl_Position.xy / gl_Position.w) * view; float l = length(dir);
   float far = clamp(900. / W0, .45, 1.5); if (aAux.x > 1.5 && aAux.x < 2.5) far *= clamp(1100. / W0, .55, 1.);
+  // 畫在貼圖上的頭髮和衣服：線加粗，粗細順著身體高低慢慢變（像筆壓），不要一條均勻的細線；近看才明顯，比賽距離照舊
+  if (aAux.x > 4.5 && aAux.x < 5.5) { float s = sin(position.y * 34. + position.x * 21.) * sin(position.y * 13. - position.z * 17.); far *= mix(1., 1.75 + .75 * s, smoothstep(.55, 1.2, 900. / W0)); }
+  if (aAux.x > 13. && aAux.x < 13.5) far *= clamp(1100. / W0, .55, 1.); else if (aAux.x > 14.5 && aAux.x < 15.5) far = clamp(2900. / W0, .5, 3.2); else if (aAux.x > 13.5 && aAux.x < 14.5) far = clamp(1300. / W0, .45, 1.6);   // 同事那包：遠近怎麼變細照他的
   if (l > 1e-6) gl_Position.xy += dir / l / view * 2. * aAux.w * far * gl_Position.w * min(1., l * 40.);
-  gl_Position.z += .00012 * gl_Position.w;
+  gl_Position.z += (aAux.x > 13.5 ? .0007 : .00012) * gl_Position.w;   // 皮膚：肩膀、膝蓋彎的小皺褶不描線
 }`;
 // 畫在貼圖上的部位（頭髮、衣服）：顏色鮮豔的地方描邊跟著底色走（粉色頭髮配深莓紅），黑白灰的布料照舊用墨色
-const celLineFrag=`uniform float op, lum; uniform sampler2D paint; varying vec3 vTint; varying vec4 vAux; varying vec4 vEx; vec3 inkOf(){ vec3 c = texture2D(paint, vec2(vEx.x, 1. - vEx.y)).rgb; float hi = max(c.r, max(c.g, c.b)), sa = (hi - min(c.r, min(c.g, c.b))) / max(hi, .01); vec3 k = c / max(hi, .01); return mix(vec3(.17, .15, .18), k * k * vec3(.50, .40, .46) * smoothstep(.1, .6, hi), smoothstep(c.r > c.b ? .04 : .10, c.r > c.b ? .11 : .28, sa) * smoothstep(.25, .5, hi)); } void main(){ gl_FragColor = vec4((vAux.x > 4.5 && vAux.x < 5.5 ? inkOf() : vAux.x > 1.5 && vAux.x < 2.5 ? vTint * vec3(.52, .46, .54) : vTint * vec3(.36, .28, .32)) * lum, op); }`;
+const celLineFrag=`uniform float op, lum; uniform sampler2D paint; varying vec3 vTint, vCol; varying vec4 vAux; varying vec4 vEx; vec3 inkOf(){ vec3 c = texture2D(paint, vec2(vEx.x, 1. - vEx.y)).rgb; float hi = max(c.r, max(c.g, c.b)), sa = (hi - min(c.r, min(c.g, c.b))) / max(hi, .01); vec3 k = c / max(hi, .01); return mix(vec3(.17, .15, .18), k * k * vec3(.40, .27, .33) * smoothstep(.1, .6, hi), smoothstep(c.r > c.b ? .04 : .10, c.r > c.b ? .11 : .28, sa) * smoothstep(.25, .5, hi)); } void main(){ if (vAux.x > 11.5) { float k0 = floor(fract(vAux.x) / .012 + .5); gl_FragColor = vec4((k0 == 5. ? vec3(.19, .18, .24) : k0 == 10. || k0 == 11. ? vec3(.36, .42, .58) : vAux.x > 14.5 && vAux.x < 15.5 ? vTint * vec3(.24, .16, .18) : k0 > 19.5 ? (min(vTint.r, vTint.b) > .5 ? vec3(.23, .19, .27) : vTint * vec3(.36, .28, .32)) : vTint * vec3(.36, .28, .34)) * lum, op); return; } gl_FragColor = vec4((vAux.x > 4.5 && vAux.x < 5.5 ? inkOf() : vAux.x > 1.5 && vAux.x < 2.5 ? vTint * vec3(.52, .46, .54) : vTint * vec3(.36, .28, .32)) * lum, op); }`;
 export const isCel=o=>!!(o.geometry&&o.geometry.attributes&&(o.geometry.attributes._aaux||o.geometry.attributes.aAux));
 // 模型檔裡的自訂欄位改成著色器用的名字（同一份幾何只做一次）
 export function celGeo(g){for(const[a,b]of[['color','aCol'],['_atint','aTint'],['_aaux','aAux'],['_aex','aEx']])if(g.attributes[a]){g.setAttribute(b,g.attributes[a]);g.deleteAttribute(a);}return g;}
 // 貼圖是原本的顏色值，直接拿來用，不做色彩空間轉換
 export function celTex(t){t.encoding=TH.LinearEncoding;t.anisotropy=8;t.needsUpdate=true;return t;}
 // look：替身的換色（data/skins.js）。hair [主色, 挑染]、eye 眼睛、acc 配件、ahoge 0＝拿掉呆毛、cap 頭皮塗成什麼顏色、smile 嘴角上揚、iris 虹膜在臉部貼圖的哪裡 [離中線, 高度, 半徑]
-function celMake(o){const k=o.look||{},col=c=>({value:new TH.Color(c||0)}),m=new TH.ShaderMaterial({uniforms:{face:{value:o.tex&&o.tex.face},paint:{value:o.tex&&o.tex.paint},op:{value:1},lum:{value:1},un:{value:o.un},hairOn:{value:k.hair?1:0},hairA:col(k.hair&&k.hair[0]),hairB:col(k.hair&&(k.hair[1]||k.hair[0])),accOn:{value:k.acc?1:0},acc:col(k.acc),eyeOn:{value:k.eye?1:0},eyeC:col(k.eye),iris:{value:new TH.Vector3(...(k.iris||[.2275,.36,.082]))},noAhoge:{value:k.ahoge===0?1:0},capOn:{value:k.cap?1:0},cap:col(k.cap),smile:{value:k.smile?1:0}},skinning:true,extensions:{derivatives:true},side:o.line?TH.BackSide:TH.DoubleSide,vertexShader:celHead+(o.line?celLine:'void main(){'+celBody+'}'),fragmentShader:o.line?celLineFrag:celFrag});
-  m.name='cel';m.userData.cel=1;m.clone=()=>{const c=celMake(o);c.opacity=m.opacity;c.transparent=m.transparent;Object.assign(c.userData,m.userData);return c;};   // 預設的 clone 會把貼圖也複製一份（還沒上傳，畫面會變黑）
+function celMake(o){const k=o.look||{},col=c=>({value:new TH.Color(c||0)}),m=new TH.ShaderMaterial({uniforms:{face:{value:o.tex&&o.tex.face},paint:{value:o.tex&&o.tex.paint},op:{value:1},lum:{value:1},un:{value:o.un},hairOn:{value:k.hair?1:0},hairA:col(k.hair&&k.hair[0]),hairB:col(k.hair&&(k.hair[1]||k.hair[0])),accOn:{value:k.acc?1:0},acc:col(k.acc),eyeOn:{value:k.eye?1:0},eyeC:col(k.eye),iris:{value:new TH.Vector3(...(k.iris||[.2275,.36,.082]))},noAhoge:{value:k.ahoge===0?1:0},capOn:{value:k.cap?1:0},cap:col(k.cap),smile:{value:k.smile?1:0}},skinning:true,morphTargets:!!o.morph,extensions:{derivatives:true},side:o.line?TH.BackSide:TH.DoubleSide,vertexShader:celHead+(o.line?celLine:'void main(){'+celBody+'}'),fragmentShader:o.line?celLineFrag:celFrag});
+  m.name='cel';m.userData.cel=1;if(o.soft){m.transparent=true;m.depthWrite=false;m.userData.wasT=true;m.userData.op0=1;}m.clone=()=>{const c=celMake(o);c.opacity=m.opacity;c.transparent=m.transparent;Object.assign(c.userData,m.userData);return c;};   // 預設的 clone 會把貼圖也複製一份（還沒上傳，畫面會變黑）
   return m;}
-export const celMat=(tex,un,look)=>celMake({tex,un,look});
-export const celOutline=(tex,un,look)=>celMake({tex,un,look,line:1});
+// morph：這塊有表情的變形目標；soft：半透明的那幾塊（眼影、睫毛的陰影、薄布），每個點的透明度在 aEx.z
+export const celMat=(tex,un,look,x)=>celMake({tex,un,look,...x});
+export const celOutline=(tex,un,look,x)=>celMake({tex,un,look,line:1,...x});
+export const celKind=o=>({morph:!!(o.geometry.morphAttributes.position||[]).length,soft:/^(soft|film)/.test(o.name)});
 // 每次畫之前更新：靠近鏡頭時的半透明、比賽畫面（有泛光）的亮度
 export function celHook(o){o.onBeforeRender=(r,s,c,g,mt)=>{o.geometry=g;   /* 投影子時暫時換成省面版，畫本體前換回來（lod.js） */const u=mt.uniforms;if(!u||!u.op)return;u.op.value=mt.transparent?mt.opacity:1;u.lum.value=s===scene&&FX.comp?.93:1;mt.uniformsNeedUpdate=true;};}

@@ -23,8 +23,9 @@ import { MOCAP } from './mocap.js';
 import { mvEmo, mvForm, mvMeet, mvOf, mvPose } from './moveStyle.js';
 import { TH } from '../renderer.js';
 
-const bmGrav=9.81*408,bmLeg=286;   // bmLeg＝片段那副骨架的大腿＋小腿（像素）
-const bmSmooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
+export const BM_RUN=BODY_CLIPS.run.sync||0;   // 跑步從哪裡開始播，左右腳才跟走路同一拍（build_clips.mjs 量的）
+export const bmGrav=9.81*408,bmLeg=286;   // bmLeg＝片段那副骨架的大腿＋小腿（像素）
+export const bmSmooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
 const bmNorm=q=>{const l=Math.hypot(q[0],q[1],q[2],q[3])||1;return[q[0]/l,q[1]/l,q[2]/l,q[3]/l];};
 const bmMixV=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),bmMixQ=(a,b,k)=>{const s=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]<0?-1:1;return bmNorm(a.map((v,i)=>v+(b[i]*s-v)*k));};
 // ---- 片段：解碼、取樣、左右對調、混合、轉向
@@ -45,7 +46,7 @@ export function mirrorBody(p){const o={hp:bmFlipV(p.hp),hq:bmFlipQ(p.hq),cq:bmFl
 export function mixBody(a,b,k){if(k<=0)return a;if(k>=1)return b;const o={hp:bmMixV(a.hp,b.hp,k),hq:bmMixQ(a.hq,b.hq,k),cq:bmMixQ(a.cq,b.cq,k),nq:bmMixQ(a.nq,b.nq,k)};
   for(const s of'LR'){const x=a[s],y=b[s],r=o[s]={};for(const n of['w','e','d','n','b','k'])r[n]=bmMixV(x[n],y[n],k);r.fq=bmMixQ(x.fq,y.fq,k);for(const n of['curl','fan','pt'])r[n]=lerp(x[n],y[n],k);}return o;}
 // 下半身轉向移動的方向（側移、斜跑），胸口只跟一點、頭和手留在原本的方向
-function bmSteer(p,a){if(Math.abs(a)<.01)return p;const c=Math.cos(a),s=Math.sin(a),h=Math.sin(a/2),w=Math.cos(a/2),h2=Math.sin(a*.12),w2=Math.cos(a*.12),d=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],q=(v,S,C)=>[C*v[0]+S*v[2],C*v[1]+S*v[3],C*v[2]-S*v[0],C*v[3]-S*v[1]];
+export function bmSteer(p,a){if(Math.abs(a)<.01)return p;const c=Math.cos(a),s=Math.sin(a),h=Math.sin(a/2),w=Math.cos(a/2),h2=Math.sin(a*.12),w2=Math.cos(a*.12),d=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],q=(v,S,C)=>[C*v[0]+S*v[2],C*v[1]+S*v[3],C*v[2]-S*v[0],C*v[3]-S*v[1]];
   const o={...p,hq:q(p.hq,h*.7,Math.sqrt(1-h*h*.49)),cq:q(p.cq,h2,w2)};for(const k of'LR'){const g=p[k];o[k]={...g,b:d(g.b),fq:q(g.fq,h,w),k:d(g.k)};}return o;}
 const bmLift=(p,y)=>{if(!y)return p;const u=v=>[v[0],v[1]+y,v[2]],o={...p,hp:u(p.hp)};for(const s of'LR')o[s]={...p[s],w:u(p[s].w),b:u(p[s].b)};return o;};
 
@@ -144,7 +145,7 @@ function bmSolve(Y,p,dt=0){const{S,rest}=Y,{A,B,C,D,t,v,qa,qb,qc,qd,H,K,N,I,m1,m
 const bmCap={upperArm:2300,lowerArm:2700,hand:2300,upperLeg:1500,lowerLeg:1900,foot:1900};
 // 解完動作先過一次；手貼到球上之後（contact.js）再過一次，那次放寬 1.5 倍，貼住球的時候手臂不限制
 export function bodyLimit(R,dt,w){const Y=R.glb.body;if(!Y.st||!(dt>0)){Y.lim2=null;return;}bmLimit(Y,dt,Y.b,Y.lim2||(Y.lim2={}),1.5,w>.85);}
-function bmLimit(Y,dt,S=Y.S,L=Y.lim||(Y.lim={}),big=1,free=false){for(const k in bmCap)for(const s of'LR'){const n=k+s,q=S[n].quaternion,o=L[n],cap=bmCap[k]*big/57.3;if(free&&o&&!/Leg|foot/.test(k)){o.v=o.q.angleTo(q)/dt;o.q.copy(q);continue;}if(!o){L[n]={q:q.clone(),v:0};continue;}
+export function bmLimit(Y,dt,S=Y.S,L=Y.lim||(Y.lim={}),big=1,free=false){for(const k in bmCap)for(const s of'LR'){const n=k+s,q=S[n].quaternion,o=L[n],cap=bmCap[k]*big/57.3;if(free&&o&&!/Leg|foot/.test(k)){o.v=o.q.angleTo(q)/dt;o.q.copy(q);continue;}if(!o){L[n]={q:q.clone(),v:0};continue;}
   const a=o.q.angleTo(q),m=Math.min(cap*dt,o.v*dt+cap*dt*Math.min(1,dt*28));if(a>m&&a>.002){q.copy(o.q.rotateTowards(q,m));o.v=m/dt;}else{o.q.copy(q);o.v=a/dt;}}}
 
 // ---- 選片段：從模擬的狀態推出「現在播哪一段的第幾秒」
@@ -159,7 +160,7 @@ const HS_SLOW=.35;   // 打擊定格時動作不整個停住，用三成多的�
 //   碰球前：照手的動作量分時間，兩手舉高不動的地方快快帶過，慢的那段是「一手指球、一手往後拉、身體後仰」，從頭到尾都在動；碰球後：手甩下來照原速，之後照片段每一格的動作量分時間——有在動的地方播慢、沒在動的地方快快帶過，不會停在半空
 //   數字＝［離地時播到哪裡, 拉弓最滿, 最滿之後用幾倍速揮, 玩家還沒按時最多再慢慢往前走幾秒, 剛離地兩手上擺的時間比重（愈小過得愈快）, 碰球後照原速甩幾秒才開始放慢（沒寫＝0.09）］；rho 越大播得越慢
 //   對照男排（out/team/men-volley-motion.md）：拉弓最滿在碰球前 8～11 格，接著手幾乎停一下，最後 4～5 格衝到最快；spike2 太早轉到底，揮的時候播快一點讓它落在這個範圍
-const bmBow={spike:[.78,1.03,1,.05,.22],spike1:[.82,1.065,.9,.025,.5],spike2:[.9,1.06,1.35,.14,.35],spikeJ:[1.77,1.92,1.1,.04,.6,.2],spikeF:[1.47,1.555,1.25,.02,.5]};
+const bmBow={spike:[.78,1.131,1,.05,.22],spike1:[.82,1.173,.9,.025,.5],spike2:[.9,1.107,1.35,.14,.35],spikeJ:[1.7,1.95,1.1,.04,.6,.2],spikeF:[1.386,1.57,1.25,.02,.5]};
 const bmBowOf=(X,k)=>bmBow[k]&&X===BODY_CLIPS[k]?bmBow[k]:[bmUp(X)-.02,X.key-.14,1,.05,.4];
 // 片段這一段（i0～i1 秒）每一格手、腳動多少（跟平均比），當作時間的比重
 const _bmAc=new Map();function bmAct(X,c,t0,t1){const K=X.key+'|'+t0+'|'+t1;let M=_bmAc.get(X);if(!M)_bmAc.set(X,M={});let A=M[K];if(!A){const a=bmDecode(X),i0=Math.max(1,Math.round(t0*X.fps)),i1=Math.min(X.n-1,Math.round(t1*X.fps)),r=[];for(let i=i0;i<=i1;i++){let s=0;for(const n of[15,27,40,52]){const q=[0,1,2].map(m=>a[i*BODY_W+n+m]-a[i*BODY_W+m]-a[(i-1)*BODY_W+n+m]+a[(i-1)*BODY_W+m]);s+=Math.hypot(...q)*(t1<X.key&&(n===27||n===52)?.3:1);}r.push(s);}
@@ -172,7 +173,7 @@ const bmCock=V=>V.key-.2;   // 發球拉弓最滿的時刻
 const bmSeg=(x,a)=>{for(let i=1;i<a.length;i++)if(x<=a[i][0])return lerp(a[i-1][1],a[i][1],(x-a[i-1][0])/(a[i][0]-a[i-1][0]));return a[a.length-1][1];};
 // 走、跑：每走一公尺播多少由速度算，腳不會在地上滑；跑得比片段快就把步幅拉大
 function bmLoco(Y,R,p,sp,dt,Kw){const v0=sp/Kw,v=Y.lv=Y.lv===undefined||Y.lt===0?v0:lerp(Y.lv,v0,1-Math.exp(-dt*12)),w=BODY_CLIPS.walk,r=BODY_CLIPS.run,k0=bmSmooth(420,900,v0),k=Y.lk=Y.lt===0||Y.lk===undefined?k0:lerp(Y.lk,k0,1-Math.exp(-dt*5)),len=lerp(w.len,r.len,k),st=clamp(v/(len*1.75),1,1.45);if(!Y.lt&&Y.st.fD)Y.ph=bmBestPhase(Y.st.fD,k);Y.lt=1;Y.ph=(Y.ph||0)+dt*v0/(len*st)*clamp((R.gd??1)*1.6,-1,1);
-  const a=sampleBody(w,Y.ph*w.n/w.fps),b=sampleBody(r,(Y.ph+.27)*r.n/r.fps),o=bmBig(mixBody(a,b,k),k*clamp(v0/1500,0,1));if(st>1)for(const s of'LR')o[s]={...o[s],b:[o[s].b[0],o[s].b[1],o[s].b[2]*st]};return bmSteer(o,(R.ga||0)*1.0);}
+  const a=sampleBody(w,Y.ph*w.n/w.fps),b=sampleBody(r,(Y.ph+BM_RUN)*r.n/r.fps),o=bmBig(mixBody(a,b,k),k*clamp(v0/1500,0,1));if(st>1)for(const s of'LR')o[s]={...o[s],b:[o[s].b[0],o[s].b[1],o[s].b[2]*st]};return bmSteer(o,(R.ga||0)*1.0);}
 // 還有多久起跳去扣球（秒）；不是要去扣球就回 null
 function bmTakeoff(p,W,lag,on){const b=W.ball;if(!b||p.y>0||p.dive>0||p.rec>0||p.stun>0||p.landT>0)return null;
   if(W.state==='serve'){if(W.server!==p||!b.toss||!jumpSrv(b.tossKind))return null;return Math.max(0,p.loadT>0?p.loadT+lag:(b.vy-2.6)/G+.1+lag);}
@@ -188,8 +189,8 @@ function bmTakeoff(p,W,lag,on){const b=W.ball;if(!b||p.y>0||p.dive>0||p.rec>0||p
   // 到不了起跳點就跳不起來（模擬要離起跳點 0.7 公尺內才會跳，見 ai/brain.js）：照跑步的動作過去，不要先對空氣助跑、張手
   const sd=Math.sign(p.x)||1;if(Math.sign(L.x)!==sd||Math.hypot(p.x-sd*(Math.abs(L.x)+.3),p.z-L.z)>.75+5.2*Math.max(u-lag,0))return null;return u<.5&&u>-.07?Math.max(0,u):null;}
 // 拿著球等發球時，用接下來要發的那種球的片段：拋球的手一開始就托著球，拋的時候不會換手
-const bmHoldClip=p=>{const b=WORLD.ball,tk=p.human?p.srvType||'stand':b&&b.aiK||'stand';return jumpSrv(tk)?tk==='jf'?'spikeF':'spikeJ':bmVar('serve',p);};
-function bmPick(p,R,s,dt,Y,Kw){const W=WORLD,b=W.ball,M=Y.st;
+export const bmHoldClip=p=>{const b=WORLD.ball,tk=p.human?p.srvType||'stand':b&&b.aiK||'stand';return jumpSrv(tk)?tk==='jf'?'spikeF':'spikeJ':bmVar('serve',p);};
+export function bmPick(p,R,s,dt,Y,Kw){const W=WORLD,b=W.ball,M=Y.st;
   // 模擬每秒 60 步，畫面可能是 120、144 格：所有計時都換算到「畫面現在」的時間（跟球員位置的內插同一個基準），動作才不會兩格動一次
   const lag=(1-PRES.ALPHA)/60,now=W.time-lag,stT=W.stT-lag,sw=p.swing>0?p.swing+lag:0,vy=(p.vy!==M.v1&&(M.v2=M.v1,M.v1=p.vy),p.y>0&&M.v2!==undefined&&Math.abs(M.v2-p.vy)<1?p.vy+(M.v2-p.vy)*(1-PRES.ALPHA):p.vy);const al=PRES.ALPHA,py=lerp(p.oy,p.y,al),bd=h=>Math.hypot(lerp(b.ox??b.x,b.x,al)-lerp(p.ox,p.x,al),lerp(b.oz??b.z,b.z,al)-lerp(p.oz,p.z,al),lerp(b.oy??b.y,b.y,al)-h);
   // 比賽的時間走得比真實慢（預設 0.85 倍，舉球瞄準時更慢）。「還有幾秒碰球、落地」都是比賽時間，播放也要照比賽時間走；
@@ -279,7 +280,7 @@ function bmPick(p,R,s,dt,Y,Kw){const W=WORLD,b=W.ball,M=Y.st;
 const bmTr=(c,t)=>{const a=c.tr;if(!a)return 0;const x=clamp(t*c.fps,0,a.length-1),i=Math.min(a.length-2,Math.floor(x));return lerp(a[i],a[i+1],x-i);};
 // 片段裡碰球那一刻，球在身體的哪裡（像素；片段自己跳起來的高度已經扣掉）。同事的片段手本來就貼在球上，所以把整個人移到「片段的球＝場上的球」，手臂就不用硬拉
 //   托球：遊戲的擊球點比片段高約 20 公分，改對到片段裡手再推高一點的那一刻（最多晚 0.08 秒）；cy＝遊戲的擊球高度（像素）
-const _bmHit=new Map(),bmTtg=p=>p.y>0?bmFall(p,p.vy,p.y):0;   // 還有幾秒著地
+export const _bmHit=new Map(),bmTtg=p=>p.y>0?bmFall(p,p.vy,p.y):0;   // 還有幾秒著地
 function bmHitAt(c,cy){let h=_bmHit.get(c);if(h)return h;const a=bmDecode(c),at=(t,j)=>a[Math.round(clamp(t*c.fps,0,c.n-1))*BODY_W+j],L=t=>c.up!==undefined&&c.down!==undefined&&t>c.up&&t<c.down?.5*bmGrav*(t-c.up)*(c.down-t):0,m=c.mirror?-1:1;let t=c.key,dy=0;
   if(cy&&!c.up){const w=x=>(at(x,16)+at(x,41))/40,w0=w(t),need=cy-22-at(c.key,66)/16;while(dy<need&&t<c.key+.08){t+=1/c.fps;dy=w(t)-w0;}}
   h={t,b:c.d&&at(c.key,68)>5000?[m*at(c.key,65)/16,at(c.key,66)/16+dy-L(c.key),at(c.key,67)/16]:null};_bmHit.set(c,h);return h;}
@@ -290,7 +291,7 @@ const bmLate=(c,y)=>{const a=bmDecode(c),at=t=>{const o=Math.round(clamp(t*c.fps
 const bmLateBall=(c,t)=>{const a=bmDecode(c),o=Math.round(clamp(t*c.fps,0,c.n-1))*BODY_W,j=a[o+16]>a[o+41]?15:40,g=.5*bmGrav*Math.max(0,t-bmUp(c))*Math.max(0,bmDown(c)-t);return[a[o+j]/20,a[o+j+1]/20-g+22,a[o+j+2]/20+72];};   // 碰球後 t 那一刻，球該在手的前面偏上（像素）
 const bmMode=(k,p)=>/^bump/.test(k)?'bump':/^set/.test(k)?'over':/^dive/.test(k)?'dig':/^block/.test(k)?'block':/^spike/.test(k)?k==='spikeJ'||k==='spikeF'?'serve':'spike':'',bmOut={bump:[0,22,8],over:[0,20,10],dig:[0,22,8],spike:[0,14,18],serve:[0,16,16],block:[0,0,20]};   // 遊戲畫的球比片段的大：球心要再往外一點
 const bmKey=(k,Kw)=>/^set/.test(k)?bmHitAt(bmClip(k),OVERY/Kw).t:bmClip(k).key;
-function bmRoot(Y,R,p,k,t,dt,Kw){const S=Y.ro||(Y.ro={o:[0,0,0],e:0,md:'',st:'',px:0,pz:0,a:0}),W=WORLD,b=W.ball,srv=W.state==='serve'&&W.server===p&&b,f=tnet(p.team),x0=R.g.position.x,z0=R.g.position.z,O=S.o;let tg=0,md='',on=false;
+export function bmRoot(Y,R,p,k,t,dt,Kw){const S=Y.ro||(Y.ro={o:[0,0,0],e:0,md:'',st:'',px:0,pz:0,a:0}),W=WORLD,b=W.ball,srv=W.state==='serve'&&W.server===p&&b,f=tnet(p.team),x0=R.g.position.x,z0=R.g.position.z,O=S.o;let tg=0,md='',on=false;
   if(W.state!==S.st&&srv||Math.hypot(x0-S.px,z0-S.pz)>.6){O[0]=O[1]=O[2]=S.e=0;S.md='?';}S.px=x0;S.pz=z0;   // 換場、瞬移：直接放好
   if(srv){const tk=b.toss?b.tossKind:p.human?p.srvType||'stand':b.aiK||'stand',js=jumpSrv(tk),K=js?tk==='jf'?'spikeF':'spikeJ':bmVar('serve',p),V=bmClip(K),go=b.toss&&k===K;md=K+(go?1:0);on=true;
     if(V.tr){tg=(bmTr(V,go?Math.min(t,V.key):V.toss-.3)-bmTr(V,V.key))*Kw;
@@ -316,7 +317,7 @@ function bmRoot(Y,R,p,k,t,dt,Kw){const S=Y.ro||(Y.ro={o:[0,0,0],e:0,md:'',st:'',
   if(!(p.dive>0))O[1]=Math.min(O[1],Math.max(0,p.y)*1.2);   // 往上補的高度跟著落地收完
   S.md=on&&md?md:'';R.rx=O[0];R.ry=O[1];R.rz=O[2];R.g.position.x+=O[0];R.g.position.y+=O[1];R.g.position.z+=O[2];}
 // 攔網往旁邊跨的片段，人在片段裡自己移了六十公分；遊戲裡左右移動由模擬決定，扣掉（以前進場時身體會往旁邊跳一大步）
-const bmSide=p=>{const x=p.hp[0],o={...p,hp:[0,p.hp[1],p.hp[2]]};for(const s of'LR')o[s]={...p[s],w:[p[s].w[0]-x,p[s].w[1],p[s].w[2]],b:[p[s].b[0]-x,p[s].b[1],p[s].b[2]]};return o;};
+export const bmSide=p=>{const x=p.hp[0],o={...p,hp:[0,p.hp[1],p.hp[2]]};for(const s of'LR')o[s]={...p[s],w:[p[s].w[0]-x,p[s].w[1],p[s].w[2]],b:[p[s].b[0]-x,p[s].b[1],p[s].b[2]]};return o;};
 
 // ---- 手寫的關鍵姿勢（data/bodyKeys.js）：展開成跟片段一樣的姿勢，前後四個關鍵用平滑曲線接
 const bmEul=([p,y,r],f)=>{const a=p*Math.PI/360,b=y*Math.PI/360,c=(f?0:r)*Math.PI/360,cx=Math.cos(a),sx=Math.sin(a),cy=Math.cos(b),sy=Math.sin(b),cz=Math.cos(c),sz=Math.sin(c);return[sx*cy*cz+cx*sy*sz,cx*sy*cz-sx*cy*sz,cx*cy*sz-sx*sy*cz,cx*cy*cz+sx*sy*sz];};
@@ -347,19 +348,19 @@ function bmBig(o,k){if(k<=0)return o;if(!_bmRun){const m={L:[0,0,0],R:[0,0,0]},c
 const bmMul=(p,r)=>[r[3]*p[0]+r[0]*p[3]+r[1]*p[2]*-1+r[2]*p[1],r[3]*p[1]+r[1]*p[3]+r[0]*p[2]-r[2]*p[0],r[3]*p[2]+r[2]*p[3]-r[0]*p[1]+r[1]*p[0],r[3]*p[3]-r[0]*p[0]-r[1]*p[1]-r[2]*p[2]];
 // 脖子：頭對胸口的轉動有上限（左右 45、仰 36、低 30、側倒 16 度），快到上限時慢慢變緊。看球和扣球轉體加在一起時，以前會扭過頭
 const bmSoft=(x,m)=>{const a=Math.abs(x),k=.6*m;return a<=k?x:Math.sign(x)*(k+(m-k)*(1-Math.exp(-(a-k)/(m-k))));},bmInv=q=>[-q[0],-q[1],-q[2],q[3]];
-function bmNeck(q,M){const e=bmMul(bmInv(q.cq),q.nq),f=bmRot(e,[0,0,1]),y=Math.atan2(f[0],f[2])*57.3,p=Math.asin(clamp(-f[1],-1,1))*57.3,o=bmMul(bmInv(bmEul([p,y,0])),e);let z=2*Math.atan2(o[2],o[3])*57.3;if(z>180)z-=360;if(z<-180)z+=360;
+export function bmNeck(q,M){const e=bmMul(bmInv(q.cq),q.nq),f=bmRot(e,[0,0,1]),y=Math.atan2(f[0],f[2])*57.3,p=Math.asin(clamp(-f[1],-1,1))*57.3,o=bmMul(bmInv(bmEul([p,y,0])),e);let z=2*Math.atan2(o[2],o[3])*57.3;if(z>180)z-=360;if(z<-180)z+=360;
   const Y=bmSoft(y,45),P=bmSoft(p,p<0?36:30),Z=bmSoft(z,16);M.nk=[Y,P,Z,y,p,z];return{...q,nq:bmMul(q.cq,bmEul([P,Y,Z]))};}
 // 看球：胸口先帶一點，頭再轉；球在正前方附近（8 度內）頭不動，球跑到側後方就不硬跟，慢慢轉回正面；轉頭有自己的速度
 const bmSee={stand:.9,loco:.75,ready:.6,jump:.6,bump:.8,bumpLow:.8},bmDip=k=>/^bump/.test(k)?9:30;   /* 低手：片段的頭會一直低到手臂上，抬起來看球；最多低 9 度 */   // 排球動作的頭本來就照真人在看球，不再另外加轉
-function bmLook(Y,R,q,k,dt,Kw){const b=WORLD.ball,on=b&&WORLD.state==='play'?bmSee[k.replace(/([\dLR]+|My)$/,'')]||0:0,L=Y.lk2||(Y.lk2={y:0,p:0,w:0});let ty=L.y,tp=L.p,w=on;
+export function bmLook(Y,R,q,k,dt,Kw){const b=WORLD.ball,on=b&&WORLD.state==='play'?bmSee[k.replace(/([\dLR]+|My)$/,'')]||0:0,L=Y.lk2||(Y.lk2={y:0,p:0,w:0});let ty=L.y,tp=L.p,w=on;
   if(on){const a=PRES.ALPHA,A=bmT.A.set(lerp(b.ox??b.x,b.x,a),lerp(b.oy??b.y,b.y,a),lerp(b.oz??b.z,b.z,a)).sub(R.g.position),c=Math.cos(R.g.rotation.y),s=Math.sin(R.g.rotation.y),x=A.x*c-A.z*s,z=A.x*s+A.z*c,y=A.y-(q.hp[1]+290)*Kw,h=Math.hypot(x,z),bu=/^bump/.test(k);ty=Math.atan2(x,z)*57.3;if(bu&&h<.5)ty*=h/.5;tp=clamp(-Math.atan2(y,Math.max(h,.35))*57.3,-42,30);w*=bmSmooth(115,70,Math.abs(ty));const d=(v,n)=>Math.sign(v)*Math.max(0,Math.abs(v)-n);ty=clamp(d(ty,8)*.8,-48,48);tp=Math.min(d(tp,5)*.85,bmDip(k));}
   const f=1-Math.exp(-dt*7);L.y+=(ty-L.y)*f;L.p+=(tp-L.p)*f;L.w+=(w-L.w)*(1-Math.exp(-dt*6));if(L.w<.01)return q;
   return{...q,cq:bmMul(bmEul([0,L.y*.3*L.w,0]),q.cq),nq:bmMixQ(q.nq,bmEul([L.p,L.y,0]),L.w)};}
 // 起跑：挑跟目前姿勢最接近的那一步開始
 // 起步：第一步要跨得開。從跑步循環裡挑「兩腳前後分最開」的時刻，排在起步後 0.13 秒；本來就在前面的那隻腳先跨。以前挑的是最像站姿的一格＝兩腳併在身體下面，像原地跳
-let _bmSplit=null;function bmPush(Y,R,p,last,v){if(!_bmSplit){let b=-1;for(let i=0;i<40;i++){const o=sampleBody(BODY_CLIPS.run,(i/40+.27)*BODY_CLIPS.run.n/BODY_CLIPS.run.fps),d=o.L.b[2]-o.R.b[2];if(d>b){b=d;_bmSplit=[i/40];}}}
+let _bmSplit=null;export function bmPush(Y,R,p,last,v){if(!_bmSplit){let b=-1;for(let i=0;i<40;i++){const o=sampleBody(BODY_CLIPS.run,(i/40+BM_RUN)*BODY_CLIPS.run.n/BODY_CLIPS.run.fps),d=o.L.b[2]-o.R.b[2];if(d>b){b=d;_bmSplit=[i/40];}}}
   const c=Math.sin(R.g.rotation.y-Math.atan2(p.vx,p.vz)),x=-c,z=Math.cos(R.g.rotation.y-Math.atan2(p.vx,p.vz)),e=k=>last[k].b[0]*x+last[k].b[2]*z,g=(R.gd??1)<0?-1:1,lead=(e('L')>=e('R'))===(g>0),w=lerp(BODY_CLIPS.walk.len,BODY_CLIPS.run.len,Y.lk||0);return _bmSplit[0]+(lead?0:.5)-g*.13*v/(w*clamp(v/(w*1.75),1,1.45));}
-function bmBestPhase(D,k){let best=9e9,ph=0;const F=new Float32Array(BM_N);for(let i=0;i<20;i++){const q=i/20,a=bmFlat(mixBody(sampleBody(BODY_CLIPS.walk,q*BODY_CLIPS.walk.n/BODY_CLIPS.walk.fps),sampleBody(BODY_CLIPS.run,(q+.27)*BODY_CLIPS.run.n/BODY_CLIPS.run.fps),k),F);let e=0;for(const o of[15,40])for(let n=0;n<3;n++)e+=(a[o+n]-D[o+n])**2*.35+(a[o+12+n]-D[o+12+n])**2;if(e<best){best=e;ph=q;}}return ph;}
+export function bmBestPhase(D,k){let best=9e9,ph=0;const F=new Float32Array(BM_N);for(let i=0;i<20;i++){const q=i/20,a=bmFlat(mixBody(sampleBody(BODY_CLIPS.walk,q*BODY_CLIPS.walk.n/BODY_CLIPS.walk.fps),sampleBody(BODY_CLIPS.run,(q+BM_RUN)*BODY_CLIPS.run.n/BODY_CLIPS.run.fps),k),F);let e=0;for(const o of[15,40])for(let n=0;n<3;n++)e+=(a[o+n]-D[o+n])**2*.35+(a[o+12+n]-D[o+12+n])**2;if(e<best){best=e;ph=q;}}return ph;}
 
 // ---- 慣性銜接：換片段或跳到片段別的地方時，記下跟新動作差多少、差距正在用多快的速度變化，再用一條平滑曲線收到 0
 const bmFlat=(p,o)=>{let n=0;for(const k of['hp','hq','cq','nq'])for(const v of p[k])o[n++]=v;for(const s of'LR'){const g=p[s];for(const k of['w','e','d','n','b','fq','k'])for(const v of g[k])o[n++]=v;o[n++]=g.curl;o[n++]=g.fan;o[n++]=g.pt;}return o;};
@@ -377,7 +378,7 @@ function bmInert(M,q,dt,jump,len,dy){const T=bmFlat(q,M.fT||(M.fT=new Float32Arr
 
 // 踩地的腳釘在地板上：片段的步伐和遊戲實際的移動速度對不上時，腳會在地上滑。腳掌踩下去就記住世界座標，抬起來才放開；
 //   身體跑太遠、腿搆不到了就放開，差距在 0.1 秒內收掉，同時把腳抬高一點（看起來是小碎步，不是滑過去）
-function bmPlant(Y,R,q,dt,Kw,off,k,start,GM){const st=Y.pl2||(Y.pl2={L:{o:[0,0],on:0,u:1},R:{o:[0,0],on:0,u:1}}),g=R.g.position,yaw=R.g.rotation.y,c=Math.cos(yaw),n=Math.sin(yaw),X=g.x/Kw,Z=g.z/Kw,r={...q};
+export function bmPlant(Y,R,q,dt,Kw,off,k,start,GM){const st=Y.pl2||(Y.pl2={L:{o:[0,0],on:0,u:1},R:{o:[0,0],on:0,u:1}}),g=R.g.position,yaw=R.g.rotation.y,c=Math.cos(yaw),n=Math.sin(yaw),X=g.x/Kw,Z=g.z/Kw,r={...q};
   {const go=st.X===undefined||!(dt>0)||Math.hypot(X-st.X,Z-st.Z)>200,vx=go?0:(X-st.X)/dt,vz=go?0:(Z-st.Z)/dt,v=Math.hypot(vx,vz)*Kw,e=1-Math.exp(-dt*30);st.v=v>(st.v||0)?v:lerp(st.v||0,v,1-Math.exp(-dt*4));st.dc=v<(st.v1||0)*.97;st.v1=v;st.vx=lerp(st.vx||0,vx,e);st.vz=lerp(st.vz||0,vz,e);st.X=X;st.Z=Z;}
   {const w=st.yw===undefined||!(dt>0)?0:Math.abs(Math.atan2(Math.sin(yaw-st.yw),Math.cos(yaw-st.yw)))/dt;st.yw=yaw;st.tn=k==='loco'&&!off&&w>4.5?.08:Math.max(0,(st.tn||0)-dt);if(k!=='loco'||off)st.tn=0;st.tw=clamp((st.tw||0)+(st.tn>0?dt*18:-dt*9),0,1);}
   // 邊跑邊大轉身：跑步的腳是跟著身體轉的，直接播兩腳會貼著地掃一大圈。這段時間改成一腳踩住、另一腳跨過去

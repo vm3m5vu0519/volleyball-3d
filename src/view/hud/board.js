@@ -12,6 +12,7 @@ import { drawFeats } from '../featHud.js';
 import { TH, cam } from '../renderer.js';
 import { matchPointTeam } from '../fx/marks.js';
 import { T2, rr } from './draw.js';
+import { drawPwEv } from './power.js';
 
 // 比分牌下面那一行：大賽＝「地區預賽・第 3 場　對 青山高中」；生涯的正式比賽＝「生涯・第 4 週　對 青山高中」
 export function matchTag(){const tu=school();if(!tu)return'';return MATCH.career?`生涯・${CAR.cur&&CAR.cur.year>1?CAR_YEAR_N[CAR.cur.year]:''}第 ${CAR.cur?CAR.cur.week:'?'} 週　對 ${tu.name}`:`${tierOf(MATCH.school).name}・${roundOf(MATCH.school)}　對 ${tu.name}`;}
@@ -46,6 +47,7 @@ export function drawBoard(g,cw,ch,sc,F,tutH){
       g.fillStyle='rgba(8,22,30,.7)';g.fillRect(dir<0?cx-2-bw:cx+2,by,bw,bh);g.fillStyle=on?(Math.sin(WORLD.time*10)>0?'#ffd23f':'#fff3b0'):COL[t].ui;const fw=bw*(on?1:m);g.fillRect(dir<0?cx-2-fw:cx+2,by,fw,bh);
       if(on){const mine=t===WORLD.ME,c=mine?'255,210,63':'255,80,80',a=.28+.12*Math.sin(WORLD.time*6),e=Math.min(cw,ch)*.09;g.save();for(const[x0,y0,x1,y1,rx,ry,rw,rh]of[[0,0,e,0,0,0,e,ch],[cw,0,cw-e,0,cw-e,0,e,ch],[0,ch,0,ch-e,0,ch-e,cw,e]]){const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,`rgba(${c},${a})`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(rx,ry,rw,rh);}g.restore();}
       if(on)T2(g,'氣勢爆發',cx+dir*(w+34*sc),y+h/2+1,12*sc,'#ffd23f');}
+    if(WORLD.pw&&!F)drawPwEv(g,cx,y,h,w,sc);   // 超能力排球：現在的場地事件
     if(!F)drawFeats(g,cw,ch,sc); // 場上解鎖的進度（左上角；view/featHud.js）
     const tu=school();
     const td=30*sc*(mp>=0?1:0);if(tu&&!F&&mp<0){const tx=matchTag();g.font=`700 ${12*sc}px "Noto Sans TC",sans-serif`;const tw=g.measureText(tx).width+18*sc;rr(g,cx-tw/2,y+h+10*sc+td,tw,19*sc,9,'rgba(8,22,30,.78)');T2(g,tx,cx,y+h+20*sc+td,12*sc,tu.col);}

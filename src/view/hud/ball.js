@@ -7,12 +7,14 @@ import { setPhase } from '../../sim/actions/set.js';
 import { predict } from '../../sim/ball/physics.js';
 import { PRES } from '../../sim/pres.js';
 import { WORLD } from '../../sim/world.js';
+import { pwHide } from '../../sim/modes/power.js';
 import { _v, proj } from './draw.js';
 import { cam } from '../renderer.js';
 import { showAim } from '../trajectory.js';
 
 // 1) 擊球圈：輪到你打的球（來球、托給你的球、發球拋起的球）外面套一圈發光的黃框；進到擊球範圍時框變粗、變亮
 export function drawHitRing(g,cw,ch,sc){
+  if(WORLD.pw&&pwHide())return;   // 超能力排球：對手的分身球還分不出真假
   const bs=ballScreen(cw,ch);
   if(bs&&mineToHit()){const hot=hitWindow(),pl=.75+.25*Math.sin(WORLD.time*10),r=bs.r*1.45+3*sc;
     g.save();g.shadowColor='rgba(255,230,60,.95)';g.shadowBlur=(hot?18:10)*sc;g.strokeStyle=hot?'rgba(255,248,170,1)':`rgba(255,226,40,${.85*pl})`;g.lineWidth=Math.max(2.5,(hot?.38:.24)*bs.r);
@@ -29,6 +31,7 @@ export function drawAim(g,cw,ch,sc){
 }
 // 5) 球不在畫面裡：邊緣出現白色水滴形的球圖示，尖端指向球
 export function drawBallPin(g,cw,ch,sc){
+  if(WORLD.pw&&pwHide())return;
   if(WORLD.state==='play'||WORLD.state==='serve'){_v.set(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z).project(cam);const behind=_v.z>1;let nx=_v.x,ny=_v.y;if(behind){nx=-nx;ny=-ny;if(Math.abs(ny)<.5)ny=-1;}
     if(behind||Math.abs(nx)>1||Math.abs(ny)>1){const m=Math.max(Math.abs(nx)/.92,Math.abs(ny)/.86,1e-3),ex=(nx/m+1)/2*cw,ey=(1-ny/m)/2*ch,ang=Math.atan2(ey-ch/2,ex-cw/2);ballPin(g,ex,ey,ang,15*sc);}}
 }

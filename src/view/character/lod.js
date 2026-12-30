@@ -24,10 +24,11 @@ export function putLod(sc,j){const ms=[];sc.traverse(o=>{if(o.isSkinnedMesh)ms.p
 // 套件穿脫（dress.js）：低面數版也只留穿在身上的那幾件
 export const cutLod=(g,slots)=>g.userData.lod&&g.userData.lod.map(L=>{const R=L.runs.filter(r=>slots.has(r[0])),I=new Uint32Array(R.reduce((s,r)=>s+r[2],0)),runs=[];let k=0;for(const[s,a,n]of R){I.set(L.index.array.subarray(a,a+n),k);runs.push([s,k,n]);k+=n;}return{err:L.err,index:new TH.BufferAttribute(I,1),runs};});
 // 第 0 級＝原本的幾何；其他級共用頂點、換一份面（同一個模型的所有球員共用，只做一次）
-function lodGeos(g){return g.userData.geos||(g.userData.geos=[g,...(g.userData.lod||[]).map(L=>{const o=new TH.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(L.index);o.userData.of=g;return o;})]);}
+function lodGeos(g){return g.userData.geos||(g.userData.geos=[g,...(g.userData.lod||[]).map(L=>{const o=new TH.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.morphAttributes=g.morphAttributes;o.morphTargetsRelative=g.morphTargetsRelative;o.setIndex(L.index);o.userData.of=g;return o;})]);}
 // 建好角色後呼叫：記下要跟著換的網格
 export function lodSetup(R){const L=[];let err=null;R.g.traverse(o=>{if(!o.isMesh||!isCel(o)||!o.geometry.userData.lod)return;err=err||o.geometry.userData.lod.map(x=>x.err);L.push({o,g:lodGeos(o.geometry)});});R.lod=L.length?{L,err,k:0}:null;lodHook();}
-const lodPut=(R,k)=>{for(const x of R.lod.L)x.o.geometry=x.g[k];};
+// 半透明時先畫的那層深度（render.js 的 seeZ）要跟著換同一級，不然兩層表面對不齊，人會碎成一片片
+const lodPut=(R,k)=>{for(const x of R.lod.L)x.o.geometry=x.g[k];if(R.zs&&R.zs.on)for(const z of R.zs)z.geometry=z.src.geometry;};
 let lodRigs=()=>[];export const lodFrom=f=>{lodRigs=f;};
 function lodHook(){if(!scene||scene.userData.lod)return;scene.userData.lod=1;lodT={f:new TH.Frustum(),m:new TH.Matrix4(),s:new TH.Sphere(),v:new TH.Vector2()};
   // 畫圖前 three.js 會把每個人幾百根骨頭的位置再算一遍；動作剛算完、人也沒再移動的話跳過（省處理器）

@@ -6,7 +6,7 @@ import { SCHOOLS } from '../../data/tournament.js';
 import { MATCH, soloMatch } from '../modes/config.js';
 import { WORLD, team } from '../world.js';
 // 這一隊幾分可以用一次（0＝不會用）
-export function syncEvery(t){if(!soloMatch()||t===WORLD.ME)return 0;
+export function syncEvery(t){if(!soloMatch()||t===WORLD.ME||MATCH.mode==='power')return 0;
   if(MATCH.mode==='tour')return((SCHOOLS[MATCH.school]||{}).lv||0)>=8?5:0;const d=MATCH.diff[t];return d==='god'?3:d==='hell'?4:d==='hard'?7:0;}
 const total=()=>WORLD.score[0]+WORLD.score[1];
 // 這一球能不能發動：冷卻到了、一傳到位（評分 A）、正職舉球員（電腦）上手舉、至少有兩位別的前排攻手可以跑

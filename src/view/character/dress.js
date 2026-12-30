@@ -9,7 +9,7 @@ const kitMeshes=r=>{const L=[];r.traverse(o=>{if(o.isSkinnedMesh)L.push(o);});re
 // 這個模型有哪幾件可以穿脫
 export const kitSlots=g=>{const c=kitOf(g);return c?[...new Set(c.parts.map(p=>p.slot))].filter(s=>s!=='base'&&!Object.values(c.cover).some(v=>v.includes(s))):[];};
 // 只留指定的那幾段面；頂點資料跟原本的共用
-function kitCut(g,runs,slots){const o=new TH.BufferGeometry(),A=g.index.array,n=runs.reduce((s,r)=>s+r[1],0),I=new A.constructor(n);let k=0;for(const[a,c]of runs){I.set(A.subarray(a,a+c),k);k+=c;}for(const q in g.attributes)o.setAttribute(q,g.attributes[q]);o.setIndex(new TH.BufferAttribute(I,1));const L=cutLod(g,slots);if(L)o.userData.lod=L;return o;}
+function kitCut(g,runs,slots){const o=new TH.BufferGeometry(),A=g.index.array,n=runs.reduce((s,r)=>s+r[1],0),I=new A.constructor(n);let k=0;for(const[a,c]of runs){I.set(A.subarray(a,a+c),k);k+=c;}for(const q in g.attributes)o.setAttribute(q,g.attributes[q]);o.morphAttributes=g.morphAttributes;o.morphTargetsRelative=g.morphTargetsRelative;o.setIndex(new TH.BufferAttribute(I,1));const L=cutLod(g,slots);if(L)o.userData.lod=L;return o;}
 // g：身體是誰的（臉、身體）；wear：{部件: 0 脫掉, 或別的角色的模型}。沒寫到的部件穿自己的
 export function kitDress(g,wear={}){const C=kitOf(g);if(!C)return g;const J=kitJson(g),own=new Set(kitSlots(g)),from={};
   for(const s of own)from[s]=g;for(const s in wear){if(!wear[s])delete from[s];else if(kitOf(wear[s])&&kitSlots(wear[s]).includes(s))from[s]=wear[s];}

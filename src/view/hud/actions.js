@@ -8,6 +8,7 @@ import { REQ_N } from '../../sim/actions/request.js';
 import { skCost, skName, skOf } from '../../sim/skills/runtime.js';
 import { WORLD } from '../../sim/world.js';
 import { T2, icon, keyGlyph, rr } from './draw.js';
+import { drawPw } from './power.js';
 
 export function drawReq(g,cw,ch,sc,x1,y0){if(!WORLD.human||WORLD.human.role==='set'||!(WORLD.state==='play'||WORLD.state==='serve'))return;
   const called=!!WORLD.human.callOn,rt=WORLD.human.reqType||'auto'; // 叫球是切換的
@@ -23,6 +24,7 @@ export function drawActions(g,cw,ch,sc,F,tutH){
     const nowA=srv?'serve':WORLD.human.y>0?(WORLD.ball.lastTeam!==WORLD.ME&&Math.abs(WORLD.human.x)<1.8?'block':'spike'):WORLD.state==='play'&&WORLD.ball.lastTeam!==WORLD.ME?'dig':'';
     if(!TCH.on)rr(g,x0-6*sc,y0-4*sc,x1-x0+8*sc,bh2+8*sc,4,'rgba(40,24,14,.45)');   // 觸控模式：動作按鈕在畫面上（input/touch.js），不畫鍵盤提示
     if(!TCH.on)acts.forEach((a,i)=>{const x=x0+i*bw2,on=a===nowA;if(on)rr(g,x,y0,bw2-4*sc,bh2,4,'rgba(255,214,150,.28)');icon(g,a,x+bw2/2-2*sc,y0+26*sc,20*sc,on);keyGlyph(g,k1(keyOf[a]),x+bw2/2-2*sc,y0+57*sc,1.15*sc,a==='jserve');});
+    if(WORLD.pw){drawPw(g,cw,ch,sc);drawReq(g,cw,ch,sc,x1,y0);return;}   // 超能力排球：技能量表換成能量圈
     // 技能：量表＋按鍵（滿了會閃），發動中顯示技能名稱和剩餘秒數
     const SKD=skOf(WORLD.human),sk=WORLD.human.sk||0,full=!!SKD&&sk>=skCost(SKD),pul=full?.6+.4*Math.sin(WORLD.time*8):1,skc=SKD?SKD.col:'#ff7a1a';
     if(!TCH.on){rr(g,x1-19*sc,y0+18*sc,16*sc,16*sc,2,full||WORLD.human.skOn?skc:'rgba(255,255,255,.25)');T2(g,'★',x1-11*sc,y0+26*sc,11*sc,'#fff');keyGlyph(g,k1('skill'),x1-11*sc,y0+57*sc,1.15*sc);}

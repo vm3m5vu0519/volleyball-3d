@@ -13,6 +13,7 @@ import { trainEv } from '../modes/training.js';
 import { IO } from '../ports.js';
 import { K, KP, kAtkEnd, kBlk, kDone, kOut } from '../skills/kit.js';
 import { WORLD, sd, team } from '../world.js';
+import { pwBlkH, pwBlkW, pwGain } from '../modes/power.js';
 
 // 1) 攻擊力 P：力量屬性、助跑、起跳高度、擊球品質（時機）
 // 2) 攔網牆：每位起跳的攔網手在網面（x=0）上有一塊手臂矩形：指尖區／手掌區／手臂區
@@ -32,7 +33,7 @@ const SOFT_V={x:2.2,y:6.5};
 export function blockRects(defT){const R=[];
   for(const b of team(defT)){if(b.y<.12||Math.abs(b.x)>BLK.netX||b.stun>0)continue;
     const apex=1-Math.min(1,Math.abs(b.vy)/3),X=KP(b,'blk',blkCtx(b,apex));
-    const hw=(blockHalfWidth(b)+(X.wide||0))*(.7+.3*apex),top=b.y+HANDUP+.3+apex*.06+(X.high||0);
+    const hw=(blockHalfWidth(b)+(X.wide||0)+(WORLD.pw?pwBlkW():0))*(.7+.3*apex),top=b.y+HANDUP+.3+apex*.06+(X.high||0)+(WORLD.pw?pwBlkH():0);
     R.push({b,cz:b.z,hw,top,hb:top-BLK.handH,aw:hw*BLK.armK,apex,pen:clamp(1-Math.abs(b.x)/BLK.netX,0,1)});}
   return R;}
 // 判定球穿過網面的點落在哪一區
@@ -59,7 +60,7 @@ export function blockResolve(zc,yc,atkT,defT){
   const P=X.hush&&!WORLD.ball.tip?P0-Math.max(0,WORLD.ball.kPow||0):P0;
   let B=blockStrength(r,R,zc+sh)-(au*au*1.5+hpos*1.2+Math.sin(ang)*3)+1.5+BLKR.base;    // 打在手邊、指尖、斜著打到手：攔網比較不穩（+1.5：打在手中間時強度和上一版差不多）
   B+=featBlock(b); // 場上解鎖：超快攻連動（讀得到的人不受影響）、破牆（sim/feats/effects.js）
-  if(X.str)B+=X.str;const SOFT=!!X.soft;kBlk(b);
+  if(X.str)B+=X.str;const SOFT=!!X.soft;kBlk(b);if(WORLD.pw)pwGain(b);
   b.swing=.4;b.pose='block';b.touchFx=.8;b.touchN='攔';WORLD.ball.cool=.12;WORLD.ball.serial=++WORLD.SERIAL;WORLD.ball.letGo=null;WORLD.ball.spS=0;WORLD.ball.spT=0;WORLD.ball.trail=[];WORLD.PC={};
   const fxAt=(c,n)=>{HOOKS.burst(0,yc,zc,c,n,3);};
   const own=(vx,vy)=>{WORLD.ball.blkAtk=WORLD.ball.lastP;WORLD.ball.blkSet=WORLD.ball.prevP;WORLD.ball.hitK='blk';WORLD.ball.prevP=null;WORLD.ball.drive=false;WORLD.ball.vx=vx;WORLD.ball.vy=vy;WORLD.ball.lastTeam=defT;WORLD.ball.lastP=b;WORLD.ball.touches=0;WORLD.ball.blockTouch=true;WORLD.ball.reactT=WORLD.time+BLKR.react;WORLD.ball.atk=false;WORLD.ball.perfect=false;WORLD.ball.heavy=false;};

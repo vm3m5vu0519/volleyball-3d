@@ -8,6 +8,7 @@ import { TUNE, hitOff } from '../../model/tune.js';
 import { PRES } from '../../sim/pres.js';
 import { WORLD, sd } from '../../sim/world.js';
 import { bodyDrive, bodyLimit } from './bodyMotion.js';
+import { castDrive, castSetup } from '../cast/cast.js';
 import { tickAct } from './mocap.js';
 import { RT, retarget } from './rig.js';
 import { HIPY } from './skeleton.js';
@@ -56,7 +57,7 @@ export function poseRig(p,R,dt){
   let crouch=0;if(!air&&!pose&&!p.ready&&!p.human&&play&&B&&B.call&&B.call[p.team]===p&&B.lastTeam!==p.team&&B.vy<0){const d=Math.hypot(B.x-p.x,B.z-p.z,B.y-1),u=clamp((2.6-d)/1.2,0,1)*clamp((2.6-B.y)/.7,0,1);crouch=u*u*(3-2*u);}
   R.aura.visible=false;tickAct(p,dt);
   if(R.glb&&R.glb.body){
-    bodyDrive(p,R,dt,{pose,air,run,sp,hitter,blk,crouch,intro:p.introT>0,guard:1-R.idw,gk:1-clamp((R.gup||0)/GUP,0,1),dvk:1-(p.dive+(1-a)/60)/(p.diveT||.5),jserve:B&&B.toss&&jumpSrv(B.tossKind)});
+    (!window.__oldBody&&castSetup(R,R.glb.body)?castDrive:bodyDrive)(p,R,dt,{pose,air,run,sp,hitter,blk,crouch,intro:p.introT>0,guard:1-R.idw,gk:1-clamp((R.gup||0)/GUP,0,1),dvk:1-(p.dive+(1-a)/60)/(p.diveT||.5),jserve:B&&B.toss&&jumpSrv(B.tossKind)});
     bodyLimit(R,dt,contactIK(p,R,dt));armClear(p,R,dt);vrmPost(R,dt);}
   else{standIn(R,sp,dt);if(R.glb){retarget(R);contactIK(p,R,dt);vrmPost(R,dt);}else contactIK(p,R,dt);}
   if(TUNE.mark===p.name&&R.ct&&R.ct.w>0){const g=R.g.position,o=hitOff(p.name,R.ct.mode==='bump'||R.ct.mode==='over'?R.ct.mode:'spike'),fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),r=R.ct.rel;TUNE.mp=[g.x+r.x+fx*o[1]+fz*o[2],g.y+r.y+o[0],g.z+r.z+fz*o[1]-fx*o[2]];TUNE.mt=WORLD.time;}   // 調整面板的擊球點標記

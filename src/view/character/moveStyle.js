@@ -46,7 +46,7 @@ const mvSeed=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0)
 let _mvL=null;const mvYaw=q=>Math.atan2(2*(q[0]*q[2]+q[3]*q[1]),1-2*(q[0]*q[0]+q[1]*q[1]))*57.3,mvRol=q=>Math.atan2(-2*(q[0]*q[1]-q[3]*q[2]),1-2*(q[0]*q[0]+q[2]*q[2]))*57.3;
 function mvLoco(sample){if(_mvL)return _mvL;const one=(c,o)=>{const N=32,r={cy:[0,0],hy:[0,0],hr:[0,0],hx:[0,0],y2:[0,0],L:[0,0,0],R:[0,0,0]};
     for(let i=0;i<N;i++){const u=i/N,q=sample(c,(u+o)*c.n/c.fps),s=Math.sin(u*6.2832)*2/N,k=Math.cos(u*6.2832)*2/N,s2=Math.sin(u*12.5664)*2/N,k2=Math.cos(u*12.5664)*2/N,f=(n,v,a=s,b=k)=>{r[n][0]+=v*a;r[n][1]+=v*b;};f('cy',mvYaw(q.cq));f('hy',mvYaw(q.hq));f('hr',mvRol(q.hq));f('hx',q.hp[0]);f('y2',q.hp[1],s2,k2);for(const S of'LR')for(let n=0;n<3;n++)r[S][n]+=q[S].w[n]/N;}return r;};
-  return _mvL=[one(BODY_CLIPS.walk,0),one(BODY_CLIPS.run,.27)];}
+  return _mvL=[one(BODY_CLIPS.walk,0),one(BODY_CLIPS.run,BODY_CLIPS.run.sync||0)];}
 
 // ---- 現在在動作的哪個階段：幾個時間點，中間平滑地換過去。沒寫的階段＝不加
 const _mvT=new Float32Array(MV_N),mvMix=(v,k)=>{if(v&&k)for(let i=0;i<MV_N;i++)_mvT[i]+=v[i]*k;};

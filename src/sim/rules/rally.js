@@ -26,6 +26,7 @@ import { IO } from '../ports.js';
 import { PRES } from '../pres.js';
 import { skPoint } from '../skills/runtime.js';
 import { kInit, kRally } from '../skills/kit.js';
+import { pwBegin, pwPoint, pwPts, pwServe, pwSplit, pwWall } from '../modes/power.js';
 import { artOfChar } from '../../data/lobbyArt.js';
 import { WORLD, sd, team } from '../world.js';
 
@@ -44,7 +45,7 @@ export function pickChars(mine,avoid){return ROLES.map(r=>{if(mine)return charOf
 export function matchBegin(sim){
   perfReset();if(sim){pickAces();applyStyles();initMood();featInit(winPts());treeApply();}
   kInit();WORLD.rage=[0,0];WORLD.tipTm=[0,0];if(sim)diffApply(true);WORLD.profDone=false;WORLD.sets=[0,0];WORLD.setNo=1;WORLD.setLog=[];
-  WORLD.score=[0,0];WORLD.served=[false,false];WORLD.serverIdx=[0,0];PRES.msgs=[];PRES.parts=[];if(sim)shadowSetup(); /* 影子王牌：有的話裝上訓練出來的網路（ai/shadow.js） */}
+  WORLD.score=[0,0];WORLD.served=[false,false];WORLD.serverIdx=[0,0];PRES.msgs=[];PRES.parts=[];pwBegin(); /* 超能力排球：不是這個模式只會把 WORLD.pw 清成空的 */if(sim)shadowSetup(); /* 影子王牌：有的話裝上訓練出來的網路（ai/shadow.js） */}
 export function newGame(){
   WORLD.players=[];WORLD.PID=0;WORLD.ME=prep.side;matchSetup();
   const pf=!ownProf()||MATCH.noProf?null:profCur(); // 自己就是某位球員時，隊友不要再有同一個人
@@ -62,9 +63,9 @@ export function setupServe(t){if(MATCH.mode==='train'){if(trainSetup(t))return;t
   (WORLD.ftLastSrv||(WORLD.ftLastSrv=[-1,-1]))[t]=WORLD.server.id;
   WORLD.server.x=sd(t)*(M.half+1.4);WORLD.server.z=WORLD.server.human?0:(rnd()-.5)*3;WORLD.server.tx=WORLD.server.x;WORLD.server.tz=WORLD.server.z;
   WORLD.ball=newBall();WORLD.ball.held=WORLD.server;placeHeld();WORLD.ball.ox=WORLD.ball.x;WORLD.ball.oy=WORLD.ball.y;WORLD.ball.oz=WORLD.ball.z;
-  WORLD.players.forEach(p=>{p.ox=p.x;p.oy=p.y;p.oz=p.z;});WORLD.PC={};kRally();} /* 角色技能：起跳高度、發球前的偵察提示（sim/skills/kit.js） */
+  WORLD.players.forEach(p=>{p.ox=p.x;p.oy=p.y;p.oz=p.z;});WORLD.PC={};kRally();if(WORLD.pw)pwServe();} /* 角色技能：起跳高度、發球前的偵察提示（sim/skills/kit.js） */
 export function point$fn(w,why){
-  statPoint(w);if(WORLD.state!=='play')return;WORLD.state='point';WORLD.stT=0;WORLD.score[w]++;skPoint(w);moodPoint(w);featPoint(w);diffApply();
+  statPoint(w);if(WORLD.state!=='play')return;WORLD.state='point';WORLD.stT=0;WORLD.score[w]+=WORLD.pw?pwPts():1;if(WORLD.pw)pwPoint();skPoint(w);moodPoint(w);featPoint(w);diffApply();
   if(WORLD.ball.lastTeam===w&&!WORLD.ball.blockTouch){if(WORLD.ball.atk&&WORLD.ball.attacker){perf(WORLD.ball.attacker,'kill');featWin(WORLD.ball.attacker,'kill'); /* 場上解鎖：扣球得分 */trainEv('kill',WORLD.ball.attacker);}else if(WORLD.ball.serve&&WORLD.ball.lastP){perf(WORLD.ball.lastP,'ace');featWin(WORLD.ball.lastP,'ace');trainEv('ace',WORLD.ball.lastP);}else if(WORLD.ball.tip&&WORLD.ball.lastP)featWin(WORLD.ball.lastP,'tipk');}
   else if(WORLD.ball.lastTeam!==w){const ph=WORLD.ball.prevHit,k=WORLD.ball.hitK;if(WORLD.ball.touches===1&&ph&&ph.p&&ph.p.team===w&&k!=='atk'&&k!=='srv'&&(ph.k==='kill'||ph.k==='ace'))featWin(ph.p,ph.k,null,WORLD.ball.ftSnap);} // 場上解鎖：對方第一下碰到但沒接起來，也算扣球／發球得分（跟賽後數據同一個算法）
   say(why||`${COL[w].name}得分！`,COL[w].ui,true);{const m=PRES.msgs[PRES.msgs.length-1];m.pt=ptFacts(w,why);m.t=2.4;} /* 原因寫成一句話：view/pointLine.js */IO.SFX.point();PRES.flash=.12;
@@ -77,6 +78,7 @@ export function crossNet(px,py,pz){
   const f=(0-px)/(WORLD.ball.x-px),yc=py+(WORLD.ball.y-py)*f,zc=pz+(WORLD.ball.z-pz)*f;
   if(Math.abs(zc)>M.wid+.1&&yc>NETH-.3){if(WORLD.ball.lastTeam!==null)fault(1-WORLD.ball.lastTeam,'從標竿外過網');return;}
   const atkT=px<0?0:1,defT=1-atkT;
+  if(WORLD.pw&&pwWall(px,zc,yc))return;   // 超能力排球：冰牆擋住了
   // 攔網判定交給攻防核心（g15.js）：攔網手的手臂矩形 × 球過網的位置 × 力量差
   if(WORLD.ball.lastTeam===atkT&&yc>NETH-.15&&(WORLD.ball.atk||WORLD.ball.tip)&&blockResolve(zc,yc,atkT,defT))return;
   const vx0=WORLD.ball.vx,nc=netCord(yc,zc);if(nc==='over'){if(typeof IO.netHit==='function')IO.netHit(zc,yc-.12,clamp(vx0,-14,14)*.55);return;} /* 擦網掉過去：網子上緣也要晃 */
@@ -86,4 +88,5 @@ export function crossNet(px,py,pz){
     //   netLive＝掛網那一刻的球序號（有人再碰到球序號就變，自動失效）；AI 怎麼救在 ai/brain.js，沒救到落地照一般落地判（step.js 顯示「掛網！」）
     const B=WORLD.ball;if(B.lastTeam===null){say('掛網！','#a9b0cc');return;}
     if(B.serve||B.touches>=3){fault(1-B.lastTeam,'掛網！');return;}
-    B.netLive=B.serial;B.serve=false;B.tip=false;B.reactT=WORLD.time+.12;say('碰到網子，還可以救！','#ffe08a');}}
+    B.netLive=B.serial;B.serve=false;B.tip=false;B.reactT=WORLD.time+.12;say('碰到網子，還可以救！','#ffe08a');}
+  else if(WORLD.pw)pwSplit();}   // 超能力排球：分身球過網後變三顆

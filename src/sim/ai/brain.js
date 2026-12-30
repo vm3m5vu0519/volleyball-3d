@@ -23,6 +23,8 @@ import { spot } from '../rules/rally.js';
 import { WORLD, sd, team, zm } from '../world.js';
 import { hasT, leftyFools } from '../traits.js';
 import { SYNC_LATE, syncOn, syncers } from '../skills/team.js';
+import { pwSeen } from '../modes/power.js';
+import { pwBlk, pwBrain, pwPlan } from './powerAI.js';
 
 // ---- 怪招（2026-12-03 使用者：「當然要有些奇怪的怪招才好玩」「不要單純調數值沒有遊戲性」）----
 //   只有修羅難度的對手會（data/difficulty.js 的 trick）。都是玩家自己也做得到、看得出來、有辦法對付的招：
@@ -57,7 +59,7 @@ function settle0(t,U){const B=WORLD.ball,now=WORLD.time,play=WORLD.state==='play
     else if(Math.hypot(dx-p.gx,dz-p.gz)>LAG.jump)p.gT=now+(LAG.min+((i*7+t*3+(B?B.serial:0)*13)%10)/9*(LAG.max-LAG.min))*(play&&(B.atk||B.tip)&&B.lastTeam!==t?.4:1);   /* 對方扣球、吊球過來：補位的人也要快一點（延遲打四折） */
     else{p.gx=dx;p.gz=dz;}
     p.tx=p.gx;p.tz=p.gz;}}
-export function brain(t){brain0(t);settle(t);}
+export function brain(t){brain0(t);if(WORLD.pw)pwBrain(t);settle(t);}   // pwBrain：超能力排球的站位（powerAI.js）
 function brain0(t){
   const mine=team(t),sdt=sd(t),ai=mine.filter(p=>!p.human);
   const go=(p,d,z)=>{p.tx=sdt*d;p.tz=z;};
@@ -99,14 +101,14 @@ function brain0(t){
         go(b,free?1.9:.5,clamp(bz+e+(fOrd.indexOf(b)-(front.length-1)/2)*.84,-M.wid+.4,M.wid-.4));if(free)return;
         // 起跳時機：讓攔網手的最高點對上攻手的最高點（攔網跳得比較低，要晚一點跳），誤差看攔網能力
         if(hh&&hh.y>.05&&hh.vy>0&&b.blockTried!==WORLD.ball.serial&&b.y===0&&Math.abs(b.x)<1.4){b.blockTried=WORLD.ball.serial;
-          if(rnd()<D(b).blk*aiBlockJumpMul(b)*(psOf(b).blk||1)*blkMul(b)*brkSkip(hh)){ /* 場上解鎖：對方攻手有「破牆」時少跳，留在地上防守 */const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*aiBlockTimingSpread(b)/D(b).read);}}});
+          if(rnd()<D(b).blk*aiBlockJumpMul(b)*(psOf(b).blk||1)*blkMul(b)*brkSkip(hh)*(WORLD.pw?pwBlk(b,hh):1)){ /* 場上解鎖：對方攻手有「破牆」時少跳，留在地上防守 */const th=hh.vy/PG,tb=jumpProf(b,0,'blk').tApex;b.jumpAt=WORLD.time+Math.max(.02,th-tb+.09+(rnd()-.5)*aiBlockTimingSpread(b)/D(b).read);}}});
       // 沒攔網的人分區防守（ai/defense.js）：照攔網擋住哪裡、攻手習慣、玩家站哪裡，每一格重算
       const B=WORLD.ball;if(!B.defz||B.defz.s!==B.serial)B.defz={s:B.serial,m:[null,null]};
       const DP=defPlan(t,dz,front.filter(b=>!b.human||Math.abs(b.x)<1.6),mine.filter(p=>!front.includes(p)),{TD:TDd,free:free&&!th,guess:oT===2&&!free?habGuess(th||hh,t):null,memo:B.defz.m[t],tac:WORLD.tac&&WORLD.tac[t].def,tipM:tipMem(th||hh)});
       B.defz.m[t]=DP.map(x=>x.k);DP.forEach(x=>go(x.p,x.d,x.z));}
     else ai.forEach(p=>{if(tipBlind(p)){go(p,Math.abs(p.x),p.z);return;} /* 還沒看出是吊球：站在原地 */const s=spot(p,'r');go(p,s.d,s.z);});
     // 會出界的球：判斷要不要放掉（偶爾判斷錯）
-    const L=predict(BUMPY),L0=predict(0);
+    const PK=WORLD.pw?pwSeen(t):null,L=PK?PK.L:predict(BUMPY),L0=PK?PK.L0:predict(0);   // PK：超能力排球的分身球，被騙時看的是假的那顆
     const mineTouched=WORLD.ball.blockTouch&&WORLD.ball.lastTeam===t; // 自己攔網碰到的球（打手出界）：出界算自己的，一定要追
     if(!mineTouched&&L0&&WORLD.ball.lastTeam!==null&&(Math.abs(L0.x)>M.half+.12||Math.abs(L0.z)>M.wid+.12)){WORLD.ball.letGo=WORLD.ball.letGo||{};if(WORLD.ball.letGo[t]===undefined)WORLD.ball.letGo[t]=rnd()<clamp(.55+.25*D(mine[0]).read,.3,.95);}
     const letGo=WORLD.ball.letGo&&WORLD.ball.letGo[t];
@@ -181,4 +183,4 @@ function brain0(t){
 // 第一球輪到誰：玩家那一位要多 HUM_YIELD 秒才算他的（以前是少 0.2 秒＝球在他跟隊友中間都算他的）
 //   2026-12-02 使用者：「玩家接球頻率太高，不要什麼都要玩家自己來」。量測（tests/node/fuzz/share.mjs，主攻）：同一個位置電腦打第一球佔 25%，換成玩家變 55%；改完約兩成。
 export const HUM_YIELD=.15,HUM_NEAR=.9,HUM_WAIT=.22;
-export function planAtk(p){if(p.human)return;const pl=aiPlan(p);pl.aim=pl.aim||planAim(p,pl.k,pl.B);p.plan=pl;p.airT=0;}
+export function planAtk(p){if(p.human)return;let pl=aiPlan(p);if(WORLD.pw)pl=pwPlan(p,pl);pl.aim=pl.aim||planAim(p,pl.k,pl.B);p.plan=pl;p.airT=0;}

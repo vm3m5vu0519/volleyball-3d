@@ -7,3 +7,8 @@ __pycache__/
 *.log
 /studio.html
 /server-skins/
+
+# 伺服器密鑰和玩家存檔：絕對不進版本庫
+/net/save/
+# 測試紀錄
+/log/

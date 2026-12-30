@@ -25,6 +25,7 @@ import { fault } from '../rules/rally.js';
 import { skTake, skTouch } from '../skills/runtime.js';
 import { K, KP, KR, KZ, kAtkEnd, kDone, kEv, kIn, kNext, kSync, kTeam, kTouch } from '../skills/kit.js';
 import { WORLD, sd, team, tnet, zm } from '../world.js';
+import { pwBall, pwBurn, pwGain, pwMiss, pwReach } from '../modes/power.js';
 
 
 // 發球壓力：一傳品質直接扣的量（再乘上發球時機、接球的人的站位和調整面板的「發球影響力」）
@@ -45,7 +46,7 @@ export function zoneOf(p){
     // closer：球還在往額頭前上方靠近（按了舉球鍵之後等到最近的那一刻才碰，手才搆得到；見 step.js）
     return{k:'over',q:clamp(1-d/1.25,0,1),closer:dn<d-.002&&ny>1.27&&nh<1.2};}}
   else if(by>1.55&&by<2.7&&hd<.8&&!(WORLD.ball.bumpSet&&WORLD.ball.setter===p&&WORLD.ball.touches===1&&WORLD.ball.lastTeam===p.team)){ /* 低手舉球：讓球掉到腰的高度再墊 */const d=Math.hypot(hd,(by-OVERY)*.8),dt=1/60,B=WORLD.ball,ny=B.y+B.vy*dt-p.y,dn=Math.hypot(B.x+B.vx*dt-p.x-p.vx*dt,B.z+B.vz*dt-p.z-p.vz*dt,(ny-OVERY)*.8);return{k:'over',q:clamp(1-d/.85,0,1),closer:dn<d-.002&&ny>1.57};}
-  const rr=passReach(p)*(1+(WORLD.ball.lastTeam!==null&&(WORLD.ball.lastTeam!==p.team||WORLD.ball.blockTouch)?KR(p,kEv(),kIn(),true).reach||0:0)); // 角色技能：接球範圍
+  const rr=passReach(p)*(1+(WORLD.ball.lastTeam!==null&&(WORLD.ball.lastTeam!==p.team||WORLD.ball.blockTouch)?KR(p,kEv(),kIn(),true).reach||0:0))+(WORLD.pw?pwReach():0); // 角色技能：接球範圍
   // 快球一幀會飛 0.5 公尺以上：用這一幀球路上離手臂最近的點判定，球不會「穿過」人
   let bx=WORLD.ball.x,byy=WORLD.ball.y,bz=WORLD.ball.z;
   if(WORLD.ball.px!==undefined){const ax=p.x+fx*.35,ay=p.y+BUMPY,az=p.z+fz*.35,sx=WORLD.ball.x-WORLD.ball.px,sy=WORLD.ball.y-WORLD.ball.py,sz=WORLD.ball.z-WORLD.ball.pz,L2=sx*sx+sy*sy+sz*sz;
@@ -62,9 +63,9 @@ export function missChance(p){
   if(WORLD.ball.serve)s=(WORLD.ball.float>0?.05:WORLD.ball.drive?.08:.03)+skyMiss(p);
   else if(WORLD.ball.atk)s=clamp((v-17)/26,0,.3)+(WORLD.ball.heavy?.06:0);
   else if(WORLD.ball.tip)s=.14;else s=.04;
-  return clamp(s*D(p).miss*passMissMul(p),0,.9);}
+  return clamp(s*D(p).miss*passMissMul(p)*(WORLD.pw?pwMiss():1),0,.9);}
 export function touch(p,z,intent){
-  const t=p.team;let q=z.q;const fresh=WORLD.ball.lastTeam!==t;if(fresh)featSnap(); // 場上解鎖：記下這一球（sim/feats/state.js）
+  const t=p.team;let q=z.q;const fresh=WORLD.ball.lastTeam!==t,pwF=WORLD.pw&&fresh&&pwBall('fire')?{x:WORLD.ball.vx,z:WORLD.ball.vz}:null; /* 超能力排球：接到火球 */if(fresh)featSnap(); // 場上解鎖：記下這一球（sim/feats/state.js）
   // 角色技能（sim/skills/kit.js）：接對方打過來的第一下。沒有技能時 X 是空的
   const kE=kEv(),kC=(fresh||WORLD.ball.blockTouch&&!WORLD.ball.touches)&&z.k!=='air'?kIn():null/* 自己人攔網碰到的球也算對方打過來的 */,kD=kC&&p.dive>0;
   {let b=0;if(WORLD.surge&&WORLD.surge[t]>0)b+=.04;if(p.zone)b+=.45; /* 覺醒：什麼球都接得到位 */if(b)q=Math.min(1,q+b);q=clamp(q+featRecv(p,fresh),0,1); /* 場上解鎖（sim/feats/effects.js）：天花板發球比較難接、沒被攔到的破牆球和被看穿的扣球比較好接 */}
@@ -109,6 +110,7 @@ export function touch(p,z,intent){
   if(HOOKS.qlog)HOOKS.qlog(p,z,q,{v,srvK,flt,wasAtk,fresh}); // 測試用：最後的接球品質（tests/node/fuzz/receive.mjs）
   if(z.k==='air'&&WORLD.ball.setInfo&&WORLD.ball.setInfo.boost&&WORLD.ball.setInfo.hitter===p)q=Math.min(1,q+WORLD.ball.setInfo.boost); // 神準舉球：攻手品質加一點
   p.swing=.35;WORLD.ball.kSafe=!!X.safe;WORLD.ball.kUp=X.up||0;
+  if(pwF&&pwBurn(p,pwF)){p.hit={k:z.k==='dig'?'dig':'bump',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,t:WORLD.time};p.pose='stun';return;}   // 超能力排球：一個人接火球，人往後滑、球亂飛
   if(heavy&&q<.55&&!X.safe){p.stun=.8;p.hit={k:z.k==='dig'?'dig':'bump',x:WORLD.ball.x,y:WORLD.ball.y,z:WORLD.ball.z,t:WORLD.time};p.vx=-tnet(t)*2.6;p.vz=0;p.vy=2.6;p.pose='stun';
     WORLD.ball.vy=4.5+rnd()*1.5;WORLD.ball.vx=-tnet(t)*(.8+rnd()*1.5);WORLD.ball.vz=(rnd()-.5)*2.5;WORLD.ball.drive=false;WORLD.PC={};
     pop(p,'被打飛！','#ff8a2a');HOOKS.burst(WORLD.ball.x,WORLD.ball.y,WORLD.ball.z,'#ff8a2a',16,4);doShake(.3);IO.SFX.knock();return;}
@@ -124,7 +126,7 @@ export function touch(p,z,intent){
   if(p.pose==='bump')IO.actKey(p,'bump',.06);else if(p.pose==='over')IO.actKey(p,'set',.08);
   else if(p.pose==='spike'&&!(p.act&&p.act.slot==='spike'))IO.actKey(p,'spike',.08);
   if(act==='pass')doPass(p,q,wasAtk,z);else if(act==='set')doSet(p,q,z);else if(act==='spike')doSpike(p,q,z.late||0);else if(act==='tip')doTip(p,q);else doOver(p,q);
-  skTouch(p,act,q);if(kC){if(kE)kDone(p,kE,{q,foe:kC.att});kDone(p,'any',{q,foe:kC.att});if(kD)kDone(p,'div',{q,foe:kC.att});}else{const e={set:'set',spike:'spk',tip:'tip'}[act],I=WORLD.ball.setInfo;if(e)kDone(p,e,{q,h:I&&I.hitter});} /* 角色技能：做完這一下之後的事 */featTouch(p,act,q,fresh&&WORLD.ball.touches===1,srvP,wasAtk&&!srvK); /* 場上解鎖的計數（sim/feats/state.js） */if(WORLD.ball.touches===1&&fresh){if(wasAtk)perf(p,'dig');else if(q>.7)perf(p,'goodPass');if(WORLD.ball.serve||wasAtk)trainEv('pass',p,q);}if(act==='set')perf(p,'set');
+  skTouch(p,act,q);if(WORLD.pw)pwGain(p);if(kC){if(kE)kDone(p,kE,{q,foe:kC.att});kDone(p,'any',{q,foe:kC.att});if(kD)kDone(p,'div',{q,foe:kC.att});}else{const e={set:'set',spike:'spk',tip:'tip'}[act],I=WORLD.ball.setInfo;if(e)kDone(p,e,{q,h:I&&I.hitter});} /* 角色技能：做完這一下之後的事 */featTouch(p,act,q,fresh&&WORLD.ball.touches===1,srvP,wasAtk&&!srvK); /* 場上解鎖的計數（sim/feats/state.js） */if(WORLD.ball.touches===1&&fresh){if(wasAtk)perf(p,'dig');else if(q>.7)perf(p,'goodPass');if(WORLD.ball.serve||wasAtk)trainEv('pass',p,q);}if(act==='set')perf(p,'set');
   if(WORLD.state==='play'&&act!=='pass'&&(p.human||act==='spike')){const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,lab[0],lab[1]);}
   // 頓點：接到、扣到的瞬間整場停一下，你自己的動作停得比較明顯
   freeze(act==='spike'?(p.human?(q>.82?.13:.09):.05):p.human?(z.k==='over'?.03:.07):wasAtk?.035:0); // 舉球的頓點縮短：手貼著球停太久看起來像持球if(p.human)doShake(act==='spike'?.25:.08);

@@ -1,6 +1,5 @@
 // 設定頁
 import { applyRoster } from '../view/character/skins.js';
-import { AMB } from '../audio/synth.js';
 import { $ } from '../core/dom.js';
 import { STAT } from '../data/characters.js';
 import { st100 } from '../data/proficiency.js';
@@ -40,6 +39,6 @@ export function press(box,v){box.querySelectorAll('[data-v]').forEach(b=>b.setAt
 
 export function init_ui_settings(){
 setTabsInit();
-document.querySelectorAll('.seg[data-k]').forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{S[k]=k==='diff'?b.dataset.v:+b.dataset.v;saveS();syncSeg();if(k==='gfx'){applyGfx();rebuildRigs();}if(k==='roster')applyRoster();if(k==='lobbyArt')lobbyArtSync();if(k==='sound'&&AMB)AMB._v=undefined;}));});syncSeg();
+document.querySelectorAll('.seg[data-k]').forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{S[k]=k==='diff'?b.dataset.v:+b.dataset.v;saveS();syncSeg();if(k==='gfx'){applyGfx();rebuildRigs();}if(k==='roster')applyRoster();if(k==='lobbyArt')lobbyArtSync();}));});syncSeg();
 $('bBack').onclick=closeSettings;$('bPSet').onclick=openSettings;
 }

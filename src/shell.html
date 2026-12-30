@@ -1479,6 +1479,11 @@ body:not([data-kb]) button:focus-visible:not(.big){box-shadow:none}
 #pDiff .pill::before{content:"";display:block;width:36px;height:7px;margin:0 auto 5px;background:repeating-linear-gradient(90deg,var(--dc) 0 5px,transparent 5px 7.75px);-webkit-mask:linear-gradient(90deg,#000 calc(var(--dn)*20%),rgba(0,0,0,.22) 0);mask:linear-gradient(90deg,#000 calc(var(--dn)*20%),rgba(0,0,0,.22) 0)}
 #pDiff .pill[data-v=normal]{--dc:#5ad1ff;--dn:2}#pDiff .pill[data-v=hard]{--dc:#ffb02e;--dn:3}#pDiff .pill[data-v=hell]{--dc:#ff5a4a;--dn:4}#pDiff .pill[data-v=god]{--dc:#c06bff;--dn:5}
 #pDiff .pill[aria-pressed=true]{background:var(--ink);color:#0e1420;box-shadow:0 0 0 3px var(--dc)}
+/* 一般／超能力、四張超能力卡（暫時版） */
+.pzSide #pMode{grid-template-columns:1fr 1fr;margin:0 0 8px;gap:4px;padding:4px;background:rgba(14,20,32,.6);border-radius:var(--rd-2)}.pzSide #pMode .pill{min-height:44px;padding:0;font-size:var(--fs-3);font-weight:800;background:transparent}.pzSide #pMode .pill[aria-pressed=true]{background:var(--gold)}#pMode .pill small{margin-left:6px;font-size:12px;opacity:.75}
+#pPowL{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pwC{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:74px;padding:7px 2px 6px;border:3px solid transparent;border-radius:var(--rd-2);background:var(--card);color:var(--ink);cursor:pointer;font:inherit}.pwC i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--pc)}.pwC svg{width:24px;height:24px;fill:#fff}.pwC b{font-size:var(--fs-2);font-weight:900;line-height:1.1}.pwC[aria-pressed=true]{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 30%,var(--card))}#pPowB{margin:6px 0 8px;font-size:var(--fs-2);line-height:1.4;color:var(--ink)}#pPowB small{display:block;font-size:12px;color:var(--dim)}
+/* 多了一排能力卡：球場格子矮一點、少一行小標，整頁才放得下 */
+.pzSide:has(#pPow:not([hidden])) .slot.pos{min-height:56px;padding:5px 6px}.pzSide:has(#pPow:not([hidden])) .pzCt{padding:18px 10px 10px}.pzSide:has(#pPow:not([hidden])) #pFree .pzLbl{display:none}
 /* 人數和隊伍：一眼看到、按一下就換 */
 .pzTwo .big2{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0;padding:4px;background:rgba(14,20,32,.6);border-radius:var(--rd-2)}.pzTwo .pill{min-height:44px;padding:0;font-size:var(--fs-3);font-weight:800;background:transparent}
 .pzGo .tb{border-radius:var(--rd-2);display:grid;place-items:center}
@@ -1632,9 +1637,12 @@ body[data-anim="0"] .page,body[data-anim="0"] .page *,body[data-anim="0"] .page 
   /* 出賽、展示台 */
   .pzBody{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px}.pzStage{min-height:0;height:calc(100vh - 66px)}.pzSide{gap:7px;height:calc(100vh - 66px);overflow:auto}
   #pvBox #pvInfo{left:12px;top:10px}#pvInfo .pvR{font-size:12px;letter-spacing:.06em}#pvInfo .pvN b{font-size:20px!important}#pvInfo .pvN span{font-size:12px;margin-top:3px}#pvInfo .pvO{top:72px!important}#pvInfo .pvO b{font-size:28px!important}#pvInfo .pvO small{font-size:12px}
+  .pzSide #pMode{padding:2px;margin:0 0 5px}.pzSide #pMode .pill{min-height:40px;font-size:14px}.pzSide:has(#pPow:not([hidden]))>.pzLbl{display:none}.pzSide:has(#pPow:not([hidden])) .slot.pos{min-height:50px!important;padding:2px!important}.pzSide:has(#pPow:not([hidden])) .pzCt{margin-top:5px;padding:11px 7px 5px!important}.pzSide:has(#pPow:not([hidden])) .slot.pos{min-height:46px!important}.pzSide:has(#pPow:not([hidden])) #pDiff{margin-top:0}.pzSide:has(#pPow:not([hidden])) #pDiff .pill{min-height:40px;padding:2px 0}#pPowL{gap:6px}.pwC{min-height:48px;padding:2px;gap:1px;border-width:2px}.pwC i{width:26px;height:26px}.pwC svg{width:19px;height:19px}.pwC b{font-size:12px}#pPowB{margin:2px 0 3px;font-size:12px;line-height:1.3}
   .pzLbl{font-size:13px}.pzSide .slot .th,.pzSide .slot .sw{aspect-ratio:3/2}.pzSide .slot .sn{font-size:12px}.pzSide .slot .sr{margin-top:2px}.slot{padding-bottom:3px}.slot .you{padding:0 6px}
   .pzSide .big2{margin-top:5px}#pDiff .pill{min-height:44px;padding:4px 0}#pDiff .pill::before{margin-bottom:3px}.pzTwo .big2{margin:0;padding:3px}.pzTwo .pill{min-height:40px;font-size:14px}
   .pzGo{position:sticky;bottom:0;padding-bottom:5px}.pzGo .go .mb.big{font-size:20px;padding:9px;min-height:46px}.pzGo .tb{min-height:46px;padding:0 12px}
+  /* 超能力：多一排能力卡，紅藍隊跟開始比賽併成一列 */
+  .pzSide:has(#pPow:not([hidden])) .pzTwo{position:sticky;bottom:5px;z-index:2;display:block;width:38%;margin:auto 0 -53px}.pzSide:has(#pPow:not([hidden])) .pzTwo .pzLbl{display:none}.pzSide:has(#pPow:not([hidden])) .pzTwo .big2{margin:0}.pzSide:has(#pPow:not([hidden])) .pzGo{margin:0 0 0 40%}.pzSide:has(#pPow:not([hidden])) #pStage{display:none}
   .stArw{width:40px;height:56px;font-size:28px;top:62%}.stArw.l{left:8px}.stArw.r{right:8px}.stSkin{left:50%;transform:translateX(-50%);bottom:8px;padding:4px 12px}.stSkin b{font-size:13px}.stSkin small{display:none}#vStage #pvInfo .stats{display:none}#vStage #pvInfo .pvO{display:none}
   .stActs{grid-template-columns:repeat(4,minmax(0,1fr))}.stActs .tb{min-height:54px;padding:4px;font-size:12px;gap:3px}.stActs .tb .ico{width:20px;height:20px}.stTy{padding:5px 4px}.stTy small{display:none}
   /* 開場的對手陣容：排成一排放上面，不壓搖桿 */
@@ -1799,7 +1807,7 @@ body[data-anim="0"] .page,body[data-anim="0"] .page *,body[data-anim="0"] .page 
   <div id="menuMore" hidden><div class="mmBox" role="dialog" aria-label="更多">
     <div class="mmH"><b>更多</b><button class="tb mmX" id="mMoreX" aria-label="關閉">✕</button></div>
     <div class="mmG"><button class="tb" id="mHelp" data-ic="help">操作說明</button><button class="tb" id="mHideUi" data-ic="look">只看角色</button><button class="tb" id="mSkin" data-ic="shirt">模型與動作</button></div>
-    <details class="mmC"><summary>素材來源和授權</summary><p class="sub menuCred">角色模型：three-vrm-girl、VRM1_Constraint_Twist_Sample © pixiv Inc.；Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）；人偶 Quaternius（CC0）；原創角色、對手王牌的立繪和劇情背景以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M），部分以 Qwen-Image-Edit-2511（Apache-2.0）修圖。全身動作：走路、跑步、跳躍取自 CMU Graphics Lab Motion Capture Database（mocap.cs.cmu.edu，NSF EIA-0196217）；扣球、攔網、托球、墊球參考 Pexels 影片逐格製作。音效全部用程式即時合成。</p></details>
+    <details class="mmC"><summary>素材來源和授權</summary><p class="sub menuCred">角色模型：three-vrm-girl、VRM1_Constraint_Twist_Sample © pixiv Inc.（原創角色的臉也以後者為底修改）；Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）；人偶 Quaternius（CC0）；原創角色、對手王牌的立繪和劇情背景以 Animagine XL 4.0 產生（CreativeML Open RAIL++-M），部分以 Qwen-Image-Edit-2511（Apache-2.0）修圖。全身動作：走路、跑步、跳躍取自 CMU Graphics Lab Motion Capture Database（mocap.cs.cmu.edu，NSF EIA-0196217）；扣球、攔網、托球、墊球參考 Pexels 影片逐格製作。音效全部用程式即時合成。</p></details>
   </div></div>
 </div>
 
@@ -1810,7 +1818,8 @@ body[data-anim="0"] .page,body[data-anim="0"] .page *,body[data-anim="0"] .page 
     <div class="pzSide">
       <div class="pzLbl">我打哪個位置<small>點一格換過去，其他三格由隊友打</small></div>
       <div class="selSlots pzCt" id="pRole"></div>
-      <div id="pModeSec"><div id="pMode" hidden><button class="pill" data-v="free">自由比賽</button></div>
+      <div id="pModeSec"><div id="pMode" class="big2" role="group" aria-label="玩哪一種"><button class="pill" data-v="free">一般</button><button class="pill" data-v="power">超能力<small>暫時版</small></button></div>
+        <div id="pPow" hidden><div id="pPowL" role="group" aria-label="我的超能力"></div><p id="pPowB"></p></div>
         <div id="pFree"><div class="pzLbl">對手強度<small>對手每場隨機</small></div><div class="big2" id="pDiff"><button class="pill" data-v="easy">簡單</button><button class="pill" data-v="normal">普通</button><button class="pill" data-v="hard">困難</button><button class="pill" data-v="hell">地獄</button><button class="pill" data-v="god">修羅</button></div></div></div>
       <div class="pzTwo"><div class="pzLbl">我在哪一隊</div><div class="big2" id="pSide" role="group" aria-label="我在哪一隊"><button class="pill red" data-v="0">紅隊</button><button class="pill blue" data-v="1">藍隊</button></div></div>
       <div class="pzGo"><button class="tb" id="pStage">展示台 ▶</button><div class="go"><button class="mb big" id="pGo">開始比賽 ▶</button></div></div>

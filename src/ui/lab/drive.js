@@ -8,7 +8,7 @@ import { LB, LBH, lbSm } from './state.js';
 
 const LB_G=9.81*408,LB_WALK=534,LB_RUN=1056,LB_EDGE=1.4*408,LB_R=37;
 const LB_DO={spike:[2.1,2.6,1.205],spike1:[1.85,2.38,1.195],spike2:[2,2.6,1.32],block:[1.55,1.93,.94],blockL:[1.4,1.56,.85],blockR:[1.48,1.64,.92],serve:[2.4,2.9,1.92],serve1:[1.75,2.4,1.29],spikeJ:[2.6,3.25,2.12],spikeF:[2.35,2.82,1.72],
-  set:[1.4,2,.96],set1:[1.35,1.94,.93],set2:[1.4,2.04,.95],set3:[1.4,1.98,.88],bump:[1.55,2.09,.88],bump1:[1.5,2.09,.88],bumpLow:[2.4,2.7,.78],dive:[2,2.45,.617],dive1:[1.6,2,.517],dive2:[2.02,2.45,.717],cheer:[1.45,2.25,0],jump:[1.32,1.55,0]},lbFrom={jump:.2,cheer:.15};
+  set:[1.4,2,.96],set1:[1.35,1.94,.93],set2:[1.4,2.04,.95],set3:[1.4,1.98,.88],bump:[1.55,2.09,.88],bump1:[1.5,2.09,.88],bumpLow:[2.4,2.7,.78],dive:[2.4,3.17,.58],dive1:[1.6,2,.517],dive2:[2.5,3.3,.73],cheer:[1.45,2.25,0],jump:[1.32,1.55,0]},lbFrom={jump:.2,cheer:.15};
 const lbDo=k=>{const d=LB_DO[k];if(d)return d;const L=lbLen(k),h=lbHitAt(k)||0;return[Math.min(L-.1,h+.5),L-.02,0];};
 const lbArc=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const lbDrive={on:false,x:0,z:0,yaw:0,v:0,ph:0,t:0,act:null,prev:null,next:null,fade:1,len:.3,free:null,was:null,last:''};

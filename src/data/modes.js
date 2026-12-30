@@ -14,6 +14,7 @@
 export const MODE_RULE={
   free: {name:'快速比賽',  real:1,own:1,pts:'set'},
   tour: {name:'全國大賽',  real:1,own:1,pts:'school'},   // 生涯模式的比賽也是這一行，另外看 MATCH.career
+  power:{name:'超能力排球',real:1,own:1,pts:11},         // 暫時版：規則在 sim/modes/power.js、資料在 data/powers.js
   net:  {name:'多人連線',  real:1,own:0,pts:'room'},
   train:{name:'訓練・教學',real:0,own:1,pts:999},        // 首次遊玩教學另外看 MATCH.tut
 };

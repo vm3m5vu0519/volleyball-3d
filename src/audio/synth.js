@@ -1,5 +1,5 @@
-// 音效播放：總線、先算好的音色、左右和遠近、比賽裡用的 SFX（音色配方在 recipes.js，自動觸發的在 watch.js，介面聲在 bank.js，歡呼在 crowd.js）
-// 沒有背景音樂（2026-12-27 使用者：背景音樂拿掉）；全部用程式算出來，不下載任何聲音檔
+// 音效播放：總線、先算好的音色、左右和遠近、比賽裡用的 SFX（音色配方在 recipes.js，自動觸發的在 watch.js，介面聲在 bank.js）
+// 沒有背景音樂、環境底噪、合成的歡呼、得分小旋律（2026-12-27 使用者：背景音樂拿掉；12-28：還是很吵）；全部用程式算出來，不下載任何聲音檔
 import { clamp } from '../core/math.js';
 import { M, BR } from '../data/court.js';
 import { S } from '../model/settings.js';
@@ -7,18 +7,17 @@ import { MATCH } from '../sim/modes/config.js';
 import { gameOver } from '../sim/rules/rally.js';
 import { WORLD, inMatch } from '../sim/world.js';
 import { uiSnd } from './bank.js';
-import { cheer, crowdMake } from './crowd.js';
 import { dspNew } from './dsp.js';
 import { SND, SND_ORDER } from './recipes.js';
 import { watchTick } from './watch.js';
 import { cam } from '../view/renderer.js';
 
-export let AC=null;export let MASTER=null;export let NOISE=null;export let AMB=null;
+export let AC=null;export let MASTER=null;export let NOISE=null;
 export const COARSE=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;   // 手機、平板
 // 手機用比較大的緩衝（latencyHint 'playback'）：忙著畫 3D 時才不會斷斷續續、劈啪響（2026-12-06 朋友回報手機有雜音）
 export function ensureAudio(){if(AC){if(AC.state!=='running'&&AC.resume&&!document.hidden){const p=AC.resume();if(p&&p.catch)p.catch(()=>{});}return;}   /* iPhone 接電話後是 interrupted */ try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:COARSE?'playback':'interactive'});}catch(e){return;}
   MASTER=masterBus(AC);
-  const n=AC.sampleRate*4,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=sndRnd()*2-1;NOISE=b;ambience();sndWarm();crowdMake();}
+  const n=AC.sampleRate*4,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=sndRnd()*2-1;NOISE=b;sndWarm();}
 
 // ── 總線 ──
 //   大聲的（擊球、哨音、大招）→ 壓縮器 ┐　只管很多聲音疊在一起的時候。門檻不能低、反應不能快：不然扣球最前面那聲「啪」會被壓掉 8 dB（量過）
@@ -112,13 +111,10 @@ export const SFX={
   bounce:(v=5,kind='floor')=>{const k=clamp(v/9,.08,1);if(kind==='floor')ballSndAt(k>.85?'floor1':'floor0',k>.85?.6:Math.pow(k,1.1)*1.15);else ballSndAt(kind,Math.pow(k,1.2));},
   whistle:()=>blowWh('whServe'),
   // 得分：哨音長短看是一般得分、這一局結束、還是整場結束
-  point:()=>{blowWh(inMatch()&&gameOver()?matchEnds()?'whGame':'whSet':'whPoint');cheer();},
+  point:()=>{blowWh(inMatch()&&gameOver()?matchEnds()?'whGame':'whSet':'whPoint');},
   // 場上叫球、切換選項；在選單裡（裝卡、配點）換成帶上技能的聲音
   call:()=>inMatch()?sndPlay('uTab',{pri:0,vol:1.5}):uiSnd('equip'),
   talent:()=>uiSnd('level')};
 
-// 場館環境音：很低的空調底噪
-export function ambience(){try{const s=AC.createBufferSource();s.buffer=NOISE;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=420;f.Q.value=.3;AMB=AC.createGain();AMB.gain.value=ambVol();s.connect(f);f.connect(AMB);AMB.connect(MASTER.soft);s.start();}catch(e){}}
-export function ambVol(){return (WORLD.state==='menu'?0:COARSE?.0014:.0028)*sfxGain();}
-// 每格呼叫：看場上發生什麼事（watch.js）；進出主選單時底噪慢慢開關（不要突然出現或消失）
-export function ambTick(){if(!AC||!MASTER)return;try{watchTick();}catch(e){}ballV=ballNow();if(!AMB)return;const v=ambVol();if(Math.abs(AMB._v-v)>1e-4||AMB._v===undefined){AMB._v=v;AMB.gain.setTargetAtTime(v,AC.currentTime,.4);}}
+// 每格呼叫：看場上發生什麼事（watch.js），記下球速給下一格用
+export function ambTick(){if(!AC||!MASTER)return;try{watchTick();}catch(e){}ballV=ballNow();}

@@ -14,7 +14,7 @@ import { bodySetup } from './bodyMotion.js';
 import { pxBuild, pxLink } from './bodyProxy.js';
 import { jerseyTex, mouthClean } from './jersey.js';
 import { WAIT_HAIR } from '../../data/skins.js';
-import { celGeo, celHook, celMat, celOutline, isCel } from './cel.js';
+import { celGeo, celHook, celKind, celMat, celOutline, isCel } from './cel.js';
 import { ALIAS, HIPY, L1, L2, capsule, findBone } from './skeleton.js';
 import { skinOf } from './skins.js';
 import { lodFrom, lodSetup, lodWarm, shadowSetup } from './lod.js';
@@ -63,7 +63,7 @@ export function attachGLB(R,p,hair){
   const toon=(o,mt)=>{if(!mt)return mt;const nm=(mt.name||'')+' '+(o.name||''),flat=/face|eye|mouth|brow|lash/i.test(nm);const n=new TH.MeshToonMaterial({color:mt.color?mt.color.clone():new TH.Color('#fff'),map:mt.map||null,gradientMap:gmS,skinning:!!o.isSkinnedMesh,
       transparent:!!mt.transparent,opacity:mt.opacity??1,alphaTest:mt.alphaTest||(mt.transparent?.05:0),side:mt.side??TH.FrontSide,emissive:mt.emissive?mt.emissive.clone():new TH.Color(0),emissiveMap:mt.emissiveMap||null});n.name=mt.name;const kd=toonKind(mt.name,o.name);animeMat(n,sk&&sk.flatHair&&kd==='hair'?'flat':kd);if(sk)keepToon(n);   /* 髮片頭髮（sk.flatHair）：明暗已經畫在貼圖上，不再照每片的方向算光、不描邊，否則遠看是一片雜點 */n.userData.wasT=!!mt.transparent;   /* 動漫風著色：view/character/toon.js */n.userData.op0=mt.opacity??1;if(mt.transparent)n.depthWrite=false;return n;};
   m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;
-    if(sk&&isCel(o)){celGeo(o.geometry);o.material=celMat(src.cels?src.cels[o.userData.cel||0]:src.cel,1,sk);celHook(o);}   /* 自己帶著色資料的角色：見 cel.js */
+    if(sk&&isCel(o)){celGeo(o.geometry);o.material=celMat(src.cels?src.cels[o.userData.cel||0]:src.cel,1,sk,celKind(o));celHook(o);if(o.material.userData.wasT)o.renderOrder=/^film/.test(o.name)?2:1;}   /* 自己帶著色資料的角色：見 cel.js */
     else if(sk)o.material=Array.isArray(o.material)?o.material.map(mt=>toon(o,mt)):toon(o,o.material);
     else{const nm=((o.material&&o.material.name)||'')+o.name,joint=/joint|dark|shoe/i.test(nm);o.material=new TH.MeshToonMaterial({color:joint?c.dark:c.shirt,gradientMap:gm,skinning:!!o.isSkinnedMesh});}}});
   if(sk){hair=null;
@@ -89,7 +89,7 @@ export function attachGLB(R,p,hair){
   if(S.gfx>=2&&!sk)outl.forEach(o=>{const k=o.clone();k.material=outlineMat(.012/m.scale.x);o.parent.add(k);});
   // 自訂角色的描邊：「中」畫質以上（每個蒙皮網格多畫一次）
   const un=body?body.u*m.scale.x:1;
-  if(sk)outl.forEach(o=>{if(!isCel(o))return;const k=o.clone();k.material=celOutline(src.cel,un,sk);celHook(k);k.userData.outline=1;k.castShadow=false;o.parent.add(k);});   /* 原版的墨線是造型的一部分，低畫質也畫 */
+  if(sk)outl.forEach(o=>{if(!isCel(o))return;const x=celKind(o);if(x.soft){o.castShadow=false;return;}const k=o.clone();k.material=celOutline(src.cels?src.cels[o.userData.cel||0]:src.cel,un,sk,x);if(o.morphTargetInfluences)k.morphTargetInfluences=o.morphTargetInfluences;celHook(k);k.userData.outline=1;k.castShadow=false;o.parent.add(k);});   /* 原版的墨線是造型的一部分，低畫質也畫 */
   if(sk&&S.gfx>=1)outl.forEach(o=>{if(isCel(o))return;const k=o.clone();k.material=Array.isArray(o.material)?o.material.map(mt=>animeOutline(mt,m.scale.x)):animeOutline(o.material,m.scale.x);for(const q of[].concat(k.material)){if(q.userData.outline){if(sk.jersey)mouthClean(q,o.material,sk.gltf.jersey);else if(sk.mouth&&o.morphTargetInfluences)mouthClean(q,null,sk);}keepToon(q);}k.userData.outline=1;k.castShadow=false;o.parent.add(k);});
   const J=[],inv=new TH.Matrix4();
   const add=(bone,aim,latL,latR,alt)=>{if(!B[bone])return;let tg=B[aim]?wp(aim):alt?alt():null;if(!tg)return;const b=B[bone];inv.copy(b.matrixWorld).invert();

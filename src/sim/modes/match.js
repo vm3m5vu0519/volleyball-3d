@@ -34,7 +34,7 @@ export function matchSetup(){const opp=1-prep.side;MATCH.diff=['normal','normal'
 // 每場每隊隨機一位王牌：屬性 +2（可以超過 10，最多 12）
 // 王牌人數：自由比賽照對手強度（困難 2、地獄 3）；大賽的對手用學校的特殊敵人（不另外抽）
 //   2026-11-28 使用者：我方電腦跟對手電腦強度差太多 → 所有模式我方的王牌跟對手一樣多（大賽＝那所學校有幾位特殊敵人）
-export function aceCount(t){if(MATCH.mode==='net')return 1;const me=t===WORLD.ME;
+export function aceCount(t){if(MATCH.mode==='net')return 1;if(MATCH.mode==='power')return 0;const me=t===WORLD.ME;
   if(MATCH.mode==='tour')return me?Math.min(team(t).length,((SCHOOLS[MATCH.school]||{}).stars||[]).length||1):0;
   if(MATCH.mode==='free'){const d=MATCH.diff[1-WORLD.ME];return d==='god'?(me?3:team(t).length):d==='hell'?3:d==='hard'?2:1;}return 1;} /* 修羅：對手全員王牌（我方跟地獄一樣 3 位） */
 export function pickAces(){for(const t of [0,1]){const n=aceCount(t);let pool=team(t).slice();
@@ -62,7 +62,7 @@ export function applyBoost(){if(MATCH.mode==='tour'&&MATCH.career&&MATCH.boost){
 //     參數只往修羅拉一點點、屬性不加，而且我方落後時隊友也一樣。修羅難度的對手平常就用 DIFF.god。每一分算一次，結果放在球員的 p.dk（data/difficulty.js D）。
 export function diffApply(start){if(!realMatch())return;const R=WORLD.rage||(WORLD.rage=[0,0]);
   for(const t of [0,1]){const gap=WORLD.score[1-t]-WORLD.score[t],was=R[t]>0;
-    const k=gap>=RAGE.on||was&&gap>RAGE.off?clamp(RAGE.min+(1-RAGE.min)*(gap-RAGE.on)/(RAGE.full-RAGE.on),RAGE.min,1):0;
+    const k=MATCH.mode!=='power'&&(gap>=RAGE.on||was&&gap>RAGE.off)?clamp(RAGE.min+(1-RAGE.min)*(gap-RAGE.on)/(RAGE.full-RAGE.on),RAGE.min,1):0;
     if(k>0&&!was)say(`${COL[t].name}背水一戰！`,'#ff5a7a',true);else if(!k&&was)say(`${COL[t].name}的背水一戰結束`,'#a9b6cb');R[t]=k;
     // 聰明程度（困難以上的對手）：會照攔網人數選球路、很快記住落點（data/balance.js SMART）
     const df=MATCH.diff&&MATCH.diff[t],sm=SMART[df]||0,b0=df==='god'?DIFF.god:DIFF.normal,base=df==='god'||sm?{...b0,smart:sm}:null;

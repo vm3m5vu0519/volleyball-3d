@@ -1,5 +1,6 @@
 // 自動觸發的聲音：每格「看」比賽狀態，發現有事就出聲。這裡只看、不改任何東西；連線的成員端看到的狀態一樣，所以不用另外傳
-//   得分、換局、賽點、輸贏的短句｜發球哨｜大招發動、用掉、覺醒｜鞋子（急停、變向、起跳、落地、撲地）
+//   換局、賽點的低鼓、輸贏的短句｜每局開始的發球哨｜自己的大招發動、用掉、覺醒｜鞋子（急停、變向、起跳、落地、撲地）
+//   原則（2026-12-28 使用者：很吵）：會一直重複的東西不出聲，讓打球的聲音最清楚
 import { TS } from '../model/loadout.js';
 import { MATCH } from '../sim/modes/config.js';
 import { winPts } from '../sim/modes/match.js';
@@ -11,38 +12,36 @@ import { AC, blowWh, sndPlay, sndRnd, spotAt, whAt } from './synth.js';
 
 export function isMatchPoint(){if(MATCH.mode==='train'||!WORLD.score)return false;const [a,b]=WORLD.score,h=Math.max(a,b);return h>=winPts()-1&&a!==b&&!gameOver();}
 let seenSc=null,seenSt='',seenP=null,ptSaid=false,lastT=0,wakeT=0;
-export const scoreSeen=()=>seenSc;   // 上一格看到的比分（歡呼用來判斷是哪一隊得分）
 
 // ── 比分：看有沒有變，連線的成員端也一樣有 ──
 function scoreWatch(now){const st=WORLD.state,sc=WORLD.score,fresh=seenP!==WORLD.players,ch=!!(sc&&seenSc&&(sc[0]!==seenSc[0]||sc[1]!==seenSc[1]));if(st===seenSt&&!ch&&!fresh)return;
   const me=WORLD.ME||0,sum=sc?sc[0]+sc[1]:0,was=seenSc?seenSc[0]+seenSc[1]:0;
   if(sc&&MATCH.mode!=='train'&&!fresh){
-    if(st==='over'){if(seenSt&&seenSt!=='over')sndPlay(sc[me]>sc[1-me]?'win':'lose',{wait:.15,pri:2});}
-    else if(st==='point'&&sum===was+1&&!gameOver())sndPlay(sc[me]>seenSc[me]?'ptUs':'ptThem',{wait:.32});}
+    if(st==='over'){if(seenSt&&seenSt!=='over')sndPlay(sc[me]>sc[1-me]?'win':'lose',{wait:.15,pri:2});}}
   if(fresh||sum<was)ptSaid=false;
-  if(st==='serve'&&seenSt!=='serve'&&MATCH.mode!=='train'){let w=.5;
+  if(st==='serve'&&seenSt!=='serve'&&MATCH.mode!=='train'){let w=.5,first=fresh||sum===0;
     if(!fresh&&sum===0&&(was>0||seenSt==='point')){sndPlay('setNew',{pri:2});w=1.5;}   // 換局
     else if(!ptSaid&&isMatchPoint()){ptSaid=true;sndPlay('matchPt',{pri:2});w=1.4;}   // 一局只提示一次，平分來回時不會一直響
-    if(now-whAt>1500)blowWh('whServe',{wait:w,vol:.7});}
+    if(first&&now-whAt>1500)blowWh('whServe',{wait:w,vol:.7});}
   seenSc=sc?[sc[0],sc[1]]:null;seenSt=st;}
 
 // ── 球員：大招和鞋子 ──
 const feet=[];let sqAt=0,stAt=0;
 const footNew=p=>({x:p.vx||0,z:p.vz||0,y:p.y||0,pk:0,dv:p.dive||0,turn:false,at:0,seq:p.skSeq|0,n:Object.assign({},p.skN),on:Object.assign({},p.skS)});
-const skVol=p=>p===WORLD.human?1:p.team===WORLD.ME?.62:.52;
+const skVol=p=>p===WORLD.human?1:0;   // 只有自己的大招出聲；別人的用看的就知道
 const brOf=id=>TS[id]&&TS[id].br||'cnt';
 function skillWatch(p,f){const seq=p.skSeq|0;
   if(seq!==f.seq){f.seq=seq;let id=null;for(const k in p.skN)if((p.skN[k]|0)>(f.n[k]|0))id=k;f.n=Object.assign({},p.skN);f.on=Object.assign({},p.skS);
-    if(id)sndPlay(brOf(id)+(featAwake(p,id)?'_awk':'_on'),{vol:skVol(p),pri:2,at:p===WORLD.human?undefined:spotAt(p.x,p.y+1.4,p.z)});return;}
-  let ch=false;for(const k in f.on)if(!p.skS||!p.skS[k]){ch=true;if(WORLD.state==='play')sndPlay(brOf(k)+'_use',{vol:skVol(p),pri:2,at:spotAt(p.x,p.y+1.4,p.z)});}   // 一球結束自動收掉的不出聲（那時狀態已經不是 play）
+    if(id&&skVol(p))sndPlay(brOf(id)+(featAwake(p,id)?'_awk':'_on'),{vol:skVol(p),pri:2,at:p===WORLD.human?undefined:spotAt(p.x,p.y+1.4,p.z)});return;}
+  let ch=false;for(const k in f.on)if(!p.skS||!p.skS[k]){ch=true;if(WORLD.state==='play'&&skVol(p))sndPlay(brOf(k)+'_use',{vol:skVol(p),pri:2,at:spotAt(p.x,p.y+1.4,p.z)});}   // 一球結束自動收掉的不出聲（那時狀態已經不是 play）
   if(ch)f.on=Object.assign({},p.skS);}
-// 鞋底：在跑的時候突然停下或轉向才會「吱」；起步不響。全場每 0.26 秒最多一聲、同一個人每 1.1 秒最多一聲，三次裡只響兩次（電腦對打量過，全場大約每分鐘 28 聲）
+// 鞋底：在跑的時候突然停下或轉向才會「吱」；起步不響。全場每 1.4 秒最多一聲。起跳和落地只有自己的出聲（以前全場都有，一分鐘 62 聲，佔全部的一半）
 function footWatch(p,f,dt,now){const hu=p===WORLD.human?1:.8,at=()=>spotAt(p.x,p.y,p.z);
-  if(p.y>0){if(f.y<=0&&now-stAt>90){stAt=now;sndPlay('jump',{at:at(),vol:hu,pri:0});}if(p.y>f.pk)f.pk=p.y;}
-  else if(f.y>0){if(now-stAt>60){stAt=now;sndPlay('land',{at:at(),vol:hu*(.55+.5*Math.min(1,f.pk/1.1)),pri:0});}f.pk=0;}
+  if(p.y>0){if(f.y<=0&&p===WORLD.human&&now-stAt>90){stAt=now;sndPlay('jump',{at:at(),vol:hu,pri:0});}if(p.y>f.pk)f.pk=p.y;}
+  else if(f.y>0){if(p===WORLD.human&&now-stAt>60){stAt=now;sndPlay('land',{at:at(),vol:hu*(.55+.5*Math.min(1,f.pk/1.1)),pri:0});}f.pk=0;}
   if(p.dive>0&&!(f.dv>0))sndPlay('dive',{at:at(),vol:hu,pri:1});
   else if(p.y<=0&&!(p.dive>0)&&!(p.stun>0)){const a=Math.hypot(p.vx-f.x,p.vz-f.z);
-    if(a>3.6&&Math.hypot(f.x,f.z)>2.8){if(!f.turn&&now-f.at>1100&&now-sqAt>260){f.turn=true;f.at=sqAt=now;if(sndRnd()<.65)sndPlay('squeak',{at:at(),vol:hu*(.5+Math.min(.6,(a-3.6)*.16)),pri:0});}}
+    if(a>3.6&&Math.hypot(f.x,f.z)>2.8){if(!f.turn&&now-f.at>1100&&now-sqAt>1400){f.turn=true;f.at=sqAt=now;if(sndRnd()<.65)sndPlay('squeak',{at:at(),vol:hu*(.5+Math.min(.6,(a-3.6)*.16)),pri:0});}}
     else if(a<1.6)f.turn=false;}
   const k=1-Math.exp(-dt/.12);f.x+=(p.vx-f.x)*k;f.z+=(p.vz-f.z)*k;f.y=p.y;f.dv=p.dive;}
 

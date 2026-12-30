@@ -25,12 +25,13 @@ import { artOfChar, artFaceCss } from '../data/lobbyArt.js';
 import { teamIntro } from './modeArt.js';
 import { playEntrance } from './entrance.js';
 import { press, syncSeg } from './settings.js';
+import { renderPwPick } from './power.js';
 
 // 賽前準備頁：模式（自由比賽／從全國大賽畫面進來）、對手強度
-export function renderMode(){const box=$('pMode');if(!box)return;if(MATCH.mode!=='tour')MATCH.mode='free';const tu=MATCH.mode==='tour',sc=tu&&SCHOOLS[MATCH.school];$('pModeSec').hidden=tu;
+export function renderMode(){const box=$('pMode');if(!box)return;if(MATCH.mode!=='tour'&&MATCH.mode!=='power')MATCH.mode='free';const tu=MATCH.mode==='tour',sc=tu&&SCHOOLS[MATCH.school];$('pModeSec').hidden=tu;
   {const tg=$('pCareerTag');tg.hidden=!tu;if(sc)tg.textContent=`${MATCH.career?'生涯・正式比賽':'全國大賽'}・對手：${sc.name}（${sc.theme}・${sc.sets>1?'三局兩勝':sc.win+' 分'}）`;}
   box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===MATCH.mode));
-  $('pFree').hidden=MATCH.mode!=='free';
+  $('pFree').hidden=tu;renderPwPick(MATCH.mode==='power');
   $('pDiff').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.diff));
   $('pGo').textContent=sc?`出賽：對 ${sc.name} ▶`:'開始比賽 ▶';}
 // 四個位置的頭像格（出賽頁、展示台共用）：sel＝哪一格亮著

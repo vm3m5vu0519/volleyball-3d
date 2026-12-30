@@ -9,11 +9,7 @@ const nD3=50,nA3=57,nD4=62,nE4=64,nFS4=66,nA4=69,nB4=71,nD5=74,nE5=76,nFS5=78,nA
 // 手掌拍球「啪」：br＝多亮。低音那層先推飽和（drive），手掌聲最後才疊上去，才不會被低音吃掉
 const slap=(c,t,g,br,d)=>{c.noise({t,type:'highpass',f:c.v(1500*br),q:.7,g:1.1*g,att:.0004,dec:d*.5}).noise({t,f:c.v(1250*br),q:.7,g:5*g,att:.0004,dec:d}).noise({t:t+c.v(.0035,.3),f:c.v(2700*br),q:.9,g:2.4*g,att:.0004,dec:d*.7});};
 const mallet=(c,t,m,g,d=.09)=>{c.modes({t,f:nt(m),g,jit:.0012,L:[[1,1,d],[2.0,.16,d*.5],[3.93,.14,d*.22]]}).noise({t,type:'lowpass',f:2600,g:.07*g,att:.001,dec:.004});};
-const bell=(c,t,m,g,d)=>c.modes({t,f:nt(m),g,jit:.0016,L:[[1,1,d],[1.003,.3,d*.9],[2.0,.42,d*.55],[2.76,.26,d*.3],[5.4,.1,d*.1]]});
-const pluck=(c,t,m,g,d)=>c.modes({t,f:nt(m),g,jit:.0008,L:[[1,1,d],[2,.5,d*.6],[3,.28,d*.4],[4,.15,d*.28],[5,.08,d*.2],[6,.05,d*.14]]});
 const brass=(c,t,m,g,hold,dec,br=1)=>{for(const x of[-.0035,.004])c.tone({t,f:nt(m)*(1+x*c.v(1,.3)),wave:'saw',g:g*.5,att:.012,hold,dec,lp:[260,2300*br,520,.05]});};
-const steel=(c,t,m,g,d)=>c.modes({t,f:nt(m),g,jit:.004,L:[[1,1,d],[1.58,.7,d*.8],[2.24,.55,d*.6],[2.92,.4,d*.42],[4.16,.22,d*.25],[5.43,.12,d*.16]]}).noise({t,f:1600,q:.8,g:.7*g,att:.0005,dec:.012});
-const blip=(c,t,m,g,d,m1)=>c.fm({t,f:nt(m),f1:m1?nt(m1):0,ft:.035,r:1.5,idx:1.1,id:d*.6,g,att:.006,dec:d});
 const boom=(c,t,f0,f1,g,d)=>c.tone({t,f:c.v(f0,.04),f1:c.v(f1,.04),ft:.028,g,att:.0012,dec:d});
 const spark=(c,t,g,n=6)=>{for(let i=0;i<n;i++)c.modes({t:t+i*.055*c.v(1,.2),f:nt([nD6,nFS6,nA6,nD6+12,nFS6+12,nA6][i%6]),g:g*(1-i/(n+2)),jit:.001,L:[[1,1,.16],[2,.2,.06]]});};
 // 哨子：裡面有顆小珠子在滾，所以音高和音量一直抖；吹氣聲很小
@@ -53,51 +49,44 @@ export const SND={
   out:{n:3,sec:.42,lv:-7,rev:.46,mk:c=>{boom(c,0,205,104,.9,.055);c.drive(1.3).noise({f:c.v(1900),q:.8,g:2.4,att:.0004,dec:.012}).modes({L:[[286,.8,.045],[462,.55,.035],[905,.3,.02]],jit:.03}).modes({L:BALL,g:.4});c.drive(.9);}},
 // ── 鞋子 ──
   // 鞋底「吱」：一黏一滑，所以是一串音高往上跑又掉下來的窄頻聲音
-  squeak:{n:9,sec:.2,lv:-23,rev:.2,mk:c=>{const f=1700+c.R()*1500,up=c.R()<.6,d=.02+c.R()*.03,n=c.R()<.35?2:1;for(let i=0,t=0;i<n;i++){const a=f*c.v(1,.08);c.tone({t,f:up?a*.8:a*1.15,f1:up?a*1.12:a*.82,ft:.03,wave:'tri',g:.6,att:.008,hold:d*.6,dec:d*.45,vib:[c.v(95,.3),.03]}).noise({t,f:a*1.05,q:7,g:1.6,att:.008,hold:d*.6,dec:d*.45}).noise({t,type:'lowpass',f:900,g:.18,att:.004,dec:.03});t+=d+.035;}}},
-  jump:{n:4,sec:.24,lv:-22,rev:.2,mk:c=>{for(const[t,g]of[[0,1],[c.v(.028,.4),.7]])c.noise({t,type:'lowpass',f:c.v(520),g:.8*g,att:.002,dec:.022}).tone({t,f:c.v(125),f1:80,ft:.02,g:.6*g,att:.002,dec:.035});c.noise({t:.01,f:c.v(2100,.2),q:3,g:1.1,att:.012,dec:.018});}},
-  land:{n:4,sec:.34,lv:-18,rev:.3,mk:c=>{for(const[t,g]of[[0,1],[c.v(.022,.6),.8]])c.noise({t,type:'lowpass',f:c.v(950),g:1.5*g,att:.001,dec:.018}).modes({t,L:WOOD,g:.4*g,jit:.05}).tone({t,f:c.v(120),f1:64,ft:.02,g:.8*g,att:.0015,dec:.05});}},
+  squeak:{n:9,sec:.2,lv:-28,rev:.2,mk:c=>{const f=1700+c.R()*1500,up=c.R()<.6,d=.02+c.R()*.03,n=c.R()<.35?2:1;for(let i=0,t=0;i<n;i++){const a=f*c.v(1,.08);c.tone({t,f:up?a*.8:a*1.15,f1:up?a*1.12:a*.82,ft:.03,wave:'tri',g:.6,att:.008,hold:d*.6,dec:d*.45,vib:[c.v(95,.3),.03]}).noise({t,f:a*1.05,q:7,g:1.6,att:.008,hold:d*.6,dec:d*.45}).noise({t,type:'lowpass',f:900,g:.18,att:.004,dec:.03});t+=d+.035;}}},
+  jump:{n:4,sec:.24,lv:-26,rev:.2,mk:c=>{for(const[t,g]of[[0,1],[c.v(.028,.4),.7]])c.noise({t,type:'lowpass',f:c.v(520),g:.8*g,att:.002,dec:.022}).tone({t,f:c.v(125),f1:80,ft:.02,g:.6*g,att:.002,dec:.035});c.noise({t:.01,f:c.v(2100,.2),q:3,g:1.1,att:.012,dec:.018});}},
+  land:{n:4,sec:.34,lv:-22,rev:.3,mk:c=>{for(const[t,g]of[[0,1],[c.v(.022,.6),.8]])c.noise({t,type:'lowpass',f:c.v(950),g:1.5*g,att:.001,dec:.018}).modes({t,L:WOOD,g:.4*g,jit:.05}).tone({t,f:c.v(120),f1:64,ft:.02,g:.8*g,att:.0015,dec:.05});}},
   // 撲地：身體落地一聲悶響，接著衣服和手在地板上滑
   dive:{n:3,sec:.8,lv:-16,rev:.26,mk:c=>{boom(c,.02,135,58,.8,.06);c.modes({t:.02,L:WOOD,g:.35,jit:.05}).noise({t:.02,type:'lowpass',f:600,g:1,att:.002,dec:.03}).noise({t:.05,f:c.v(1500),f1:c.v(620),ft:.2,q:.7,g:1.5,att:.05,hold:.1,dec:.11,trem:[c.v(27,.2),.4]}).noise({t:c.v(.14,.3),f:c.v(2300),q:8,g:.9,att:.02,dec:.03});}},
 // ── 哨音 ──
-  whServe:{n:3,sec:.5,lv:-12.5,rev:.4,mk:c=>blow(c,0,.2)},
-  whPoint:{n:3,sec:.75,lv:-8.5,rev:.42,mk:c=>blow(c,0,.46)},
-  whSet:{n:2,sec:1.75,lv:-8,rev:.45,mk:c=>{blow(c,0,.24,.9);blow(c,.42,1);}},
-  whGame:{n:2,sec:2.5,lv:-8,rev:.45,mk:c=>{blow(c,0,.22,.9);blow(c,.42,.22,.9);blow(c,.84,1.25);}},
-// ── 大招：on 發動、use 用掉、awk 覺醒。每個分支一種音色 ──
-  // 扣球：銅管重音＋低音鼓
-  atk_on:{n:2,sec:1.1,st:1,lv:-9,rev:.35,mk:c=>{c.noise({f:500,f1:2600,ft:.12,q:.8,g:.35,att:.1,dec:.05});boom(c,.1,150,50,0.42,.14);for(const m of[nD3,nA3,nD4,nA4])brass(c,.1,m,.34,.14,.17,1.1);c.drive(1.3);}},
-  atk_use:{n:3,sec:.6,st:1,lv:-12,rev:.3,mk:c=>{boom(c,0,170,58,0.34,.09);for(const m of[nA3,nD4,nA4])brass(c,0,m,.32,.03,.1,1.3);c.drive(1.3);}},
-  atk_awk:{n:2,sec:2.1,st:1,lv:-6,rev:.45,mk:c=>{c.noise({f:400,f1:3400,ft:.2,q:.8,g:.45,att:.2,dec:.06});boom(c,.2,150,44,0.55,.2);for(const m of[nD3,nA3,nD4,nFS4])brass(c,.2,m,.32,.12,.12,1.1);boom(c,.46,150,42,0.55,.26);for(const m of[nD3,nD4,nA4,nD5,nFS5])brass(c,.46,m,.3,.45,.26,1.4);spark(c,.62,.16);c.drive(1.4);}},
-  // 防守：磬、鈴，清亮
-  def_on:{n:2,sec:1.7,st:1,lv:-11,rev:.45,mk:c=>{bell(c,0,nD5,.8,.42);bell(c,.11,nA5,.7,.4);c.tone({f:nt(nD4),g:.35,att:.03,dec:.3});c.noise({f:2600,f1:5200,ft:.3,q:1.6,g:.1,att:.1,dec:.16});}},
-  def_use:{n:3,sec:.9,st:1,lv:-14,rev:.38,mk:c=>{bell(c,0,nA5,.8,.22);c.tone({f:nt(nD5),g:.3,att:.006,dec:.12});}},
-  def_awk:{n:2,sec:2.5,st:1,lv:-8,rev:.5,mk:c=>{for(const[t,m]of[[0,nD5],[.1,nA5],[.2,nD6],[.34,nFS5]])bell(c,t,m,.6,.55);for(const m of[nD4,nA4,nFS4])c.tone({t:.05,f:nt(m)*c.v(1,.003),g:.26,att:.16,hold:.35,dec:.35});spark(c,.42,.14);}},
-  // 攔網：鐵板、石塊，低而硬
-  blk_on:{n:2,sec:1.3,st:1,lv:-9,rev:.4,mk:c=>{steel(c,0,nA3,.6,.13);boom(c,0,160,72,0.49,.08);steel(c,.13,nD3+12,.8,.24);steel(c,.13,nD3,.7,.3);boom(c,.13,150,48,0.84,.16);c.drive(1.6);}},
-  blk_use:{n:3,sec:.7,st:1,lv:-12,rev:.32,mk:c=>{steel(c,0,nD4,.8,.12);steel(c,0,nA3,.5,.15);boom(c,0,160,60,.9,.09);c.drive(1.5);}},
-  blk_awk:{n:2,sec:2.1,st:1,lv:-6.5,rev:.48,mk:c=>{for(const[t,m,g]of[[0,nA3,.5],[.14,nD4,.65],[.36,nD3,.9]]){steel(c,t,m,g,.3);boom(c,t,160,48,g*1.3,.16);}steel(c,.36,nD4,.7,.35);steel(c,.36,nA4,.4,.3);for(const m of[nD3,nA3])brass(c,.36,m,.3,.4,.28,.6);c.drive(1.7);}},
-  // 舉球・發球：撥弦，往上跑的一串
-  set_on:{n:2,sec:1.4,st:1,lv:-11,rev:.4,mk:c=>{[nD5,nFS5,nA5,nD6].forEach((m,i)=>pluck(c,i*.062,m,.6,.26));c.tone({f:nt(nD4),g:.3,att:.01,dec:.25});}},
-  set_use:{n:3,sec:.8,st:1,lv:-14,rev:.34,mk:c=>{pluck(c,0,nA5,.7,.15);pluck(c,.05,nD6,.7,.17);}},
-  set_awk:{n:2,sec:2.3,st:1,lv:-8,rev:.48,mk:c=>{[nD4,nA4,nD5,nFS5,nA5,nD6,nFS6,nA6].forEach((m,i)=>pluck(c,i*.06,m,.55,.36));for(const m of[nD4,nFS4,nA4])pluck(c,.52,m,.5,.6);c.tone({t:.5,f:nt(nD5),g:.2,att:.1,hold:.2,dec:.35});spark(c,.58,.13);}},
-  // 對策：電子感的圓音，會轉彎、帶回聲
-  cnt_on:{n:2,sec:1.4,st:1,lv:-12,rev:.34,mk:c=>{blip(c,0,nB4,.6,.09);blip(c,.1,nFS5,.6,.09);blip(c,.2,nE5,.7,.2,nFS5);c.tone({f:nt(nB4-24),g:.35,att:.02,hold:.15,dec:.14});c.echo([[.14,.32]]);}},
-  cnt_use:{n:3,sec:.8,st:1,lv:-14.5,rev:.28,mk:c=>{blip(c,0,nE5,.8,.11,nB5);c.echo([[.11,.3]]);}},
-  cnt_awk:{n:2,sec:2.3,st:1,lv:-8.5,rev:.45,mk:c=>{[nB4,nE5,nFS5,nB5].forEach((m,i)=>blip(c,i*.1,m,.55,.12));blip(c,.42,nA5,.6,.4,nB5);blip(c,.42,nE5,.5,.45,nFS5);for(const m of[nB4-24,nFS4-12])brass(c,.42,m,.26,.4,.28,.45);c.echo([[.15,.34]]);spark(c,.6,.1);}},
+  whServe:{n:3,sec:.5,lv:-15,rev:.4,mk:c=>blow(c,0,.2)},
+  whPoint:{n:3,sec:.6,lv:-14,rev:.42,mk:c=>blow(c,0,.3)},
+  whSet:{n:2,sec:1.75,lv:-13,rev:.45,mk:c=>{blow(c,0,.24,.9);blow(c,.42,1);}},
+  whGame:{n:2,sec:2.5,lv:-12.5,rev:.45,mk:c=>{blow(c,0,.22,.9);blow(c,.42,.22,.9);blow(c,.84,1.25);}},
+// ── 大招：on 發動、use 用掉、awk 覺醒。沒有旋律，只有風聲和撞擊（2026-12-28 使用者：背景音樂很吵、音效不好；以前每個分支一種樂器，八個人輪流放就像一直有配樂）
+  // 扣球：風往上收，一下低沉的「嘭」
+  atk_on:{n:2,sec:.6,st:1,lv:-12,rev:.3,mk:c=>{c.noise({f:420,f1:2400,ft:.1,q:.8,g:.9,att:.11,dec:.04});boom(c,.13,150,48,1.1,.1);c.noise({t:.13,type:'lowpass',f:700,g:.8,att:.001,dec:.03}).drive(1.5);}},
+  atk_use:{n:3,sec:.3,st:1,lv:-15,rev:.25,mk:c=>{boom(c,0,170,60,.8,.06);c.noise({f:2200,f1:500,ft:.07,q:.7,g:1,att:.004,dec:.05});}},
+  atk_awk:{n:2,sec:1.1,st:1,lv:-9,rev:.42,mk:c=>{c.noise({f:300,f1:3000,ft:.2,q:.8,g:1,att:.26,dec:.05});boom(c,.28,150,40,1.5,.18);c.noise({t:.28,type:'lowpass',f:900,g:1.3,att:.001,dec:.06}).noise({t:.3,f:1800,f1:300,ft:.16,q:.6,g:.8,att:.03,dec:.16}).drive(1.9);}},
+  // 防守：一陣往外散開的氣流
+  def_on:{n:2,sec:.6,st:1,lv:-14,rev:.32,mk:c=>{c.noise({f:2200,f1:700,ft:.14,q:.7,g:1,att:.03,dec:.11});boom(c,0,130,80,.5,.07);}},
+  def_use:{n:3,sec:.3,st:1,lv:-17,rev:.24,mk:c=>c.noise({f:1700,f1:900,ft:.06,q:.8,g:1,att:.01,dec:.05})},
+  def_awk:{n:2,sec:1.1,st:1,lv:-10.5,rev:.42,mk:c=>{c.noise({f:700,f1:2600,ft:.2,q:.7,g:1,att:.22,dec:.06});c.noise({t:.25,f:2600,f1:600,ft:.22,q:.6,g:1.1,att:.02,dec:.2});boom(c,.25,130,58,1,.15);}},
+  // 攔網：兩下厚的悶響
+  blk_on:{n:2,sec:.6,st:1,lv:-12,rev:.32,mk:c=>{for(const[t,g]of[[0,.7],[.12,1.2]]){boom(c,t,160,56,g,.09);c.noise({t,type:'lowpass',f:620,g:.9*g,att:.001,dec:.03});}c.drive(1.7);}},
+  blk_use:{n:3,sec:.32,st:1,lv:-15,rev:.26,mk:c=>{boom(c,0,170,62,1,.07);c.noise({type:'lowpass',f:900,g:.9,att:.001,dec:.025}).drive(1.5);}},
+  blk_awk:{n:2,sec:1.1,st:1,lv:-9,rev:.44,mk:c=>{for(const[t,g]of[[0,.7],[.14,.9],[.34,1.6]]){boom(c,t,160,46,g,.13);c.noise({t,type:'lowpass',f:700,g:.9*g,att:.001,dec:.045});}c.drive(1.9);}},
+  // 舉球・發球：輕快的一撇
+  set_on:{n:2,sec:.5,st:1,lv:-14.5,rev:.28,mk:c=>{c.noise({f:900,f1:3000,ft:.09,q:.9,g:1,att:.07,dec:.05});c.noise({t:.1,f:1500,f1:3600,ft:.07,q:1,g:.6,att:.03,dec:.05});}},
+  set_use:{n:3,sec:.28,st:1,lv:-17,rev:.22,mk:c=>c.noise({f:1200,f1:3000,ft:.05,q:.9,g:1,att:.02,dec:.035})},
+  set_awk:{n:2,sec:1,st:1,lv:-10.5,rev:.4,mk:c=>{c.noise({f:500,f1:3400,ft:.18,q:.8,g:1,att:.24,dec:.07});boom(c,.26,170,64,.9,.12);c.noise({t:.26,f:3200,f1:900,ft:.18,q:.7,g:.8,att:.01,dec:.15});}},
+  // 對策：往回收的一撇
+  cnt_on:{n:2,sec:.5,st:1,lv:-14.5,rev:.28,mk:c=>{c.noise({f:3000,f1:700,ft:.08,q:1,g:.8,att:.13,dec:.02});boom(c,.15,190,90,.6,.05);}},
+  cnt_use:{n:3,sec:.28,st:1,lv:-17,rev:.22,mk:c=>c.noise({f:2600,f1:800,ft:.05,q:1,g:1,att:.05,dec:.02})},
+  cnt_awk:{n:2,sec:1,st:1,lv:-10.5,rev:.4,mk:c=>{c.noise({f:3200,f1:500,ft:.2,q:.8,g:1,att:.26,dec:.03});boom(c,.28,190,52,1.2,.14);c.noise({t:.28,f:700,f1:2000,ft:.15,q:.7,g:.7,att:.02,dec:.12});}},
 // ── 比賽的短句（一次性，不循環）──
-  ptUs:{n:2,sec:1.3,st:1,lv:-11,rev:.3,mk:c=>{mallet(c,0,nA4,.5,.14);mallet(c,.09,nD5,.6,.16);for(const m of[nFS5,nA5])mallet(c,.18,m,.55,.24);for(const m of[nD4,nA4,nFS4])brass(c,.18,m,.2,.1,.16,.8);}},
-  ptThem:{n:2,sec:1,st:1,lv:-15,rev:.26,mk:c=>{mallet(c,0,nFS4,.7,.16);mallet(c,.15,nD4,.7,.24);c.tone({t:.15,f:nt(nD3),g:.35,att:.01,dec:.16});}},
-  // 換局：兩下鼓，往上接一個和弦
-  setNew:{n:1,sec:1.9,st:1,lv:-10,rev:.38,mk:c=>{boom(c,0,140,66,0.36,.1);boom(c,.17,140,66,0.36,.1);boom(c,.34,150,50,0.54,.18);for(const m of[nD4,nA4,nD5])brass(c,.34,m,.28,.22,.24,1);mallet(c,.34,nA5,.4,.3);mallet(c,.5,nD6,.4,.34);}},
-  // 賽點：心跳一樣的兩下低鼓，一個音慢慢拉起來
-  matchPt:{n:1,sec:1.9,st:1,lv:-10,rev:.4,mk:c=>{boom(c,0,112,48,0.48,.13);boom(c,.24,112,46,0.36,.15);for(const m of[nD3,nA3])c.tone({t:.1,f:nt(m)*c.v(1,.002),wave:'saw',g:.5,att:.55,hold:.1,dec:.2,lp:[260,2600,600,.65]});boom(c,.78,140,46,0.52,.2);mallet(c,.78,nA4,.6,.3);mallet(c,.78,nD5,.6,.34);}},
-  win:{n:1,sec:3,st:1,lv:-5.5,rev:.42,mk:c=>{for(const[t,L,h,d]of[[0,[nD4,nA4],.05,.06],[.17,[nD4,nA4],.05,.06],[.34,[nE4,nB4],.1,.08],[.58,[nFS4,nA4,nD5],.12,.1],[.86,[nD3,nD4,nA4,nD5,nFS5],.75,.36]])for(const m of L)brass(c,t,m,.26,h,d,1.2);boom(c,0,150,60,0.32,.1);boom(c,.34,150,60,0.32,.1);boom(c,.86,150,44,0.63,.24);[nD5,nFS5,nA5,nD6,nFS6].forEach((m,i)=>mallet(c,.9+i*.075,m,.32,.36));spark(c,1.25,.1);c.drive(1.15);}},
-  lose:{n:1,sec:2.6,st:1,lv:-10,rev:.4,mk:c=>{for(const[t,m]of[[0,nA4],[.26,nFS4],[.52,nE4],[.86,nD4]]){mallet(c,t,m,.6,.32);c.tone({t,f:nt(m-12),g:.3,att:.02,hold:.1,dec:.16+(t>.8?.25:0)});}c.tone({t:.86,f:nt(nD3),g:.4,att:.04,hold:.2,dec:.32});}},
-// ── 歡呼：crowd.js 用離線算圖做的（一小群人），這裡只放音量 ──
-  yay:{n:0,lv:-11,rev:.3,st:1},
-  ooh:{n:0,lv:-15,rev:.3,st:1},
+  // 換局、賽點：只有低鼓，沒有旋律。每一分的得分小旋律拿掉了（一場幾十次，聽起來就是很吵的配樂）
+  setNew:{n:1,sec:.8,st:1,lv:-13,rev:.34,mk:c=>{boom(c,0,140,62,.7,.09);boom(c,.17,150,50,1.1,.15);c.drive(1.3);}},
+  matchPt:{n:1,sec:.9,st:1,lv:-12.5,rev:.36,mk:c=>{boom(c,0,112,48,.9,.12);boom(c,.24,112,46,.7,.14);c.drive(1.3);}},
+  win:{n:1,sec:3,st:1,lv:-10,rev:.42,mk:c=>{for(const[t,L,h,d]of[[0,[nD4,nA4],.05,.06],[.17,[nD4,nA4],.05,.06],[.34,[nE4,nB4],.1,.08],[.58,[nFS4,nA4,nD5],.12,.1],[.86,[nD3,nD4,nA4,nD5,nFS5],.75,.36]])for(const m of L)brass(c,t,m,.26,h,d,1.2);boom(c,0,150,60,0.32,.1);boom(c,.34,150,60,0.32,.1);boom(c,.86,150,44,0.63,.24);[nD5,nFS5,nA5,nD6,nFS6].forEach((m,i)=>mallet(c,.9+i*.075,m,.32,.36));spark(c,1.25,.1);c.drive(1.15);}},
+  lose:{n:1,sec:2.6,st:1,lv:-14,rev:.4,mk:c=>{for(const[t,m]of[[0,nA4],[.26,nFS4],[.52,nE4],[.86,nD4]]){mallet(c,t,m,.6,.32);c.tone({t,f:nt(m-12),g:.3,att:.02,hold:.1,dec:.16+(t>.8?.25:0)});}c.tone({t:.86,f:nt(nD3),g:.4,att:.04,hold:.2,dec:.32});}},
 // ── 介面：同一組木琴音，短、軟 ──
-  uHover:{n:3,sec:.09,lv:-32,rev:0,mk:c=>mallet(c,0,nA5,.5,.016)},
   uClick:{n:3,sec:.16,lv:-20,rev:0,mk:c=>mallet(c,0,nFS5,.7,.03)},
   uTab:{n:3,sec:.2,lv:-21,rev:0,mk:c=>{mallet(c,0,nA5,.6,.03);mallet(c,.03,nD6,.35,.03);}},
   uPage:{n:3,sec:.36,lv:-19,rev:.05,mk:c=>{c.noise({f:900,f1:2600,ft:.06,q:.8,g:.16,att:.035,dec:.035});mallet(c,.035,nD5,.5,.05);mallet(c,.075,nA5,.55,.06);}},
@@ -109,4 +98,4 @@ export const SND={
   uUnlock:{n:1,sec:1.6,st:1,lv:-12,rev:.3,mk:c=>{[nD5,nA5,nB5,nD6,nFS6].forEach((m,i)=>mallet(c,i*.08,m,.5,i>2?.26:.12));for(const m of[nD4,nA4])c.tone({t:.24,f:nt(m),g:.2,att:.03,hold:.1,dec:.2});spark(c,.4,.1);}},
 };
 // 比賽中最常用的先做好，長的放最後
-export const SND_ORDER=['uClick','uTab','uPage','uBack','uGo','uErr','uEquip','uHover','hit0','hit1','set','spike0','spike1','spike2','sup','floor0','floor1','out','block0','block1','stuff','palm','tip','knock','net','body','wall','pole','land','jump','squeak','dive','whServe','whPoint','ptUs','ptThem','matchPt','whSet','setNew','whGame'];
+export const SND_ORDER=['uClick','uTab','uPage','uBack','uGo','uErr','uEquip','hit0','hit1','set','spike0','spike1','spike2','sup','floor0','floor1','out','block0','block1','stuff','palm','tip','knock','net','body','wall','pole','land','jump','squeak','dive','whServe','whPoint','matchPt','whSet','setNew','whGame'];

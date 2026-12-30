@@ -32,7 +32,7 @@ export function skGain(p,n){if(!p||!skOf(p))return;const was=p.sk||0;p.sk=Math.m
 export function skActivate(p,slot){if(!p||WORLD.state==='over')return false;const S2=slot?TS[p.eq2]:TS[p.eq];if(!S2)return false;if(skHas(p,S2.id))return'on';if((p.sk||0)<skCost(S2))return false;
   if(S2.a===3&&S2.if&&!kOk(p,S2.if,KZ)){if(p.human)sayTo(p,'「'+S2.name+'」現在還不能用：要'+S2.if.map(c=>(c[0]==='!'?'不是':'')+COND[c.replace('!','')].t).join('、'),'#a9b0cc');return'on';}   // 馬上生效的招：條件不成立就不扣能量
   p.sk-=skCost(S2);(p.skS||(p.skS={}))[S2.id]=1;p.skOn=S2.id;p.skSeq=(p.skSeq|0)+1;p.skT=0;(p.skN||(p.skN={}))[S2.id]=(p.skN[S2.id]|0)+1; /* skN：這場比賽每張卡發動幾次（賽後算卡片熟練度） */const AW=featAwakeGive(p,S2.id),nm=AW?AW.name:S2.name;pop(p,nm,S2.col);talk(p,'看我的！'); /* AW：場上解鎖「大絕覺醒」→ 升級版（sim/feats） */
-  HOOKS.burst(p.x,1.2+p.y,p.z,S2.col,AW?28:12,AW?3.4:2.2);if(IO.SFX.call)IO.SFX.call();if(p.human||AW)say((AW?'覺醒大絕：':'技能發動：')+nm+(AW?'（'+AW.sh+'）':''),AW?'#ff5ad1':S2.col,!!AW);
+  HOOKS.burst(p.x,1.2+p.y,p.z,S2.col,AW?28:12,AW?3.4:2.2);if(p.human||AW)say((AW?'覺醒大絕：':'技能發動：')+nm+(AW?'（'+AW.sh+'）':''),AW?'#ff5ad1':S2.col,!!AW);
   kOn(p,S2.id);
   if(S2.a===3){delete p.skS[S2.id];p.skOn=Object.keys(p.skS)[0]||null;kNow(p,S2);kSay(p,S2);HOOKS.skillUse(p,S2.id);}   // 按了馬上生效的
   else if(S2.ev&&S2.ev.move)kJump(p);

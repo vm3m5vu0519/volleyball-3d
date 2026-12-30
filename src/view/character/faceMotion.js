@@ -5,8 +5,10 @@ import { WORLD } from '../../sim/world.js';
 import { clamp } from '../../core/math.js';
 
 // 模型建立時呼叫：N 是「模型檔的節點編號 → 這個角色的骨頭」
+// 表情存在變形目標裡的模型（import_glb.mjs 轉的）：每個表情一個目標，按比例混
+const faceMorphs=m=>{const L=[];m.traverse(o=>{if(o.isSkinnedMesh&&o.morphTargetDictionary&&o.morphTargetInfluences&&'shut'in o.morphTargetDictionary)L.push(o);});return L;};
 export function faceSetup(R,m,src,N){const F=src&&src.cel&&src.cel.faces;R.faceX=null;if(!F)return;const bones=F.bones.map(i=>N[i]);if(bones.some(b=>!b))return;
-  R.faceX={m,base:src.cel.face,cur:'',mats:null,set:F.set,w:{},b:bones.map(b=>({b,p:b.position.clone(),q:b.quaternion.clone()})),seed:1+(Object.keys(N).length*7919)%9973,t:0,next:1.5,bl:-1};}
+  R.faceX={m,mo:faceMorphs(m),base:src.cel.face,cur:'',mats:null,set:F.set,w:{},b:bones.map(b=>({b,p:b.position.clone(),q:b.quaternion.clone()})),seed:1+(Object.keys(N).length*7919)%9973,t:0,next:1.5,bl:-1};}
 const faceRnd=F=>(F.seed=(F.seed*16807)%2147483647)/2147483647;
 let Q=null,V=null,D4=null;
 function faceWant(p,R,s){const W=WORLD,i=W.players?W.players.indexOf(p):0;
@@ -23,6 +25,6 @@ export function faceDrive(p,R,dt,s){const F=R.faceX;if(!F||!(dt>0))return;if(!Q)
   let ey='';if(F.bl>=0){F.bl+=dt;ey=F.bl<.035?'half':F.bl<.1?'shut':F.bl<.15?'half':'';if(F.bl>=.15){F.bl=-1;F.next=F.t+(faceRnd(F)<.16?.12:2+3.5*faceRnd(F));}}
   const want=ey&&F.set[ey]?ey:k;let sum=0,top='',tw=.5;
   for(const n in F.set){const on=n===want?1:0,w0=F.w[n]||0,sp=n==='half'||n==='shut'||ey?55:on?20:9;F.w[n]=Math.abs(on-w0)<.004?on:w0+(on-w0)*(1-Math.exp(-dt*sp));sum+=F.w[n];if(F.w[n]>tw){tw=F.w[n];top=n;}}
-  const nk=sum>1?1/sum:1;
+  const nk=sum>1?1/sum:1;if(F.mo.length){for(const o of F.mo)for(const n in F.w)if(n in o.morphTargetDictionary)o.morphTargetInfluences[o.morphTargetDictionary[n]]=F.w[n]*nk;return;}
   F.b.forEach((o,i)=>{V.copy(o.p);Q.copy(o.q);for(const n in F.w){const w=F.w[n]*nk;if(w<.004)continue;const d=F.set[n].b[i];V.x+=d[0]*w;V.y+=d[1]*w;V.z+=d[2]*w;D4.set(d[3],d[4],d[5],d[6]);Q.slerp(D4,clamp(w,0,1));}o.b.position.copy(V);o.b.quaternion.copy(Q);});
   if(top!==F.cur){F.cur=top;const t=top?F.set[top].t:F.base,all=F.all||(F.all=new Set([F.base,...Object.values(F.set).map(x=>x.t)]));if(!F.mats){F.mats=[];F.m.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m&&m.uniforms&&m.uniforms.face&&all.has(m.uniforms.face.value))F.mats.push(m);});}for(const m of F.mats)m.uniforms.face.value=t;}}

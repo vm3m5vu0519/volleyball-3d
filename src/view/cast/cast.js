@@ -1,0 +1,110 @@
+// 人物動作（同事 2026-12-29 那套骨架的角色用）：姿勢、關節、手腳怎麼動，全部是同事的程式和資料（upstream/motion.js、data/bio.js，每格 105 個數值全用）。
+//   遊戲這邊只決定四件事：播哪一段的第幾秒（bodyMotion.js 的 bmPick、diveMotion.js 的 diveStep）、人在場上哪裡、踩地的腳不要滑、手對到球（contact.js）。
+//   以前先換成 79 個數值再用自己的解法擺，鎖骨、肩胛、上臂和前臂的扭轉、手腕、腳趾、腰和胸的分工都不見了，還疊了手寫的預備姿勢和修正；這裡一律不疊。
+//   他沒有的動作：等球的預備姿勢＝站立混他墊球片段裡蹲低等球那一刻；輸球、被打到＝站立。
+import { clamp, lerp } from '../../core/math.js';
+import { BODY_CLIPS } from '../../data/bodyClips.js';
+import { PRES } from '../../sim/pres.js';
+import { WORLD } from '../../sim/world.js';
+import { BM_RUN, bmBestPhase, bmClip, bmGrav, bmHoldClip, bmLimit, bmLook, bmNeck, bmPick, bmPlant, bmPush, bmRoot, bmSmooth, bmSteer, bodyDur } from '../character/bodyMotion.js';
+import { hitHand } from '../character/contact.js';
+import { diveStep } from '../character/diveMotion.js';
+import { faceDrive } from '../character/faceMotion.js';
+import { gmStep } from '../character/groundMotion.js';
+import { mvMeet } from '../character/moveStyle.js';
+import { TH } from '../renderer.js';
+import { BIO } from '../../data/bio.js';
+import { castLib } from './upstream/motion.js';
+
+let caLib=null;const castUp=()=>caLib||(caLib=castLib(TH,BIO));   // 他的程式，第一次用到才啟動
+const CAST_PX=408;   // 他的單位：408＝1 公尺
+const caSm=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
+
+// ---- 姿勢：取樣、左右翻、混合。欄位照 upstream/motion.js 的 sampler，另外加 lf＝要扣掉的離地高度（人離地多高由比賽決定）
+const caFv=v=>[-v[0],v[1],v[2]],caFq=q=>[q[0],-q[1],-q[2],q[3]];
+export function castMirror(p){const o={...p,hp:caFv(p.hp),hq:caFq(p.hq),cq:caFq(p.cq),nq:caFq(p.nq),lq:caFq(p.lq)};
+  for(const[s,r]of[['L','R'],['R','L']]){const g=p[r];o[s]={...g,w:caFv(g.w),e:caFv(g.e),d:caFv(g.d),n:caFv(g.n),b:caFv(g.b),k:caFv(g.k),fq:caFq(g.fq),uq:caFq(g.uq)};}return o;}
+export function castPose(c,t){const S=castUp().CLIPS[c.from];let x=(c.a||0)+(c.loop?t:clamp(t,0,bodyDur(c)));if(!c.loop)x=Math.min(x,S.dur-.001);const p=S.pose(x);p.lf=0;return c.mirror?castMirror(p):p;}
+const caV=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),caQ=(a,b,k)=>{const s=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]<0?-1:1,r=a.map((v,i)=>v+(b[i]*s-v)*k),l=Math.hypot(r[0],r[1],r[2],r[3])||1;return r.map(v=>v/l);};
+const CA_V=['w','e','d','n','b','k','cl','el'],CA_N=['curl','fan','pt','to'];
+export function castMix(a,b,k){if(k<=0)return a;if(k>=1)return b;const o={...b,hp:caV(a.hp,b.hp,k),lf:lerp(a.lf||0,b.lf||0,k),speed:lerp(a.speed||0,b.speed||0,k)};for(const n of['hq','cq','nq','lq'])o[n]=caQ(a[n],b[n],k);
+  for(const s of'LR'){const x=a[s],y=b[s],r=o[s]={};for(const n of CA_V)r[n]=caV(x[n],y[n],k);for(const n of CA_N)r[n]=lerp(x[n],y[n],k);r.fq=caQ(x.fq,y.fq,k);r.uq=caQ(x.uq,y.uq,k);}return o;}
+
+// ---- 換動作：記下跟新動作差多少、正在用多快的速度變化，用一條平滑曲線收到 0（姿勢和速度都連續）
+const CA_LEN=106,CA_QS=[4,8,12,16];   // hp 3、lf 1、四個方向，然後左右各 45 個
+function caFlat(p,o){let n=0;for(const v of p.hp)o[n++]=v;o[n++]=p.lf||0;for(const k of['hq','cq','nq','lq'])for(const v of p[k])o[n++]=v;for(const s of'LR'){const g=p[s];for(const k of['fq','uq'])for(const v of g[k])o[n++]=v;for(const k of CA_V)for(const v of g[k])o[n++]=v;for(const k of CA_N)o[n++]=g[k];}return n;}
+const CA_SZ={w:3,e:3,d:3,n:3,b:3,k:3,cl:2,el:4};
+function caBack(a,like){let n=0;const g=k=>{const r=[];for(let i=0;i<k;i++)r.push(a[n++]);return r;},q=()=>{const r=g(4),l=Math.hypot(r[0],r[1],r[2],r[3])||1;return r.map(v=>v/l);},p={...like,hp:g(3),lf:a[n++],hq:q(),cq:q(),nq:q(),lq:q()};
+  for(const s of'LR'){const o=p[s]={fq:q(),uq:q()};for(const k of CA_V)o[k]=g(CA_SZ[k]);for(const k of CA_N)o[k]=a[n++];}return p;}
+let caSide=0;
+function castBlend(C,q,dt,cut,len,dy){const T=C.T||(C.T=new Float32Array(CA_LEN)),N=caFlat(q,T);caSide=(N-20)/2;
+  if(!C.D){C.D=T.slice();C.V=new Float32Array(CA_LEN);C.O=new Float32Array(CA_LEN);C.W=new Float32Array(CA_LEN);C.P=new Float32Array(CA_LEN);C.it=9;C.il=.1;return q;}
+  const{D,V,O,W,P}=C;if(dy)D[3]-=dy;   // 剛著地：高度的基準從模擬換回片段，補回來才不會一格掉下去
+  for(const b of[...CA_QS,20,24,20+caSide,24+caSide]){let d=0;for(let i=b;i<b+4;i++)d+=T[i]*D[i];if(d<0)for(let i=b;i<b+4;i++)T[i]=-T[i];}
+  if(cut){C.it=0;C.il=Math.max(len,.06);for(let i=0;i<N;i++){O[i]=D[i]-T[i];const w=V[i],m=2.6*Math.abs(O[i])/C.il;W[i]=O[i]*w<0?clamp(w,-m,m):w*.35;}}
+  C.it+=dt;const L=C.il,x=C.it/L;P.set(T);if(x<1){const h=1-x,a=h*h*h*(1+3*x+6*x*x),b=x*h*h*h*(1+3*x)*L;for(let i=0;i<N;i++)P[i]=T[i]+O[i]*a+W[i]*b;}
+  const iv=1/Math.max(dt,1e-3);for(let i=0;i<N;i++){V[i]=(P[i]-D[i])*iv;D[i]=P[i];}return x<1?caBack(P,q):q;}
+
+// ---- 骨架：照他 rig.js 的名字和站直時的位置搭一副（單位像素），他的程式擺這一副，再把轉動抄到模型上
+const CA_AUX={shoulder:'shoulder',upTw:'upTw',elbow:'elbow',foTw1:'foTw1',foTw2:'foTw2',hip:'hip',knee:'knee',ankle:'ankle',scapula:'scapula'};
+export function castSetup(R,Y){const m=R.glb.m,src=m.getObjectByName('Aux_L_scapula');if(!src||Y.cast)return Y.cast||null;
+  const name=new Map(),B={};for(const k in Y.b){name.set(Y.b[k],k);B[k]=Y.b[k];}for(const s of'LR')for(const k in CA_AUX){const o=m.getObjectByName(`Aux_${s}_${k}`);if(!o)return null;name.set(o,k+s);B[k+s]=o;}
+  const S={},rest={},root=new TH.Object3D(),index={},names=[];(function walk(o,par,at){for(const c of o.children){const k=name.get(c),p=k?c.position:null;if(!k){if(c.isBone||c.children.length)walk(c,par,at);continue;}
+      const n=new TH.Object3D(),w=k==='hips'?[c.position.x*CAST_PX,c.position.y*CAST_PX,c.position.z*CAST_PX]:[at[0]+p.x*CAST_PX,at[1]+p.y*CAST_PX,at[2]+p.z*CAST_PX];n.name=k;n.position.set(w[0]-at[0],w[1]-at[1],w[2]-at[2]);S[k]=n;rest[k]=w;index[k]=names.push(k)-1;par.add(n);walk(c,n,w);}})(m,root,[0,0,0]);
+  if(!S.hips||!S.scapulaL||!S.f4cR)return null;
+  const main=Y.main.filter(k=>k!=='hips'),pos={};for(const k in S)pos[k]=S[k].position.clone();
+  return Y.cast={B,S,pos,main,fx:new(castUp().Flex)(),rig:{root:S.hips,rest,index,version:1,get:n=>S[n]},v:new TH.Vector3(),a:new TH.Vector3(),b:new TH.Vector3(),q:new TH.Quaternion()};}
+// 腳搆不搆得到地：遊戲會放大步伐、把踩地的腳釘住，腿有時不夠長。他的程式遇到這種情況，腳低於 12 像素就把骨盆往下拉、高於就不拉，剛好在門檻上時骨盆會一格一格跳。
+//   先在這裡把骨盆平滑地降到剛好搆得到（腳愈低算愈多、快搆不到時就開始慢慢降），交給他的時候那個開關就不會動到
+const HIP_REF=387.7;   // upstream/motion.js 的 HIP0
+function caReach(C,p){const caA=C.a,caB=C.b,caQt=C.q;const S=C.S,R0=C.rig.rest,hip=R0.hips[1],y=p.hp[1],k=lerp(1,hip/HIP_REF,caSm(120,330,y)),q=S.hips.quaternion.set(...p.hq),sole=C.rig.toe0===undefined?0:R0.toeL[1]-C.rig.toe0;let D=0;
+  for(const s of'LR'){const g=p[s],w=caSm(60,14,g.b[1]);if(w<=0)continue;const A=caA.copy(S['upperLeg'+s].position).applyQuaternion(q),T=caB.copy(S['toe'+s].position).applyQuaternion(caQt.set(...g.fq)),x=g.b[0]-T.x-A.x-p.hp[0],z=g.b[2]-T.z-A.z-p.hp[2],dy=g.b[1]+sole-T.y-A.y-y*k,L=(S['lowerLeg'+s].position.length()+S['foot'+s].position.length())*.988,f=Math.min(Math.hypot(x,z),L*.97),d=-dy-Math.sqrt(L*L-f*f);
+    D=Math.max(D,w*(d>40?d:2*Math.log(1+Math.exp(d/2))));}
+  const o=D>.05?{...p,hp:[p.hp[0],y-Math.min(D,60)/k,p.hp[2]]}:{...p},Y1=o.hp[1]*k;
+  // 腿快伸直的時候膝蓋會變成「一格彈直」：最後一小段距離平滑收住，腳提早一點點離地
+  for(const s of'LR'){const g=p[s],A=caA.copy(S['upperLeg'+s].position).applyQuaternion(q),T=caB.copy(S['toe'+s].position).applyQuaternion(caQt.set(...g.fq)),v=[g.b[0]-T.x-A.x-o.hp[0],g.b[1]+sole-T.y-A.y-Y1,g.b[2]-T.z-A.z-o.hp[2]],L=S['lowerLeg'+s].position.length()+S['foot'+s].position.length(),d=Math.hypot(...v),a=L*.98,m=L*.0165;
+    if(d>a){const c=(a+m*(1-Math.exp(-(d-a)/m)))/d-1;o[s]={...g,b:g.b.map((x,i)=>x+v[i]*c)};}}
+  return o;}
+const caWrite=(Y,C,p,dt)=>{p=caReach(C,p);const{S,B,pos}=C;for(const k in S)if(k!=='hips')S[k].position.copy(pos[k]);castUp().apply(C.rig,{...p,dt},C.v);if(dt>0)bmLimit(Y,dt,S,C.lim||(C.lim={}),1,true);else C.lim=null;   // 只管腿：踩地、跨步接起來的那幾格，轉速不超過人的極限
+  
+  for(const k of C.main)B[k].quaternion.copy(S[k].quaternion);for(const s of'LR'){const k='scapula'+s;B[k].quaternion.copy(S[k].quaternion);B[k].position.copy(S[k].position).multiplyScalar(1/CAST_PX);}
+  B.hips.quaternion.copy(S.hips.quaternion);B.hips.position.copy(S.hips.position);B.hips.position.y-=p.lf||0;B.hips.position.multiplyScalar(1/CAST_PX);B.hips.updateMatrixWorld(true);};
+// 不經過比賽、直接擺某一段的某一刻（測試、預覽用）
+export function castPlay(R,k,t){const Y=R.glb.body,C=castSetup(R,Y);if(!C)return false;caWrite(Y,C,castPose(BODY_CLIPS[k],t),0);return true;}
+
+// ---- 走路、跑步：同一個步伐進度，兩段照速度混
+function castLoco(Y,R,sp,dt,Kw){const v0=sp/Kw,v=Y.lv=Y.lv===undefined||Y.lt===0?v0:lerp(Y.lv,v0,1-Math.exp(-dt*12)),w=BODY_CLIPS.walk,r=BODY_CLIPS.run,k0=bmSmooth(420,900,v0),k=Y.lk=Y.lt===0||Y.lk===undefined?k0:lerp(Y.lk,k0,1-Math.exp(-dt*5)),len=lerp(w.len,r.len,k),st=clamp(v/(len*2.15),1,1.3);   // 先加快步頻（每秒最多 2.15 輪，真人衝刺的節奏），還不夠才放大步幅
+ 
+  if(!Y.lt&&Y.st.fD)Y.ph=bmBestPhase(Y.st.fD,k);Y.lt=1;Y.ph=(Y.ph||0)+dt*v0/(len*st)*clamp((R.gd??1)*1.6,-1,1);
+  const a=k<1?castPose(w,Y.ph*w.n/w.fps):null,b=k>0?castPose(r,(Y.ph+BM_RUN)*r.n/r.fps):null,o={...(a&&b?castMix(a,b,k):a||b)};if(st>1)for(const s of'LR')o[s]={...o[s],b:[o[s].b[0],o[s].b[1],o[s].b[2]*st]};return bmSteer(o,R.ga||0);}
+const caReady=()=>castPose(BODY_CLIPS.bump,Math.max(0,BODY_CLIPS.bump.key-.42));   // 他墊球片段裡蹲低等球的那一刻
+const caLift=(c,t)=>c.up!==undefined&&c.down!==undefined&&t>c.up&&t<c.down?.5*9.81*CAST_PX*(t-c.up)*(c.down-t):0;
+const caDown=(q,y)=>({...q,hp:[q.hp[0],q.hp[1]-y,q.hp[2]]});
+const CA_F65=new Float32Array(65);
+const caOld=p=>{let n=0;for(const k of['hp','hq','cq','nq'])for(const v of p[k])CA_F65[n++]=v;for(const s of'LR'){const g=p[s];for(const k of['w','e','d','n','b','fq','k'])for(const v of g[k])CA_F65[n++]=v;CA_F65[n++]=g.curl;CA_F65[n++]=g.fan;CA_F65[n++]=g.pt;}return CA_F65;};
+const CA_DIVE={sampleBody:castPose,mixBody:castMix,mirrorBody:castMirror,crouch:(q,k)=>{const r=caReady();return castMix(q,{...r,L:{...r.L,b:q.L.b,fq:q.L.fq},R:{...r.R,b:q.R.b,fq:q.R.fq}},clamp(k*.55,0,1));}};
+
+// 每一格呼叫一次。s＝animator.js 算好的狀態
+export function castDrive(p,R,dt,s){const Y=R.glb.body,C=castSetup(R,Y),M=Y.st||(Y.st={k:'',t:0,w:1,f:1,land:0}),m=R.glb.m,Kw=Y.u*m.scale.x,Kc=m.scale.x/CAST_PX;faceDrive(p,R,dt,s);mvMeet(p,R);
+  CA_DIVE.loco=(D,v,h)=>{const a=R.ga,b=R.gd,c=Math.cos(D.y),n=Math.sin(D.y);R.gd=1;R.ga=v>.8?clamp(Math.atan2(D.vx*c-D.vz*n,D.vx*n+D.vz*c),-1.3,1.3):0;const q=castLoco(Y,R,v,h,Kw);R.ga=a;R.gd=b;return v<2.4?castMix(caReady(),q,caSm(.6,2.4,v)):q;};
+  const dv=diveStep(p,R,dt,s,Y,M,Kw,CA_DIVE);let[k,t,len]=dv?[dv.k,dv.t,dv.len]:bmPick(p,R,s,dt,Y,Kw);
+  {const g=R.g.position,l=M.g0,d=l?Math.hypot(g.x-l[0],g.z-l[1]):0;if(!dv&&(d>1.2||d>.3&&M.ws!==WORLD.state))M.snap=2;M.g0=[g.x,g.z];M.ws=WORLD.state;if(M.snap>0){M.snap--;C.D=null;C.lim=null;M.fD=null;Y.pl2=null;Y.lim=Y.lim2=null;M.last=null;M.lp=null;R.yv=undefined;if(M.gm)M.gm.br=0;}}   // 換發球重新站位：直接換成新的，不銜接
+  R.rx=R.ry=R.rz=0;if(dv){R.rx=dv.rx;R.rz=dv.rz;if(Y.ro)Y.ro.o[0]=Y.ro.o[1]=Y.ro.o[2]=0;Y.ca=dv.ca;}else bmRoot(Y,R,p,k,t,dt,Kw);
+  const GM=gmStep(M,p,R,dt),hold=WORLD.state==='serve'&&WORLD.server===p&&!WORLD.ball.toss,flip=/^spike|^serve/.test(k)&&!hitHand(p);let q,hop=false;R.hh=hold?hitHand(p)?'R':'L':null;
+  M.mt=s.run&&s.sp>.35?(M.k&&M.k!=='loco'&&!/^(stand|serve|bump|set|dive)/.test(M.k)&&!(M.mt>0)?1:M.mt||0)+dt:0;const start=k==='loco'&&M.mt<.26;
+  if(dv)q=dv.q;
+  else if(k==='loco'){if(!start&&M.s0&&M.last&&M.k==='loco'){Y.ph=bmBestPhase(caOld(M.last),Y.lk);hop=true;}const s1=start&&!M.s0&&M.last&&M.mt<.1;M.s0=start;q=castLoco(Y,R,s.sp,M.gd??dt,Kw);if(s1){Y.ph=bmPush(Y,R,p,M.last,s.sp/Kw);q=castLoco(Y,R,s.sp,0,Kw);}
+    if(hold){const V=bmClip(bmHoldClip(p));let h=castPose(V,V.toss-.3);if(!hitHand(p))h=castMirror(h);q={...q,cq:caQ(q.cq,h.cq,.5)};for(const S of'LR'){const g=h[S],d=[0,1,2].map(i=>q.hp[i]-h.hp[i]);q[S]={...q[S],w:g.w.map((v,i)=>v+d[i]),e:g.e,d:g.d,n:g.n,cl:g.cl,uq:g.uq,el:g.el,curl:g.curl,fan:g.fan,pt:g.pt};}}}
+  else if(k==='stand'||!BODY_CLIPS[k]){q=castPose(BODY_CLIPS.stand,k==='stand'?t:WORLD.time+(R.g.id%7)*1.1);if(k==='stand'&&s.guard>.02)q=castMix(q,caReady(),lerp(.55,1,bmSmooth(.3,1,GM.lv))*s.guard);}
+  else{const L=BODY_CLIPS[k];q=castPose(L,t);if(/^block[LR]/.test(k)){const x=q.hp[0],u=v=>[v[0]-x,v[1],v[2]];q={...q,hp:u(q.hp),L:{...q.L,w:u(q.L.w),b:u(q.L.b)},R:{...q.R,w:u(q.R.w),b:u(q.R.b)}};}
+    if(s.air)q.lf=caLift(L,t);if(flip)q=castMirror(q);
+    // 著地後還在跑：慢慢接回跑步
+    if(L.down!==undefined&&!s.air&&t>L.down&&s.run&&s.sp>.9)q=castMix(q,castLoco(Y,R,s.sp,M.gd??dt,Kw),bmSmooth(p.human?.13:.18,p.human?.36:.46,t-L.down)*bmSmooth(.9,2.4,s.sp));else Y.lt=0;
+    // 跳起來托球：上半身是托球，骨盆和腿照他的跳躍
+    if(M.jl!=null&&/^set/.test(k)){const J=BODY_CLIPS.jump,j=castPose(J,M.jl);if(s.air)j.lf=caLift(J,M.jl);q={...q,hp:j.hp,hq:j.hq,lq:j.lq,lf:j.lf};for(const S of'LR')q[S]={...q[S],b:j[S].b,fq:j[S].fq,k:j[S].k,to:j[S].to};}}
+  if(k!=='loco'&&!/^(spike|block|jump)/.test(k))Y.lt=0;
+  const cut=dv?dv.cut||k!==M.k&&!(k==='dive2'&&M.k==='dive'):hop||k!==M.k||k!=='loco'&&k!=='stand'&&!/^lose/.test(k)&&Math.abs(t-M.t)>.05+dt*2.5,h=(p.y>0?p.y:0)/Kc,dy=M.air&&!s.air?M.py||0:0;M.py=h;
+  if(!dv)q=bmLook(Y,R,q,k,dt,Kw);q=castBlend(C,q,dt,cut||dy>0,k!==M.k?len*(/^(spike|block|set|dive|bump)/.test(k)||M.k==='loco'?1.25:1.9):hop?.2:.12,dy);M.k=k;M.t=t;M.fD=caOld(q);
+  q=bmPlant(Y,R,q,dt,Kc,dv?!dv.plant:s.air,k,start,GM);if(!dv&&(k==='stand'||k==='loco'))q=bmNeck(q,M);M.last=q;Y.fl=s.air;
+  const f={...q,speed:(dv?dv.sp:s.sp)/Kc};C.fx.update(PRES.hitstop>0?0:dt,f);caWrite(Y,C,f,dt);M.air=s.air;
+  {const g=R.g.position,l=M.lp;if(dt>0){const v=l&&Math.hypot(g.x-l.x,g.z-l.z)<.4,e=1-Math.exp(-dt*30);M.lp={x:g.x,z:g.z,y:R.g.rotation.y,vx:v?lerp(l.vx,(g.x-l.x)/dt,e):0,vz:v?lerp(l.vz,(g.z-l.z)/dt,e):0};}}}   // 撲出去時從這裡接（diveMotion.js）

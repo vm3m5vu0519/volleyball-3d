@@ -12,6 +12,7 @@ import { HOOKS } from '../hooks.js';
 import { ms, pfx } from '../modes/stats.js';
 import { IO } from '../ports.js';
 import { K, KP, kDone } from '../skills/kit.js';
+import { pwGain } from '../modes/power.js';
 import { WORLD, sd, team, tnet } from '../world.js';
 import { hasT } from '../traits.js';
 import { SKY_APEX, skyKind } from '../feats/effects.js';
@@ -92,7 +93,7 @@ export function doServe(p,kind,q){kind=skyKind(p,kind);if(FEAT[p.srvType]&&!feat
     WORLD.ball.float=fl;WORLD.ball.fbk={s:rnd()<.5?-1:1,drop:rnd()<.3?1:rnd()<.5?.5:0};IO.SFX.palm();if(kind==='jf'){doShake(.08);if(typeof HOOKS.hitFx==='function')HOOKS.hitFx(p,'spike',q*.6,'air',0,false);}}
   WORLD.ball.lastTeam=t;WORLD.ball.lastP=p;WORLD.ball.touches=0;WORLD.ball.cool=.3;WORLD.state='play';WORLD.ball.hitK='srv';WORLD.ball.prevHit=null;WORLD.ball.prevP=null;ms(p,'srv');pfx(p,'pow',1);if(kind==='jump'||kind==='jf')pfx(p,'jmp',1.5);p.swing=jumpSrv(kind)?.35:.5;p.pose=jumpSrv(kind)?'spike':'serve';IO.actKey(p,'serve',.1);
   if(q>.5)sigFx(p,'srv',WORLD.ball);
-  const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,SERVEN[fx||kind]+' '+lab[0],lab[1]);kDone(p,'srv',{q});}
+  const lab=q>.82?['PERFECT','#ffd23f']:q>.5?['GOOD','#3ee0a0']:['BAD','#a9b0cc'];pop(p,SERVEN[fx||kind]+' '+lab[0],lab[1]);kDone(p,'srv',{q});if(WORLD.pw)pwGain(p);}
 
 
 // 發球輔助線：照目前的準星和發球類型，算出「時機完美」時的球路和落點（不含飄球的晃動和時機誤差；實際發球會因為時機散開）
