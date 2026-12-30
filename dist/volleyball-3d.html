@@ -2641,18 +2641,18 @@ var CELL_D = [1.8, 4.6, 7.4], CELL_Z = [-3, 0, 3];
 var cellOf = (d, z) => (d < 3.2 ? 0 : d < 6 ? 1 : 2) * 3 + (z < -1.5 ? 0 : z > 1.5 ? 2 : 1);
 var SET_T = ["high", "fast", "half", "quick", "bq", "bkq", "safe", "back"];
 function cellOpen(G3, t) {
-  const o = G3.team(1 - t).filter((q3) => q3.y < 0.3 && q3.stun <= 0), so = G3.sd(1 - t), m = G3.zm(t), out = [];
-  for (const d of CELL_D) for (const z of CELL_Z) out.push(Math.min(6, ...o.map((q3) => Math.hypot(Math.abs(q3.x) - d, q3.z * m - z))) / 4);
-  return out;
+  const o = G3.team(1 - t).filter((q3) => q3.y < 0.3 && q3.stun <= 0), so = G3.sd(1 - t), m = G3.zm(t), out2 = [];
+  for (const d of CELL_D) for (const z of CELL_Z) out2.push(Math.min(6, ...o.map((q3) => Math.hypot(Math.abs(q3.x) - d, q3.z * m - z))) / 4);
+  return out2;
 }
 function oppPos(G3, t) {
   const m = G3.zm(t), o = G3.team(1 - t).map((q3) => [Math.abs(q3.x) / 9, q3.z * m / 4.5, q3.y > 0.3 ? 1 : 0]).sort((a, b) => a[0] - b[0]);
-  const out = [];
+  const out2 = [];
   for (let i = 0; i < 6; i++) {
     const q3 = o[i] || [0, 0, 0];
-    out.push(q3[0], q3[1], q3[2]);
+    out2.push(q3[0], q3[1], q3[2]);
   }
-  return out;
+  return out2;
 }
 var ATK_N = 19;
 function atkFeat(G3, p, B2, hist2) {
@@ -5314,8 +5314,8 @@ function pfGains(pfx2, msd, win) {
   return g2;
 }
 function profGain(pf, gains) {
-  const out = {};
-  if (!pf) return out;
+  const out2 = {};
+  if (!pf) return out2;
   PK.forEach((k) => {
     const from2 = pfLv(pf, k);
     let L = from2, x = (pf.xp[k] || 0) + (gains[k] || 0);
@@ -5327,11 +5327,11 @@ function profGain(pf, gains) {
     if (L - from2 >= PF_CAP) x = Math.min(x, pfNeed(L) - 1);
     pf.lv[k] = L;
     pf.xp[k] = x;
-    out[k] = { xp: gains[k] || 0, from: from2, to: L };
+    out2[k] = { xp: gains[k] || 0, from: from2, to: L };
   });
   pf.games = (pf.games | 0) + 1;
   profSave();
-  return out;
+  return out2;
 }
 var loIds = (lo) => [lo.act, lo.act2, ...lo.pas || []].filter(Boolean);
 var profCl = (pf) => {
@@ -5359,8 +5359,8 @@ function mateXp(msd, win) {
   return Math.round(Math.min(MATE_XPCAP, Math.max(0, x)) * (win ? PF_WIN : 1));
 }
 function profMates(pf, list, win) {
-  const out = [], best = {};
-  if (!pf || !pf.mates) return out;
+  const out2 = [], best = {};
+  if (!pf || !pf.mates) return out2;
   for (const o of list) {
     const x = mateXp(o.ms, win);
     if (!(best[o.r] >= x)) best[o.r] = x;
@@ -5377,10 +5377,10 @@ function profMates(pf, list, win) {
     if (L >= MATE_MAXL) x = 0;
     m.lv = L;
     m.xp = x;
-    out.push({ r, xp: best[r], from: from2, to: L, cur: x, need: L >= MATE_MAXL ? 0 : mateNeed(L) });
+    out2.push({ r, xp: best[r], from: from2, to: L, cur: x, need: L >= MATE_MAXL ? 0 : mateNeed(L) });
   }
   profSave();
-  return out;
+  return out2;
 }
 function netPfOk(x) {
   if (!x || typeof x !== "object") return null;
@@ -7035,8 +7035,8 @@ function diffApply(start) {
     if (k > 0 && !was) say(`${COL[t].name}背水一戰！`, "#ff5a7a", true);
     else if (!k && was) say(`${COL[t].name}的背水一戰結束`, "#a9b6cb");
     R5[t] = k;
-    const df = MATCH.diff && MATCH.diff[t], sm = SMART[df] || 0, b02 = df === "god" ? DIFF.god : DIFF.normal, base = df === "god" || sm ? { ...b02, smart: sm } : null;
-    for (const p of team(t)) p.dk = p.human ? null : k > 0 ? { ...diffMix(b02, DIFF.rage, k * RAGE.mix), smart: sm, trick: b02.trick } : base;
+    const df = MATCH.diff && MATCH.diff[t], sm2 = SMART[df] || 0, b02 = df === "god" ? DIFF.god : DIFF.normal, base = df === "god" || sm2 ? { ...b02, smart: sm2 } : null;
+    for (const p of team(t)) p.dk = p.human ? null : k > 0 ? { ...diffMix(b02, DIFF.rage, k * RAGE.mix), smart: sm2, trick: b02.trick } : base;
   }
 }
 function init_sim_modes_match() {
@@ -7457,8 +7457,8 @@ var near = (t) => {
   return w;
 };
 function kPoint(w) {
-  const b = B(), ph = b.prevHit, Q2 = WORLD.players;
-  for (const p of Q2) if (p.kb) {
+  const b = B(), ph = b.prevHit, Q3 = WORLD.players;
+  for (const p of Q3) if (p.kb) {
     for (const x of p.kb) if (!(x.tm > WORLD.time - 1.2)) x.pt--;
     p.kb = p.kb.filter((x) => x.pt > 0);
   }
@@ -7474,7 +7474,7 @@ function kPoint(w) {
       else if (ph.k === "ace") kOut(ph.p, "ace", b.lastP);
     } else if (b.touches === 1 && b.kBa && b.kBa.team === w) kAtkEnd(b.kBa, "kill", b.lastP);
   }
-  for (const p of Q2) kOut(p, p.team === w ? "win" : "lose", null);
+  for (const p of Q3) kOut(p, p.team === w ? "win" : "lose", null);
   const kw = W();
   if (kw.t === w) kw.n++;
   else {
@@ -7485,10 +7485,10 @@ function kPoint(w) {
   kw.tc = 0;
   {
     const s = WORLD.server;
-    for (const p of Q2) Mm(p).srv = p === s && s.team === w ? Mm(p).srv + 1 : 0;
+    for (const p of Q3) Mm(p).srv = p === s && s.team === w ? Mm(p).srv + 1 : 0;
   }
   WORLD.kn = null;
-  for (const p of Q2) p.kr = newR();
+  for (const p of Q3) p.kr = newR();
 }
 function kRally() {
   for (const p of WORLD.players) kJump(p);
@@ -9040,8 +9040,8 @@ function blockResolve(zc, yc, atkT, defT) {
     kAtkEnd(att, "blkd", b);
     return true;
   }
-  const L = landOf(WORLD.ball), out = !L || Math.abs(L.z) > M.wid || Math.abs(L.x) > M.half;
-  if (out) {
+  const L = landOf(WORLD.ball), out2 = !L || Math.abs(L.z) > M.wid || Math.abs(L.x) > M.half;
+  if (out2) {
     say(smash ? "撞飛攔網！" : "打到攔網的手，飛出界！", "#ff8a2a", true);
     if (typeof HOOKS.blockFx === "function") HOOKS.blockFx(0, yc, zc, "tool");
     doShake(0.3);
@@ -9888,14 +9888,14 @@ function dspCoef(type2, f, q3, sr) {
 }
 var dspEnv = (i, A, D3, H) => i < A ? i / A : Math.exp(-Math.max(0, i - A - H) / D3);
 function dspNew(sr, sec, seed3) {
-  const N = Math.ceil(sr * sec), out = new Float32Array(N), R5 = dspRng(seed3), ops = [];
+  const N = Math.ceil(sr * sec), out2 = new Float32Array(N), R5 = dspRng(seed3), ops = [];
   const span = (t, dec, hold) => {
     const a = Math.max(0, Math.round(t * sr));
     return [a, Math.min(N, a + Math.ceil((hold + dec * 7 + 0.02) * sr))];
   };
   const c = {
     sr,
-    out,
+    out: out2,
     R: R5,
     ops,
     v: (x, p = 0.06) => x * (1 + (R5() * 2 - 1) * p),
@@ -9923,7 +9923,7 @@ function dspNew(sr, sec, seed3) {
             w1 = m;
             y = m;
           }
-          out[i] += y * g2 * dspEnv(j, A, D3, H) * (trem ? 1 - trem[1] * (0.5 + 0.5 * Math.sin(j / sr * trem[0] * 6.2832)) : 1);
+          out2[i] += y * g2 * dspEnv(j, A, D3, H) * (trem ? 1 - trem[1] * (0.5 + 0.5 * Math.sin(j / sr * trem[0] * 6.2832)) : 1);
         }
       });
       return c;
@@ -9964,7 +9964,7 @@ function dspNew(sr, sec, seed3) {
               y1 = y;
             }
           } else y = wave === "tri" ? Math.asin(Math.sin(p * 6.28318)) * 0.6366 : Math.sin(p * 6.28318);
-          out[i] += y * g2 * dspEnv(j, A, D3, H);
+          out2[i] += y * g2 * dspEnv(j, A, D3, H);
         }
       });
       return c;
@@ -9978,7 +9978,7 @@ function dspNew(sr, sec, seed3) {
           const [a, z] = span(t, md, 0), r = Math.exp(-1 / (md * sr)), k = 2 * r * Math.cos(w), r2 = r * r;
           let y2 = 0, y1 = r * Math.sin(w) * mg * g2;
           for (let i = a + 1; i < z; i++) {
-            out[i] += y1;
+            out2[i] += y1;
             const y = k * y1 - r2 * y2;
             y2 = y1;
             y1 = y;
@@ -9998,7 +9998,7 @@ function dspNew(sr, sec, seed3) {
           m += q3 * r;
           if (p > 1) p -= 1;
           m -= Math.floor(m);
-          out[i] += Math.sin(p * 6.28318 + idx * Math.exp(-j / (id * sr)) * Math.sin(m * 6.28318)) * g2 * dspEnv(j, A, D3, H);
+          out2[i] += Math.sin(p * 6.28318 + idx * Math.exp(-j / (id * sr)) * Math.sin(m * 6.28318)) * g2 * dspEnv(j, A, D3, H);
         }
       });
       return c;
@@ -10007,7 +10007,7 @@ function dspNew(sr, sec, seed3) {
     drive(k) {
       ops.push(() => {
         const m = Math.tanh(k);
-        for (let i = 0; i < N; i++) out[i] = Math.tanh(out[i] * k) / m;
+        for (let i = 0; i < N; i++) out2[i] = Math.tanh(out2[i] * k) / m;
       });
       return c;
     },
@@ -10016,7 +10016,7 @@ function dspNew(sr, sec, seed3) {
       ops.push(() => {
         for (const [d, g2] of L) {
           const n = Math.round(d * sr);
-          for (let i = N - 1; i >= n; i--) out[i] += out[i - n] * g2;
+          for (let i = N - 1; i >= n; i--) out2[i] += out2[i - n] * g2;
         }
       });
       return c;
@@ -10028,17 +10028,17 @@ function dspNew(sr, sec, seed3) {
         let x1 = 0, y1 = 0, m = 0;
         const F = Math.min(N >> 2, Math.round(sr * 0.012)), I = Math.round(sr * 3e-4);
         for (let i = 0; i < N; i++) {
-          const x = out[i], y = x - x1 + r * y1;
+          const x = out2[i], y = x - x1 + r * y1;
           x1 = x;
           y1 = y;
           const e = (i < I ? i / I : 1) * (i >= N - F ? (N - 1 - i) / F : 1);
-          out[i] = y * e;
-          const b = Math.abs(out[i]);
+          out2[i] = y * e;
+          const b = Math.abs(out2[i]);
           if (b > m) m = b;
         }
         if (m > 0) {
           m = pk / m;
-          for (let i = 0; i < N; i++) out[i] *= m;
+          for (let i = 0; i < N; i++) out2[i] *= m;
         }
       });
       return c;
@@ -12033,8 +12033,8 @@ function aiPlan(p) {
   if (PS.add) for (const k in PS.add) w[k] = (w[k] || 0) + PS.add[k];
   for (const k in w) w[k] *= shotMul(p, k);
   if (!wing) w.line = 0;
-  const sm = seamOf(t);
-  if (!sm || sm.w < 2.4) w.seam = 0;
+  const sm2 = seamOf(t);
+  if (!sm2 || sm2.w < 2.4) w.seam = 0;
   const mul = hasT2(p, "multi"), iq = clamp(attackIQ(p) + (mul ? 0.4 : 0), 0.3, 1.4), st2 = styleOf(p);
   if (mul) {
     for (const k of KINDS) if (w[k] || k === "tip" || k === "roll" || k === "tool" && B2.up) w[k] = (w[k] || 0) * 0.55 + 0.07;
@@ -12046,7 +12046,7 @@ function aiPlan(p) {
     w[k] *= st2[k];
   }
   kLean(p, w);
-  if (sm && w.seam) w.seam *= clamp(sm.w / 4, 0.6, 1.7);
+  if (sm2 && w.seam) w.seam *= clamp(sm2.w / 4, 0.6, 1.7);
   const ag = aiMul(p, "atk", 0.4, 1.8);
   if (ag !== 1) {
     w.power *= ag;
@@ -12144,7 +12144,7 @@ function aiReadBlock(p, d, z, t) {
     return { d, z: clamp(aimFor(tz), -M.wid + 0.5, M.wid - 0.5), k: "gap" };
   }
   if (roll < 0.8) {
-    const out = Math.sign(r.cz) || 1, tz = r.cz + out * r.hw * (0.8 + rnd() * 0.15);
+    const out2 = Math.sign(r.cz) || 1, tz = r.cz + out2 * r.hw * (0.8 + rnd() * 0.15);
     WORLD.ball.toolAim = true;
     return { d: Math.min(d, 6), z: clamp(aimFor(tz), -M.wid - 1, M.wid + 1), k: "tool" };
   }
@@ -14889,7 +14889,7 @@ sora: 這樣就算有一天我跳不動了，這個跳法還在。
 };
 Object.assign(STORY, CAR_STORY);
 function storyParse(txt) {
-  const out = [];
+  const out2 = [];
   let ch = null;
   for (const raw of String(txt || "").split(/\r?\n/)) {
     let l = raw.trim();
@@ -14919,9 +14919,9 @@ function storyParse(txt) {
       ch = null;
     }
     if (cond2) st2.if = cond2;
-    out.push(st2);
+    out2.push(st2);
   }
-  return out;
+  return out2;
 }
 function storyCheck(txt, arts) {
   const errs = [], S2 = storyParse(txt), CMD = ["bg", "show", "hide", "face", "fx", "title", "set", "emo", "act", "cam", "prop", "chibi", "se"];
@@ -16518,12 +16518,12 @@ function drawInv(c) {
 }
 var carInvLine = (v) => v.act === "train" ? CAR_INVITE[v.who].train[1] : CAR_INVITE[v.who].bond;
 function keepInv(c, id, arg) {
-  const out = [];
+  const out2 = [];
   for (const v of c.inv || []) {
     if (v.act === id && v.arg === arg) {
       c.invN[carYear(c)] = (c.invN[carYear(c)] | 0) + 1;
       c.miss[v.who] = 0;
-      out.push(["inv", 1, v.who], ...carFx(c, { bond: [v.who, 1] }));
+      out2.push(["inv", 1, v.who], ...carFx(c, { bond: [v.who, 1] }));
     } else {
       c.miss[v.who] = (c.miss[v.who] | 0) + 1;
       if (c.miss[v.who] >= 3 && !c.later.some((x) => x.ev === "lonely")) {
@@ -16533,7 +16533,7 @@ function keepInv(c, id, arg) {
     }
   }
   c.inv = [];
-  return out;
+  return out2;
 }
 function carFix(c) {
   if (!c) return c;
@@ -16647,94 +16647,94 @@ function goalCheck(c) {
   const g2 = carGoal(c);
   if (g2.ok || g2.now < g2.n) return [];
   (c.goals = c.goals || {})[carYear(c) + "." + g2.i] = 1;
-  const out = [["goal", 1, g2.t]];
+  const out2 = [["goal", 1, g2.t]];
   if (g2.retry) {
     c.retry += g2.retry;
-    out.push(["retry", g2.retry]);
+    out2.push(["retry", g2.retry]);
   }
-  out.push(...carFx(c, g2.fx));
-  return out;
+  out2.push(...carFx(c, g2.fx));
+  return out2;
 }
 var ptsOf = (o) => (o.kill || 0) + (o.blk || 0) + (o.ace || 0) + (o.oth || 0), errOf = (o) => (o.atkE || 0) + (o.srvE || 0) + (o.err || 0);
 function carFx(c, fx) {
-  const out = [];
-  if (!fx) return out;
+  const out2 = [];
+  if (!fx) return out2;
   const R5 = c.res;
   if (fx.sta) {
     R5.sta = clamp2(R5.sta + fx.sta, 0, 100);
-    out.push(["sta", fx.sta]);
+    out2.push(["sta", fx.sta]);
   }
   if (fx.trust) {
     R5.trust = clamp2(R5.trust + fx.trust, 0, 100);
-    out.push(["trust", fx.trust]);
+    out2.push(["trust", fx.trust]);
   }
   if (fx.mood) {
     R5.mood = clamp2(R5.mood + fx.mood, 1, 5);
-    out.push(["mood", fx.mood]);
+    out2.push(["mood", fx.mood]);
   }
   for (const g2 of [fx.grow, fx.grow2]) if (g2) {
     const k = gain(c, g2[0], g2[1]);
-    out.push(["grow", g2[1], k]);
+    out2.push(["grow", g2[1], k]);
   }
   for (const b of [fx.bond, fx.bond2]) if (b) {
     const w = bondUp(c, b[0], b[1]);
-    out.push(["bond", b[1], w]);
+    out2.push(["bond", b[1], w]);
   }
   if (fx.later) c.later.push({ at: carAbs(c) + fx.later[0], ev: fx.later[1], who: fx.later[2] || "" });
   if (fx.rv && c.rival) {
     c.rival.lv += fx.rv;
-    out.push(["rv", fx.rv]);
+    out2.push(["rv", fx.rv]);
   }
   if (fx.amb) {
     c.amb[carYear(c)] = { id: fx.amb };
-    out.push(["amb", 1, fx.amb]);
+    out2.push(["amb", 1, fx.amb]);
   }
   if (fx.flag) {
     c.flags[fx.flag] = 1;
-    out.push(["flag", 1, fx.flag]);
+    out2.push(["flag", 1, fx.flag]);
   }
   if (fx.unflag) delete c.flags[fx.unflag];
-  return out;
+  return out2;
 }
 function carAct(c, id, arg) {
   const A = CAR_ACT[id];
   if (!A || c.done || carIsMatch(c) || c.pend) return { ok: false };
   if (id === "train" && !CAR_STAT.includes(arg)) arg = "pow";
-  const out = [];
+  const out2 = [];
   let injured = false;
   if (A.injury && carRnd(c) < carRisk(c)) {
     injured = true;
     c.res.mood = clamp2(c.res.mood - 1, 1, 5);
     c.res.sta = clamp2(c.res.sta + 10, 0, 100);
     c.flags.hurt = 1;
-    out.push(["injured", 1]);
+    out2.push(["injured", 1]);
   } else {
     if (id === "train") {
       const k = arg, big = c.res.mood >= 3 && carRnd(c) < 0.12, n = Math.max(1, Math.round(2 * CAR_MOOD_X[c.res.mood])) + (c.res.trust >= 60 ? 1 : 0) + (big ? 2 : 0);
-      if (big) out.push(["big", 1]);
+      if (big) out2.push(["big", 1]);
       gain(c, k, n);
-      out.push(["grow", n, k]);
+      out2.push(["grow", n, k]);
       delete c.flags.hurt;
     } else if (id === "scrim") {
-      out.push(...carFx(c, { trust: 6, bond: ["any", 1], grow: ["any", 1] }));
+      out2.push(...carFx(c, { trust: 6, bond: ["any", 1], grow: ["any", 1] }));
     } else if (id === "bond") {
-      out.push(...carFx(c, { bond: [carMatesNow(c).includes(arg) ? arg : "any", 1], mood: 1 }));
+      out2.push(...carFx(c, { bond: [carMatesNow(c).includes(arg) ? arg : "any", 1], mood: 1 }));
     } else if (id === "scout") {
       c.flags.scout = 1;
-      out.push(...carFx(c, { trust: 3 }), ["flag", 1, "scout"]);
+      out2.push(...carFx(c, { trust: 3 }), ["flag", 1, "scout"]);
     } else if (id === "rest") {
-      if (c.res.mood < 3) out.push(...carFx(c, { mood: 1 }));
+      if (c.res.mood < 3) out2.push(...carFx(c, { mood: 1 }));
       delete c.flags.hurt;
     }
     c.res.sta = clamp2(c.res.sta + A.sta, 0, 100);
-    out.push(["sta", A.sta]);
+    out2.push(["sta", A.sta]);
   }
-  out.push(...keepInv(c, id, arg));
+  out2.push(...keepInv(c, id, arg));
   c.log.push({ w: c.week, y: carYear(c), act: id, arg: arg || "", injured });
-  out.push(...goalCheck(c));
+  out2.push(...goalCheck(c));
   c.pend = carPick(c);
   if (!c.pend) carNext(c);
-  return { ok: true, out, injured, event: c.pend };
+  return { ok: true, out: out2, injured, event: c.pend };
 }
 var noSkip = (c, e) => !c.skip || e.who !== c.skip && !(e.also || []).includes(c.skip) && !storyNames(e.text, c.skip) || e.fix;
 var optsOf = (c, e) => {
@@ -16778,13 +16778,13 @@ function carEvent(c) {
 function carChoose(c, k) {
   const e = carEvent(c);
   if (!e) return { ok: false };
-  const o = e.opts[k] || e.opts[0], out = carFx(c, o.fx);
+  const o = e.opts[k] || e.opts[0], out2 = carFx(c, o.fx);
   c.seen.push(e.id);
   c.pend = null;
   c.log.push({ w: c.week, y: carYear(c), ev: e.id, k });
-  out.push(...goalCheck(c));
+  out2.push(...goalCheck(c));
   carNext(c);
-  return { ok: true, out, r: carText(c, o.r || ""), who: e.who || "", rival: e.rival || "" };
+  return { ok: true, out: out2, r: carText(c, o.r || ""), who: e.who || "", rival: e.rival || "" };
 }
 function carNext(c) {
   c.week++;
@@ -16800,9 +16800,9 @@ function carAccept(c) {
   const l = c.log[c.log.length - 1];
   if (c.done || !carIsMatch(c) || !l || !l.vs || l.win || l.w !== c.week || (l.y || 1) !== carYear(c)) return { ok: false };
   c.retry++;
-  const out = carFx(c, { grow: ["any", 2] });
+  const out2 = carFx(c, { grow: ["any", 2] });
   carNext(c);
-  return { ok: true, out };
+  return { ok: true, out: out2 };
 }
 var GR = ["D", "C", "B", "A", "S"];
 function carGrade(c, m) {
@@ -16813,7 +16813,7 @@ function carGrade(c, m) {
 }
 function carMatchDone(c, m) {
   if (c.done || !carIsMatch(c)) return { ok: false };
-  const g2 = carGrade(c, m), gi = GR.indexOf(g2), rv = !!c.rival && carSchool(c) === CAR_RIVALS[c.rival.id].school, up = rv && carRivalPower(c) > carPower(c), out = [];
+  const g2 = carGrade(c, m), gi = GR.indexOf(g2), rv = !!c.rival && carSchool(c) === CAR_RIVALS[c.rival.id].school, up = rv && carRivalPower(c) > carPower(c), out2 = [];
   delete c.flags.scout;
   c.log.push({ w: c.week, y: carYear(c), vs: carSchool(c), win: !!m.win, grade: g2, rv: rv ? 1 : 0, pts: m.pts | 0 });
   if (rv) {
@@ -16821,32 +16821,32 @@ function carMatchDone(c, m) {
     if (m.win) c.rival.lv += 3;
   }
   (c.best = c.best || {})[carYear(c)] = Math.max(c.best[carYear(c)] | 0, gi);
-  out.push(...goalCheck(c));
+  out2.push(...goalCheck(c));
   if (m.win) {
     c.wins++;
     delete c.flags.lost;
-    out.push(...carFx(c, { trust: 10 + gi * 2, mood: 1, sta: -25 }));
+    out2.push(...carFx(c, { trust: 10 + gi * 2, mood: 1, sta: -25 }));
     if (c.flags.fired || c.flags.boast) {
-      out.push(...carFx(c, { grow: ["any", 2] }));
+      out2.push(...carFx(c, { grow: ["any", 2] }));
       delete c.flags.fired;
       delete c.flags.boast;
     }
-    if (up) out.push(["up", 1], ...carFx(c, { grow: ["any", 1] }));
+    if (up) out2.push(["up", 1], ...carFx(c, { grow: ["any", 1] }));
     carNext(c);
-    return { ok: true, grade: g2, out, retry: false, rival: rv };
+    return { ok: true, grade: g2, out: out2, retry: false, rival: rv };
   }
   c.losses++;
   c.flags.lost = 1;
-  out.push(...carFx(c, { trust: gi - 2, mood: -1, sta: -25 }));
+  out2.push(...carFx(c, { trust: gi - 2, mood: -1, sta: -25 }));
   delete c.flags.fired;
   delete c.flags.boast;
   if (c.retry > 0) {
     c.retry--;
-    return { ok: true, grade: g2, out, retry: true, rival: rv };
+    return { ok: true, grade: g2, out: out2, retry: true, rival: rv };
   }
-  out.push(...carFx(c, { trust: -8 }));
+  out2.push(...carFx(c, { trust: -8 }));
   carNext(c);
-  return { ok: true, grade: g2, out, retry: false, rival: rv };
+  return { ok: true, grade: g2, out: out2, retry: false, rival: rv };
 }
 function carBoost(c) {
   const o = {};
@@ -17197,11 +17197,11 @@ function liveSay(el2, ms2 = 1200) {
 var CRU = { pick: "", last: [], note: "", mentor: "", act: "", pops: [], react: null, news: null, after: "", got: [], wk: 0, quit: false, more: false, book: false };
 var esc3 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 var nm = (id) => (artById(id) || { name: id }).name, sign = (n) => (n > 0 ? "+" : "") + n;
-function outText(out) {
-  return (out || []).map((o) => o[0] === "sta" ? `體力 ${sign(o[1])}` : o[0] === "trust" ? `教練信任 ${sign(o[1])}` : o[0] === "mood" ? `幹勁 ${o[1] > 0 ? "上升" : "下降"}` : o[0] === "grow" ? `${STAT[o[2]] || o[2]} ${sign(o[1])}` : o[0] === "bond" ? `和${nm(o[2])}的默契 ${sign(o[1])}` : o[0] === "goal" ? `★ 達成目標「${o[2]}」` : o[0] === "retry" ? `重賽機會 ${sign(o[1])}` : o[0] === "injured" ? "受傷了！這週白練，幹勁下降" : o[0] === "flag" && o[2] === "scout" ? "下一場的評分提高一級" : o[0] === "big" ? "大成功！多練 2" : o[0] === "inv" ? `赴${nm(o[2])}的約` : o[0] === "up" ? "以下剋上！" : "").filter(Boolean);
+function outText(out2) {
+  return (out2 || []).map((o) => o[0] === "sta" ? `體力 ${sign(o[1])}` : o[0] === "trust" ? `教練信任 ${sign(o[1])}` : o[0] === "mood" ? `幹勁 ${o[1] > 0 ? "上升" : "下降"}` : o[0] === "grow" ? `${STAT[o[2]] || o[2]} ${sign(o[1])}` : o[0] === "bond" ? `和${nm(o[2])}的默契 ${sign(o[1])}` : o[0] === "goal" ? `★ 達成目標「${o[2]}」` : o[0] === "retry" ? `重賽機會 ${sign(o[1])}` : o[0] === "injured" ? "受傷了！這週白練，幹勁下降" : o[0] === "flag" && o[2] === "scout" ? "下一場的評分提高一級" : o[0] === "big" ? "大成功！多練 2" : o[0] === "inv" ? `赴${nm(o[2])}的約` : o[0] === "up" ? "以下剋上！" : "").filter(Boolean);
 }
-function popsOf(out) {
-  return (out || []).map((o) => {
+function popsOf(out2) {
+  return (out2 || []).map((o) => {
     const k = o[0], n = o[1];
     if (k === "grow") return { i: o[2], c: STAT_COL[o[2]], t: `${STAT[o[2]] || ""} ${sign(n)}`, up: n > 0 };
     if (k === "bond") {
@@ -17426,11 +17426,11 @@ function renderCareer() {
     </div>`;
   CRU.pops = [];
 }
-function did(act3, note, out) {
+function did(act3, note, out2) {
   CRU.act = act3;
   CRU.note = note;
-  CRU.last = outText(out);
-  CRU.pops = popsOf(out);
+  CRU.last = outText(out2);
+  CRU.pops = popsOf(out2);
   CRU.react = null;
   CRU.news = null;
   CRU.quit = false;
@@ -17836,8 +17836,8 @@ function words(e, m, n) {
     const r = x.v / (MOD[e][x.k].max || 1);
     return p[r <= 0.4 ? 0 : r <= 0.75 ? 1 : 2];
   };
-  const out = ok.map(t).concat(no.map((x) => (x.k !== "wild" && ok.length ? "但" : "") + t(x))), oth = (x) => /^(對方|攻手|一傳)/.test(x);
-  const S2 = out.filter((x) => !oth(x)).concat(out.filter(oth));
+  const out2 = ok.map(t).concat(no.map((x) => (x.k !== "wild" && ok.length ? "但" : "") + t(x))), oth = (x) => /^(對方|攻手|一傳)/.test(x);
+  const S2 = out2.filter((x) => !oth(x)).concat(out2.filter(oth));
   return (EVN[e] && oth(S2[0]) ? EVN[e] + "時" : EVN[e] || "") + S2.join("、");
 }
 var CD = {
@@ -18192,10 +18192,10 @@ function renderCards() {
       <span class="tcArt">${cardArt(s, "p")}</span>
       <b class="tcNm">${s.name}</b><small>${plain(s)}</small>${why ? `<span class="tcWhy">${why.replace("這套會用到", "")}</span>` : ""}${cn.length ? `<span class="loCn">${cn.map((t) => `<i style="background:${TRAITS[t].col}">剋${TRAITS[t].name}</i>`).join("")}</span>` : ""}</button>`;
   };
-  const cut = !TV.all && !filterOn() && TV.f.sort === "reco" && L.length > 12 && !(TV.sel && L.findIndex((s) => s.id === TV.sel) >= 10), V3 = cut ? L.slice(0, 10) : L;
-  box2.innerHTML = L.length ? V3.map(card2).join("") + (L.length > 12 && !filterOn() && TV.f.sort === "reco" ? `<button class="loMore" data-loall>${cut ? `看全部 ${L.length} 張` : "只看推薦的"}</button>` : "") : '<p class="loNone">沒有符合的卡。換個字找找看，或 <button class="loClr" data-loclr>清除篩選</button></p>';
+  const cut = !TV.all && !filterOn() && TV.f.sort === "reco" && L.length > 12 && !(TV.sel && L.findIndex((s) => s.id === TV.sel) >= 10), V4 = cut ? L.slice(0, 10) : L;
+  box2.innerHTML = L.length ? V4.map(card2).join("") + (L.length > 12 && !filterOn() && TV.f.sort === "reco" ? `<button class="loMore" data-loall>${cut ? `看全部 ${L.length} 張` : "只看推薦的"}</button>` : "") : '<p class="loNone">沒有符合的卡。換個字找找看，或 <button class="loClr" data-loclr>清除篩選</button></p>';
   const c = $("loCnt");
-  if (c) c.textContent = cut ? `先列最推薦的 ${V3.length} 張` : `顯示 ${L.length}／${SKC[profCh(pf)].length} 張` + (TV.f.sort === "reco" ? "（推薦的排前面）" : "");
+  if (c) c.textContent = cut ? `先列最推薦的 ${V4.length} 張` : `顯示 ${L.length}／${SKC[profCh(pf)].length} 張` + (TV.f.sort === "reco" ? "（推薦的排前面）" : "");
   const clr = $("trTree").querySelector(".loCnt [data-loclr]");
   if (clr) clr.hidden = !filterOn();
 }
@@ -18505,7 +18505,7 @@ var TAU2 = Math.PI * 2, W5 = "#ffffff";
 function fxSpec(part, st2, c1, c2, k, R5, ang = 0) {
   const P3 = [], A = (o) => P3.push(o), N = (n) => Math.max(1, Math.round(n * k)), pick4 = () => R5() < 0.5 ? c1 : c2, rad = (n, f) => {
     for (let i = 0; i < n; i++) f((i + R5()) / n * TAU2, i);
-  }, out = (n, tex, s0, sp2, life, ex) => rad(n, (a) => {
+  }, out2 = (n, tex, s0, sp2, life, ex) => rad(n, (a) => {
     const s = sp2 * (0.5 + R5());
     A(Object.assign({ tex, col: pick4(), vu: Math.cos(a) * s, vv: Math.sin(a) * s, drag: 4, s0: s0 * (0.7 + R5() * 0.6), s1: 0.05, life: life * (0.7 + R5() * 0.6), rot: a }, ex));
   });
@@ -18520,7 +18520,7 @@ function fxSpec(part, st2, c1, c2, k, R5, ang = 0) {
         A({ tex: "slash", col: W5, s0: 0.5, s1: (2.5 - i * 0.4) * k, life: 0.17, rot: a, spin: sp2, d, a: 0.9 });
         A({ tex: "line", col: W5, s0: 1.5, s1: 5.5 * k, life: 0.13, rot: a + 1.57, d, a: 0.9 });
       });
-      out(N(14), "shard", 0.6, 9, 0.32);
+      out2(N(14), "shard", 0.6, 9, 0.32);
     } else if (st2 === "flame") {
       A({ tex: "ring", col: c1, s0: 0.3, s1: 2.6 * k, life: 0.3, a: 0.9 });
       rad(N(11), (a) => A({ tex: "flame", col: pick4(), u: Math.cos(a) * 0.25, v: Math.sin(a) * 0.15, vu: Math.cos(a) * 1.6, vv: 2.2 + R5() * 3, drag: 1.5, s0: (1 + R5() * 0.6) * k, s1: 0.25, life: 0.4 + R5() * 0.25, rot: (R5() - 0.5) * 0.5, d: R5() * 0.06 }));
@@ -18530,7 +18530,7 @@ function fxSpec(part, st2, c1, c2, k, R5, ang = 0) {
       A({ tex: "hex", col: c2, s0: 0.5, s1: 2.6 * k, life: 0.4, spin: 0.8, rot: R5() });
       A({ tex: "hex", col: W5, s0: 0.3, s1: 1.5 * k, life: 0.22, rot: 0.5 });
       A({ tex: "ring", col: c1, s0: 0.3, s1: 2.8 * k, life: 0.3, a: 0.8 });
-      out(N(16), "shard", 0.75, 10, 0.38);
+      out2(N(16), "shard", 0.75, 10, 0.38);
       for (let i = 0; i < N(9); i++) A({ tex: "spark4", col: W5, u: (R5() - 0.5) * 2.4, v: (R5() - 0.5) * 1.8, s0: 0.05, s1: 0.5, life: 0.45, fade: "in-out", d: 0.08 + R5() * 0.25, rot: R5() * 2, spin: 1 });
     } else if (st2 === "bolt") {
       [0, 0.07, 0.15].forEach((d, w) => {
@@ -18538,11 +18538,11 @@ function fxSpec(part, st2, c1, c2, k, R5, ang = 0) {
         A({ tex: "glow", col: w ? c1 : W5, s0: 1.8 * k, s1: 1.2, life: 0.06, d, a: 0.7 });
       });
       A({ tex: "ring", col: c1, s0: 0.3, s1: 3 * k, life: 0.25, a: 0.8 });
-      out(N(14), "glow", 0.12, 8, 0.3, { col: c2 });
+      out2(N(14), "glow", 0.12, 8, 0.3, { col: c2 });
     } else if (st2 === "wind") {
       [1, -1, 1].forEach((s, i) => A({ tex: "swirl", col: [c1, c2, W5][i], s0: 0.5, s1: (3 - i * 0.7) * k, life: 0.38 - i * 0.05, rot: R5() * TAU2, spin: s * (11 + i * 4), d: i * 0.03, a: 0.9 }));
       A({ tex: "ring", col: c2, s0: 0.3, s1: 3.2 * k, life: 0.28, a: 0.6 });
-      out(N(12), "line", 1.1, 9, 0.25, { s1: 0.4 });
+      out2(N(12), "line", 1.1, 9, 0.25, { s1: 0.4 });
     } else if (st2 === "star") {
       A({ tex: "sigil", col: c1, s0: 0.7, s1: 2.7 * k, life: 0.55, spin: 1.8, fade: "late", a: 0.95 });
       A({ tex: "sigil", col: c2, s0: 0.4, s1: 1.6 * k, life: 0.45, spin: -2.6, fade: "late", a: 0.8 });
@@ -18606,7 +18606,7 @@ function fxSpec(part, st2, c1, c2, k, R5, ang = 0) {
     } else if (st2 === "bolt") {
       [0, 0.08, 0.17].forEach((d, w) => circ(N(3), 0.5, (gx, gz) => A({ tex: "bolt", col: w === 1 ? W5 : pick4(), gx, gz, v: 1.25, s0: 2.6 * k, s1: 2.8 * k, life: 0.08, rot: 1.57 + (R5() - 0.5) * 0.4, d })));
       A({ tex: "ring", flat: true, col: c2, s0: 0.2, s1: 5 * k, life: 0.35, a: 0.6 });
-      out(N(12), "glow", 0.12, 6, 0.35, { col: c2, v: 0.2 });
+      out2(N(12), "glow", 0.12, 6, 0.35, { col: c2, v: 0.2 });
     } else if (st2 === "wind") {
       [1, -1].forEach((s, i) => A({ tex: "swirl", flat: true, col: i ? c2 : c1, s0: 1, s1: (4.2 - i) * k, life: 0.6, spin: s * 9, rot: R5() * TAU2 }));
       for (let i = 0; i < N(8); i++) A({ tex: "line", col: W5, u: (R5() - 0.5) * 2, v: 0.2 + R5(), vu: (R5() - 0.5) * 6, vv: 1.5, s0: 1, s1: 0.3, life: 0.3, rot: (R5() - 0.5) * 0.6 });
@@ -21120,7 +21120,7 @@ function accBibMesh(e, p, tc) {
   return g2;
 }
 function accBuild(sk, m, B2, A) {
-  const pts = accMeasure(sk, m), out = [], mw = new TH.Matrix4(), Minv = new TH.Matrix4().copy(m.matrixWorld).invert(), W6 = (b) => b.getWorldPosition(new TH.Vector3()).applyMatrix4(Minv), up = new TH.Vector3(0, 1, 0);
+  const pts = accMeasure(sk, m), out2 = [], mw = new TH.Matrix4(), Minv = new TH.Matrix4().copy(m.matrixWorld).invert(), W6 = (b) => b.getWorldPosition(new TH.Vector3()).applyMatrix4(Minv), up = new TH.Vector3(0, 1, 0);
   const bname = new Map(Object.entries(B2).map(([k, b]) => [b, k]));
   const fw = W6(B2.LeftToeBase || B2.LeftFoot).sub(W6(B2.LeftFoot));
   fw.y = 0;
@@ -21135,7 +21135,7 @@ function accBuild(sk, m, B2, A) {
     return L;
   };
   const put3 = (obj, bone) => {
-    out.push({ bone: bname.get(bone), obj });
+    out2.push({ bone: bname.get(bone), obj });
   };
   const orient = (obj, dir) => {
     const y = dir.clone().normalize(), z = fw.clone().addScaledVector(y, -fw.dot(y));
@@ -21238,10 +21238,10 @@ function accBuild(sk, m, B2, A) {
       const ring3 = (y, bones, q3) => {
         const d = [];
         for (const bn of bones) {
-          const Q2 = pts[bn.name];
-          if (!Q2) continue;
-          for (let i = 0; i < Q2.length; i += 3) {
-            _aw.set(Q2[i], Q2[i + 1], Q2[i + 2]).applyMatrix4(mw);
+          const Q3 = pts[bn.name];
+          if (!Q3) continue;
+          for (let i = 0; i < Q3.length; i += 3) {
+            _aw.set(Q3[i], Q3[i + 1], Q3[i + 2]).applyMatrix4(mw);
             if (Math.abs(_aw.y - y) > hh * 0.08) continue;
             d.push(Math.hypot(_aw.x - c.x, _aw.z - c.z));
           }
@@ -21252,10 +21252,10 @@ function accBuild(sk, m, B2, A) {
       const backAt = (y) => {
         const d = [];
         for (const bn of [Hd, ...hb]) {
-          const Q2 = pts[bn.name];
-          if (!Q2) continue;
-          for (let i = 0; i < Q2.length; i += 3) {
-            _aw.set(Q2[i], Q2[i + 1], Q2[i + 2]).applyMatrix4(mw);
+          const Q3 = pts[bn.name];
+          if (!Q3) continue;
+          for (let i = 0; i < Q3.length; i += 3) {
+            _aw.set(Q3[i], Q3[i + 1], Q3[i + 2]).applyMatrix4(mw);
             if (Math.abs(_aw.y - y) > hh * 0.08) continue;
             const lat = Math.abs(_aw.clone().sub(c).dot(rt2));
             if (lat > hh * 0.2) continue;
@@ -21271,10 +21271,10 @@ function accBuild(sk, m, B2, A) {
         const fr = rFace * 1.6;
         for (let a = 0; a < N; a++) rad.push([]);
         for (const bn of src) {
-          const Q2 = pts[bn.name];
-          if (!Q2) continue;
-          for (let i = 0; i < Q2.length; i += 3) {
-            _aw.set(Q2[i], Q2[i + 1], Q2[i + 2]).applyMatrix4(mw);
+          const Q3 = pts[bn.name];
+          if (!Q3) continue;
+          for (let i = 0; i < Q3.length; i += 3) {
+            _aw.set(Q3[i], Q3[i + 1], Q3[i + 2]).applyMatrix4(mw);
             const dx = _aw.x - c.x, dz = _aw.z - c.z, dd = Math.hypot(dx, dz);
             if (dd > fr) continue;
             const ff = dx * fw.x + dz * fw.z, rr2 = dx * rt2.x + dz * rt2.z, ang = Math.atan2(rr2, ff), yy = bandY - 0.022 * Math.cos(ang);
@@ -21294,8 +21294,8 @@ function accBuild(sk, m, B2, A) {
           const ang = k / N * 2 * Math.PI, rr2 = r0 + 7e-3;
           return new TH.Vector3(c.x, bandY - 0.022 * Math.cos(ang), c.z).addScaledVector(fw, Math.cos(ang) * rr2).addScaledVector(rt2, Math.sin(ang) * rr2);
         });
-        const curve = new TH.CatmullRomCurve3(cp, true), g2 = new TH.Group(), wd = Math.max(0.012, hh * 0.07);
-        const mk = (dy) => new TH.Mesh(new TH.TubeGeometry(curve, 96, wd * 0.32, 6, true), accMat(col("band")));
+        const curve2 = new TH.CatmullRomCurve3(cp, true), g2 = new TH.Group(), wd = Math.max(0.012, hh * 0.07);
+        const mk = (dy) => new TH.Mesh(new TH.TubeGeometry(curve2, 96, wd * 0.32, 6, true), accMat(col("band")));
         for (const dy of [-wd * 0.3, 0, wd * 0.3]) {
           const t = mk();
           t.position.y = dy;
@@ -21369,10 +21369,10 @@ function accBuild(sk, m, B2, A) {
   if (A.items.bib.on && B2.Spine && B2.Neck) {
     const s0 = W6(B2.Spine), n0 = W6(B2.Neck), y = lerp(s0.y, n0.y, 0.45), bones = [B2.Spine, ...kids(B2.Spine).filter((b) => !/hair|bust|breast|skirt|sode/i.test(b.name))], d = [];
     for (const bn of bones) {
-      const Q2 = pts[bn.name];
-      if (!Q2) continue;
-      for (let i = 0; i < Q2.length; i += 3) {
-        _aw.set(Q2[i], Q2[i + 1], Q2[i + 2]).applyMatrix4(mw);
+      const Q3 = pts[bn.name];
+      if (!Q3) continue;
+      for (let i = 0; i < Q3.length; i += 3) {
+        _aw.set(Q3[i], Q3[i + 1], Q3[i + 2]).applyMatrix4(mw);
         if (Math.abs(_aw.y - y) > 0.05) continue;
         const lat = Math.abs(_aw.clone().sub(s0).dot(rt2));
         if (lat > 0.06) continue;
@@ -21382,7 +21382,7 @@ function accBuild(sk, m, B2, A) {
     const back = Math.max(0.06, accPct(d, 0.97) || 0.1), w = Math.max(0.14, Math.min(0.24, s0.distanceTo(n0) * 1.1));
     const q3 = new TH.Quaternion().setFromRotationMatrix(new TH.Matrix4().makeBasis(rt2.clone().negate(), up, fw.clone().negate())), pos = s0.clone().addScaledVector(fw, -(back + 0.012));
     pos.y = y;
-    out.push({ bone: "Spine", bib: 1, w, pos, q: q3, c: A.items.bib.c });
+    out2.push({ bone: "Spine", bib: 1, w, pos, q: q3, c: A.items.bib.c });
   }
   for (const it of A.glb || []) {
     const src = ACCG[it.id], bone = B2[it.bone];
@@ -21408,7 +21408,7 @@ function accBuild(sk, m, B2, A) {
     g2.position.copy(P0).addScaledVector(rt2, off2[0]).addScaledVector(up, off2[1]).addScaledVector(fw, off2[2]);
     put3(g2, bone);
   }
-  return out;
+  return out2;
 }
 var accT = 0;
 function accChanged() {
@@ -22590,22 +22590,22 @@ function legChain(R5, i) {
   const g2 = R5.legs[i];
   return { u: g2.th, f: g2.kn, h: g2.ft };
 }
-function palmOf(C2, out) {
-  C2.h.getWorldPosition(out);
+function palmOf(C2, out2) {
+  C2.h.getWorldPosition(out2);
   if (C2.m) {
     C2.m.getWorldPosition(V.w);
-    out.lerp(V.w, 0.7);
+    out2.lerp(V.w, 0.7);
   } else {
     C2.f.getWorldPosition(V.w);
-    V.w.subVectors(out, V.w).normalize();
-    out.addScaledVector(V.w, 0.08);
+    V.w.subVectors(out2, V.w).normalize();
+    out2.addScaledVector(V.w, 0.08);
   }
-  return out;
+  return out2;
 }
-function foreOf(C2, u, out) {
-  C2.f.getWorldPosition(out);
+function foreOf(C2, u, out2) {
+  C2.f.getWorldPosition(out2);
   C2.h.getWorldPosition(V.w);
-  return out.lerp(V.w, u);
+  return out2.lerp(V.w, u);
 }
 function rotW(b, q3) {
   b.parent.getWorldQuaternion(V.pq);
@@ -23882,11 +23882,11 @@ var FX_D = 1 / 120, fxV = () => new TH.Vector3(), fxS = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 var fxT = null;
-var fxTurn = (now, was, out) => {
+var fxTurn = (now, was, out2) => {
   const r = fxT.r;
   r.copy(was).invert().premultiply(now);
   if (r.w < 0) r.set(-r.x, -r.y, -r.z, -r.w);
-  return out.set(r.x, r.y, r.z).multiplyScalar(2);
+  return out2.set(r.x, r.y, r.z).multiplyScalar(2);
 };
 var fxSpring = (x, v, w, z, f, dt, top) => {
   v.addScaledVector(x, -w * w * dt).multiplyScalar(1 / (1 + 2 * z * w * dt)).addScaledVector(f, dt);
@@ -24440,16 +24440,16 @@ function mvLine(A, t, L, w = 1) {
 function mvPose(q3, p, R5, M2, Y, k, t, X2, s, dt, o) {
   const S2 = mvOf(p);
   if (!S2) return q3;
-  const W6 = WORLD, V3 = M2.mv || (M2.mv = { v: new Float32Array(MV_N), n: mvRoll(new Float32Array(MV_N), mvRnd), x: null, a: "", t: 0, c: 0, air: 0, g: 0 }), A = S2.act;
+  const W6 = WORLD, V4 = M2.mv || (M2.mv = { v: new Float32Array(MV_N), n: mvRoll(new Float32Array(MV_N), mvRnd), x: null, a: "", t: 0, c: 0, air: 0, g: 0 }), A = S2.act;
   const a = k === "loco" ? "loco" : /^spike/.test(k) ? "spike" : /^serve/.test(k) ? "serve" : /^set/.test(k) ? "set" : /^bump/.test(k) ? "bump" : /^block/.test(k) ? "block" : /^dive/.test(k) ? "dive" : /^lose/.test(k) ? "lose" : k;
-  if (a !== V3.a || a !== "stand" && a !== "loco" && t < V3.t - 0.4) {
-    V3.a = a;
-    mvRoll(V3.n, mvRnd);
+  if (a !== V4.a || a !== "stand" && a !== "loco" && t < V4.t - 0.4) {
+    V4.a = a;
+    mvRoll(V4.n, mvRnd);
   }
-  V3.t = t;
-  if (!V3.x || V3.key !== p.team + p.ch.name) {
-    V3.key = p.team + p.ch.name;
-    V3.x = p.team !== W6.ME ? mvRoll(new Float32Array(MV_N), mvSeed(p.ch.name + "對面")) : MV_ZERO;
+  V4.t = t;
+  if (!V4.x || V4.key !== p.team + p.ch.name) {
+    V4.key = p.team + p.ch.name;
+    V4.x = p.team !== W6.ME ? mvRoll(new Float32Array(MV_N), mvSeed(p.ch.name + "對面")) : MV_ZERO;
   }
   const held2 = W6.server === p && W6.state === "serve" && !(W6.ball && W6.ball.toss);
   _mvT.fill(0);
@@ -24471,14 +24471,14 @@ function mvPose(q3, p, R5, M2, Y, k, t, X2, s, dt, o) {
     rate2 = 8;
   } else if (a === "spike") {
     const kx2 = Math.max(X2.key, o.kx || 0), d = X2.down ?? X2.key + 0.35, u = X2.up ?? X2.key - 0.4, fw = M2.fw || 0;
-    mvLine(A.spike, t, [[u - 0.5, "appr"], [u - 0.16, "load"], [Math.max(u + 0.03, o.cock - 0.02), "cock"], [lerp(o.cock, kx2, 0.62), "whip"], [kx2, "hit"], [kx2 + 0.12, V3.tip ? "tip" : "foll"], [Math.max(kx2 + 0.16, d - 0.06), V3.tip ? "tip" : "foll"], [d + 0.07, "land"], [d + 0.42, ""]], sv * (1 - fw));
+    mvLine(A.spike, t, [[u - 0.5, "appr"], [u - 0.16, "load"], [Math.max(u + 0.03, o.cock - 0.02), "cock"], [lerp(o.cock, kx2, 0.62), "whip"], [kx2, "hit"], [kx2 + 0.12, V4.tip ? "tip" : "foll"], [Math.max(kx2 + 0.16, d - 0.06), V4.tip ? "tip" : "foll"], [d + 0.07, "land"], [d + 0.42, ""]], sv * (1 - fw));
     mvMix(A.jump.all, fw * sv * 0.3);
     if (t > kx2) mvMix(A.spike.fall, gmSm(0.05, 0.4, fw) * sv);
     rep = sv;
     rate2 = t > o.cock - 0.02 && t < kx2 + 0.14 ? 38 : 16;
     hand = 1;
-    if (t < kx2) V3.tip = 0;
-    else if (p.hit && W6.time - p.hit.t < 0.1 && W6.ball && W6.ball.tip && W6.ball.lastP === p) V3.tip = 1;
+    if (t < kx2) V4.tip = 0;
+    else if (p.hit && W6.time - p.hit.t < 0.1 && W6.ball && W6.ball.tip && W6.ball.lastP === p) V4.tip = 1;
   } else if (a === "serve") {
     mvLine(A.serve, t, [[X2.toss + 0.1, ""], [X2.key - 0.2, "cock"], [X2.key, "hit"], [X2.key + 0.14, "foll"], [X2.key + 0.3, "foll"], [X2.key + 0.7, ""]]);
     rep = sv;
@@ -24505,7 +24505,7 @@ function mvPose(q3, p, R5, M2, Y, k, t, X2, s, dt, o) {
     mvLine(A.jump, t, [[u - 0.25, ""], [u + 0.08, "all"], [d - 0.05, "all"], [d + 0.3, ""]]);
   } else if (A[a] && A[a].all) mvMix(A[a].all, 1);
   else rep = 0;
-  for (let i = 0; i < MV_N; i++) _mvT[i] += (V3.n[i] + V3.x[i]) * rep;
+  for (let i = 0; i < MV_N; i++) _mvT[i] += (V4.n[i] + V4.x[i]) * rep;
   if (a === "bump") {
     for (let j = 0; j < 3; j++) _mvT[16 + j] = _mvT[19 + j] = j ? (_mvT[16 + j] + _mvT[19 + j]) / 2 : 0;
     for (let i = 22; i < 28; i++) _mvT[i] *= 0.25;
@@ -24516,7 +24516,7 @@ function mvPose(q3, p, R5, M2, Y, k, t, X2, s, dt, o) {
     for (let i = 0; i < 13; i++) if (i !== 5 && i !== 6) _mvT[i] *= 0.5;
   }
   {
-    const f = dt > 0 ? 1 - Math.exp(-dt * rate2) : 0, v = V3.v;
+    const f = dt > 0 ? 1 - Math.exp(-dt * rate2) : 0, v = V4.v;
     let m = 0;
     for (let i = 0; i < MV_N; i++) {
       v[i] += (_mvT[i] - v[i]) * f;
@@ -24524,11 +24524,11 @@ function mvPose(q3, p, R5, M2, Y, k, t, X2, s, dt, o) {
       if (x > m) m = x;
     }
     if (held2 && m < 0.4) v.fill(0);
-    if (dt > 0) V3.g += (loco - V3.g) * (1 - Math.exp(-dt * 10));
-    if (m < 1e-4 && V3.g < 0.01) return q3;
+    if (dt > 0) V4.g += (loco - V4.g) * (1 - Math.exp(-dt * 10));
+    if (m < 1e-4 && V4.g < 0.01) return q3;
   }
   const air = s.air ? gmSm(0.04, 0.35, p.y) * gmSm(0.05, 0.26, o.ttg) : 0;
-  V3.air = dt > 0 ? V3.air + clamp(air - V3.air, -dt * 9, dt * 7) : V3.air;
+  V4.air = dt > 0 ? V4.air + clamp(air - V4.air, -dt * 9, dt * 7) : V4.air;
   let c = 0;
   if (hand === 1) {
     const kx2 = Math.max(X2.key, o.kx || 0);
@@ -24539,8 +24539,8 @@ function mvPose(q3, p, R5, M2, Y, k, t, X2, s, dt, o) {
     c = Math.max(c, gmSm(0.35, 0.9, w));
     if (PRES.hitstop > 0 && w > 0.9) c = 1;
   }
-  V3.c = dt > 0 ? V3.c + clamp(c - V3.c, -dt * 11, dt * 24) : V3.c;
-  return mvApply(q3, p, V3, S2, Y, V3.c, a === "dive" ? 3 : hand || (V3.c > 0.01 ? 2 : 0), V3.air, o);
+  V4.c = dt > 0 ? V4.c + clamp(c - V4.c, -dt * 11, dt * 24) : V4.c;
+  return mvApply(q3, p, V4, S2, Y, V4.c, a === "dive" ? 3 : hand || (V4.c > 0.01 ? 2 : 0), V4.air, o);
 }
 var mvPulse = (t, a, b, c, d) => gmSm(a, b, t) * (1 - gmSm(c, d, t));
 function mvEmo(q3, p, R5, M2, k, t, st2, mix) {
@@ -24558,7 +24558,7 @@ function mvEmo(q3, p, R5, M2, k, t, st2, mix) {
     g2.curl = lerp(g2.curl, cu, a);
     g2.fan = lerp(g2.fan, 0, a);
   }, op = hh === "L" ? "R" : "L";
-  const up = [0, 0.95, 0.3], out = [0.8, -0.5, -0.3], FI = 1.25, mate = () => {
+  const up = [0, 0.95, 0.3], out2 = [0.8, -0.5, -0.3], FI = 1.25, mate = () => {
     if (E.y === void 0) {
       let b = 9;
       E.y = 0;
@@ -24648,15 +24648,15 @@ function mvEmo(q3, p, R5, M2, k, t, st2, mix) {
   return r;
 }
 var MV_WAIST = 60;
-function mvApply(q3, p, V3, S2, Y, c, hand, air, o) {
-  const v = V3.v, hh = hitHand(p) ? "L" : "R", m = hh === "L" ? 1 : -1, G3 = S2.loco, g2 = V3.g, keep = 1 - (hand === 1 ? 0.55 : 0.75) * c, r = { ...q3, L: { ...q3.L }, R: { ...q3.R } };
+function mvApply(q3, p, V4, S2, Y, c, hand, air, o) {
+  const v = V4.v, hh = hitHand(p) ? "L" : "R", m = hh === "L" ? 1 : -1, G3 = S2.loco, g2 = V4.g, keep = 1 - (hand === 1 ? 0.55 : 0.75) * c, r = { ...q3, L: { ...q3.L }, R: { ...q3.R } };
   const L0 = q3.L, R0 = q3.R, add = (a, x, y, z) => [a[0] + x, a[1] + y, a[2] + z];
-  let hp = q3.hp, wl = q3.L.w, wr = q3.R.w, sway = 0, hipY = 0, hipR = 0, shY = 0;
+  let hp = q3.hp, wl = q3.L.w, wr = q3.R.w, sway = 0, hipY = 0, hipR2 = 0, shY = 0;
   if (g2 > 0.01) {
     const T = mvLoco(o.sample), K2 = clamp(Y.lk || 0, 0, 1), u = (Y.ph || 0) * 6.2832, s1 = Math.sin(u), k12 = Math.cos(u), w = (n) => lerp(T[0][n][0] * s1 + T[0][n][1] * k12, T[1][n][0] * s1 + T[1][n][1] * k12, K2);
     shY = w("cy") * G3.sh * g2;
     hipY = w("hy") * G3.hi * 1.6 * g2;
-    hipR = w("hr") * G3.hi * 1.1 * g2;
+    hipR2 = w("hr") * G3.hi * 1.1 * g2;
     sway = w("hx") * G3.hi * 1.5 * g2;
     const y = lerp(T[0].y2[0] * Math.sin(2 * u) + T[0].y2[1] * Math.cos(2 * u), T[1].y2[0] * Math.sin(2 * u) + T[1].y2[1] * Math.cos(2 * u), K2) * G3.bo * g2;
     hp = add(hp, 0, Math.min(y, 4), 0);
@@ -24684,7 +24684,7 @@ function mvApply(q3, p, V3, S2, Y, c, hand, air, o) {
   wl = add(wl, dx, -D3, dz);
   wr = add(wr, dx, -D3, dz);
   const P3 = v[0] * keep, Sd = v[1] * keep * m, Tw = v[2] * keep * m + shY;
-  r.hq = gmMul(gmMul(gmAx(0, 1, 0, v[4] * keep * m + hipY), gmMul(gmAx(1, 0, 0, v[3] + P3 * 0.22), gmAx(0, 0, 1, Sd * 0.25 + hipR))), q3.hq);
+  r.hq = gmMul(gmMul(gmAx(0, 1, 0, v[4] * keep * m + hipY), gmMul(gmAx(1, 0, 0, v[3] + P3 * 0.22), gmAx(0, 0, 1, Sd * 0.25 + hipR2))), q3.hq);
   const rt2 = gmMul(gmAx(0, 1, 0, Tw), gmMul(gmAx(1, 0, 0, P3), gmAx(0, 0, 1, Sd))), cx = hp[0], cy = hp[1] + MV_WAIST, cz = hp[2], turn = (w) => {
     const x = gmRot(rt2, [w[0] - cx, w[1] - cy, w[2] - cz]);
     return [x[0] + cx, x[1] + cy, x[2] + cz];
@@ -24875,10 +24875,10 @@ var bmTurn = (q3, v) => {
   bmT.v.set(v[0], v[1], v[2]).applyQuaternion(bmT.qc.set(q3[0], q3[1], q3[2], q3[3]));
   return [bmT.v.x, bmT.v.y, bmT.v.z];
 };
-function bodyFromPoints(frames, key, fps, flip2) {
+function bodyFromPoints(frames, key, fps, flip3) {
   const rows = [], med = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1], D3 = (f, a, b) => bmLen(bmSub(f[a], f[b])), leg = med(frames.map((f) => (D3(f, 23, 25) + D3(f, 25, 27) + D3(f, 24, 26) + D3(f, 26, 28)) / 2)), arm = med(frames.map((f) => (D3(f, 11, 13) + D3(f, 13, 15) + D3(f, 12, 14) + D3(f, 14, 16)) / 2)), k = bmLeg / Math.max(1e-3, leg), ka = 197 / Math.max(1e-3, arm);
   for (const f of frames) {
-    const hm = bmMid(f[23], f[24]), sm2 = bmMid(f[11], f[12]), sp2 = bmUnit(bmSub(sm2, hm)), P3 = (i) => bmSub(f[i], hm).map((v) => v * k), lo = Math.min(P3(29)[1], P3(30)[1], P3(31)[1], P3(32)[1]), base = [0, 348 - Math.max(0, 348 + lo - 3), 0];
+    const hm = bmMid(f[23], f[24]), sm3 = bmMid(f[11], f[12]), sp2 = bmUnit(bmSub(sm3, hm)), P3 = (i) => bmSub(f[i], hm).map((v) => v * k), lo = Math.min(P3(29)[1], P3(30)[1], P3(31)[1], P3(32)[1]), base = [0, 348 - Math.max(0, 348 + lo - 3), 0];
     base[1] = -lo + 3;
     const o = { hp: [0, base[1] + 20, 0], hq: bmFrame(bmSub(f[23], f[24]), bmUnit(bmAdd([0, 1, 0], sp2))), cq: bmFrame(bmSub(f[11], f[12]), sp2) }, ear = bmMid(f[7], f[8]), hz = bmUnit(bmSub(f[0], ear));
     {
@@ -24889,11 +24889,11 @@ function bodyFromPoints(frames, key, fps, flip2) {
       const S0 = bmAdd(o.hp, bmTurn(o.cq, [m * 51, 186, -9])), a = bmSub(f[ix], f[wr]), b = bmSub(f[pk], f[wr]), mid = bmMid(f[sh], f[wr]), e = bmSub(f[el2], mid), kk = bmSub(f[kn], bmMid(f[hp], f[an])), ft = bmSub(f[to], f[he]), ball = bmAdd(base, bmAdd(P3(he), bmSub(P3(to), P3(he)), 0.72));
       o[s] = { w: bmAdd(S0, bmSub(f[wr], f[sh]), ka), e: bmLen(e) > 0.02 * arm ? bmUnit(e) : [m * 0.3, -0.3, -0.9], d: bmUnit(bmAdd(a, b)), n: bmUnit(m > 0 ? bmCross(b, a) : bmCross(a, b)), b: [ball[0], Math.max(7, ball[1]), ball[2]], fq: bmFrame(null, [0, 1, 0], ft), k: bmLen(kk) > 0.03 * leg ? bmUnit(kk) : [0, 0, 1], curl: 0.35, fan: 0.3, pt: 0 };
     }
-    rows.push(flip2 ? mirrorBody(o) : o);
+    rows.push(flip3 ? mirrorBody(o) : o);
   }
-  const n = rows.length, sm = rows.map((r, i) => mixBody(mixBody(rows[Math.max(0, i - 1)], rows[Math.min(n - 1, i + 1)], 0.5), r, 0.5)), out = new Int16Array(n * BODY_W);
+  const n = rows.length, sm2 = rows.map((r, i) => mixBody(mixBody(rows[Math.max(0, i - 1)], rows[Math.min(n - 1, i + 1)], 0.5), r, 0.5)), out2 = new Int16Array(n * BODY_W);
   let prev = null;
-  sm.forEach((r, i) => {
+  sm2.forEach((r, i) => {
     const v = [...r.hp, ...r.hq, ...r.cq, ...r.nq];
     for (const s of "LR") {
       const g2 = r[s];
@@ -24907,11 +24907,11 @@ function bodyFromPoints(frames, key, fps, flip2) {
     }
     prev = v;
     v.forEach((x, j) => {
-      out[i * BODY_W + j] = clamp(Math.round(x * bmScale[j]), -32767, 32767);
+      out2[i * BODY_W + j] = clamp(Math.round(x * bmScale[j]), -32767, 32767);
     });
   });
-  for (let i = out.length - 1; i >= BODY_W; i--) out[i] -= out[i - BODY_W];
-  const u = new Uint8Array(out.buffer);
+  for (let i = out2.length - 1; i >= BODY_W; i--) out2[i] -= out2[i - BODY_W];
+  const u = new Uint8Array(out2.buffer);
   let str = "";
   for (let i = 0; i < u.length; i += 8192) str += String.fromCharCode(...u.subarray(i, i + 8192));
   return { n, fps, loop: 0, len: 0, key: +(key / fps).toFixed(3), d: btoa(str) };
@@ -25028,7 +25028,7 @@ function bmPole(v, Y, key, dt) {
   return v;
 }
 function bmLimb(up, lo, end, goal, pole, Y, key, dt) {
-  const { A, C: C2, D: D3, E, P: P3, X: X2, ru, rl, qa, qb } = bmT;
+  const { A, C: C2, D: D3, E, P: P3, X: X2, ru, rl, qa: qa2, qb } = bmT;
   up.updateWorldMatrix(true, false);
   A.setFromMatrixPosition(up.matrixWorld);
   ru.copy(lo.position);
@@ -25043,13 +25043,13 @@ function bmLimb(up, lo, end, goal, pole, Y, key, dt) {
   const x = (a * a - b * b + d * d) / (2 * d), y = Math.sqrt(Math.max(0, a * a - x * x));
   E.copy(A).addScaledVector(D3, x).addScaledVector(P3, y);
   C2.copy(A).addScaledVector(D3, d);
-  qa.setFromRotationMatrix(up.parent.matrixWorld);
-  X2.copy(E).sub(A).normalize().applyQuaternion(qb.copy(qa).invert());
+  qa2.setFromRotationMatrix(up.parent.matrixWorld);
+  X2.copy(E).sub(A).normalize().applyQuaternion(qb.copy(qa2).invert());
   bmAim(up, ru, X2, Y, key + "u", dt);
-  qa.multiply(up.quaternion);
-  X2.copy(C2).sub(E).normalize().applyQuaternion(qb.copy(qa).invert());
+  qa2.multiply(up.quaternion);
+  X2.copy(C2).sub(E).normalize().applyQuaternion(qb.copy(qa2).invert());
   bmAim(lo, rl, X2, Y, key + "l", dt);
-  qa.multiply(lo.quaternion);
+  qa2.multiply(lo.quaternion);
 }
 var bmBasis = (m, d, n) => {
   const { X: X2, Z, P: P3 } = bmT;
@@ -25061,7 +25061,7 @@ var bmBasis = (m, d, n) => {
 };
 var bmHeel = [[0, -62, -26], [2, -62, 14]], bmToe = [[0, -7, 4], [1, -7, 32]];
 function bmSolve(Y, p, dt = 0) {
-  const { S: S2, rest } = Y, { A, B: B2, C: C2, D: D3, t, v, qa, qb, qc, qd, H, K: K2, N, I, m1, m2 } = bmT, root = S2.hips, share = (rel, l) => {
+  const { S: S2, rest } = Y, { A, B: B2, C: C2, D: D3, t, v, qa: qa2, qb, qc, qd, H, K: K2, N, I, m1, m2 } = bmT, root = S2.hips, share = (rel, l) => {
     for (const [n, k] of l) S2[n].quaternion.copy(I).slerp(rel, k);
   };
   H.set(...p.hq);
@@ -25094,7 +25094,7 @@ function bmSolve(Y, p, dt = 0) {
     Y.gl = Y.fl ? 0 : Math.min(1, (Y.gl ?? 1) + (dt || 1) * 7);
     t.y -= low * Y.gl;
     bmLimb(S2["upperLeg" + s], S2["lowerLeg" + s], F, t, bmPole(v.set(...g2.k), Y, "k" + s, dt), Y, "g" + s, dt);
-    F.quaternion.copy(qa).invert().multiply(qc);
+    F.quaternion.copy(qa2).invert().multiply(qc);
     const cl = S2["clavicle" + s], c2 = S2.chest2;
     A.copy(rest["clavicle" + s]).add(rest["upperArm" + s]).applyMatrix4(c2.matrixWorld);
     D3.set(g2.w[0], g2.w[1] + riseW, g2.w[2]).sub(A).normalize().applyQuaternion(qb.setFromRotationMatrix(c2.matrixWorld).invert());
@@ -25109,7 +25109,7 @@ function bmSolve(Y, p, dt = 0) {
     m2.multiply(m1.transpose());
     qd.setFromRotationMatrix(m2);
     if (Y.ez > 0) {
-      v.copy(hd.position).normalize().applyQuaternion(qa);
+      v.copy(hd.position).normalize().applyQuaternion(qa2);
       D3.set(...g2.d).normalize();
       const x = aeWrist(v.angleTo(D3) * 57.3, Y.ez);
       if (x > 0) {
@@ -25117,7 +25117,7 @@ function bmSolve(Y, p, dt = 0) {
         qd.premultiply(qc.setFromAxisAngle(v, -x / 57.3));
       }
     }
-    hd.quaternion.copy(qa).invert().multiply(qd);
+    hd.quaternion.copy(qa2).invert().multiply(qd);
     const fan = g2.fan, loose = 1 - bmSmooth(0.2, 0.5, fan);
     for (let i = 0; i < 4; i++) {
       const c = (i ? lerp(g2.curl, 1.25, g2.pt) : lerp(g2.curl, 0.02, g2.pt)) * lerp(1, [0.74, 0.95, 1.12, 1.26][i], loose * (1 - g2.pt));
@@ -25191,15 +25191,15 @@ function bmAct(X2, c, t0, t1) {
       }
       r.push(s);
     }
-    const sm = r.map((_, i2) => {
+    const sm2 = r.map((_, i2) => {
       let s = 0, n = 0;
       for (let j = -2; j <= 2; j++) if (r[i2 + j] !== void 0) {
         s += r[i2 + j];
         n++;
       }
       return s / n;
-    }), av = sm.reduce((x2, y) => x2 + y, 0) / sm.length;
-    M2[K2] = A = { i0, v: sm.map((x2) => t1 > X2.key ? 0.5 + 1.9 * Math.min(2.2, x2 / av) : 0.2 + 0.8 * Math.min(2, x2 / av)) };
+    }), av = sm2.reduce((x2, y) => x2 + y, 0) / sm2.length;
+    M2[K2] = A = { i0, v: sm2.map((x2) => t1 > X2.key ? 0.5 + 1.9 * Math.min(2.2, x2 / av) : 0.2 + 0.8 * Math.min(2, x2 / av)) };
   }
   const x = clamp(c * X2.fps - A.i0, 0, A.v.length - 1), i = Math.floor(x);
   return lerp(A.v[i], A.v[Math.min(i + 1, A.v.length - 1)], x - i);
@@ -25212,7 +25212,7 @@ var bmWarp = (X2, k, c, e, T) => {
   for (let i = 0; i < n; i++) a += bmRho(X2, k, c + h * (i + 0.5)) * h;
   return a / Math.max(T, 1e-3) / bmRho(X2, k, c);
 };
-var bmCock = (V3) => V3.key - 0.2;
+var bmCock = (V4) => V4.key - 0.2;
 var bmSeg = (x, a) => {
   for (let i = 1; i < a.length; i++) if (x <= a[i][0]) return lerp(a[i - 1][1], a[i][1], (x - a[i - 1][0]) / (a[i][0] - a[i - 1][0]));
   return a[a.length - 1][1];
@@ -25458,23 +25458,23 @@ function bmPick(p, R5, s, dt, Y, Kw) {
     M2.fL = 0;
   }
   if (W6.state === "serve" && W6.server === p) {
-    const V3 = bmClip(srvJ ? xk : vk), K2 = srvJ ? xk : vk;
+    const V4 = bmClip(srvJ ? xk : vk), K2 = srvJ ? xk : vk;
     if (!b.toss && s.run && s.sp > 0.35) return ["loco", 0, 0.14];
     if (!b.toss) {
       const h = bmHoldClip(p);
       return [h, bmClip(h).toss - 0.3 + 0.03 * Math.sin(now * 1.6), 0.2];
     }
     if (!s.jserve) {
-      const r = p.srvReq, cy = py + SRVY, ex = bmCock(V3), fall = (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 2 * G * (b.y - cy)))) / G + lag, T = Math.max(r ? Math.min(fall, r.t - now) : fall, 0.012);
+      const r = p.srvReq, cy = py + SRVY, ex = bmCock(V4), fall = (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 2 * G * (b.y - cy)))) / G + lag, T = Math.max(r ? Math.min(fall, r.t - now) : fall, 0.012);
       M2.up = now + (fall < 0.22 ? 0.12 : -1);
       if (M2.k !== K2 || !(M2.sv > 0) || M2.svA !== p.tossAt) {
-        M2.sv = V3.toss - 0.12;
+        M2.sv = V4.toss - 0.12;
         M2.svA = p.tossAt;
         M2.cv = 1;
       }
-      const left = V3.key - M2.sv, whip = V3.key - ex, fast = 1.7, v = r ? left / T : T > whip / fast && left > whip ? clamp((left - whip) / Math.max(T - whip / fast, 0.03), 0.1, 2.2) : p.human ? 0.12 : left / T;
+      const left = V4.key - M2.sv, whip = V4.key - ex, fast = 1.7, v = r ? left / T : T > whip / fast && left > whip ? clamp((left - whip) / Math.max(T - whip / fast, 0.03), 0.1, 2.2) : p.human ? 0.12 : left / T;
       M2.cv = r ? v : lerp(M2.cv, v, 1 - Math.exp(-dt * 22));
-      M2.sv = Math.min(r || !p.human ? V3.key : ex + 0.02, M2.sv + clamp(M2.cv, 0, 9) * dt);
+      M2.sv = Math.min(r || !p.human ? V4.key : ex + 0.02, M2.sv + clamp(M2.cv, 0, 9) * dt);
       return [K2, M2.sv, 0.12];
     }
   }
@@ -25573,11 +25573,11 @@ function bmRoot(Y, R5, p, k, t, dt, Kw) {
   S2.px = x0;
   S2.pz = z0;
   if (srv) {
-    const tk = b.toss ? b.tossKind : p.human ? p.srvType || "stand" : b.aiK || "stand", js = jumpSrv(tk), K2 = js ? tk === "jf" ? "spikeF" : "spikeJ" : bmVar("serve", p), V3 = bmClip(K2), go = b.toss && k === K2;
+    const tk = b.toss ? b.tossKind : p.human ? p.srvType || "stand" : b.aiK || "stand", js = jumpSrv(tk), K2 = js ? tk === "jf" ? "spikeF" : "spikeJ" : bmVar("serve", p), V4 = bmClip(K2), go = b.toss && k === K2;
     md = K2 + (go ? 1 : 0);
     on2 = true;
-    if (V3.tr) {
-      tg2 = (bmTr(V3, go ? Math.min(t, V3.key) : V3.toss - 0.3) - bmTr(V3, V3.key)) * Kw;
+    if (V4.tr) {
+      tg2 = (bmTr(V4, go ? Math.min(t, V4.key) : V4.toss - 0.3) - bmTr(V4, V4.key)) * Kw;
       if (js) {
         if (!go) tg2 += (srvContact(p, tk).x - p.x) * f - 0.3;
         else {
@@ -25589,10 +25589,10 @@ function bmRoot(Y, R5, p, k, t, dt, Kw) {
       }
     }
   } else if (/^serve/.test(k)) {
-    const V3 = bmClip(k);
+    const V4 = bmClip(k);
     md = "end";
     on2 = true;
-    tg2 = (bmTr(V3, t) - bmTr(V3, V3.key)) * Kw;
+    tg2 = (bmTr(V4, t) - bmTr(V4, V4.key)) * Kw;
   }
   S2.st = W6.state;
   if (on2) {
@@ -25872,7 +25872,7 @@ var BM_N = 65, _bmSgn = (a, b) => {
   return a;
 };
 function bmInert(M2, q3, dt, jump, len, dy) {
-  const T = bmFlat(q3, M2.fT || (M2.fT = new Float32Array(BM_N))), D3 = M2.fD, V3 = M2.fV;
+  const T = bmFlat(q3, M2.fT || (M2.fT = new Float32Array(BM_N))), D3 = M2.fD, V4 = M2.fV;
   if (!D3) {
     M2.fD = T.slice();
     M2.fV = new Float32Array(BM_N);
@@ -25897,25 +25897,25 @@ function bmInert(M2, q3, dt, jump, len, dy) {
     M2.il = Math.max(len, 0.06);
     for (let n = 0; n < BM_N; n++) {
       O[n] = D3[n] - T[n];
-      const w = V3[n];
+      const w = V4[n];
       const lim = 2.6 * Math.abs(O[n]) / M2.il;
       W6[n] = O[n] * w < 0 ? clamp(w, -lim, lim) : w * 0.35;
     }
   }
   M2.it += dt;
-  const out = M2.fP;
-  out.set(T);
+  const out2 = M2.fP;
+  out2.set(T);
   const L = M2.il, x = M2.it / L;
   if (x < 1) {
     const h = 1 - x, a = h * h * h * (1 + 3 * x + 6 * x * x), b = x * h * h * h * (1 + 3 * x) * L;
-    for (let n = 0; n < BM_N; n++) out[n] = T[n] + O[n] * a + W6[n] * b;
+    for (let n = 0; n < BM_N; n++) out2[n] = T[n] + O[n] * a + W6[n] * b;
   }
   const iv = 1 / Math.max(dt, 1e-3);
   for (let n = 0; n < BM_N; n++) {
-    V3[n] = (out[n] - D3[n]) * iv;
-    D3[n] = out[n];
+    V4[n] = (out2[n] - D3[n]) * iv;
+    D3[n] = out2[n];
   }
-  return x < 1 ? bmUnflat(out) : q3;
+  return x < 1 ? bmUnflat(out2) : q3;
 }
 function bmOrder(st2, S2, T, s, b, hp, c, n, no, dt) {
   const g2 = s === "L" ? 1 : -1, x = (b[0] + S2.o[0] * c - S2.o[1] * n - hp[0]) * g2, vl = Math.abs(st2.vx * c - st2.vz * n), vf = Math.abs(st2.vx * n + st2.vz * c), free = no || vl > vf * 0.8 && st2.v > 0.8 && !(st2.tw > 0.05), d = free ? 0 : Math.max(0, -24 - x);
@@ -26255,8 +26255,8 @@ function bodyDrive(p, R5, dt, s) {
         q3 = mixBody(q3, gmShuffle(bmReady({ id: GM.id, lv: lerp(GM.lv ?? 0, -0.35, e) }), GM, s.sp, dt, lerp(0.45, 1, e)), bmSmooth(0, 1, M2.hw));
       }
       if (WORLD.state === "serve" && WORLD.server === p && !WORLD.ball.toss) {
-        const V3 = bmClip(bmHoldClip(p));
-        let h = sampleBody(V3, V3.toss - 0.3);
+        const V4 = bmClip(bmHoldClip(p));
+        let h = sampleBody(V4, V4.toss - 0.3);
         if (!hitHand(p)) h = mirrorBody(h);
         const d = [q3.hp[0] - h.hp[0], q3.hp[1] - h.hp[1], q3.hp[2] - h.hp[2]];
         q3 = { ...q3 };
@@ -26473,7 +26473,7 @@ function capsule(r, l) {
 }
 function init_view_character_skeleton() {
   {
-    const V3 = {
+    const V4 = {
       Hips: "C_Hips",
       Spine: "C_Spine",
       Neck: "C_Neck",
@@ -26497,7 +26497,7 @@ function init_view_character_skeleton() {
       LeftToeBase: "L_ToeBase",
       RightToeBase: "R_ToeBase"
     };
-    for (const k in V3) ALIAS[k].push("J_Bip_" + V3[k]);
+    for (const k in V4) ALIAS[k].push("J_Bip_" + V4[k]);
   }
 }
 
@@ -26530,22 +26530,22 @@ function buildClip(world, a, k, b, fps, slot2, mirror) {
   for (let i = a; i <= b; i++) if (world[i]) fr.push(world[i]);
   else if (fr.length) fr.push(fr[fr.length - 1]);
   if (fr.length < 2) return null;
-  const V3 = (p) => new TH.Vector3(p[0], -p[1], -p[2]);
-  const ref = fr[0], lat = V3(ref[23]).sub(V3(ref[24]));
+  const V4 = (p) => new TH.Vector3(p[0], -p[1], -p[2]);
+  const ref = fr[0], lat = V4(ref[23]).sub(V4(ref[24]));
   lat.y = 0;
   lat.normalize();
   const up = new TH.Vector3(0, 1, 0), fw = new TH.Vector3().crossVectors(lat, up).normalize();
   const m = new TH.Matrix4().makeBasis(lat, up, fw).invert();
   let leg = 0, n = 0;
   fr.forEach((f) => {
-    const L = V3(f[23]).distanceTo(V3(f[25])) + V3(f[25]).distanceTo(V3(f[27])), R5 = V3(f[24]).distanceTo(V3(f[26])) + V3(f[26]).distanceTo(V3(f[28]));
+    const L = V4(f[23]).distanceTo(V4(f[25])) + V4(f[25]).distanceTo(V4(f[27])), R5 = V4(f[24]).distanceTo(V4(f[26])) + V4(f[26]).distanceTo(V4(f[28]));
     leg += L + R5;
     n += 2;
   });
   const sc2 = (L1 + L2) / Math.max(0.2, leg / n);
-  const out = fr.map((f) => {
-    const hm = V3(f[23]).add(V3(f[24])).multiplyScalar(0.5);
-    let pts = MP_IDX.map((i) => V3(f[i]).sub(hm).applyMatrix4(m).multiplyScalar(sc2));
+  const out2 = fr.map((f) => {
+    const hm = V4(f[23]).add(V4(f[24])).multiplyScalar(0.5);
+    let pts = MP_IDX.map((i) => V4(f[i]).sub(hm).applyMatrix4(m).multiplyScalar(sc2));
     if (mirror) {
       pts = pts.map((p) => new TH.Vector3(-p.x, p.y, p.z));
       const sw = [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15];
@@ -26553,20 +26553,20 @@ function buildClip(world, a, k, b, fps, slot2, mirror) {
     }
     return pts;
   });
-  const sm = out.map((pts, i) => pts.map((p, j) => {
-    const A_ = out[Math.max(0, i - 1)][j], C_ = out[Math.min(out.length - 1, i + 1)][j];
+  const sm2 = out2.map((pts, i) => pts.map((p, j) => {
+    const A_ = out2[Math.max(0, i - 1)][j], C_ = out2[Math.min(out2.length - 1, i + 1)][j];
     return [(A_.x + 2 * p.x + C_.x) / 4, (A_.y + 2 * p.y + C_.y) / 4, (A_.z + 2 * p.z + C_.z) / 4].map((v) => Math.round(v * 1e3));
   }));
-  const key = clamp(k - a, 0, sm.length - 1), body = bodyFromPoints(fr.map((f) => f.map((p) => {
-    const v = V3(p).applyMatrix4(m);
+  const key = clamp(k - a, 0, sm2.length - 1), body = bodyFromPoints(fr.map((f) => f.map((p) => {
+    const v = V4(p).applyMatrix4(m);
     return [v.x, v.y, v.z];
   })), key, fps, mirror);
-  return { slot: slot2, name: MSLOT[slot2].n, fps, key, f: sm, body, created: Date.now() };
+  return { slot: slot2, name: MSLOT[slot2].n, fps, key, f: sm2, body, created: Date.now() };
 }
-function sampleClip(c, t, out = _mp) {
+function sampleClip(c, t, out2 = _mp) {
   const x = clamp(t * c.fps, 0, c.f.length - 1), i = Math.floor(x), j = Math.min(c.f.length - 1, i + 1), u = x - i, A_ = c.f[i], B_ = c.f[j];
-  for (let k = 0; k < 17; k++) out[k].set((A_[k][0] + (B_[k][0] - A_[k][0]) * u) / 1e3, (A_[k][1] + (B_[k][1] - A_[k][1]) * u) / 1e3, (A_[k][2] + (B_[k][2] - A_[k][2]) * u) / 1e3);
-  return out;
+  for (let k = 0; k < 17; k++) out2[k].set((A_[k][0] + (B_[k][0] - A_[k][0]) * u) / 1e3, (A_[k][1] + (B_[k][1] - A_[k][1]) * u) / 1e3, (A_[k][2] + (B_[k][2] - A_[k][2]) * u) / 1e3);
+  return out2;
 }
 var clipDur = (c) => (c.f.length - 1) / c.fps;
 var clipKey = (c) => c.key / c.fps;
@@ -26617,10 +26617,10 @@ function blendMocap(R5, P3, p, w) {
   const pts = sampleClip(MOCAP[p.act.slot], p.act.t), W6 = clipWorld(R5, p, pts);
   const map = { Ls: 1, Rs: 2, Le: 3, Re: 4, Lw: 5, Rw: 6, Lt: 7, Rt: 8, Lh: 9, Rh: 10, Lk: 11, Rk: 12, La: 13, Ra: 14, Lo: 15, Ro: 16 };
   for (const k in map) P3[k].lerp(W6[map[k]], w);
-  const hm = RT.mid.addVectors(W6[9], W6[10]).multiplyScalar(0.5), sm = RT.w.addVectors(W6[1], W6[2]).multiplyScalar(0.5);
+  const hm = RT.mid.addVectors(W6[9], W6[10]).multiplyScalar(0.5), sm2 = RT.w.addVectors(W6[1], W6[2]).multiplyScalar(0.5);
   P3.hips.lerp(hm, w);
-  P3.neck.lerp(RT.x.copy(sm).lerp(hm, -0.08), w);
-  P3.spine.lerp(RT.y.copy(hm).lerp(sm, 0.08), w);
+  P3.neck.lerp(RT.x.copy(sm2).lerp(hm, -0.08), w);
+  P3.spine.lerp(RT.y.copy(hm).lerp(sm2, 0.08), w);
   P3.hipX.lerp(RT.z.subVectors(W6[9], W6[10]).normalize(), w).normalize();
   P3.chestX.subVectors(P3.Ls, P3.Rs);
 }
@@ -26909,10 +26909,10 @@ function jerseyDress(g2, look) {
     if (pos.length) extra.push(["jersey_arm", B2[0], pos, nor, uv, si2, sw]);
   }
   if (J.collar) {
-    const nk = jRest(sc2, M2, "Neck") || jRest(sc2, ms2.find((o) => jRest(sc2, o, "Neck")), "Neck"), bi = M2.skeleton.bones.findIndex((b) => /UpperChest$/.test(b.name)), pos = [], nor = [], uv = [], si2 = [], sw = [], R5 = 28, V3 = [];
+    const nk = jRest(sc2, M2, "Neck") || jRest(sc2, ms2.find((o) => jRest(sc2, o, "Neck")), "Neck"), bi = M2.skeleton.bones.findIndex((b) => /UpperChest$/.test(b.name)), pos = [], nor = [], uv = [], si2 = [], sw = [], R5 = 28, V4 = [];
     for (let i = 0; i <= R5; i++) {
       const a = (-1 + 2 * i / R5) * (Math.PI - 1.15), d = [Math.sin(a), -Math.cos(a) * -1], e = Math.abs(a) / (Math.PI - 1.15), hi2 = 0.046 + 0.022 * Math.pow(e, 3), r12 = 0.106 + 0.03 * Math.pow(e, 3), ring3 = [[0.07, -0.03], [r12, hi2], [r12 - 7e-3, hi2 + 2e-3], [0.064, -0.028]];
-      V3.push(ring3.map(([r, y]) => [nk.x + d[0] * r * 1.02, nk.y + y, nk.z + 4e-3 * fs - fs * d[1] * r * 1.02]));
+      V4.push(ring3.map(([r, y]) => [nk.x + d[0] * r * 1.02, nk.y + y, nk.z + 4e-3 * fs - fs * d[1] * r * 1.02]));
     }
     const quad = (a, b, c, d, n) => {
       for (const p of [a, b, c, b, d, c]) {
@@ -26923,13 +26923,13 @@ function jerseyDress(g2, look) {
         sw.push(1, 0, 0, 0);
       }
     }, nrm = (a, b, c) => new TH.Vector3().subVectors(new TH.Vector3(...b), new TH.Vector3(...a)).cross(new TH.Vector3().subVectors(new TH.Vector3(...c), new TH.Vector3(...a))).normalize();
-    const flip2 = (() => {
-      const a = V3[R5 >> 1], b = V3[(R5 >> 1) + 1], n = nrm(a[0], a[1], b[0]);
+    const flip3 = (() => {
+      const a = V4[R5 >> 1], b = V4[(R5 >> 1) + 1], n = nrm(a[0], a[1], b[0]);
       return n.x * (a[0][0] - nk.x) + n.z * (a[0][2] - nk.z) < 0;
     })();
     for (let i = 0; i < R5; i++) for (let q3 = 0; q3 < 4; q3++) {
-      const a = V3[i][q3], b = V3[i][(q3 + 1) % 4], c = V3[i + 1][q3], d = V3[i + 1][(q3 + 1) % 4];
-      flip2 ? quad(a, c, b, d, nrm(a, c, b).toArray()) : quad(a, b, c, d, nrm(a, b, c).toArray());
+      const a = V4[i][q3], b = V4[i][(q3 + 1) % 4], c = V4[i + 1][q3], d = V4[i + 1][(q3 + 1) % 4];
+      flip3 ? quad(a, c, b, d, nrm(a, c, b).toArray()) : quad(a, b, c, d, nrm(a, b, c).toArray());
     }
     if (bi >= 0) extra.push(["jersey_col", M2, pos, nor, uv, si2, sw]);
   }
@@ -27431,7 +27431,7 @@ function vrmSetup(R5, m, src) {
     if (o.userData.ni != null && !N[o.userData.ni]) N[o.userData.ni] = o;
   });
   faceSetup(R5, m, src, N);
-  const ex = j.extensions || {}, out = { springs: [], cons: [], grp: null };
+  const ex = j.extensions || {}, out2 = { springs: [], cons: [], grp: null };
   (j.nodes || []).forEach((nd, i) => {
     const c = nd.extensions && nd.extensions.VRMC_node_constraint && nd.extensions.VRMC_node_constraint.constraint;
     if (!c || !N[i]) return;
@@ -27439,7 +27439,7 @@ function vrmSetup(R5, m, src) {
     if (!k) return;
     const d = c[k], s = N[d.source];
     if (!s) return;
-    out.cons.push({ k, dst: N[i], src: s, w: d.weight ?? 1, dr: N[i].quaternion.clone(), sr: s.quaternion.clone(), ax: new TH.Vector3(...AXIS[d.rollAxis || d.aimAxis] || [1, 0, 0]) });
+    out2.cons.push({ k, dst: N[i], src: s, w: d.weight ?? 1, dr: N[i].quaternion.clone(), sr: s.quaternion.clone(), ax: new TH.Vector3(...AXIS[d.rollAxis || d.aimAxis] || [1, 0, 0]) });
   });
   const addChain = (bones, p) => {
     for (let i = 0; i < bones.length; i++) {
@@ -27447,22 +27447,22 @@ function vrmSetup(R5, m, src) {
       if (!b) continue;
       let tail = bones[i + 1] || b.children.find((c) => c.isBone) || null;
       if (!tail && i < bones.length - 1) continue;
-      out.springs.push({ b, tail, st: p.st, gp: p.gp, gd: new TH.Vector3(...p.gd), dr: p.dr, r0: b.quaternion.clone(), ax: null, len: 0, cur: null, prev: null });
+      out2.springs.push({ b, tail, st: p.st, gp: p.gp, gd: new TH.Vector3(...p.gd), dr: p.dr, r0: b.quaternion.clone(), ax: null, len: 0, cur: null, prev: null });
     }
   };
   const sb = ex.VRMC_springBone;
-  if (ex.VB_cel && sb && sb.colliders) out.cols = sb.colliders.map((c) => {
+  if (ex.VB_cel && sb && sb.colliders) out2.cols = sb.colliders.map((c) => {
     const k = c.shape && c.shape.capsule;
     return k && N[c.node] ? { b: N[c.node], o: new TH.Vector3(...k.offset), t: new TH.Vector3(...k.tail), r: k.radius, a: new TH.Vector3(), z: new TH.Vector3() } : null;
   }).filter(Boolean);
   if (sb && sb.springs) sb.springs.forEach((s) => {
-    const hit = !!(out.cols && s.colliderGroups);
+    const hit = !!(out2.cols && s.colliderGroups);
     const js = s.joints || [];
     const bones = js.map((x) => N[x.node]), gk = ex.VB_cel && bones[0] && bones[0].parent && /^Kami_(?!ahoge)/.test(bones[0].name) ? bones[0].parent.uuid : null;
     for (let i = 0; i < js.length - 1; i++) {
       const x = js[i], b = N[x.node], t = N[js[i + 1].node];
       if (!b || !t) continue;
-      out.springs.push({ b, tail: t, st: x.stiffness ?? 1, gp: x.gravityPower ?? 0, gd: new TH.Vector3(...x.gravityDir || [0, -1, 0]), dr: x.dragForce ?? 0.5, hit, gr: gk ? (out.grp || (out.grp = {}))[gk + i] || (out.grp[gk + i] = { i, m: [] }) : null, r0: b.quaternion.clone(), lim: s.extras && s.extras.limit || 0.6, push: s.extras && s.extras.push || 0.7, ax: null, len: 0, cur: null, prev: null });
+      out2.springs.push({ b, tail: t, st: x.stiffness ?? 1, gp: x.gravityPower ?? 0, gd: new TH.Vector3(...x.gravityDir || [0, -1, 0]), dr: x.dragForce ?? 0.5, hit, gr: gk ? (out2.grp || (out2.grp = {}))[gk + i] || (out2.grp[gk + i] = { i, m: [] }) : null, r0: b.quaternion.clone(), lim: s.extras && s.extras.limit || 0.6, push: s.extras && s.extras.push || 0.7, ax: null, len: 0, cur: null, prev: null });
     }
   });
   const sa = ex.VRM && ex.VRM.secondaryAnimation;
@@ -27474,14 +27474,14 @@ function vrmSetup(R5, m, src) {
       root.traverse((b) => {
         if (!b.isBone) return;
         const t = b.children.find((c) => c.isBone) || null;
-        out.springs.push({ b, tail: t, virt: !t, st: p.st, gp: p.gp, gd: new TH.Vector3(...p.gd), dr: p.dr, r0: b.quaternion.clone(), ax: null, len: 0, cur: null, prev: null });
+        out2.springs.push({ b, tail: t, virt: !t, st: p.st, gp: p.gp, gd: new TH.Vector3(...p.gd), dr: p.dr, r0: b.quaternion.clone(), ax: null, len: 0, cur: null, prev: null });
       });
     });
   });
-  return out.springs.length || out.cons.length ? out : null;
+  return out2.springs.length || out2.cons.length ? out2 : null;
 }
-function applyCons(V3) {
-  for (const c of V3.cons) {
+function applyCons(V4) {
+  for (const c of V4.cons) {
     const d = c.dst;
     if (c.k === "rotation") {
       VX.q1.copy(c.sr).invert().multiply(c.src.quaternion);
@@ -27511,17 +27511,17 @@ function applyCons(V3) {
     d.updateWorldMatrix(false, false);
   }
 }
-function applySprings(V3, dt) {
+function applySprings(V4, dt) {
   dt = Math.min(dt, 1 / 30);
   if (dt <= 0) return;
-  const f60 = dt * 60, f2 = f60 * f60 / 60, fv = f60 / (V3.f60 || f60);
-  V3.f60 = f60;
-  if (V3.cols) for (const c of V3.cols) {
+  const f60 = dt * 60, f2 = f60 * f60 / 60, fv = f60 / (V4.f60 || f60);
+  V4.f60 = f60;
+  if (V4.cols) for (const c of V4.cols) {
     c.b.updateWorldMatrix(true, false);
     c.a.copy(c.o).applyMatrix4(c.b.matrixWorld);
     c.z.copy(c.t).applyMatrix4(c.b.matrixWorld);
   }
-  for (const s of V3.springs) {
+  for (const s of V4.springs) {
     const b = b0(s);
     b.parent.updateWorldMatrix(!s.pOk, false);
     if (!s.ax) {
@@ -27567,7 +27567,7 @@ function applySprings(V3, dt) {
       bend(next2, s, s.lim);
     }
     next2.multiplyScalar(len).add(VX.v1);
-    if (s.hit) for (const c of V3.cols) {
+    if (s.hit) for (const c of V4.cols) {
       const d = VX.v2.copy(c.z).sub(c.a), L = d.lengthSq(), k = L > 1e-10 ? Math.max(0, Math.min(1, VX.v3.copy(next2).sub(c.a).dot(d) / L)) : 0;
       d.multiplyScalar(k).add(c.a);
       VX.v3.copy(next2).sub(d);
@@ -27594,8 +27594,8 @@ function applySprings(V3, dt) {
     }
     b.updateWorldMatrix(false, false);
   }
-  if (V3.grp) for (const k in V3.grp) {
-    const g2 = V3.grp[k];
+  if (V4.grp) for (const k in V4.grp) {
+    const g2 = V4.grp[k];
     for (const s of g2.m) if (!s.nb) link(s, g2.m);
     for (const s of g2.m) (s.old || (s.old = new TH.Quaternion())).copy(s.now);
   }
@@ -27619,26 +27619,26 @@ function b0(s) {
 }
 function vrmPost(R5, dt, aux) {
   pxSync(R5);
-  const V3 = R5.glb && R5.glb.vx;
-  if (!V3) return;
+  const V4 = R5.glb && R5.glb.vx;
+  if (!V4) return;
   R5.glb.m.updateMatrixWorld(true);
-  if (!V3.ord) {
-    const set = new Set(V3.springs.map((x) => x.b));
-    V3.springs.forEach((x) => {
+  if (!V4.ord) {
+    const set = new Set(V4.springs.map((x) => x.b));
+    V4.springs.forEach((x) => {
       x.pOk = true;
     });
-    V3.ord = 1;
+    V4.ord = 1;
   }
-  if (V3.cons.length) applyCons(V3);
+  if (V4.cons.length) applyCons(V4);
   if (aux) aux(R5);
-  if (V3.springs.length) applySprings(V3, dt);
-  if (!V3.rest) {
-    const S2 = new Set(V3.springs.map((x) => x.b));
-    V3.rest = [.../* @__PURE__ */ new Set([...S2, ...V3.cons.map((x) => x.dst)])].flatMap((b) => b.children.filter((c) => !S2.has(c) && (c.children.length || !/_end$/.test(c.name))));
+  if (V4.springs.length) applySprings(V4, dt);
+  if (!V4.rest) {
+    const S2 = new Set(V4.springs.map((x) => x.b));
+    V4.rest = [.../* @__PURE__ */ new Set([...S2, ...V4.cons.map((x) => x.dst)])].flatMap((b) => b.children.filter((c) => !S2.has(c) && (c.children.length || !/_end$/.test(c.name))));
   }
-  for (const o of V3.rest) o.updateMatrixWorld(true);
-  V3.at = (V3.at || new TH.Matrix4()).copy(R5.g.matrixWorld);
-  V3.ok = 1;
+  for (const o of V4.rest) o.updateMatrixWorld(true);
+  V4.at = (V4.at || new TH.Matrix4()).copy(R5.g.matrixWorld);
+  V4.ok = 1;
 }
 function init_view_character_vrmRuntime() {
   VX = { v1: new TH.Vector3(), v2: new TH.Vector3(), v3: new TH.Vector3(), q1: new TH.Quaternion(), q2: new TH.Quaternion(), q3: new TH.Quaternion(), q4: new TH.Quaternion(), q5: new TH.Quaternion(), v4: new TH.Vector4(), I: new TH.Quaternion() };
@@ -27876,11 +27876,11 @@ function lodHook() {
   scene.updateMatrixWorld = function(f) {
     const hold = [];
     if (!window.__noLod) for (const R5 of lodRigs()) {
-      const V3 = R5.glb && R5.glb.vx;
-      if (!V3 || !V3.ok) continue;
-      V3.ok = 0;
+      const V4 = R5.glb && R5.glb.vx;
+      if (!V4 || !V4.ok) continue;
+      V4.ok = 0;
       R5.g.updateMatrix();
-      if (R5.g.parent !== scene || !R5.g.matrix.equals(V3.at)) continue;
+      if (R5.g.parent !== scene || !R5.g.matrix.equals(V4.at)) continue;
       hold.push(R5.glb.m);
       R5.glb.m.updateMatrixWorld = () => {
       };
@@ -27899,16 +27899,16 @@ function lodHook() {
       lodT.s.radius = 2.4;
       G3.m.visible = lodT.f.intersectsSphere(lodT.s);
       if (!R5.lod || !G3.m.visible) continue;
-      const Q2 = R5.lod;
+      const Q3 = R5.lod;
       let k = 0;
       if (main && !PRES.intro && !window.__noLod) {
-        const D3 = lodT.s.center.distanceTo(c.position), full = lodFull(R5, D3), d = Math.max(0.05, D3 - 0.9), px = h * c.projectionMatrix.elements[5] / 2 / d, want2 = (i) => Q2.err[i] * px < LOD_PX[i] * (Q2.k > i ? 1.18 : 1);
+        const D3 = lodT.s.center.distanceTo(c.position), full = lodFull(R5, D3), d = Math.max(0.05, D3 - 0.9), px = h * c.projectionMatrix.elements[5] / 2 / d, want2 = (i) => Q3.err[i] * px < LOD_PX[i] * (Q3.k > i ? 1.18 : 1);
         k = full ? 0 : want2(1) ? 2 : want2(0) ? 1 : 0;
         if (window.__lodAt !== void 0) k = window.__lodAt;
-        Q2.k = k;
-      } else Q2.k = 0;
+        Q3.k = k;
+      } else Q3.k = 0;
       lodPut(R5, k);
-      Q2.now = k;
+      Q3.now = k;
     }
   };
   const sh = sun.shadow, up = sh.updateMatrices;
@@ -27953,7 +27953,7 @@ function shadowSetup2(R5) {
     (G3.get(k) || G3.set(k, []).get(k)).push(o);
   });
   shM = shM || {};
-  const out = [];
+  const out2 = [];
   for (const L of G3.values()) {
     const a = L[0], A = a.geometry.attributes;
     if (L.length < 2 || L.some((o2) => o2.geometry.attributes.skinIndex !== A.skinIndex || o2.geometry.attributes.skinWeight !== A.skinWeight || !o2.matrix.equals(a.matrix))) continue;
@@ -27969,12 +27969,12 @@ function shadowSetup2(R5) {
     o.castShadow = true;
     o.visible = false;
     a.parent.add(o);
-    out.push(o);
+    out2.push(o);
     L.forEach((x) => {
       x.castShadow = false;
     });
   }
-  R5.shadow = out.length ? out : null;
+  R5.shadow = out2.length ? out2 : null;
   lodHook();
 }
 var skinned = (R5) => {
@@ -28497,12 +28497,12 @@ function attachGLB(R5, p, hair) {
 var PT_K = 0.5;
 var HIP_K = 0.3;
 var PK2 = ["hips", "neck", "spine", "Ls", "Rs", "Le", "Re", "Lw", "Rw", "Lt", "Rt", "Lh", "Rh", "Lk", "Rk", "La", "Ra", "Lo", "Ro", "hipX", "chestX", "hLA", "hRA", "hLL", "hRL"];
-function frameQ(a, l, out) {
+function frameQ(a, l, out2) {
   RT.y.copy(a).normalize();
   RT.x.copy(l).addScaledVector(RT.y, -l.dot(RT.y)).normalize();
   RT.z.crossVectors(RT.x, RT.y);
   RT.m.makeBasis(RT.x, RT.y, RT.z);
-  return out.setFromRotationMatrix(RT.m);
+  return out2.setFromRotationMatrix(RT.m);
 }
 function retarget(R5) {
   const G3 = R5.glb;
@@ -29460,7 +29460,7 @@ function castTurn(q3, r, abs) {
   const o = { ...r, L: { ...r.L }, R: { ...r.R } };
   if (!csT) csInit();
   {
-    const Q2 = (a) => new csL.Quaternion(...a), h0 = Q2(q3.hq), h1 = Q2(r.hq), w = h0.clone().multiply(Q2(q3.lq)), t = h1.clone().multiply(h0.invert()).slerp(Q2(r.cq).multiply(Q2(q3.cq).invert()), 0.5);
+    const Q3 = (a) => new csL.Quaternion(...a), h0 = Q3(q3.hq), h1 = Q3(r.hq), w = h0.clone().multiply(Q3(q3.lq)), t = h1.clone().multiply(h0.invert()).slerp(Q3(r.cq).multiply(Q3(q3.cq).invert()), 0.5);
     o.lq = h1.clone().invert().multiply(t.multiply(w)).normalize().toArray();
   }
   for (const s of "LR") {
@@ -29501,7 +29501,7 @@ function castLib(THREE2, { W: W6, HIT, DATA }) {
     return t * t * (3 - 2 * t);
   };
   const HALF = [["shoulder", "upperArm"], ["elbow", "lowerArm"], ["hip", "upperLeg"], ["knee", "lowerLeg"], ["ankle", "foot"]];
-  const { PI } = Math, V3 = () => new THREE2.Vector3(), Q2 = () => new THREE2.Quaternion(), SIDES = [["L", 1], ["R", -1]], EX2 = ["smile", "joy", "round", "frown", "browUp", "sly", "open", "lookX", "lookY"], HIP0 = 387.7;
+  const { PI } = Math, V4 = () => new THREE2.Vector3(), Q3 = () => new THREE2.Quaternion(), SIDES = [["L", 1], ["R", -1]], EX2 = ["smile", "joy", "round", "frown", "browUp", "sly", "open", "lookX", "lookY"], HIP0 = 387.7;
   const unpack = (c) => {
     const b = atob(c.d), u = new Uint8Array(b.length);
     for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
@@ -29565,7 +29565,7 @@ function castLib(THREE2, { W: W6, HIT, DATA }) {
     };
   }
   const CLIPS = Object.fromEntries(Object.keys(DATA).map((k) => [k, { dur: DATA[k].n / DATA[k].fps, loop: !!DATA[k].loop, pose: sampler(k) }]));
-  const mv = (a, b, k) => a.map((v, i) => lerp2(v, b[i], k)), qa_ = Q2(), qb_ = Q2(), mq = (a, b, k) => qa_.set(...a).slerp(qb_.set(...b), k).toArray();
+  const mv = (a, b, k) => a.map((v, i) => lerp2(v, b[i], k)), qa_ = Q3(), qb_ = Q3(), mq = (a, b, k) => qa_.set(...a).slerp(qb_.set(...b), k).toArray();
   function mix(a, b, k) {
     const o = { hp: mv(a.hp, b.hp, k), hq: mq(a.hq, b.hq, k), cq: mq(a.cq, b.cq, k), nq: mq(a.nq, b.nq, k), lq: mq(a.lq, b.lq, k), expr: {}, speed: lerp2(a.speed, b.speed, k), cam: b.cam };
     for (const [s] of SIDES) {
@@ -29584,7 +29584,7 @@ function castLib(THREE2, { W: W6, HIT, DATA }) {
     for (const e of EX2) o.expr[e] = lerp2(a.expr[e], b.expr[e], k);
     return o;
   }
-  const [A, B2, C2, D3, E, P3, X2, ru, rl, tmp] = Array.from({ length: 10 }, V3), [qa, qb, qc, qd, H, K2, N, L_] = Array.from({ length: 8 }, Q2), ONE = Q2();
+  const [A, B2, C2, D3, E, P3, X2, ru, rl, tmp] = Array.from({ length: 10 }, V4), [qa2, qb, qc, qd, H, K2, N, L_] = Array.from({ length: 8 }, Q3), ONE = Q3();
   function leg(rig, s, goal, pole) {
     const up = rig.get("upperLeg" + s), lo = rig.get("lowerLeg" + s), F = rig.get("foot" + s);
     up.updateWorldMatrix(true, false);
@@ -29607,14 +29607,14 @@ function castLib(THREE2, { W: W6, HIT, DATA }) {
     base(ru, rl, qc);
     ru.copy(E).normalize();
     P3.copy(X2.crossVectors(D3, P3)).cross(ru).normalize();
-    base(ru, P3, qa);
-    qa.multiply(qc.invert());
+    base(ru, P3, qa2);
+    qa2.multiply(qc.invert());
     qb.setFromRotationMatrix(up.parent.matrixWorld).invert();
-    up.quaternion.copy(qb).multiply(qa);
+    up.quaternion.copy(qb).multiply(qa2);
     rl.copy(F.position).normalize();
-    X2.copy(C2).sub(E).normalize().applyQuaternion(qb.copy(qa).invert());
+    X2.copy(C2).sub(E).normalize().applyQuaternion(qb.copy(qa2).invert());
     lo.quaternion.setFromUnitVectors(rl, X2);
-    qa.multiply(lo.quaternion);
+    qa2.multiply(lo.quaternion);
   }
   const m1 = new THREE2.Matrix4(), HEELS = [[0, -62, -26], [2, -62, 14]], TOES = [[0, -7, 4], [1, -7, 32]];
   const hinges = (rig) => {
@@ -29661,18 +29661,18 @@ function castLib(THREE2, { W: W6, HIT, DATA }) {
     b.position.y += 10 * Math.max(0, c.rotation.z * m) + 5 * up;
     b.position.z += 5 * back;
   }
-  const w0 = V3(), w1 = V3(), ax = V3(), qw = Q2(), qp = Q2();
+  const w0 = V4(), w1 = V4(), ax = V4(), qw = Q3(), qp = Q3();
   function carry(up, from2, to) {
     w0.setFromMatrixPosition(up.matrixWorld);
     const a = B2.copy(from2).sub(w0).normalize(), b = w1.copy(to).sub(w0).normalize();
     qw.setFromUnitVectors(a, b);
     qp.setFromRotationMatrix(up.parent.matrixWorld);
-    up.quaternion.premultiply(qw.premultiply(qa.copy(qp).invert()).multiply(qp));
+    up.quaternion.premultiply(qw.premultiply(qa2.copy(qp).invert()).multiply(qp));
     up.updateWorldMatrix(false, true);
   }
-  const TRUNK = [["hips", -10, 60, 46, 34], ["hips", 22, 52, 40, 32], ["spine", 8, 43, 42, 29], ["chest", -8, 44, 44, 31], ["chest2", -14, 46, 34, 29]], G1 = V3(), G22 = V3(), G5 = V3(), G6 = V3();
+  const TRUNK = [["hips", -10, 60, 46, 34], ["hips", 22, 52, 40, 32], ["spine", 8, 43, 42, 29], ["chest", -8, 44, 44, 31], ["chest2", -14, 46, 34, 29]], G1 = V4(), G22 = V4(), G5 = V4(), G6 = V4();
   function clear(rig, s, m, dt) {
-    const up = rig.get("upperArm" + s), lo = rig.get("lowerArm" + s), hd = rig.get("hand" + s), fi = rig.get("f1b" + s), wide = rig.girth ? rig.girth[1] / 62 : 1, mem = (rig.push ||= { L: Q2(), R: Q2() })[s], start = qd.copy(up.quaternion).clone(), arms = rig.touch && rig.touch.arms, room = arms && arms.coat ? arms.room || 0 : 0, worn = arms && arms.coat && !rig.thick;
+    const up = rig.get("upperArm" + s), lo = rig.get("lowerArm" + s), hd = rig.get("hand" + s), fi = rig.get("f1b" + s), wide = rig.girth ? rig.girth[1] / 62 : 1, mem = (rig.push ||= { L: Q3(), R: Q3() })[s], start = qd.copy(up.quaternion).clone(), arms = rig.touch && rig.touch.arms, room = arms && arms.coat ? arms.room || 0 : 0, worn = arms && arms.coat && !rig.thick;
     for (let r = 0; r < 10; r++) {
       G1.setFromMatrixPosition(lo.matrixWorld);
       G22.setFromMatrixPosition(hd.matrixWorld);
@@ -29710,7 +29710,7 @@ function castLib(THREE2, { W: W6, HIT, DATA }) {
   }
   const spread2 = (rig, rel, list) => {
     for (const [n, k] of list) rig.get(n).quaternion.copy(ONE).slerp(rel, k);
-  }, near3 = V3(), mid = V3();
+  }, near3 = V4(), mid = V4();
   function apply(rig, p, v) {
     const root = rig.root, hip = rig.rest.hips[1], J = rig.hinge && rig.hinge.v === rig.version ? rig.hinge.o : (rig.hinge = { v: rig.version, o: hinges(rig) }).o;
     root.position.set(p.hp[0], p.hp[1] * lerp2(1, hip / HIP0, smooth(120, 330, p.hp[1])), p.hp[2]);
@@ -29750,7 +29750,7 @@ function castLib(THREE2, { W: W6, HIT, DATA }) {
       tmp.set(...g2.b).sub(B2);
       tmp.y += sole - low;
       leg(rig, s, tmp.clone(), v.set(...g2.k));
-      F.quaternion.copy(qa).invert().multiply(qd);
+      F.quaternion.copy(qa2).invert().multiply(qd);
       const sg = p.shrug || [0, 0, 0];
       rig.get("clavicle" + s).rotation.set(0, m * g2.cl[1], m * (g2.cl[0] + sg[0]), "YZX");
       rig.get("upperArm" + s).quaternion.set(...g2.uq);
@@ -29790,7 +29790,7 @@ function castLib(THREE2, { W: W6, HIT, DATA }) {
     helpers(rig);
     root.updateWorldMatrix(true, true);
   }
-  const paths = /* @__PURE__ */ new WeakMap(), at3 = V3(), tv = V3();
+  const paths = /* @__PURE__ */ new WeakMap(), at3 = V4(), tv = V4();
   function ballAt(rig, key, t, p) {
     if (p.ball.s < 0.02) return p;
     let m = paths.get(rig);
@@ -29855,9 +29855,9 @@ function castLib(THREE2, { W: W6, HIT, DATA }) {
       this.effort += (Math.min(1, Math.abs(p.speed) / 1300 + Math.max(0, p.hp[1] - 410) / 160) - this.effort) * (1 - Math.exp(-dt * (p.speed > 300 ? 0.5 : 0.12)));
       this.br += dt * 6.2832 * (0.25 + 0.45 * this.effort);
       const b = Math.sin(this.br), deep = (0.012 + 0.024 * this.effort) * up * this.amount;
-      qa.set(...p.cq);
-      X2.set(1, 0, 0).applyQuaternion(qa);
-      p.cq = qa.premultiply(qb.setFromAxisAngle(X2, -b * deep)).toArray();
+      qa2.set(...p.cq);
+      X2.set(1, 0, 0).applyQuaternion(qa2);
+      p.cq = qa2.premultiply(qb.setFromAxisAngle(X2, -b * deep)).toArray();
       p.nq = qb.setFromAxisAngle(X2, b * deep * 0.3).multiply(qc.set(...p.nq)).toArray();
       p.shrug = [b * (0.014 + 0.03 * this.effort) * up, 0, 0];
     }
@@ -29963,7 +29963,7 @@ function castBlend(C2, q3, dt, cut, len, dy) {
     C2.il = 0.1;
     return q3;
   }
-  const { D: D3, V: V3, O, W: W6, P: P3 } = C2;
+  const { D: D3, V: V4, O, W: W6, P: P3 } = C2;
   if (dy) D3[3] -= dy;
   for (const b of [...CA_QS, 20, 24, 20 + caSide, 24 + caSide]) {
     let d = 0;
@@ -29976,7 +29976,7 @@ function castBlend(C2, q3, dt, cut, len, dy) {
     C2.zf = [20 + 4, 20 + caSide + 4].map((b, i) => caFwd([D3[b], D3[b + 1], D3[b + 2], D3[b + 3]], i ? -1 : 1));
     for (let i = 0; i < N; i++) {
       O[i] = D3[i] - T[i];
-      const w = V3[i], m = 2.6 * Math.abs(O[i]) / C2.il;
+      const w = V4[i], m = 2.6 * Math.abs(O[i]) / C2.il;
       W6[i] = O[i] * w < 0 ? clamp(w, -m, m) : w * 0.35;
     }
   }
@@ -29989,7 +29989,7 @@ function castBlend(C2, q3, dt, cut, len, dy) {
   }
   const iv = 1 / Math.max(dt, 1e-3);
   for (let i = 0; i < N; i++) {
-    V3[i] = (P3[i] - D3[i]) * iv;
+    V4[i] = (P3[i] - D3[i]) * iv;
     D3[i] = P3[i];
   }
   if (!(x < 1)) return q3;
@@ -29997,11 +29997,11 @@ function castBlend(C2, q3, dt, cut, len, dy) {
   ["L", "R"].forEach((s, i) => {
     const m = i ? -1 : 1, z = caFwd(r[s].uq, m), lo = Math.min(-0.25, C2.zf ? C2.zf[i] : -1, lerp(caFwd(q3[s].uq, m), -0.25, bmSmooth(0.1, 0.5, caUp(r[s].uq, m) - caUp(q3[s].uq, m))));
     if (z < lo - 1e-3) {
-      const { a, b, q: Q2 } = C2;
-      a.set(CS_REF[0] * m, CS_REF[1], CS_REF[2]).applyQuaternion(Q2.set(...r[s].uq)).normalize();
+      const { a, b, q: Q3 } = C2;
+      a.set(CS_REF[0] * m, CS_REF[1], CS_REF[2]).applyQuaternion(Q3.set(...r[s].uq)).normalize();
       const k = Math.sqrt(Math.max(0, 1 - lo * lo) / Math.max(1e-4, 1 - a.z * a.z));
       b.set(a.x * k, a.y * k, lo).normalize();
-      r[s].uq = Q2.setFromUnitVectors(a, b).multiply(C2.q2.set(...r[s].uq)).toArray();
+      r[s].uq = Q3.setFromUnitVectors(a, b).multiply(C2.q2.set(...r[s].uq)).toArray();
     }
   });
   for (const s of "LR") {
@@ -30275,7 +30275,7 @@ function castDrive(p, R5, dt, s) {
     M2.gm.am = own ? mv.al.am : 1;
     M2.gm.tp = own ? mv.al.tp : 1;
   }
-  const GM = gmStep(M2, p, R5, dt), hold = WORLD.state === "serve" && WORLD.server === p && !WORLD.ball.toss, flip2 = /^spike|^serve/.test(k) && !hitHand(p);
+  const GM = gmStep(M2, p, R5, dt), hold = WORLD.state === "serve" && WORLD.server === p && !WORLD.ball.toss, flip3 = /^spike|^serve/.test(k) && !hitHand(p);
   let q3, hop = false;
   R5.hh = hold ? (hitHand(p) ? C2.real : !C2.real) ? "R" : "L" : null;
   M2.mt = s.run && s.sp > 0.35 ? (M2.k && M2.k !== "loco" && !/^(stand|serve|bump|set|dive)/.test(M2.k) && !(M2.mt > 0) ? 1 : M2.mt || 0) + dt : 0;
@@ -30294,8 +30294,8 @@ function castDrive(p, R5, dt, s) {
       q3 = castLoco(Y, R5, s.sp, 0, Kw, hold);
     }
     if (hold) {
-      const V3 = bmClip(bmHoldClip(p));
-      let h2 = castPose(V3, V3.toss - 0.3);
+      const V4 = bmClip(bmHoldClip(p));
+      let h2 = castPose(V4, V4.toss - 0.3);
       if (!hitHand(p)) h2 = castMirror(h2);
       q3 = { ...q3, cq: caQ(q3.cq, h2.cq, 0.5) };
       for (const S2 of "LR") {
@@ -30316,7 +30316,7 @@ function castDrive(p, R5, dt, s) {
       q3 = { ...q3, hp: u(q3.hp), L: { ...q3.L, w: u(q3.L.w), b: u(q3.L.b) }, R: { ...q3.R, w: u(q3.R.w), b: u(q3.R.b) } };
     }
     if (s.air) q3.lf = caLift(L, t);
-    if (flip2) q3 = castMirror(q3);
+    if (flip3) q3 = castMirror(q3);
     if (L.down !== void 0 && !s.air && t > L.down && s.run && s.sp > 0.9) q3 = castMix(q3, castLoco(Y, R5, s.sp, M2.gd ?? dt, Kw), bmSmooth(p.human ? 0.13 : 0.18, p.human ? 0.36 : 0.46, t - L.down) * bmSmooth(0.9, 2.4, s.sp));
     else Y.lt = 0;
     if (M2.jl != null && /^set/.test(k)) {
@@ -30372,10 +30372,10 @@ var TS_FADE = 0.25, TS_MAX = 0.1;
 var tsV = null;
 var tsS = (x) => x * x * (3 - 2 * x);
 var tsTurn = (b, q3) => {
-  const { P: P3, Q: Q2 } = tsV;
+  const { P: P3, Q: Q3 } = tsV;
   b.parent.getWorldQuaternion(P3);
-  b.getWorldQuaternion(Q2).premultiply(q3);
-  b.quaternion.copy(P3.invert()).multiply(Q2);
+  b.getWorldQuaternion(Q3).premultiply(q3);
+  b.quaternion.copy(P3.invert()).multiply(Q3);
   b.updateMatrixWorld(true);
 };
 function tsReach(u, f, h, T) {
@@ -30521,9 +30521,9 @@ function armClear(p, R5, dt) {
     CLR_.p.multiplyScalar(1 / L);
     CLR_.q.setFromUnitVectors(CLR_.p, CLR_.w);
     up.parent.getWorldQuaternion(CLR_.pq);
-    const Q2 = up.quaternion;
+    const Q3 = up.quaternion;
     CLR_.q.multiply(CLR_.pq);
-    Q2.premultiply(CLR_.q).premultiply(CLR_.pq.invert());
+    Q3.premultiply(CLR_.q).premultiply(CLR_.pq.invert());
     up.updateMatrixWorld(true);
   }
 }
@@ -30720,19 +30720,67 @@ function pvInit() {
   }
   PV.sc.add(fl);
   PV.fl = fl;
-  PV.cam = new TH.PerspectiveCamera(30, 1, 0.05, 50);
+  PV.cam = new TH.PerspectiveCamera(PV_FOV, 1, 0.05, 50);
   PV.rt = new TH.WebGLRenderTarget(512, 512);
   c.addEventListener("pointerdown", (e) => {
     PV.drag = e.clientX;
+    PV.far = 0;
     c.setPointerCapture(e.pointerId);
   });
   c.addEventListener("pointermove", (e) => {
     if (PV.drag !== null) {
+      PV.far += Math.abs(e.clientX - PV.drag);
       PV.orbit -= (e.clientX - PV.drag) * 0.01;
       PV.drag = e.clientX;
     }
   });
-  c.addEventListener("pointerup", () => PV.drag = null);
+  c.addEventListener("pointerup", () => {
+    if (PV.drag !== null && PV.far < 6 && PV.act) PV.act.pick();
+    PV.drag = null;
+  });
+  c.addEventListener("pointercancel", () => PV.drag = null);
+}
+var PV_FOV = 23, PV_MIN = 1.8;
+function pvAct() {
+  PV.act = null;
+  if (!PV.rig) return;
+  const a = PV.make && PV.make(PV.rig, PV.p);
+  if (!a || !a.ok) return;
+  a.still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  PV.act = a;
+  a.pick();
+  if (PV.ball) PV.ball.visible = false;
+}
+function pvMakeBall() {
+  PV.ball = new TH.Mesh(ballGeo(1, 10), new TH.MeshPhongMaterial({ map: bTex, shininess: 18, specular: new TH.Color("#2a2a2a"), emissive: new TH.Color("#2a2a2a") }));
+  PV.ball.add(new TH.Mesh(ballGeo(1.05, 8), OUTM));
+  PV.sc.add(PV.ball);
+}
+function pvBall() {
+  const b = PV.act && PV.act.ball;
+  if (b && b.on && !PV.ball) pvMakeBall();
+  const m = PV.ball;
+  if (!m) return;
+  m.visible = !!b && b.on && PV.rig.g.visible;
+  if (!m.visible) return;
+  m.position.copy(b.p);
+  m.scale.setScalar(b.r);
+  m.rotation.set(0, b.spin, 0.35, "ZYX");
+}
+function pvFree() {
+  if (!PV.rend) return;
+  if (PV.rig) dropRig(PV.rig, PV.sc);
+  PV.rig = PV.act = PV.p = null;
+  PV.role = null;
+  if (PV.ball) {
+    PV.sc.remove(PV.ball);
+    PV.ball.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+    });
+    PV.ball.material.dispose();
+    PV.ball = null;
+  }
+  PV.rend.renderLists.dispose();
 }
 var mine = (r, cid) => r === prep.role && cid === "__me" && profCur();
 var pvFace = (r) => {
@@ -30825,6 +30873,7 @@ function pvRig() {
     PV.wait = w ? art ? 40 : 6 : 0;
     PV.rig.g.visible = !PV.wait;
   }
+  pvAct();
   PV.src = SKINS[PV.p.skinId] && SKINS[PV.p.skinId].gltf || null;
 }
 function pvPose(p, R5, dt) {
@@ -30876,14 +30925,14 @@ function pvThumb(r, cid, sid) {
   const g2 = cv.getContext("2d"), im = g2.createImageData(512, 512);
   for (let y = 0; y < 512; y++) im.data.set(px.subarray((511 - y) * 2048, (512 - y) * 2048), y * 2048);
   g2.putImageData(im, 0, 0);
-  const sm = document.createElement("canvas");
-  sm.width = sm.height = 256;
+  const sm2 = document.createElement("canvas");
+  sm2.width = sm2.height = 256;
   {
-    const q3 = sm.getContext("2d");
+    const q3 = sm2.getContext("2d");
     q3.imageSmoothingQuality = "high";
     q3.drawImage(cv, 0, 0, 256, 256);
   }
-  PV.thumbs[sid] = sm.toDataURL("image/jpeg", 0.9);
+  PV.thumbs[sid] = sm2.toDataURL("image/jpeg", 0.9);
   document.querySelectorAll(`img[data-th="${sid}"]`).forEach((img) => {
     img.src = PV.thumbs[sid];
     img.hidden = false;
@@ -30893,7 +30942,11 @@ function pvThumb(r, cid, sid) {
   return true;
 }
 function pvFrame(dt) {
-  if (!PV.rend || $("vPrep").hidden && $("vStage").hidden) return;
+  if (!PV.rend) return;
+  if ($("vPrep").hidden && $("vStage").hidden) {
+    if (PV.rig) pvFree();
+    return;
+  }
   const c = $("pView"), w = c.clientWidth, h = c.clientHeight;
   if (!w) return;
   if (PV.rend._w !== w || PV.rend._h !== h) {
@@ -30918,21 +30971,32 @@ function pvFrame(dt) {
     if (PV.wait <= 0) {
       PV.rig.g.visible = true;
       pvHold(false);
+      if (PV.act) PV.act.pick();
     } else if (pvSkinOf(PV.role, PV.cid) !== PV.p.skinId) {
       pvRig();
       return;
     }
   }
   PV.t = (PV.t || 0) + dt;
+  const A = PV.act, home = A && A.S.cam || 0;
   if (PV.drag !== null) PV.idle = 0;
   else {
     PV.idle = (PV.idle || 0) + dt;
-    if (PV.idle > 2.5) PV.orbit += (0.38 * Math.sin(PV.t * 0.45) - PV.orbit) * Math.min(1, dt * 1.2);
+    if (PV.idle > 2.5 && !(A && A.act)) PV.orbit += (home + 0.26 * Math.sin(PV.t * 0.45) - PV.orbit) * Math.min(1, dt * 1.2);
   }
-  const nar = w / h < 0.8, dd = nar ? 5.8 : 4.05;
-  PV.cam.position.set(Math.sin(PV.orbit) * dd, 1.12, Math.cos(PV.orbit) * dd);
-  PV.cam.lookAt(0, 0.9, 0);
-  pvPose(PV.p, PV.rig, dt);
+  const G3 = PV.rig.glb, H = G3 && G3.body ? G3.body.top * G3.body.u * G3.m.scale.x : 1.78, hi2 = A && A.ball.on ? Math.max(H, A.ball.p.y + A.ball.r) : H;
+  PV.hi = PV.hs !== PV.rig ? hi2 : PV.hi + (hi2 - PV.hi) * Math.min(1, dt * 3);
+  PV.hs = PV.rig;
+  const T = Math.tan(PV_FOV * Math.PI / 360), top = Math.max(PV_MIN, PV.hi) + 0.1, bf = w < 640 ? 60 / h : 0.05, bot = -top * bf / (1 - bf), dd = Math.max((top - bot) / 2 / T, 0.56 / T / PV.cam.aspect), cy = (top + bot) / 2;
+  PV.cam.position.set(Math.sin(PV.orbit) * dd, cy + 0.1, Math.cos(PV.orbit) * dd);
+  PV.cam.lookAt(0, cy, 0);
+  if (A) {
+    const o = Math.atan2(Math.sin(PV.orbit), Math.cos(PV.orbit)), k = Math.abs(o);
+    A.lookTo = Math.max(-22, Math.min(22, o * 57.3)) * Math.max(0, Math.min(1, (2.2 - k) / 0.9));
+    A.update(Math.min(dt, 0.05));
+    A.finish(dt);
+    pvBall();
+  } else pvPose(PV.p, PV.rig, dt);
   PV.rend.render(PV.sc, PV.cam);
 }
 
@@ -31049,13 +31113,13 @@ var tailRow = (y) => 85 + (1.57 - y) / 237e-5;
 var tailG = {};
 function tailGeo(kind) {
   if (tailG[kind]) return tailG[kind];
-  const P3 = [], N = [], C2 = [], T = [], A = [], E = [], I = [], sm = (a2, b, x) => {
+  const P3 = [], N = [], C2 = [], T = [], A = [], E = [], I = [], sm2 = (a2, b, x) => {
     const t = Math.min(1, Math.max(0, (x - a2) / (b - a2)));
     return t * t * (3 - 2 * t);
   };
   let sd2 = 7;
   const rnd2 = () => (sd2 = sd2 * 16807 % 2147483647) / 2147483647;
-  const V3 = (x, y, z) => new TH.Vector3(x, y, z), put3 = (p, n2, c2, t, a2, e) => {
+  const V32 = (x, y, z) => new TH.Vector3(x, y, z), put3 = (p, n2, c2, t, a2, e) => {
     P3.push(p.x, p.y, p.z);
     N.push(n2.x, n2.y, n2.z);
     C2.push(...c2);
@@ -31069,7 +31133,7 @@ function tailGeo(kind) {
     for (let k = 0; k <= K2; k++) {
       const t = k / K2, p = pts[k], tg2 = pts[Math.min(K2, k + 1)].clone().sub(pts[Math.max(0, k - 1)]).normalize(), n2 = outAt(p, t);
       n2.addScaledVector(tg2, -n2.dot(tg2)).normalize();
-      const sd22 = tg2.clone().cross(n2).normalize(), w = w0 * (root + (1 - root) * sm(0, 0.3, t)) * Math.pow(Math.max(0, 1 - Math.pow(t, 2.6)), 0.85) + 3e-4, sat = sat0 + (sat1 - sat0) * sm(0.3, 0.95, t), c2 = [1, 1 - sat, 1 - sat * 0.8];
+      const sd22 = tg2.clone().cross(n2).normalize(), w = w0 * (root + (1 - root) * sm2(0, 0.3, t)) * Math.pow(Math.max(0, 1 - Math.pow(t, 2.6)), 0.85) + 3e-4, sat = sat0 + (sat1 - sat0) * sm2(0.3, 0.95, t), c2 = [1, 1 - sat, 1 - sat * 0.8];
       for (const q4 of [-1, -0.5, 0, 0.5, 1]) {
         const pp = p.clone().addScaledVector(sd22, q4 * w).addScaledVector(n2, -0.3 * w * q4 * q4), nn = n2.clone().addScaledVector(sd22, q4 * 0.7).normalize();
         put3(pp, nn, c2, c2.map((x) => x * 0.78), [2, tailRow(pp.y), 0, 1.05 * (t < 0.97 ? 1 : 0.4)], [id, q4, 0.16 + 0.84 * t, side]);
@@ -31081,19 +31145,19 @@ function tailGeo(kind) {
     }
   };
   if (kind === "flip") for (let m = 3; m < 14; m++) {
-    const a2 = (-128 + m * 16) * Math.PI / 180 + (rnd2() - 0.5) * 0.08, hi2 = m % 2, d2 = V3(-Math.sin(a2), 0, -Math.cos(a2)), y0 = 1.555 + 0.012 * rnd2() + (hi2 ? 0.012 : 0), y1 = 1.462 + 0.014 * rnd2() + (hi2 ? 0.028 : 0), r12 = 0.036 + 0.016 * rnd2(), pts = [];
+    const a2 = (-128 + m * 16) * Math.PI / 180 + (rnd2() - 0.5) * 0.08, hi2 = m % 2, d2 = V32(-Math.sin(a2), 0, -Math.cos(a2)), y0 = 1.555 + 0.012 * rnd2() + (hi2 ? 0.012 : 0), y1 = 1.462 + 0.014 * rnd2() + (hi2 ? 0.028 : 0), r12 = 0.036 + 0.016 * rnd2(), pts = [];
     for (let k = 0; k <= 14; k++) {
-      const t = k / 14, y = y0 + (y1 - y0) * Math.sin(t * 1.75) / Math.sin(1.57), r = 0.088 + 0.03 * sm(0, 0.55, t) + r12 * Math.pow(t, 2.2);
-      pts.push(V3(d2.x * r * 0.98 - 4e-3, y, d2.z * r * 1.08 - 0.014));
+      const t = k / 14, y = y0 + (y1 - y0) * Math.sin(t * 1.75) / Math.sin(1.57), r = 0.088 + 0.03 * sm2(0, 0.55, t) + r12 * Math.pow(t, 2.2);
+      pts.push(V32(d2.x * r * 0.98 - 4e-3, y, d2.z * r * 1.08 - 0.014));
     }
-    strip(pts, () => d2.clone().add(V3(0, 0.25, 0)), 0.0165 + 4e-3 * rnd2(), 0.05 + 0.9 * rnd2(), m % 2 ? 1 : -1, hi2 ? 0.12 : 0.16, hi2 ? 0.24 : 0.5, 0.4);
+    strip(pts, () => d2.clone().add(V32(0, 0.25, 0)), 0.0165 + 4e-3 * rnd2(), 0.05 + 0.9 * rnd2(), m % 2 ? 1 : -1, hi2 ? 0.12 : 0.16, hi2 ? 0.24 : 0.5, 0.4);
   }
   const path = (L, t) => {
     const x = t * (L.length - 1), i = Math.min(L.length - 2, Math.floor(x)), u = x - i, p = (q4) => L[Math.min(L.length - 1, Math.max(0, q4))], r = [0, 1, 2].map((k) => {
       const a2 = p(i - 1)[k], b = p(i)[k], c2 = p(i + 1)[k], d2 = p(i + 2)[k];
       return b + 0.5 * u * (c2 - a2 + u * (2 * a2 - 5 * b + 4 * c2 - d2 + u * (3 * (b - c2) + d2 - a2)));
     });
-    return V3(...r);
+    return V32(...r);
   };
   if (kind === "front") for (const s of [-1, 1]) for (let m = 0; m < 4; m++) {
     const dx = [0, 7e-3, -8e-3, 2e-3][m], dz = [0, 8e-3, 4e-3, -7e-3][m], e = [0, 0.022, 0.012, 0.034][m], L = [[0.094, 1.56, -4e-3], [0.103, 1.5, 4e-3], [0.1, 1.44, 0.014], [0.09, 1.385, 0.036], [0.083, 1.335 + e * 0.6, 0.07], [0.076, 1.285 + e, 0.1]], pts = [];
@@ -31103,7 +31167,7 @@ function tailGeo(kind) {
       p.z += dz + 4e-3 * t;
       pts.push(p);
     }
-    strip(pts, (p, t) => V3(s * (1 - 0.6 * t), 0.1, 0.25 + 0.75 * t), [0.0135, 0.0105, 95e-4, 7e-3][m], 0.05 + 0.9 * rnd2(), m % 2 ? 1 : -1, 0.12, 0.34, 0.45);
+    strip(pts, (p, t) => V32(s * (1 - 0.6 * t), 0.1, 0.25 + 0.75 * t), [0.0135, 0.0105, 95e-4, 7e-3][m], 0.05 + 0.9 * rnd2(), m % 2 ? 1 : -1, 0.12, 0.34, 0.45);
   }
   if (kind === "braid") {
     const L = [[0.074, 1.5, -0.045], [0.092, 1.445, -0.022], [0.097, 1.392, 8e-3], [0.098, 1.34, 0.052], [0.098, 1.285, 0.088], [0.094, 1.225, 0.124], [0.088, 1.165, 0.13]], NB = 12, ell = (c2, ax, bx, cx, ra, rb, rc, id, side) => {
@@ -31121,12 +31185,12 @@ function tailGeo(kind) {
       }
     };
     for (let k = 0; k < NB; k++) {
-      const t = (k + 0.35) / NB * 0.93, p = path(L, t), tg3 = path(L, Math.min(1, t + 0.02)).sub(path(L, Math.max(0, t - 0.02))).normalize(), fr2 = V3(0.35, 0.15, 1);
+      const t = (k + 0.35) / NB * 0.93, p = path(L, t), tg3 = path(L, Math.min(1, t + 0.02)).sub(path(L, Math.max(0, t - 0.02))).normalize(), fr2 = V32(0.35, 0.15, 1);
       fr2.addScaledVector(tg3, -fr2.dot(tg3)).normalize();
       const sd4 = tg3.clone().cross(fr2).normalize(), z = k % 2 ? 1 : -1, sc2 = 1 - 0.38 * t, ax = tg3.clone().addScaledVector(sd4, -z * 0.62).normalize(), bx = ax.clone().cross(fr2).normalize();
       ell(p.clone().addScaledVector(sd4, z * 0.01 * sc2).addScaledVector(fr2, 3e-3), ax, bx, fr2, 0.031 * sc2, 0.0195 * sc2, 0.0175 * sc2, 0.05 + 0.9 * rnd2(), z);
     }
-    const e = path(L, 0.95), tg2 = path(L, 1).sub(path(L, 0.9)).normalize(), fr = V3(0.2, 0.1, 1).normalize(), sd3 = tg2.clone().cross(fr).normalize();
+    const e = path(L, 0.95), tg2 = path(L, 1).sub(path(L, 0.9)).normalize(), fr = V32(0.2, 0.1, 1).normalize(), sd3 = tg2.clone().cross(fr).normalize();
     {
       const b = P3.length / 3, R5 = 14, r = 6;
       for (let i = 0; i <= R5; i++) {
@@ -31151,12 +31215,12 @@ function tailGeo(kind) {
     }
   }
   if (kind === "twin") for (const s of [-1, 1]) {
-    const tie = V3(s * 0.094, 1.606, -0.018), out = V3(s * 0.86, 0.42, -0.28).normalize();
-    const u = V3(0, 1, 0).cross(out).normalize(), v = out.clone().cross(u).normalize(), R5 = 20, r = 8, b = P3.length / 3;
+    const tie = V32(s * 0.094, 1.606, -0.018), out2 = V32(s * 0.86, 0.42, -0.28).normalize();
+    const u = V32(0, 1, 0).cross(out2).normalize(), v = out2.clone().cross(u).normalize(), R5 = 20, r = 8, b = P3.length / 3;
     for (let i = 0; i <= R5; i++) {
       const a2 = i / R5 * Math.PI * 2, rad = 0.0185 + 22e-4 * Math.sin(a2 * 7), d2 = u.clone().multiplyScalar(Math.cos(a2)).addScaledVector(v, Math.sin(a2));
       for (let k = 0; k <= r; k++) {
-        const q4 = k / r * Math.PI * 2, n2 = d2.clone().multiplyScalar(Math.cos(q4)).addScaledVector(out, Math.sin(q4)), p = tie.clone().addScaledVector(out, 4e-3).addScaledVector(d2, rad).addScaledVector(n2, 85e-4 + 1e-3 * Math.sin(a2 * 7));
+        const q4 = k / r * Math.PI * 2, n2 = d2.clone().multiplyScalar(Math.cos(q4)).addScaledVector(out2, Math.sin(q4)), p = tie.clone().addScaledVector(out2, 4e-3).addScaledVector(d2, rad).addScaledVector(n2, 85e-4 + 1e-3 * Math.sin(a2 * 7));
         put3(p, n2, [0.95, 0.96, 1], [0.74, 0.77, 0.88], [0, tailRow(p.y), 0, 1], [0, 0, 0, 0]);
       }
     }
@@ -31166,18 +31230,18 @@ function tailGeo(kind) {
     }
     const L = 17;
     for (let m = 0; m < L; m++) {
-      const inner = m >= 11, a2 = m % 11 / 11 * Math.PI * 2 + (inner ? 0.3 : 0), ring3 = inner ? 0.45 : 1, sp2 = u.clone().multiplyScalar(Math.cos(a2)).addScaledVector(v, Math.sin(a2)), len = 0.142 + 0.026 * rnd2() + (inner ? 0.012 : 0), id = 0.05 + 0.9 * rnd2(), w0 = (inner ? 0.017 : 0.0205) * (0.9 + 0.25 * rnd2()), K2 = 16, pts = [], mid = tie.clone().addScaledVector(out, 0.036).add(V3(0, -0.055, 0));
+      const inner = m >= 11, a2 = m % 11 / 11 * Math.PI * 2 + (inner ? 0.3 : 0), ring3 = inner ? 0.45 : 1, sp2 = u.clone().multiplyScalar(Math.cos(a2)).addScaledVector(v, Math.sin(a2)), len = 0.142 + 0.026 * rnd2() + (inner ? 0.012 : 0), id = 0.05 + 0.9 * rnd2(), w0 = (inner ? 0.017 : 0.0205) * (0.9 + 0.25 * rnd2()), K2 = 16, pts = [], mid = tie.clone().addScaledVector(out2, 0.036).add(V32(0, -0.055, 0));
       for (let k = 0; k <= K2; k++) {
         const t = k / K2, puff = Math.sin(Math.min(1, t * 1.12) * Math.PI * 0.86);
-        const p = tie.clone().addScaledVector(out, 0.012 + 0.034 * sm(0, 0.38, t)).add(V3(s * (0.01 * Math.sin(t * 3) + 0.016 * sm(0.7, 1, t) * (1 + 0.8 * Math.cos(a2 * 2))), 0.02 * Math.sin(Math.min(1, t * 2.4) * Math.PI) * 0.6 - len * Math.pow(t, 1.35), 0));
-        p.addScaledVector(V3(sp2.x, sp2.y * 0.25, sp2.z), ring3 * (8e-3 + 0.036 * puff + 6e-3 * sm(0.75, 1, t)));
+        const p = tie.clone().addScaledVector(out2, 0.012 + 0.034 * sm2(0, 0.38, t)).add(V32(s * (0.01 * Math.sin(t * 3) + 0.016 * sm2(0.7, 1, t) * (1 + 0.8 * Math.cos(a2 * 2))), 0.02 * Math.sin(Math.min(1, t * 2.4) * Math.PI) * 0.6 - len * Math.pow(t, 1.35), 0));
+        p.addScaledVector(V32(sp2.x, sp2.y * 0.25, sp2.z), ring3 * (8e-3 + 0.036 * puff + 6e-3 * sm2(0.75, 1, t)));
         pts.push(p);
       }
       const b2 = P3.length / 3, U = [-1, -0.5, 0, 0.5, 1];
       for (let k = 0; k <= K2; k++) {
         const t = k / K2, p = pts[k], tg2 = pts[Math.min(K2, k + 1)].clone().sub(pts[Math.max(0, k - 1)]).normalize(), n0 = p.clone().sub(mid.clone().setY(p.y * 0.7 + mid.y * 0.3));
-        if (n0.lengthSq() < 1e-7) n0.copy(out);
-        const n2 = n0.addScaledVector(tg2, -n0.dot(tg2)).normalize(), sd22 = tg2.clone().cross(n2).normalize(), w = w0 * (0.35 + 0.65 * sm(0, 0.3, t)) * Math.pow(Math.max(0, 1 - Math.pow(t, 3.2)), 0.8) + 3e-4, sat = 0.18 + 0.34 * sm(0.35, 0.95, t) + (inner ? 0.12 : 0), c2 = [1, 1 - sat, 1 - sat * 0.8];
+        if (n0.lengthSq() < 1e-7) n0.copy(out2);
+        const n2 = n0.addScaledVector(tg2, -n0.dot(tg2)).normalize(), sd22 = tg2.clone().cross(n2).normalize(), w = w0 * (0.35 + 0.65 * sm2(0, 0.3, t)) * Math.pow(Math.max(0, 1 - Math.pow(t, 3.2)), 0.8) + 3e-4, sat = 0.18 + 0.34 * sm2(0.35, 0.95, t) + (inner ? 0.12 : 0), c2 = [1, 1 - sat, 1 - sat * 0.8];
         for (const q4 of U) {
           const pp = p.clone().addScaledVector(sd22, q4 * w).addScaledVector(n2, -0.32 * w * q4 * q4), nn = n2.clone().addScaledVector(sd22, q4 * 0.75).normalize();
           put3(pp, nn, c2, c2.map((x) => x * 0.78), [2, tailRow(pp.y), 0, 1.05 * (t < 0.97 ? 1 : 0.4)], [id, q4, 0.16 + 0.84 * t, m % 2 ? 1 : -1]);
@@ -31193,7 +31257,7 @@ function tailGeo(kind) {
   const g2 = new TH.BufferGeometry(), n = P3.length / 3;
   for (const [k, a2, z] of [["position", P3, 3], ["normal", N, 3], ["aCol", C2, 3], ["aTint", T, 3], ["aAux", A, 4], ["aEx", E, 4]]) g2.setAttribute(k, new TH.BufferAttribute(new Float32Array(a2), z));
   g2.setIndex(I);
-  const J = g2.index.array, a = V3(), c = V3(), d = V3(), q3 = V3();
+  const J = g2.index.array, a = V32(), c = V32(), d = V32(), q3 = V32();
   for (let f = 0; f < J.length; f += 3) {
     a.fromArray(P3, J[f] * 3);
     c.fromArray(P3, J[f + 1] * 3).sub(a);
@@ -31520,8 +31584,8 @@ function plainTex(sc2) {
 async function loadBuiltins() {
   for (const r of SK_ROLES) if (OFF_COURT.includes(prep.skins[r]) && !(prep.skinPin && prep.skinPin[r]) && CHAR_SKIN[prep.chars[r]]) prep.skins[r] = CHAR_SKIN[prep.chars[r]];
   for (const b of TEMP_SKINS) if (b.ch) wearChar(b);
-  const pf = profCur(), use = new Set([pf && (pf.skin || CHAR_SKIN[pf.look]), prep.skins[prep.role], ...Object.values(prep.skins || {}), ...SK_ROLES.map(mateSkin), ...Object.values(OPP_SKIN)].filter((id) => [...BUILTIN, ...TEMP_SKINS].some((b) => b.id === id))), Q2 = [...use], rank = (b) => {
-    const i = Q2.indexOf(b.id);
+  const pf = profCur(), use = new Set([pf && (pf.skin || CHAR_SKIN[pf.look]), prep.skins[prep.role], ...Object.values(prep.skins || {}), ...SK_ROLES.map(mateSkin), ...Object.values(OPP_SKIN)].filter((id) => [...BUILTIN, ...TEMP_SKINS].some((b) => b.id === id))), Q3 = [...use], rank = (b) => {
+    const i = Q3.indexOf(b.id);
     return i < 0 ? 99 : i;
   }, L = [...BUILTIN, ...TEMP_SKINS].sort((a, b) => rank(a) - rank(b));
   let up = 0;
@@ -32479,7 +32543,7 @@ function fpMode(h) {
 }
 function fpTrack(h, hx, hz, hy, dt) {
   const m = fpMode(h), B2 = WORLD.ball, lv = S.fpTrack === void 0 ? 1 : +S.fpTrack, side = -sd(h.team);
-  const track = m === "atk" ? lv >= 1 : m === "ball" ? lv >= 2 : false, dy = CAMC.camYawT - FPT.ly, dp = CAMC.camPitchT - FPT.lp;
+  const track2 = m === "atk" ? lv >= 1 : m === "ball" ? lv >= 2 : false, dy = CAMC.camYawT - FPT.ly, dp = CAMC.camPitchT - FPT.lp;
   const air = h.y > 0.12;
   if (m !== FPT.was) {
     FPT.was = m;
@@ -32491,8 +32555,8 @@ function fpTrack(h, hx, hz, hy, dt) {
   }
   if (!air) FPT.free = false;
   else if (m === "atk" && Math.abs(dy) + Math.abs(dp) > 3e-3) FPT.free = true;
-  FPT.on = m === "atk" && track && !FPT.free;
-  if (track && (m === "atk" ? !FPT.free : performance.now() - (CAMC.manT || 0) > 800)) {
+  FPT.on = m === "atk" && track2 && !FPT.free;
+  if (track2 && (m === "atk" ? !FPT.free : performance.now() - (CAMC.manT || 0) > 800)) {
     if (FPT.on && !air) {
       CAMC.camYawT = FPT.ly;
       CAMC.camPitchT = FPT.lp;
@@ -35540,9 +35604,589 @@ function drawHUD$fn() {
   drawNetTags(g2, cw, ch, sc2);
 }
 
+// src/data/showPose.js
+var hangL = { at: "chest2", w: [80, -150, 16], e: [0.35, -0.1, -0.93], d: [-0.05, -0.96, 0.26], p: [-0.93, -0.05, -0.36], g: [0.5, 0] };
+var hangR = { at: "chest2", w: [-80, -150, 16], e: [-0.35, -0.1, -0.93], d: [0.05, -0.96, 0.26], p: [0.93, -0.05, -0.36], g: [0.5, 0] };
+var out = (h, x) => ({ ...h, w: [x, h.w[1], h.w[2]] });
+var hipR = { at: "hips", w: [-83, 46, 43], e: [-0.94, 0.08, -0.34], d: [0.77, -0.54, 0.33], p: [0.52, 0.18, -0.84], g: [0.3, 0] };
+var foldL = (z) => ({ at: "chest2", w: [-24, -58, 77 + z], e: [0.8, -0.48, 0.42], d: [-0.86, 0.3, -0.4], p: [-0.4, 0.05, -0.9], g: [0.35, 0], th: 1 }), foldR = (z) => ({ at: "chest2", w: [33, -38, 102 + z], e: [-0.8, -0.5, 0.3], d: [0.8, 0.26, -0.54], p: [-0.54, -0.05, -0.84], g: [0.5, 0], th: 1 });
+var pickBase = { len: 1.15, face: [[0, "joy"]], keys: [{ t: 0.13, hp: [0, -15, 3], c: [5, 0, 0], n: [7, 0, 0] }, { t: 0.36, hp: [0, 3, 8], h: [-1, 0, 0], c: [-4, 2, 0], n: [-7, 0, 3] }, { t: 0.62, hp: [0, 2, 8], c: [-3, 2, 0], n: [-5, 0, 4] }] };
+var lookBase = { len: 3.6, keys: [{ t: 0.7, hp: [12, 0, 0], h: [0, 3, 2], c: [0, 6, -1], n: [-1, 22, -2] }, { t: 1.4, hp: [14, 0, 0], h: [0, 3, 2], c: [0, 7, -1], n: [-2, 25, -2] }, { t: 2.3, hp: [-3, 0, 2], h: [0, -2, 0], c: [1, -5, 0], n: [2, -9, 3] }, { t: 2.8, hp: [-3, 0, 2], h: [0, -2, 0], c: [0, -4, 0], n: [1, -6, 3] }] };
+var SHOW_POSE = {
+  // 同事做好的站姿（夾著球）和指尖轉球
+  op1: { clip: "pose", ball: 1, hw: [5, 0, 6], face: "", acts: [{ clip: "spin" }, lookBase], pick: pickBase },
+  s1: { clip: "pose", ball: 1, face: "", n: [2, 0, 0], acts: [{ clip: "spin" }, lookBase], pick: { ...pickBase, face: [] } },
+  // 晴：右腳承重、右手插腰、下巴微抬
+  oh1: {
+    hp: [-13, 384, 0],
+    h: [2, -7, -6],
+    c: [-2, 5, 5],
+    n: [-4, 1, 1],
+    feet: { L: [78, 7, 60, 25], R: [-27, 7, 24, -8] },
+    kL: [0.34, 0, 1],
+    kR: [-0.12, 0, 1],
+    L: { ...hangL, g: [0.95, 0] },
+    R: hipR,
+    face: "",
+    cam: 0.1,
+    acts: [
+      // 剛打完球，手抬到胸前甩三下
+      { len: 3.1, face: [[0.35, "joy"], [2.5, ""]], keys: [
+        { t: 0.48, hp: [3, 0, 0], c: [2, -6, -1], n: [8, -14, 5], R: { at: "chest2", w: [-104, -18, 96], e: [-0.75, -0.6, -0.25], d: [-0.08, 0.86, 0.5], p: [0.1, -0.5, 0.86], g: [0.55, 0] } },
+        { t: 0.64, R: { at: "chest2", w: [-104, -62, 104], e: [-0.75, -0.6, -0.25], d: [-0.1, -0.72, 0.68], p: [0.1, -0.68, -0.72], g: [0.12, 0.45] } },
+        { t: 0.84, R: { at: "chest2", w: [-104, -18, 96], e: [-0.75, -0.6, -0.25], d: [-0.08, 0.86, 0.5], p: [0.1, -0.5, 0.86], g: [0.55, 0] } },
+        { t: 1, c: [4, -7, -1], n: [10, -14, 5], R: { at: "chest2", w: [-104, -62, 104], e: [-0.75, -0.6, -0.25], d: [-0.1, -0.72, 0.68], p: [0.1, -0.68, -0.72], g: [0.12, 0.45] } },
+        { t: 1.2, R: { at: "chest2", w: [-104, -18, 96], e: [-0.75, -0.6, -0.25], d: [-0.08, 0.86, 0.5], p: [0.1, -0.5, 0.86], g: [0.55, 0] } },
+        { t: 1.38, hp: [4, -2, 0], c: [2, -6, -1], n: [8, -12, 4], R: { at: "chest2", w: [-104, -62, 104], e: [-0.75, -0.6, -0.25], d: [-0.1, -0.72, 0.68], p: [0.1, -0.68, -0.72], g: [0.12, 0.45] } },
+        { t: 2, c: [-2, 0, 0], n: [-3, 2, 2], R: { at: "chest2", w: [-98, -82, 62], e: [-0.8, -0.5, -0.35], d: [0.3, -0.55, 0.75], p: [0.5, -0.6, -0.6], g: [0.35, 0] } }
+      ] },
+      // 握拳往前一推
+      { len: 2.7, face: [[0.2, "focus"], [0.72, "joy"], [2.2, ""]], keys: [
+        { t: 0.48, hp: [-4, -9, -9], h: [0, -5, 0], c: [2, -14, 0], n: [3, 6, 0], R: { at: "chest2", w: [-92, -78, 26], e: [-0.55, -0.2, -0.85], d: [0.12, 0.3, 0.95], p: [0.95, 0.1, -0.1], g: [1.35, 0] } },
+        { t: 0.84, hp: [7, -3, 14], h: [2, 6, 1], c: [4, 10, -3], n: [-3, -3, 3], L: { ...hangL, w: [92, -148, 14], g: [0.95, 0] }, R: { at: "chest2", w: [-84, 2, 186], e: [-0.6, -0.75, 0], d: [0.04, 0.12, 0.99], p: [0.95, -0.2, 0], g: [1.4, 0] } },
+        { t: 1.45, hp: [6, -3, 13], h: [2, 6, 1], c: [3, 9, -3], n: [-5, -3, 5], L: { ...hangL, w: [92, -148, 14], g: [0.95, 0] }, R: { at: "chest2", w: [-84, 4, 183], e: [-0.6, -0.75, 0], d: [0.04, 0.12, 0.99], p: [0.95, -0.2, 0], g: [1.4, 0] } },
+        { t: 2, c: [0, 3, 0], R: { at: "chest2", w: [-104, -86, 70], e: [-0.85, -0.4, -0.35], d: [0.4, -0.35, 0.8], p: [0.6, -0.5, -0.6], g: [0.6, 0] } }
+      ] }
+    ],
+    // 選中：左手在腰旁握一下拳
+    pick: { len: 1.25, face: [[0, "joy"]], keys: [{ t: 0.13, hp: [0, -14, 3], c: [5, 0, 0], n: [7, 0, 0] }, { t: 0.36, hp: [2, 2, 8], c: [-3, -6, 0], n: [-6, 3, 4], L: { at: "chest2", w: [70, -72, 82], e: [0.6, -0.6, -0.5], d: [-0.12, 0.62, 0.77], p: [-0.75, 0.45, -0.45], g: [1.4, 0] } }, { t: 0.68, hp: [2, 1, 7], c: [-2, -5, 0], n: [-5, 2, 5], L: { at: "chest2", w: [72, -78, 80], e: [0.6, -0.6, -0.5], d: [-0.12, 0.58, 0.8], p: [-0.75, 0.45, -0.45], g: [1.4, 0] } }] }
+  },
+  // 岳：雙腳站開、抱胸，像一面牆；身體不動，只有頭和眼睛
+  mb1: {
+    hp: [4, 384, 0],
+    h: [0, 0, 1],
+    c: [-2, 0, 0],
+    n: [4, 0, 0],
+    sway: 0.45,
+    feet: { L: [70, 7, 18, 14], R: [-68, 7, 18, -14] },
+    kL: [0.22, 0, 1],
+    kR: [-0.22, 0, 1],
+    L: foldL(0),
+    R: foldR(0),
+    face: "",
+    cam: -0.06,
+    acts: [
+      // 看左、看右、點一下頭
+      { len: 4.6, eye: [[0.15, -1], [1.35, -1], [1.6, 1], [3, 1], [3.25, 0]], keys: [{ t: 0.7, n: [0, 30, 0] }, { t: 1.45, n: [0, 31, 0] }, { t: 2.25, n: [0, -30, 0] }, { t: 3.05, n: [0, -31, 0] }, { t: 3.6, n: [-3, 0, 0] }, { t: 3.95, n: [9, 0, 0] }] },
+      // 深吸一口氣，肩膀提起來再放下
+      { len: 3.4, keys: [{ t: 1.05, hp: [0, 3, 0], c: [-8, 0, 0], n: [-9, 0, 0], up: 0.18, L: foldL(17), R: foldR(17) }, { t: 1.45, hp: [0, 3, 0], c: [-8, 0, 0], n: [-10, 0, 0], up: 0.18, L: foldL(17), R: foldR(17) }, { t: 2.2, L: foldL(0), R: foldR(0), hp: [0, -7, 0], c: [4, 0, 0], n: [9, 0, 0], up: -0.05 }] }
+    ],
+    pick: { len: 1.3, keys: [{ t: 0.14, hp: [0, -15, 2], c: [4, 0, 0], n: [13, 0, 0] }, { t: 0.45, hp: [0, 3, 6], c: [-7, 0, 0], n: [-11, 0, 3], up: 0.1 }, { t: 0.85, hp: [0, 3, 6], c: [-6, 0, 0], n: [-9, 0, 4], up: 0.08 }] }
+  },
+  // 小桃：左腳承重、右膝往內靠、歪頭大笑、臉旁比 V
+  op3: {
+    hp: [12, 384, 0],
+    h: [2, 7, 6],
+    c: [-2, -3, -6],
+    n: [-2, -4, 10],
+    feet: { L: [24, 7, 14, 10], R: [-56, 7, 34, 14] },
+    kL: [0.1, 0, 1],
+    kR: [0.5, 0, 1],
+    L: { at: "chest2", w: [116, -122, -26], e: [0.35, -0.1, -0.93], d: [0.62, -0.66, -0.1], p: [-0.35, -0.5, -0.75], g: [0.2, 0.5] },
+    R: { at: "head", w: [-96, -2, 52], e: [-0.8, -0.58, -0.1], d: [0.22, 0.97, 0.06], p: [0.22, -0.1, 0.97], g: [0.2, 0.2], v: 1 },
+    face: "laugh",
+    cam: -0.08,
+    acts: [
+      // 低身擺一下接球姿勢，馬上彈起來
+      { len: 2.9, face: [[0.02, "focus"], [1, "laugh"]], keys: [
+        { t: 0.2, L: { at: "chest2", w: [116, -112, 48], e: [0.85, -0.4, -0.35], d: [0.3, -0.85, 0.4], p: [-0.85, -0.4, -0.2], g: [0.3, 0.2] } },
+        { t: 0.5, k: [0.5, -0.85], hp: [-22, -62, -16], h: [20, -6, -6], c: [30, 3, 6], n: [4, 4, -9], L: { at: "chest2", w: [9, -84, 152], e: [0.75, -0.65, 0], d: [-0.03, -0.78, 0.62], p: [-0.85, 0.32, 0.4], g: [0.35, 0] }, R: { at: "chest2", w: [-9, -84, 152], e: [-0.75, -0.65, 0], d: [0.03, -0.78, 0.62], p: [0.85, 0.32, 0.4], g: [0.35, 0], v: 0 } },
+        { t: 0.95, k: [0.5, -0.85], hp: [-22, -66, -16], h: [21, -6, -6], c: [31, 3, 6], n: [2, 4, -9], L: { at: "chest2", w: [9, -80, 154], e: [0.75, -0.65, 0], d: [-0.03, -0.74, 0.67], p: [-0.85, 0.34, 0.38], g: [0.35, 0] }, R: { at: "chest2", w: [-9, -80, 154], e: [-0.75, -0.65, 0], d: [0.03, -0.74, 0.67], p: [0.85, 0.34, 0.38], g: [0.35, 0], v: 0 } },
+        { t: 1.3, k: [0.1, -0.2], hp: [-6, 12, 4], h: [-3, -4, -5], c: [-6, 2, 5], n: [-8, 2, -8], fL: [0, 0, 0, 0, 22], fR: [0, 0, 0, 0, 22], L: { at: "chest2", w: [104, 92, 34], e: [0.9, -0.3, -0.2], d: [0.35, 0.92, 0.1], p: [-0.2, 0, 0.97], g: [0.15, 0.6] }, R: { at: "chest2", w: [-104, 92, 34], e: [-0.9, -0.3, -0.2], d: [-0.35, 0.92, 0.1], p: [0.2, 0, 0.97], g: [0.15, 0.6], v: 0 } },
+        { t: 1.62, hp: [-4, -14, 2], h: [2, -2, -3], c: [2, 1, 3], n: [1, 0, -4], fL: [0, 0, 0, 0, 0], fR: [0, 0, 0, 0, 0], L: { at: "chest2", w: [112, 30, 48], e: [0.7, -0.7, -0.2], d: [0.3, 0.9, 0.3], p: [-0.2, -0.25, 0.95], g: [0.2, 0.5] }, R: { at: "chest2", w: [-108, 34, 50], e: [-0.7, -0.7, -0.2], d: [-0.2, 0.93, 0.3], p: [0.2, -0.25, 0.95], g: [0.2, 0.5], v: 0.2 } }
+      ] },
+      // 身體往前湊，把 V 推到你面前
+      { len: 2.7, keys: [{ t: 0.3, hp: [4, -4, -6], c: [-3, -3, 0], n: [-3, 0, 2] }, { t: 0.72, hp: [0, -8, 10], h: [9, 0, -2], c: [13, 6, 0], n: [-6, 0, 4], R: { at: "chest2", w: [-52, 26, 128], e: [-0.7, -0.7, 0], d: [0.1, 0.96, 0.2], p: [0.12, -0.2, 0.97], g: [0.2, 0.2], v: 1 } }, { t: 1.6, hp: [0, -7, 10], h: [9, 0, -2], c: [12, 6, 0], n: [-6, 0, -6], R: { at: "chest2", w: [-56, 30, 126], e: [-0.7, -0.7, 0], d: [-0.06, 0.97, 0.2], p: [0.12, -0.2, 0.97], g: [0.2, 0.2], v: 1 } }] }
+    ],
+    // 選中：原地小跳一下
+    pick: { len: 1.1, keys: [{ t: 0.12, hp: [0, -24, 2], h: [4, 0, 0], c: [7, 0, 0], n: [4, 0, 0] }, { t: 0.24, hp: [0, 10, 3], c: [-2, 0, 0], n: [-3, 0, 0], fL: [0, 0, 0, 0, 24], fR: [0, 0, 0, 0, 24] }, { t: 0.38, hp: [0, 34, 3], c: [-4, 0, 0], n: [-5, 0, 2], fL: [0, 32, -4, 0, 20], fR: [0, 34, -8, 0, 22] }, { t: 0.53, hp: [0, -6, 2], fL: [0, 0, 0, 0, 0], fR: [0, 0, 0, 0, 0] }, { t: 0.64, hp: [0, -20, 2], h: [3, 0, 0], c: [5, 0, 0], n: [4, 0, 0] }, { t: 0.86, hp: [0, 2, 2], c: [-1, 0, 0], n: [-1, 0, 0] }] }
+  },
+  // 還沒有專屬站姿的人：同事的站姿不拿球、左手自然垂著，左右和頭的角度錯開
+  _: { clip: "pose", L: out(hangL, 86), face: "", acts: [lookBase, { len: 3.2, keys: [{ t: 0.9, hp: [4, 0, 2], c: [-4, 2, 0], n: [-7, 4, -2], up: 0.1 }, { t: 1.3, hp: [4, 0, 2], c: [-4, 2, 0], n: [-7, 4, -2], up: 0.1 }, { t: 2.1, hp: [0, -3, 0], c: [3, 0, 0], n: [5, 0, 0] }] }], pick: pickBase }
+};
+var flip2 = { mirror: 1, L: void 0, R: hangR };
+Object.assign(SHOW_POSE, { oh2: { ...SHOW_POSE._, ...flip2, n: [-6, 0, 0], hw: [8, 0, 10], R: out(hangR, -92) }, mb2: { ...SHOW_POSE._, hw: [5, 0, 7] }, mb3: { ...SHOW_POSE._, ...flip2, n: [0, 8, 0], hw: [16, 0, 16], R: out(hangR, -94) }, s2: { ...SHOW_POSE._, ...flip2, n: [2, 0, 3], hw: [4, 0, 6] }, oh3: { ...SHOW_POSE._, n: [1, 0, 2], hw: [10, 0, 13], L: out(hangL, 96) } });
+
+// src/view/showcase.js
+var RAD = Math.PI / 180, LOOP = 10, BALL_R = 37;
+var lib = null;
+var shLib = () => lib || (lib = castLib(TH, BIO));
+var V3 = () => new TH.Vector3(), Q2 = () => new TH.Quaternion(), sm = (a, b, v) => {
+  const t = clamp((v - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+var EU = (p, y, r) => Q2().setFromEuler(new TH.Euler(p * RAD, y * RAD, r * RAD, "YXZ")), qa = (q3) => [q3.x, q3.y, q3.z, q3.w], unit = (v) => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+function showOf(p) {
+  const s = TEMP_SKINS.find((x) => x.id === p.skinId), b = s && !s.ch && s.of ? TEMP_SKINS.find((x) => x.id === s.of) : s, id = b && b.ch || p.ch && p.ch.id;
+  return SHOW_POSE[id] ? id : "_";
+}
+function curve(K2, t) {
+  const n = K2.length;
+  if (t <= K2[0].t) return K2[0].v;
+  if (t >= K2[n - 1].t) return K2[n - 1].v;
+  let i = 0;
+  while (t > K2[i + 1].t) i++;
+  const a = K2[i], b = K2[i + 1], h = b.t - a.t, x = (t - a.t) / h, x2 = x * x, x3 = x2 * x;
+  const sl = (p, q3, j) => (q3.v[j] - p.v[j]) / (q3.t - p.t), tan = (k, j) => {
+    if (k < 1 || k > n - 2) return 0;
+    const u = sl(K2[k - 1], K2[k], j), w = sl(K2[k], K2[k + 1], j);
+    return u * w <= 0 ? 0 : 2 * u * w / (u + w);
+  };
+  return a.v.map((v, j) => v * (2 * x3 - 3 * x2 + 1) + b.v[j] * (3 * x2 - 2 * x3) + h * (tan(i, j) * (x3 - 2 * x2 + x) + tan(i + 1, j) * (x3 - x2)));
+}
+function track(A, t, k, n) {
+  if (!A.keys) return null;
+  const L = A.keys.filter((x) => x[k] !== void 0);
+  if (!L.length) return null;
+  const z = Array(n).fill(0);
+  return curve([{ t: 0, v: z }, ...L.map((x) => ({ t: x.t, v: n === 1 ? [x[k]] : x[k] })), { t: A.len, v: z }], t);
+}
+var Join = class {
+  constructor(qs) {
+    this.qs = qs;
+    this.D = null;
+    this.x = 9;
+    this.len = 0.3;
+  }
+  step(T, dt, cut, len) {
+    const n = T.length;
+    if (!this.D) {
+      this.D = T.slice();
+      this.V = T.map(() => 0);
+      this.O = T.map(() => 0);
+      this.W = T.map(() => 0);
+      return T;
+    }
+    const D3 = this.D;
+    for (const b of this.qs) {
+      let d = 0;
+      for (let i = b; i < b + 4; i++) d += T[i] * D3[i];
+      if (d < 0) for (let i = b; i < b + 4; i++) T[i] = -T[i];
+    }
+    if (cut) {
+      this.x = 0;
+      this.len = len;
+      for (let i = 0; i < n; i++) {
+        const o = this.O[i] = D3[i] - T[i], m = 2.6 * Math.abs(o) / len;
+        this.W[i] = o * this.V[i] < 0 ? clamp(this.V[i], -m, m) : this.V[i] * 0.35;
+      }
+    }
+    this.x += dt;
+    const L = this.len, x = this.x / L, P3 = T.slice();
+    if (x < 1) {
+      const h = 1 - x, a = h * h * h * (1 + 3 * x + 6 * x * x), b = x * h * h * h * (1 + 3 * x) * L;
+      for (let i = 0; i < n; i++) P3[i] += this.O[i] * a + this.W[i] * b;
+    }
+    if (dt > 0) for (let i = 0; i < n; i++) this.V[i] = (P3[i] - D3[i]) / dt;
+    this.D = P3;
+    return P3;
+  }
+  get left() {
+    const x = this.x / this.len;
+    return x < 1 ? 1 - sm(0, 1, x) : 0;
+  }
+};
+var Showcase = class {
+  constructor(R5, p) {
+    this.R = R5;
+    this.p = p;
+    this.ch = showOf(p);
+    this.S = SHOW_POSE[this.ch];
+    this.Y = R5.glb && R5.glb.body || null;
+    this.ok = !!this.Y;
+    this.T = 0;
+    this.act = null;
+    this.last = -1;
+    this.look = 0;
+    this.lookTo = 0;
+    this.still = false;
+    this.seed = (p.num | 0) * 7919 + 17;
+    this.ball = { on: false, p: V3(), r: 0, spin: 0 };
+    this.jb = new Join([3, 7, 11, 18, 28]);
+    this.ja = new Join([]);
+    this.wait = this.gap();
+    if (!this.ok) return;
+    this.K = this.Y.u * R5.glb.m.scale.x;
+    this.eyes = ["L", "R"].map((s) => R5.glb.m.getObjectByName(`J_Adj_${s}_FaceEye`)).filter(Boolean).map((b) => ({ b, q: b.quaternion.clone() }));
+    this.eye = 0;
+  }
+  rnd() {
+    this.seed = this.seed * 16807 % 2147483647;
+    return (this.seed & 65535) / 65536;
+  }
+  gap() {
+    return 9 + 5 * this.rnd();
+  }
+  // 站 9～14 秒播一個小動作
+  // 可以單獨播的段落：[代號, 秒數, 是不是循環]
+  segs() {
+    return [["idle", LOOP, 1], ...this.S.acts.map((a, i) => ["act" + i, this.lenOf(a), 0]), ["pick", this.S.pick.len, 0]];
+  }
+  seg(k) {
+    return k === "idle" ? null : k === "pick" ? this.S.pick : this.S.acts[+k.slice(3)] || null;
+  }
+  lenOf(a) {
+    return a.clip ? shLib().CLIPS[a.clip].dur - 1 / 60 : a.len;
+  }
+  go(a, k) {
+    this.act = a ? { a, k, t: 0 } : null;
+    this.cut = true;
+  }
+  pick() {
+    if (this.ok && !this.still) this.go(this.S.pick, "pick");
+  }
+  // 展示台用：自己決定現在播什麼
+  update(dt) {
+    if (!this.ok) return;
+    this.T += dt;
+    const A = this.act;
+    let cut = this.cut;
+    this.cut = false;
+    if (A) {
+      A.t += dt;
+      if (A.t >= this.lenOf(A.a)) {
+        cut = !!A.a.clip;
+        this.act = null;
+        this.wait = this.gap();
+      }
+    } else if (!this.still && (this.wait -= dt) <= 0) {
+      const n = this.S.acts.length;
+      let i = this.last < 0 ? Math.floor(this.rnd() * n) : (this.last + 1) % n;
+      this.last = i;
+      this.act = { a: this.S.acts[i], k: "act" + i, t: 0 };
+      cut = !!this.act.a.clip;
+    }
+    this.look += (this.lookTo - this.look) * (1 - Math.exp(-dt * 3.5));
+    this.pose(this.act ? this.act.a : null, this.act ? this.act.t : 0, dt, cut);
+  }
+  // 「模型與動作」頁用：直接擺某一段的第幾秒（拖時間軸、慢動作都可以）
+  at(k, t, dt, cut) {
+    if (!this.ok) return;
+    const a = this.seg(k);
+    this.act = a ? { a, k, t } : null;
+    if (!a) this.T = t;
+    this.pose(a, a ? Math.min(t, this.lenOf(a)) : 0, dt, cut);
+  }
+  // 從別的動作接過來（q＝那個動作的姿勢）
+  from(q3) {
+    if (!this.ok || !q3 || !q3.hq) return;
+    this.jb.D = this.flatB(q3);
+    this.jb.V = this.jb.D.map(() => 0);
+    this.jb.O = this.jb.V.slice();
+    this.jb.W = this.jb.V.slice();
+    this.ja.D = [...this.flatA(q3.L), ...this.flatA(q3.R)];
+    this.ja.V = this.ja.D.map(() => 0);
+    this.ja.O = this.ja.V.slice();
+    this.ja.W = this.ja.V.slice();
+    this.cut = true;
+  }
+  flatB(q3) {
+    return [...q3.hp, ...q3.hq, ...q3.cq, ...q3.nq, ...q3.L.b, ...q3.L.fq, ...q3.L.k, ...q3.R.b, ...q3.R.fq, ...q3.R.k, q3.up || 0];
+  }
+  flatA(g2) {
+    return [...g2.w, ...unit(g2.e), ...unit(g2.d), ...unit(g2.n), g2.curl, g2.fan, g2.pt || 0, g2.v || 0, g2.th || 0];
+  }
+  // ---- 身體：骨盆、胸、頭、兩腳。循環裡的微動全部是 10 秒的整數倍週期，接縫天生是 0
+  body(a, t) {
+    const S2 = this.S, T = this.T, w = 2 * Math.PI / LOOP, C2 = shLib().CLIPS, clip = a && a.clip || S2.clip;
+    let q3;
+    if (clip) {
+      q3 = C2[clip].pose(a && a.clip ? t : T % LOOP);
+      this.cb = q3.ball;
+      if (S2.mirror) {
+        const b = q3.ball;
+        q3 = mirrorBody(q3);
+        this.cb = { ...b, p: [-b.p[0], b.p[1], b.p[2]] };
+      }
+      if (!this.F) {
+        const f = C2[S2.clip].pose(0), g2 = S2.mirror ? mirrorBody(f) : f;
+        this.F = { L: { b: g2.L.b.slice(), fq: g2.L.fq }, R: { b: g2.R.b.slice(), fq: g2.R.fq } };
+        this.F.L.b[1] = this.F.R.b[1] = 7;
+      }
+      q3 = { ...q3, L: { ...q3.L, ...this.F.L }, R: { ...q3.R, ...this.F.R } };
+    } else {
+      const f = (s) => {
+        const F = S2.feet[s];
+        return { b: F.slice(0, 3), fq: qa(EU(0, F[3], 0)), k: S2["k" + s] };
+      };
+      q3 = { hp: S2.hp.slice(), hq: qa(EU(...S2.h)), cq: qa(EU(...S2.c)), nq: qa(EU(...S2.n)), L: f("L"), R: f("R") };
+      this.cb = null;
+    }
+    const m = S2.sway === void 0 ? 1 : S2.sway, sx = Math.sin(w * T) + 0.35 * Math.sin(2 * w * T + 1.1), lag = Math.sin(w * T - 0.5) + 0.35 * Math.sin(2 * w * T + 0.5), br = Math.sin(3 * w * T), br2 = Math.sin(3 * w * T - 0.55), k = clip ? 0.7 : 1;
+    const D3 = { hp: [4 * m * k * sx, 0.6 * br, 2 * m * Math.sin(w * T + 2)], h: [0.3 * sx * m, 1.1 * m * k * sx, -0.55 * m * k * sx], c: [-1.15 * br, -1.3 * m * k * sx, 0.8 * m * k * lag], n: [0.5 * br2 + 0.9 * m * Math.sin(2 * w * T + 0.4), 2.2 * m * lag, 1.2 * m * Math.sin(w * T - 1.1)] };
+    let up = 0.024 * br;
+    if (clip && S2.n) D3.n = D3.n.map((v, i) => v + S2.n[i]);
+    if (a && !a.clip) {
+      for (const c of ["hp", "h", "c", "n"]) {
+        const x = track(a, t, c, 3);
+        if (x) D3[c] = D3[c].map((v, i) => v + x[i]);
+      }
+      const u = track(a, t, "up", 1);
+      if (u) up += u[0];
+      for (const s of "LR") {
+        const x = track(a, t, "f" + s, 5);
+        if (x) {
+          const g2 = q3[s];
+          g2.b = [g2.b[0] + x[0], g2.b[1] + x[1], g2.b[2] + x[2]];
+          const f = Q2().set(...g2.fq), e = EU(x[4], 0, 0);
+          g2.fq = qa(EU(0, x[3], 0).multiply(f).multiply(e));
+        }
+      }
+    }
+    {
+      const k2 = a && a.keys && track(a, t, "k", 2);
+      if (k2) for (const [s, i] of [["L", 0], ["R", 1]]) q3[s] = { ...q3[s], k: [q3[s].k[0] + k2[i], q3[s].k[1], q3[s].k[2]] };
+    }
+    D3.n[1] += this.look * 0.8;
+    D3.c[1] += this.look * 0.15;
+    q3.hp = q3.hp.map((v, i) => v + D3.hp[i]);
+    const add = (o, d) => qa(EU(...d).multiply(Q2().set(...o)));
+    q3.hq = add(q3.hq, D3.h);
+    q3.cq = add(q3.cq, D3.c);
+    q3.nq = add(q3.nq, D3.n);
+    q3.up = up;
+    return q3;
+  }
+  // ---- 手：把「貼在哪一節骨頭上」換成這一格的位置
+  frame(at) {
+    const o = this.Y.S[at];
+    return o.matrixWorld;
+  }
+  arm(g2, M2) {
+    const Y = this.Y, m = M2 || this.frame(g2.at), w = V3().set(...g2.w).applyMatrix4(m), d = (v) => V3().set(...v).transformDirection(m).toArray();
+    return { w: [w.x, w.y - Y.riseW, w.z], e: d(g2.e), d: d(g2.d), n: d(g2.p), curl: g2.g[0], fan: g2.g[1], pt: g2.pt || 0, v: g2.v || 0, th: g2.th || 0 };
+  }
+  arms(a, t, raw) {
+    const o = {}, S2 = this.S;
+    for (const s of "LR") {
+      const base = () => S2[s] && !(a && a.clip) ? this.arm(S2[s]) : raw[s], b = this.flatA(base());
+      let v = b;
+      if (a && a.keys) {
+        const L = a.keys.filter((x) => x[s]);
+        if (L.length) v = curve([{ t: 0, v: b }, ...L.map((x) => ({ t: x.t, v: this.flatA(this.arm({ v: S2[s] && S2[s].v || 0, ...x[s] })) })), { t: a.len, v: b }], t);
+      }
+      if (S2[s] && S2[s].at === "chest2" && S2[s].w[1] < -110 && !(a && a.clip)) {
+        const w = 2 * Math.PI / LOOP;
+        v = v.slice();
+        v[0] += 1.4 * Math.sin(w * this.T - 0.9);
+        v[2] += 2.6 * Math.sin(2 * w * this.T - 0.7 + (s === "L" ? 0 : 1));
+      }
+      o[s] = v;
+    }
+    return [...o.L, ...o.R];
+  }
+  pose(a, t, dt, cut) {
+    const R5 = this.R, Y = this.Y, S2 = Y.S;
+    if (this.C === void 0) this.C = castSetup(R5, Y);
+    const len = this.act && this.act.k === "pick" ? 0.22 : 0.4;
+    let q3 = this.body(a, t);
+    let local = null;
+    const clip = a && a.clip || this.S.clip;
+    if (clip) {
+      const c = shLib().CLIPS[clip].pose(a && a.clip ? t : this.T % LOOP), o = this.S.mirror ? mirrorBody(c) : c;
+      bodyPose(R5, o, 0);
+      S2.hips.updateWorldMatrix(true, true);
+      local = {};
+      for (const s of "LR") {
+        const g4 = o[s], hr = this.S.mirror ? s === "L" : s === "R", hip2 = !(a && a.clip) && hr, k = !hr ? 0 : hip2 ? 1 : 1 - sm(0.05, 0.45, t) + sm(this.lenOf(a) - 1.1, this.lenOf(a) - 0.5, t), M2 = S2[hip2 ? "hips" : "chest2"].matrixWorld, I = new TH.Matrix4().copy(M2).invert(), w = V3().set(g4.w[0], g4.w[1] + Y.riseW, g4.w[2]).applyMatrix4(I), d = (v) => V3().set(...v).transformDirection(I).toArray();
+        local[s] = { M: M2, at: hip2 ? "hips" : "chest2", w: w.toArray().map((v, i2) => v + (this.S.hw ? this.S.hw[i2] * k * (i2 || s === "L" ? 1 : -1) : 0)), e: d(g4.e), d: d(g4.d), p: d(g4.n), g: [g4.curl, g4.fan], pt: g4.pt };
+      }
+    }
+    const go = cut && !!this.jb.D, FB = this.jb.step(this.flatB(q3), dt, go, len);
+    let i = 0;
+    const g2 = (n) => FB.slice(i, i += n), gq = () => {
+      const v = g2(4), l = Math.hypot(...v) || 1;
+      return v.map((x) => x / l);
+    };
+    const hang = { L: { w: [80, 390, 20], e: [0.3, 0, -1], d: [0, -1, 0.2], n: [-1, 0, 0], curl: 0.4, fan: 0, pt: 0 }, R: { w: [-80, 390, 20], e: [-0.3, 0, -1], d: [0, -1, 0.2], n: [1, 0, 0], curl: 0.4, fan: 0, pt: 0 } };
+    q3 = { hp: g2(3), hq: gq(), cq: gq(), nq: gq(), L: { ...hang.L, b: g2(3), fq: gq(), k: g2(3) }, R: { ...hang.R, b: g2(3), fq: gq(), k: g2(3) } };
+    q3.shrug = [g2(1)[0], 0, 0];
+    if (this.jb.x < this.jb.len) {
+      const x = this.jb.x / this.jb.len, o = this.jb.O;
+      for (const [s, n] of [["L", 15], ["R", 25]]) {
+        const far = Math.hypot(o[n], o[n + 2]);
+        if (far > 3) q3[s].b[1] += Math.sin(Math.PI * clamp(x, 0, 1)) * Math.min(26, far * 0.5);
+      }
+    }
+    const LOW2 = 34;
+    bodyPose(R5, { ...q3, hp: [q3.hp[0], q3.hp[1] - LOW2, q3.hp[2]] }, 0);
+    S2.hips.updateWorldMatrix(true, true);
+    const ank = {};
+    let drop = 0;
+    const hip = V3(), w0 = V3();
+    for (const s of "LR") {
+      const f = S2["foot" + s];
+      ank[s] = { p: V3().setFromMatrixPosition(f.matrixWorld), q: f.getWorldQuaternion(Q2()) };
+      hip.setFromMatrixPosition(S2["upperLeg" + s].matrixWorld);
+      hip.y += LOW2;
+      const L = (S2["lowerLeg" + s].position.length() + f.position.length()) * 0.9965, dx = ank[s].p.x - hip.x, dz = ank[s].p.z - hip.z, f2 = Math.min(L * 0.97, Math.hypot(dx, dz)), d = hip.y - ank[s].p.y - Math.sqrt(L * L - f2 * f2);
+      drop = Math.max(drop, 2.5 * Math.log(1 + Math.exp(d / 2.5)));
+    }
+    q3.hp = [q3.hp[0], q3.hp[1] - drop, q3.hp[2]];
+    const up = new TH.Matrix4().makeTranslation(0, LOW2 - drop, 0);
+    for (const k of ["hips", "chest2", "head"]) S2[k].matrixWorld.premultiply(up);
+    if (local) for (const s of "LR") local[s] = this.arm({ ...local[s] });
+    const A = this.ja.step(this.arms(a, t, local), dt, go, len), one2 = (o, b) => ({ ...o, w: A.slice(b, b + 3), e: unit(A.slice(b + 3, b + 6)), d: unit(A.slice(b + 6, b + 9)), n: unit(A.slice(b + 9, b + 12)), curl: A[b + 12], fan: Math.max(0, A[b + 13]), pt: clamp(A[b + 14], 0, 1), v: clamp(A[b + 15], 0, 1), th: clamp(A[b + 16], 0, 1) });
+    q3.L = one2(q3.L, 0);
+    q3.R = one2(q3.R, 17);
+    this.q = q3;
+    bodyPose(R5, q3, 0);
+    for (const s of "LR") {
+      this.leg(s, ank[s], q3[s].k);
+      this.wrist(s, q3[s]);
+      this.fingers(s, q3[s]);
+    }
+    this.aux();
+    S2.hips.updateWorldMatrix(true, true);
+    this.ballStep(q3);
+    this.R.g.updateMatrixWorld(true);
+    if (R5.faceX) {
+      let f = this.S.face || "";
+      const F = a && a.face;
+      if (F) {
+        for (const [x, n] of F) if (t >= x) f = n;
+      }
+      R5.faceX.force = R5.faceX.set[f] ? f : "";
+    }
+    {
+      let e = 0;
+      const E = a && a.eye;
+      if (E) {
+        for (const [x, v] of E) if (t >= x) e = v;
+      }
+      this.eye += (e - this.eye) * (1 - Math.exp(-dt * 16));
+      const y = EU(0, this.eye * 9, 0);
+      for (const o of this.eyes) o.b.quaternion.copy(o.q).multiply(y);
+    }
+  }
+  // 頭髮、衣襬、表情照真正過了多少時間走
+  finish(dt) {
+    if (!this.ok) return;
+    faceDrive(this.p, this.R, Math.min(dt, 0.05), {});
+    const off2 = this.hairFree();
+    for (let l = Math.min(dt, 0.1); l > 1e-5; l -= 1 / 60) vrmPost(this.R, Math.min(1 / 60, l));
+    for (const [c, r] of off2) c.r = r;
+  }
+  // 手舉到肩膀以上（指尖轉球）：長髮不要被手臂架起來橫飛，這隻手暫時不擋頭髮
+  hairFree() {
+    const X2 = this.R.glb.vx, o = [];
+    if (!X2 || !X2.cols) return o;
+    for (const s of "LR") {
+      const S2 = this.Y.S, k = sm(-60, 30, S2["hand" + s].matrixWorld.elements[13] - S2["upperArm" + s].matrixWorld.elements[13]);
+      if (k > 0) {
+        for (const c of X2.cols) if (new RegExp(`_${s}_(Upper|Lower)?(Arm|Hand)|_${s}_(Fore|Hand)`, "i").test(c.b.name)) {
+          o.push([c, c.r]);
+          c.r *= 1 - k * 0.98;
+        }
+      }
+    }
+    return o;
+  }
+  // 腿精算：腳踝正好放在該在的地方，膝蓋朝 k。遊戲用的解法快伸直時會留一段緩衝，展示時腳會浮起來、滑
+  leg(s, g2, k) {
+    const Y = this.Y, S2 = Y.S, up = S2["upperLeg" + s], lo = S2["lowerLeg" + s], F = S2["foot" + s], A = V3().setFromMatrixPosition(up.matrixWorld), a = lo.position.length(), b = F.position.length(), D3 = g2.p.clone().sub(A), d = clamp(D3.length(), Math.abs(a - b) + 2, (a + b) * 0.999);
+    D3.normalize();
+    const P3 = V3().set(...k);
+    P3.addScaledVector(D3, -P3.dot(D3)).normalize();
+    const x = (a * a - b * b + d * d) / (2 * d), E = D3.clone().multiplyScalar(x).addScaledVector(P3, Math.sqrt(Math.max(0, a * a - x * x))), C2 = D3.clone().multiplyScalar(d), m = new TH.Matrix4();
+    const base = (u, f) => {
+      const X2 = V3().crossVectors(u, f).normalize(), B2 = V3().crossVectors(X2, u).normalize();
+      return Q2().setFromRotationMatrix(m.makeBasis(X2, u, B2));
+    }, u0 = lo.position.clone().normalize(), u1 = E.clone().normalize(), axis = V3().crossVectors(D3, P3);
+    const q3 = base(u1, V3().crossVectors(axis, u1).normalize()).multiply(base(u0, V3().set(0, 0, 1)).invert());
+    up.quaternion.copy(up.parent.getWorldQuaternion(Q2()).invert().multiply(q3));
+    lo.quaternion.setFromUnitVectors(F.position.clone().normalize(), C2.sub(E).normalize().applyQuaternion(q3.clone().invert()));
+    q3.multiply(lo.quaternion);
+    F.quaternion.copy(q3.invert().multiply(g2.q));
+    for (const n of ["upperLeg", "lowerLeg", "foot"]) Y.b[n + s].quaternion.copy(S2[n + s].quaternion);
+  }
+  // 手腕最多彎 54 度：動作中途彎過頭時，把手掌往前臂的方向收回來
+  wrist(s, g2) {
+    const Y = this.Y, S2 = Y.S, h = S2["hand" + s];
+    h.updateWorldMatrix(true, true);
+    const w = V3().setFromMatrixPosition(h.matrixWorld), f = w.clone().sub(V3().setFromMatrixPosition(S2["lowerArm" + s].matrixWorld)).normalize(), m = V3().setFromMatrixPosition(S2["f1a" + s].matrixWorld).sub(w).normalize(), a = m.angleTo(f), M2 = 54 * RAD;
+    if (a <= M2) return;
+    const r = Q2().setFromUnitVectors(m, f);
+    r.copy(Q2().slerp(r, (a - M2) / a));
+    const P3 = h.parent.getWorldQuaternion(Q2());
+    h.quaternion.premultiply(P3.clone().invert().multiply(r).multiply(P3));
+    Y.b["hand" + s].quaternion.copy(h.quaternion);
+  }
+  // 比 V：食指、中指伸直張開，其他收起來、拇指壓在無名指上。th：拇指貼著食指（扶在手臂上）。握拳：四指捲緊、拇指壓在外面
+  fingers(s, g2) {
+    const S2 = this.Y.S, b = this.Y.b, m = s === "L" ? 1 : -1, set = (n, x, y, z, k) => {
+      const o = S2[n + s];
+      o.quaternion.slerp(Q2().setFromEuler(new TH.Euler(x, y, z)), k);
+      b[n + s].quaternion.copy(o.quaternion);
+    };
+    if (g2.v > 0.01) {
+      const k = g2.v;
+      for (const [f2, x] of [["f0", -0.2], ["f1", 0.2]]) {
+        set(f2 + "a", x, 0, -m * 0.02, k);
+        set(f2 + "b", 0, 0, -m * 0.03, k);
+        set(f2 + "c", 0, 0, -m * 0.03, k);
+      }
+      for (const f2 of ["f2", "f3"]) {
+        set(f2 + "a", 0, 0, -m * 1.25, k);
+        set(f2 + "b", 0, 0, -m * 1.5, k);
+        set(f2 + "c", 0, 0, -m * 0.9, k);
+      }
+      set("f4a", 1.2, 0, 0, k);
+      set("f4b", 0, 0, -m * 0.9, k);
+      set("f4c", 0, 0, -m * 0.9, k);
+    }
+    if (g2.th > 0.01) {
+      set("f4a", 0.45, -m * 0.1, -m * 0.1, g2.th);
+      set("f4b", 0, 0, -m * 0.25, g2.th);
+      set("f4c", 0, 0, -m * 0.2, g2.th);
+    }
+    const f = sm(0.95, 1.35, g2.curl) * (1 - g2.v);
+    if (f > 0) {
+      for (let i = 0; i < 4; i++) {
+        set("f" + i + "a", 0, 0, -m * (1.2 + 0.05 * i), f);
+        set("f" + i + "b", 0, 0, -m * 1.6, f);
+        set("f" + i + "c", 0, 0, -m * 1, f);
+      }
+      set("f4a", 0.4, -m * 0.3, -m * 0.3, f);
+      set("f4b", 0, 0, -m * 0.7, f);
+      set("f4c", 0, 0, -m * 0.6, f);
+    }
+  }
+  // 同事骨架的肩胛、扭轉輔助骨頭：用他自己的程式算
+  aux() {
+    const C2 = this.C, Y = this.Y;
+    if (!C2) return;
+    for (const k in C2.S) if (Y.S[k]) C2.S[k].quaternion.copy(Y.S[k].quaternion);
+    shLib().helpers(C2.rig);
+    for (const k in C2.S) if (!Y.S[k]) C2.B[k].quaternion.copy(C2.S[k].quaternion);
+    for (const s of "LR") C2.B["scapula" + s].position.copy(C2.S["scapula" + s].position).multiplyScalar(1 / 408);
+  }
+  // 球跟著手：片段裡球離手多遠，畫面上就離這隻手多遠
+  ballStep(q3) {
+    const b = this.cb, B2 = this.ball, A = this.act && this.act.a;
+    B2.on = !!b && b.s > 0.02 && !!(this.S.ball || A && A.clip === "spin");
+    if (!B2.on) return;
+    const S2 = this.Y.S, c = shLib().CLIPS[A && A.clip || this.S.clip].pose(A && A.clip ? this.act.t : this.T % LOOP), o = this.S.mirror ? mirrorBody(c) : c, off2 = V3();
+    let sum2 = 0;
+    for (const s of "LR") {
+      const w = o[s].w, k = sm(175, 100, Math.hypot(b.p[0] - w[0], b.p[1] - w[1], b.p[2] - w[2])), h = V3().setFromMatrixPosition(S2["hand" + s].matrixWorld);
+      off2.addScaledVector(h.sub(V3().set(...w)), k);
+      sum2 += k;
+    }
+    if (sum2 > 1) off2.divideScalar(sum2);
+    B2.p.set(...b.p).add(off2).multiplyScalar(this.K);
+    B2.r = BALL_R * this.K * b.s;
+    B2.spin = b.spin;
+  }
+};
+
 // src/app/wire.js
 Object.assign(HOOKS, { drawHUD: drawHUD$fn, fx2Frame: fx2Frame$fn, hitFx: hitFx$fn, blockFx: blockFx$fn, landFx: landFx$fn });
 for (const [k, get] of Object.entries({ CAMC: () => CAMC, CAMN: () => CAMN, MOCAP: () => MOCAP, NET: () => NET, SFX: () => SFX, TH: () => TH, actKey: () => actKey, cam: () => cam, clipKey: () => clipKey, fxSpawn: () => fxSpawn, g3: () => g3, k1: () => k1, landMark: () => landMark, netHit: () => netHit, netOver: () => netOver, playAct: () => playAct, profHTML: () => profHTML, rebuildRigs: () => rebuildRigs, releasePointer: () => releasePointer, show: () => show, showResults: () => showResults, skillFx: () => skillFx, syncSeg: () => syncSeg })) Object.defineProperty(IO, k, { get, enumerable: true });
+PV.make = (R5, p) => new Showcase(R5, p);
 INTENT.local = localIntent;
 INTENT.cur = localIntent;
 INTENT.eachRemote = eachRemote;
@@ -35687,8 +36331,8 @@ function defPlan(t, hz, blk, def, o = {}) {
   if (!ai.length || !free.length) return [];
   const held2 = hum.map((h) => ({ d: Math.abs(h.x), z: h.z }));
   const choose = (n, ok) => {
-    const out2 = [];
-    while (out2.length < n) {
+    const out3 = [];
+    while (out3.length < n) {
       let bi = -1, bs = -1;
       free.forEach((zn2, i) => {
         if (!ok(zn2)) return;
@@ -35702,22 +36346,22 @@ function defPlan(t, hz, blk, def, o = {}) {
       });
       if (bi < 0) break;
       const zn = free.splice(bi, 1)[0];
-      out2.push(zn);
+      out3.push(zn);
       held2.push(zn);
     }
-    return out2;
+    return out3;
   };
-  const dist = (p, zn) => Math.hypot(p.x - sdt * zn.d, p.z - zn.z), out = [];
+  const dist = (p, zn) => Math.hypot(p.x - sdt * zn.d, p.z - zn.z), out2 = [];
   const put3 = (ps, zs) => {
     ps = ps.slice(0, zs.length);
     const a = assign(ps, zs, dist);
     if (a) ps.forEach((p, i) => {
       const zn = zs[a[i]];
-      out.push({ p, d: zn.d, z: clamp(zn.z, -M.wid + 0.3, M.wid - 0.3), k: zn.k });
+      out2.push({ p, d: zn.d, z: clamp(zn.z, -M.wid + 0.3, M.wid - 0.3), k: zn.k });
     });
   };
   put3(ai, choose(ai.length, () => true));
-  return out;
+  return out2;
 }
 
 // src/sim/ai/cover.js
@@ -36933,6 +37577,8 @@ var LB = {
   hide: {},
   face: null,
   shade: true,
+  act: null,
+  // 場上這個人的展示動作（view/showcase.js）
   ball: null,
   q: null,
   sp: 0
@@ -37281,7 +37927,7 @@ function lbMorph(set, k) {
 function lbFaces() {
   const box2 = $("lbFaces");
   if (!box2 || !LB.rig) return;
-  const F = LB.rig.faceX, V3 = F ? null : lbVrmFaces(), ks = F ? Object.keys(F.set).filter((k) => LB_FACES[k]) : Object.keys(V3);
+  const F = LB.rig.faceX, V4 = F ? null : lbVrmFaces(), ks = F ? Object.keys(F.set).filter((k) => LB_FACES[k]) : Object.keys(V4);
   $("lbFaceSec").hidden = !ks.length;
   box2.replaceChildren();
   if (!ks.length) {
@@ -37292,7 +37938,7 @@ function lbFaces() {
   const add = (n, k) => {
     const b = lbBtn(n, () => {
       LB.face = k;
-      if (V3) lbMorph(V3, k);
+      if (V4) lbMorph(V4, k);
       lbFaces();
     });
     b.setAttribute("aria-pressed", String(LB.face === k));
@@ -37300,7 +37946,7 @@ function lbFaces() {
   };
   add(F ? "跟著動作" : "平常", null);
   for (const k of ks) add(LB_FACES[k], k);
-  if (V3) lbMorph(V3, LB.face);
+  if (V4) lbMorph(V4, LB.face);
 }
 function lbLook() {
   lbView();
@@ -37332,8 +37978,14 @@ var LB_MOVES = [
   { id: "set", n: "托球", my: "set", v: [["set", "男 1"], ["set1", "男 2"], ["set2", "女 2"], ["set3", "女 1"]] },
   { id: "block", n: "攔網", my: "block", v: [["block", "中間"], ["blockL", "偏左"], ["blockR", "偏右"]] },
   { id: "dive", n: "飛撲", my: "dive", v: [["dive", "雙手魚躍"], ["dive1", "魚躍滾翻"], ["dive2", "單手貼地"]] },
-  { id: "cheer", n: "歡呼", v: [["cheer", ""]] }
+  { id: "cheer", n: "歡呼", v: [["cheer", ""]] },
+  { id: "stage", n: "展示", v: [["showL", "整套"], ["showI", "主待機"], ["show0", "小動作 1"], ["show1", "小動作 2"], ["showP", "選中反應"]] }
 ];
+var lbShowKey = (k) => /^show/.test(k) ? k === "showL" ? "live" : k === "showI" ? "idle" : k === "showP" ? "pick" : "act" + k.slice(4) : "";
+var lbShowClip = (k) => {
+  const s = lbShowKey(k), A = LB.act, g2 = s && A && A.ok && A.segs().find((x) => x[0] === (s === "live" ? "idle" : s));
+  return { show: s, fps: 60, loop: !g2 || g2[2] ? 1 : 0, n: Math.round((g2 ? g2[1] : 10) * 60) + (g2 && !g2[2] ? 1 : 0) };
+};
 var LB_TRY = "__try";
 var lbTry = null;
 var lbTrySet = (c, slot2) => {
@@ -37343,7 +37995,7 @@ var lbTryNow = () => lbTry;
 var lbMove = (id) => LB_MOVES.find((m) => m.id === id);
 var lbHasMy = (m) => !!(m.my && MOCAP[m.my] && MOCAP[m.my].body);
 var lbForms = (m) => lbHasMy(m) ? [...m.v, [m.my + "My", "我的影片"]] : m.v;
-var lbClip = (k) => k === LB_TRY ? lbTry && lbTry.c.body : bmClip(k);
+var lbClip = (k) => k === LB_TRY ? lbTry && lbTry.c.body : lbShowKey(k) ? lbShowClip(k) : bmClip(k);
 var lbLen = (k) => {
   const c = lbClip(k);
   return c.loop ? c.n / c.fps : bodyDur(c);
@@ -37355,8 +38007,8 @@ var lbHitAt = (k) => {
 };
 var lbPow = { spike: 1, spike1: 0.85, spike2: 1, block: 0.75, blockL: 0.75, blockR: 0.75, serve: 0.55, serve1: 0.5, spikeJ: 0.8, spikeF: 0.75, bump: 0.28, bump1: 0.28, bumpLow: 0.32, dive: 0.5, dive1: 0.5, dive2: 0.45 };
 var lbPower = (k) => lbPow[k] || 0;
-var lbHigh = (k) => /^(spike|serve)/.test(k) ? 1.2 : /^(block|cheer|jump)/.test(k) ? 1 : /^set/.test(k) ? 0.8 : /^bump/.test(k) ? 0.45 : 0;
-var lbIsLoop = (k) => !!(BODY_CLIPS[k] && BODY_CLIPS[k].loop);
+var lbHigh = (k) => /^(spike|serve)/.test(k) ? 1.2 : /^(block|cheer|jump)/.test(k) ? 1 : /^show/.test(k) ? LB.act && LB.act.ball.on && LB.act.ball.p.y > 1.3 ? 0.9 : 0.25 : /^set/.test(k) ? 0.8 : /^bump/.test(k) ? 0.45 : 0;
+var lbIsLoop = (k) => lbShowKey(k) ? !!lbShowClip(k).loop : !!(BODY_CLIPS[k] && BODY_CLIPS[k].loop);
 
 // src/ui/lab/stage.js
 var lbU = 1 / 408, LBC = { l: null, x: null, c: null, off: 0, k: 0 };
@@ -37589,6 +38241,7 @@ function lbStand() {
   }
   lbFx.f = null;
   lbHip = null;
+  LB.act = new Showcase(LB.rig, p);
   lbShadows();
   lbLook();
 }
@@ -37675,6 +38328,34 @@ function lbPut(o, dt, real, at, tone, mood) {
   }
   LB.q = o.q;
   LB.sp = o.sp;
+}
+function lbShowPut(seg, t, dt, real, cut) {
+  const R5 = LB.rig, A = LB.act;
+  R5.g.position.set(0, 0, 0);
+  R5.g.rotation.y = 0;
+  if (!A.ok) return null;
+  lbHip = null;
+  if (cut && LB.q && !cut.same) A.from(LB.q);
+  if (seg === "live") {
+    if (cut) A.act = null;
+    A.update(dt);
+  } else A.at(seg, t, dt, !!cut);
+  if (LB.face !== null && R5.faceX) R5.faceX.force = LB.face;
+  A.finish(real);
+  const b = A.ball, B2 = LB.ball;
+  B2.visible = b.on;
+  B2.position.copy(b.p);
+  B2.scale.setScalar(Math.max(1e-3, b.r));
+  B2.rotation.set(0, b.spin, 0.35, "ZYX");
+  {
+    const s = LB_SUN, y = b.p.y / s[1];
+    LB.bsh.visible = LB.shade && b.on;
+    LB.bsh.position.set(b.p.x - s[0] * y, 2e-3, b.p.z - s[2] * y);
+    LB.bsh.scale.setScalar(Math.max(1e-3, b.r));
+  }
+  LB.q = A.q;
+  LB.sp = 0;
+  return { q: A.q, sp: 0, ball: { p: b.p.toArray().map((v) => v / LB.K), s: b.on ? 1 : 0, spin: b.spin } };
 }
 function lbHead(v) {
   const B2 = LB.rig && LB.rig.glb && LB.rig.glb.B, h = B2 && (B2.Head || B2.Neck);
@@ -37789,13 +38470,13 @@ function lbDriveStep(dt, w) {
   D3.t += dt;
   let hit = 0;
   if (D3.act) {
-    const A = D3.act, [go, out, off2] = lbDo(A.k), t0 = A.t, h = lbHitAt(A.k), pw = lbPower(A.k), keep = /^(set|bump)/.test(A.k) && LBH.keyOn(A.id) && !mv;
+    const A = D3.act, [go, out2, off2] = lbDo(A.k), t0 = A.t, h = lbHitAt(A.k), pw = lbPower(A.k), keep = /^(set|bump)/.test(A.k) && LBH.keyOn(A.id) && !mv;
     A.t += dt;
     if (pw && h !== null && t0 < h && A.t >= h) hit = pw;
     if (off2 && t0 < off2 && A.t >= off2 && /^(spike|serve|block|set|bump|dive)/.test(A.k)) A.off = 1;
     if (A.t >= go && D3.next) lbGo(...D3.next);
-    else if (A.t >= out && keep) lbGo(A.id, A.k);
-    else if (A.t >= go && mv || A.t >= out) {
+    else if (A.t >= out2 && keep) lbGo(A.id, A.k);
+    else if (A.t >= go && mv || A.t >= out2) {
       const run = A.k === "jump" && A.v > 330 && mv;
       D3.v = run ? A.v * 0.85 : 0;
       if (run) D3.ph = 0.02;
@@ -37962,7 +38643,7 @@ var LB_REST = 0.45, lbForm = (m) => {
 function lbPlay(a, k, len = 0.4, auto) {
   if (lbDrive.on) lbDriveOff();
   if (!auto && LBP.show) LBP.show = false;
-  if (LBP.now) LBP.old = LBP.f < 1 ? { still: LBP.now } : { k: LBP.k, t: LBP.t, run: !LBP.stop };
+  if (LBP.now) LBP.old = LBP.f < 1 || lbShowKey(LBP.k) ? { still: LBP.now, seg: lbShowKey(LBP.k) } : { k: LBP.k, t: LBP.t, run: !LBP.stop };
   LBP.a = a;
   LBP.k = k;
   LBP.t = 0;
@@ -38060,10 +38741,11 @@ function lbSeek(t) {
   lbHitOff();
   lbPaint();
 }
+var lbAll = () => LB_MOVES.flatMap((m) => m.id === "stand" || m.id === "stage" ? [] : lbForms(m).map((f) => [m.id, f[0]]));
 function lbShow() {
   LBP.show = !LBP.show;
   if (LBP.show) {
-    LBP.q = LB_MOVES.flatMap((m) => m.id === "stand" ? [] : lbForms(m).map((f) => [m.id, f[0]]));
+    LBP.q = lbAll();
     lbPlay(...LBP.q.shift(), 0.4, 1);
   } else lbPlay("stand", "stand");
 }
@@ -38090,8 +38772,22 @@ function lbStep(real) {
   if (LBP.stop) dt = 0;
   const c = lbClip(LBP.k), L = lbLen(LBP.k), t0 = LBP.t;
   LBP.t += dt;
+  if (c.show) {
+    let cut = LBP.old ? { same: !!LBP.old.seg } : null;
+    LBP.old = null;
+    LBP.f = 1;
+    if (!c.loop && LBP.t > L + 0.5) {
+      LBP.t = 0;
+      cut = { same: true };
+    }
+    const o2 = lbShowPut(c.show, LBP.t, dt, real, cut);
+    lbFloor(dt, 0, false);
+    if (o2) LBP.now = o2;
+    lbScrub(c.loop ? LBP.t % L : Math.min(L, LBP.t));
+    return lbHigh(LBP.k);
+  }
   if (LBP.show && LBP.t > (c.loop ? 2.6 : L)) {
-    if (!LBP.q.length) LBP.q = LB_MOVES.flatMap((m) => m.id === "stand" ? [] : lbForms(m).map((f) => [m.id, f[0]]));
+    if (!LBP.q.length) LBP.q = lbAll();
     lbPlay(...LBP.q.shift(), 0.45, 1);
   } else if (!c.loop && LBP.t > L) {
     LBP.old = { k: LBP.k, t: L };
@@ -38114,10 +38810,13 @@ function lbStep(real) {
   if (pw && h !== null && t0 < h && LBP.t >= h) lbHitGo(pw);
   lbFloor(dt, o.sp * LB.K, false);
   LBP.now = o;
-  const s = $("lbScrub");
-  if (!s.dataset.hold) s.value = Math.round((c.loop ? LBP.t % L : LBP.t) * 1e3);
-  s.style.setProperty("--p", s.value / Math.max(1, +s.max));
+  lbScrub(c.loop ? LBP.t % L : LBP.t);
   return lbHigh(LBP.k);
+}
+function lbScrub(t) {
+  const s = $("lbScrub");
+  if (!s.dataset.hold) s.value = Math.round(t * 1e3);
+  s.style.setProperty("--p", s.value / Math.max(1, +s.max));
 }
 function lbPlayerInit() {
   const nav = $("lbNav");
@@ -39713,10 +40412,10 @@ function render(dt) {
   if (vis && WORLD.state === "play" && (S.hint || spH || tutOn()) && !hc) {
     const L = spH ? predict(OVERY) : predict(0);
     if (L) {
-      const mine2 = Math.sign(L.x) === sd(WORLD.ME), out = !spH && (Math.abs(L.x) > M.half + BR || Math.abs(L.z) > M.wid + BR), you = spH || WORLD.ball.call[WORLD.ME] === WORLD.human && mine2;
+      const mine2 = Math.sign(L.x) === sd(WORLD.ME), out2 = !spH && (Math.abs(L.x) > M.half + BR || Math.abs(L.z) > M.wid + BR), you = spH || WORLD.ball.call[WORLD.ME] === WORLD.human && mine2;
       if (mine2 || S.hint == 2) {
         showL = true;
-        const col = out ? "#a6adc2" : you ? "#ffe14d" : mine2 ? "#ff6b7f" : "#ffffff", r = 0.85 + Math.min(L.t, 1.5) * 0.6, pl = 0.7 + 0.3 * Math.sin(WORLD.time * 14), op = mine2 ? 1 : 0.6;
+        const col = out2 ? "#a6adc2" : you ? "#ffe14d" : mine2 ? "#ff6b7f" : "#ffffff", r = 0.85 + Math.min(L.t, 1.5) * 0.6, pl = 0.7 + 0.3 * Math.sin(WORLD.time * 14), op = mine2 ? 1 : 0.6;
         for (const m of [ring, disc, ring2]) m.position.set(L.x, 0.03, L.z);
         ring.scale.setScalar(r);
         disc.scale.setScalar(r);
