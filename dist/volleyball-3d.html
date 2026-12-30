@@ -25934,8 +25934,8 @@ function bmOrder(st2, S2, T, s, b, hp, c, n, no, dt) {
     return;
   }
   {
-    const v = clamp((d - (S2.sd || 0)) * 14, -700, 1300);
-    S2.sv = lerp(S2.sv || 0, v, 1 - Math.exp(-dt * 30));
+    const u = d > 0 ? st2.tw : 0, v = clamp((d - (S2.sd || 0)) * lerp(14, 30, u), -700, lerp(1300, 4200, u));
+    S2.sv = lerp(S2.sv || 0, v, 1 - Math.exp(-dt * lerp(30, 60, u)));
     S2.sd = Math.max(0, (S2.sd || 0) + S2.sv * dt);
   }
   if (d > 0 || S2.sd > 0.5) {
@@ -26047,10 +26047,10 @@ function bmPlant(Y, R5, q3, dt, Kw, off2, k, start, GM) {
         if (k === "loco" && !step && !hd && back && Math.hypot(ex, ez) > reach(s)) {
           S2.on = 0;
           S2.wait = 0.1;
-        } else if (e > (hd ? 175 : far)) {
+        } else if (e > (hd ? 175 : big && !T.on ? Math.min(190, Math.max(far, reach(s))) : far)) {
           if (!step) {
             S2.on = 0;
-            if (big) S2.wait = 0.14;
+            if (big) S2.wait = 0.075;
             else if (e > 60) {
               S2.u = 0;
               S2.f = S2.a;
@@ -26097,12 +26097,12 @@ function bmPlant(Y, R5, q3, dt, Kw, off2, k, start, GM) {
         }
       } else if (!S2.on) {
         S2.u = 1;
-        const e = Math.exp(-dt * 16);
+        const e = Math.exp(-dt * (big ? 11 : 16));
         S2.o = [S2.o[0] * e, S2.o[1] * e];
         if (S2.wait) S2.wait = Math.max(0, S2.wait - dt);
       }
       {
-        const l0 = Math.hypot(S2.o[0], S2.o[1]), u1 = S2.on ? 0 : up || (S2.wait > 0 ? Math.min(32, 17 + l0 * 0.3) : Math.min(26, l0 * 0.4)), u0 = S2.up || 0;
+        const l0 = Math.hypot(S2.o[0], S2.o[1]), u1 = S2.on ? 0 : up || (S2.wait > 0 && T.on ? Math.min(32, 17 + l0 * 0.3) : Math.min(big && !T.on ? 12 : 26, l0 * 0.4)), u0 = S2.up || 0;
         S2.up = big ? u0 + clamp(u1 - u0, -dt * 420, dt * 1100) : u1;
       }
     }
@@ -30123,6 +30123,23 @@ var caWrite = (Y, C2, p, dt) => {
   B2.hips.position.multiplyScalar(C2.k);
   B2.hips.updateMatrixWorld(true);
 };
+function caLand(C2, lf) {
+  const { S: S2, B: B2 } = C2;
+  S2.hips.updateMatrixWorld(true);
+  let lo = 0;
+  for (const s of "LR") {
+    const o = S2["toe" + s];
+    o.getWorldQuaternion(C2.q);
+    o.getWorldPosition(C2.v);
+    C2.a.set(0, -7, 30).applyQuaternion(C2.q);
+    C2.b.set(0, -7, 0).applyQuaternion(C2.q);
+    lo = Math.min(lo, C2.v.y - lf + Math.min(C2.a.y, C2.b.y));
+  }
+  if (lo < -1) {
+    B2.hips.position.y -= (lo + 1) * C2.k;
+    B2.hips.updateMatrixWorld(true);
+  }
+}
 var CA_ARM = ["clavicle", "upperArm", "lowerArm", "hand"];
 function castAux(R5) {
   const Y = R5.glb && R5.glb.body, C2 = Y && castSetup(R5, Y);
@@ -30325,6 +30342,8 @@ function castDrive(p, R5, dt, s) {
   const f = { ...q3, speed: (dv ? dv.sp : s.sp) / Kc };
   C2.fx.update(PRES.hitstop > 0 ? 0 : dt, f);
   caWrite(Y, C2, f, dt);
+  M2.ld = s.air ? 0.1 : Math.max(0, (M2.ld || 0) - dt);
+  if (!s.air && !dv && M2.ld > 0) caLand(C2, f.lf || 0);
   M2.air = s.air;
   {
     const g2 = R5.g.position, l = M2.lp;

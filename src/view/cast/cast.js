@@ -90,6 +90,8 @@ const caWrite=(Y,C,p,dt)=>{p=caReach(C,p);const{S,B,pos}=C;if(C.arm)p={...p,L:{.
   
   for(const k of C.main)B[k].quaternion.copy(S[k].quaternion);if(C.real)for(const s of'LR'){const k='scapula'+s;B[k].quaternion.copy(S[k].quaternion);B[k].position.copy(S[k].position).multiplyScalar(1/CAST_PX);}
   B.hips.quaternion.copy(S.hips.quaternion);B.hips.position.copy(S.hips.position);B.hips.position.y-=(p.lf||0)+C.dy;B.hips.position.multiplyScalar(C.k);B.hips.updateMatrixWorld(true);};
+// 剛著地的幾格：腿還沒從空中的樣子彎回來，腳尖會插進地板。插進去多少，整個人就先墊高多少，三四格內自己歸零
+function caLand(C,lf){const{S,B}=C;S.hips.updateMatrixWorld(true);let lo=0;for(const s of'LR'){const o=S['toe'+s];o.getWorldQuaternion(C.q);o.getWorldPosition(C.v);C.a.set(0,-7,30).applyQuaternion(C.q);C.b.set(0,-7,0).applyQuaternion(C.q);lo=Math.min(lo,C.v.y-lf+Math.min(C.a.y,C.b.y));}if(lo<-1){B.hips.position.y-=(lo+1)*C.k;B.hips.updateMatrixWorld(true);}}
 // 貼球、限轉速、避開身體之後手臂又動過：肩蓋和肩胛照最後的手臂重算（他的 helpers）。模型檔的約束把肩蓋寫成「整個轉動的一半」，跟他的公式不同（擺動一半＋扭轉 22%），在這裡蓋掉。vrmPost 每格呼叫
 const CA_ARM=['clavicle','upperArm','lowerArm','hand'];
 export function castAux(R){const Y=R.glb&&R.glb.body,C=Y&&castSetup(R,Y);if(!C||!C.B.shoulderL)return;const{S,B}=C;for(const s of'LR')for(const k of CA_ARM)S[k+s].quaternion.copy(B[k+s].quaternion);castUp().helpers(C.rig);
@@ -145,5 +147,5 @@ export function castDrive(p,R,dt,s){const Y=R.glb.body,C=castSetup(R,Y),M=Y.st||
   // 身體有重量：骨盆慢半拍跟上場上的位置，腳照樣踩在地上
   {const g=R.g.position,S=gmSway(GM,g.x,g.z,dt,!dv&&!s.air&&!hold&&!(p.swing>0)&&(k==='loco'||k==='stand'),p.human),a=Math.cos(R.g.rotation.y),n=Math.sin(R.g.rotation.y);if(dv||hold){S.x=g.x;S.z=g.z;S.ox=S.oz=0;S.vx=dv&&M.lp?M.lp.vx:0;S.vz=dv&&M.lp?M.lp.vz:0;}else if(Math.abs(S.ox)+Math.abs(S.oz)>.001){const u=(1-(R.ct&&R.ct.w||0))/Kc;q=gmShift(q,(S.ox*a-S.oz*n)*u,(S.ox*n+S.oz*a)*u);}}
   q=bmPlant(Y,R,q,dt,Kc,dv?!dv.plant:s.air,k,start,GM);if(!dv&&(k==='stand'||k==='loco'))q=bmNeck(q,M);M.last=q;Y.fl=s.air;
-  const f={...q,speed:(dv?dv.sp:s.sp)/Kc};C.fx.update(PRES.hitstop>0?0:dt,f);caWrite(Y,C,f,dt);M.air=s.air;
+  const f={...q,speed:(dv?dv.sp:s.sp)/Kc};C.fx.update(PRES.hitstop>0?0:dt,f);caWrite(Y,C,f,dt);M.ld=s.air?.1:Math.max(0,(M.ld||0)-dt);if(!s.air&&!dv&&M.ld>0)caLand(C,f.lf||0);M.air=s.air;
   {const g=R.g.position,l=M.lp;if(dt>0){const v=l&&Math.hypot(g.x-l.x,g.z-l.z)<.4,e=1-Math.exp(-dt*30);M.lp={x:g.x,z:g.z,y:R.g.rotation.y,vx:v?lerp(l.vx,(g.x-l.x)/dt,e):0,vz:v?lerp(l.vz,(g.z-l.z)/dt,e):0};}}}   // 撲出去時從這裡接（diveMotion.js）
