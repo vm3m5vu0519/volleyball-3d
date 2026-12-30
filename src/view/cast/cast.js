@@ -58,15 +58,18 @@ function castBlend(C,q,dt,cut,len,dy){const T=C.T||(C.T=new Float32Array(CA_LEN)
 // ---- 骨架：照他 rig.js 的名字和站直時的位置搭一副（單位像素），他的程式擺這一副，再把轉動抄到模型上
 const CA_AUX={shoulder:'shoulder',upTw:'upTw',elbow:'elbow',foTw1:'foTw1',foTw2:'foTw2',hip:'hip',knee:'knee',ankle:'ankle',scapula:'scapula'};
 //   模型沒有的輔助骨（舊骨架少肩胛骨，一般 VRM 全都沒有）：在這副骨架裡補一個空的，他的程式照樣跑，只是不抄回模型。肩胛、肩蓋只帶皮膚、不帶手臂，少了它們手臂的方向不變
+// 模型站直時鞋底的高度（模型單位）：最低的那個頂點。多數模型是 0
+const caSole=m=>{let y=9;m.traverse(o=>{if(!o.isSkinnedMesh||!o.visible||o.userData.outline)return;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();y=Math.min(y,g.boundingBox.min.y);});return Math.abs(y)<.1?y:0;};
 export function castSetup(R,Y){const m=R.glb.m;if(Y.cast!==undefined)return Y.cast;Y.cast=null;const real=!!m.getObjectByName('Aux_L_scapula'),k=R.glb.px?R.glb.px.u:1/CAST_PX,PX=1/k;   // k＝1 像素是模型的幾個單位
   const name=new Map(),B={};for(const k in Y.b){name.set(Y.b[k],k);B[k]=Y.b[k];}for(const s of'LR')for(const k in CA_AUX){const o=m.getObjectByName(`Aux_${s}_${k}`);if(!o){if(real)return null;continue;}name.set(o,k+s);B[k+s]=o;}
   const S={},rest={},root=new TH.Object3D(),index={},names=[];(function walk(o,par,at){for(const c of o.children){const k=name.get(c),p=k?c.position:null;if(!k){if(c.isBone||c.children.length)walk(c,par,at);continue;}
       const n=new TH.Object3D(),w=k==='hips'?[c.position.x*PX,c.position.y*PX,c.position.z*PX]:[at[0]+p.x*PX,at[1]+p.y*PX,at[2]+p.z*PX];n.name=k;n.position.set(w[0]-at[0],w[1]-at[1],w[2]-at[2]);S[k]=n;rest[k]=w;index[k]=names.push(k)-1;par.add(n);walk(c,n,w);}})(m,root,[0,0,0]);
   if(!S.hips||!S.f4cR||real&&!S.scapulaL)return null;let dy=0;
   if(!real){for(const s of'LR')for(const[k,j]of[['shoulder','upperArm'],['upTw','lowerArm'],['elbow','lowerArm'],['foTw1','hand'],['foTw2','hand'],['hip','upperLeg'],['knee','lowerLeg'],['ankle','foot']])if(!S[k+s]){const n=S[k+s]=new TH.Object3D(),o=S[j+s];n.name=k+s;n.position.copy(o.position);rest[k+s]=rest[j+s];index[k+s]=names.push(k+s)-1;o.parent.add(n);}
-    dy=7-rest.toeL[1];if(Math.abs(dy)>.5){for(const k of new Set(Object.values(rest)))k[1]+=dy;S.hips.position.y+=dy;}else dy=0;}   // 鞋底厚的模型腳尖骨比較低：當作整個人墊高來算，寫回去再降下來，鞋底才貼地
+    dy=7-rest.toeL[1];if(Math.abs(dy)>.5){for(const k of new Set(Object.values(rest)))k[1]+=dy;S.hips.position.y+=dy;}else dy=0;dy+=caSole(m)*PX;}   // 鞋底厚的模型腳尖骨比較低：當作整個人墊高來算，寫回去再降下來。降多少要算上模型站直時鞋底真正的高度（caSole）：嵐的鞋底比原點低 3 公分，照樣降就會陷進地板
   const main=Y.main.filter(k=>k!=='hips'),pos={};for(const k in S)pos[k]=S[k].position.clone();
   const C=Y.cast={B,S,pos,main,real,k,dy,arm:null,fx:new(castUp().Flex)(),rig:{root:S.hips,rest,index,version:1,get:n=>S[n]},v:new TH.Vector3(),a:new TH.Vector3(),b:new TH.Vector3(),q:new TH.Quaternion(),q2:new TH.Quaternion()};
+  if(!real)C.rig.ankle0=62;   // 他的程式當腳踝離鞋底 62 像素：照這個模型真正的高度縮放，腳踝低的模型才不會整個人被墊高
   // 站直時上臂斜的角度跟片段那副不同（嵐差 5 度）：先轉到一樣，手臂的方向才會照片段
   if(!real)C.arm=[['L',1],['R',-1]].map(([s,m])=>new TH.Quaternion().setFromUnitVectors(S['lowerArm'+s].position.clone().normalize(),new TH.Vector3(CS_REF[0]*m,CS_REF[1],CS_REF[2]).normalize()));return C;}
 // 腳搆不搆得到地：遊戲會放大步伐、把踩地的腳釘住，腿有時不夠長。他的程式遇到這種情況，腳低於 12 像素就把骨盆往下拉、高於就不拉，剛好在門檻上時骨盆會一格一格跳。
@@ -115,7 +118,7 @@ export function castDrive(p,R,dt,s){const Y=R.glb.body,C=castSetup(R,Y),M=Y.st||
   {const g=R.g.position,l=M.g0,d=l?Math.hypot(g.x-l[0],g.z-l[1]):0;if(!dv&&(d>1.2||d>.3&&M.ws!==WORLD.state))M.snap=2;M.g0=[g.x,g.z];M.ws=WORLD.state;if(M.snap>0){M.snap--;C.D=null;C.lim=null;M.fD=null;Y.pl2=null;Y.lim=Y.lim2=null;M.last=null;M.lp=null;R.yv=undefined;if(M.gm)M.gm.br=0;}}   // 換發球重新站位：直接換成新的，不銜接
   R.rx=R.ry=R.rz=0;if(dv){R.rx=dv.rx;R.rz=dv.rz;if(Y.ro)Y.ro.o[0]=Y.ro.o[1]=Y.ro.o[2]=0;Y.ca=dv.ca;}else bmRoot(Y,R,p,k,t,dt,Kw);
   const mv=C.real?null:mvOf(p);if(M.gm&&!C.real){const own=mv&&!(WORLD.server===p&&WORLD.state==='serve');M.gm.am=own?mv.al.am:1;M.gm.tp=own?mv.al.tp:1;}
-  const GM=gmStep(M,p,R,dt),hold=WORLD.state==='serve'&&WORLD.server===p&&!WORLD.ball.toss,flip=/^spike|^serve/.test(k)&&!hitHand(p);let q,hop=false;R.hh=hold?hitHand(p)?'R':'L':null;
+  const GM=gmStep(M,p,R,dt),hold=WORLD.state==='serve'&&WORLD.server===p&&!WORLD.ball.toss,flip=/^spike|^serve/.test(k)&&!hitHand(p);let q,hop=false;R.hh=hold?(hitHand(p)?C.real:!C.real)?'R':'L':null;/* 拿球的手：片段裡掌心朝上的那隻（拋球起點讀這裡）。茜、澪、晴一直是另一隻，換了發球節奏會變，先不動 */
   M.mt=s.run&&s.sp>.35?(M.k&&M.k!=='loco'&&!/^(stand|serve|bump|set|dive)/.test(M.k)&&!(M.mt>0)?1:M.mt||0)+dt:0;const start=k==='loco'&&M.mt<.26;
   if(dv)q=dv.q;
   else if(k==='loco'){if(!start&&M.s0&&M.last&&M.k==='loco'){Y.ph=bmBestPhase(caOld(M.last),Y.lk);hop=true;}const s1=start&&!M.s0&&M.last&&M.mt<.1;M.s0=start;q=castLoco(Y,R,s.sp,M.gd??dt,Kw);if(s1){Y.ph=bmPush(Y,R,p,M.last,s.sp/Kw);q=castLoco(Y,R,s.sp,0,Kw);}
