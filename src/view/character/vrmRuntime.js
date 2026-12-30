@@ -69,7 +69,7 @@ function link(s,m){const at=x=>x.home||(x.home=restAt(x.b));const a=at(s),D=m.fi
   s.nb=D.map(e=>({s:e.s,w:Math.exp(-((e.d/k)**2)*.7)}));}
 function restAt(b){const v=new TH.Vector3();for(let i=0;b&&/^Kami_/.test(b.name)&&i<16;b=b.parent,i++)v.add(b.position);return v;}
 export function b0(s){return s.b;}
-export function vrmPost(R,dt){pxSync(R);const V=R.glb&&R.glb.vx;if(!V)return;R.glb.m.updateMatrixWorld(true);if(!V.ord){const set=new Set(V.springs.map(x=>x.b));V.springs.forEach(x=>{x.pOk=true;});V.ord=1;}if(V.cons.length)applyCons(V);if(V.springs.length)applySprings(V,dt);
+export function vrmPost(R,dt,aux){pxSync(R);const V=R.glb&&R.glb.vx;if(!V)return;R.glb.m.updateMatrixWorld(true);if(!V.ord){const set=new Set(V.springs.map(x=>x.b));V.springs.forEach(x=>{x.pOk=true;});V.ord=1;}if(V.cons.length)applyCons(V);if(aux)aux(R);/* 肩蓋、肩胛：約束的公式不夠用，照最後的手臂重算（cast.js 的 castAux） */if(V.springs.length)applySprings(V,dt);
   // 骨頭的位置到這裡都算好了：約束、搖擺骨底下沒有人管的小節點補算一次，接下來畫圖時就不用整副再算一遍（lod.js）
   if(!V.rest){const S=new Set(V.springs.map(x=>x.b));V.rest=[...new Set([...S,...V.cons.map(x=>x.dst)])].flatMap(b=>b.children.filter(c=>!S.has(c)&&(c.children.length||!/_end$/.test(c.name))));}
   for(const o of V.rest)o.updateMatrixWorld(true);V.at=(V.at||new TH.Matrix4()).copy(R.g.matrixWorld);V.ok=1;}

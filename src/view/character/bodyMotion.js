@@ -161,7 +161,7 @@ const HS_SLOW=.35;   // 打擊定格時動作不整個停住，用三成多的�
 //   數字＝［離地時播到哪裡, 拉弓最滿, 最滿之後用幾倍速揮, 玩家還沒按時最多再慢慢往前走幾秒, 剛離地兩手上擺的時間比重（愈小過得愈快）, 碰球後照原速甩幾秒才開始放慢（沒寫＝0.09）］；rho 越大播得越慢
 //   對照男排（out/team/men-volley-motion.md）：拉弓最滿在碰球前 8～11 格，接著手幾乎停一下，最後 4～5 格衝到最快；spike2 太早轉到底，揮的時候播快一點讓它落在這個範圍
 const bmBow={spike:[.78,1.131,1,.05,.22],spike1:[.82,1.173,.9,.025,.5],spike2:[.9,1.107,1.35,.14,.35],spikeJ:[1.7,1.95,1.1,.04,.6,.2],spikeF:[1.386,1.57,1.25,.02,.5]};
-const bmBowOf=(X,k)=>bmBow[k]&&X===BODY_CLIPS[k]?bmBow[k]:[bmUp(X)-.02,X.key-.14,1,.05,.4];
+export const bmBowOf=(X,k)=>bmBow[k]&&X===BODY_CLIPS[k]?bmBow[k]:[bmUp(X)-.02,X.key-.14,1,.05,.4];
 // 片段這一段（i0～i1 秒）每一格手、腳動多少（跟平均比），當作時間的比重
 const _bmAc=new Map();function bmAct(X,c,t0,t1){const K=X.key+'|'+t0+'|'+t1;let M=_bmAc.get(X);if(!M)_bmAc.set(X,M={});let A=M[K];if(!A){const a=bmDecode(X),i0=Math.max(1,Math.round(t0*X.fps)),i1=Math.min(X.n-1,Math.round(t1*X.fps)),r=[];for(let i=i0;i<=i1;i++){let s=0;for(const n of[15,27,40,52]){const q=[0,1,2].map(m=>a[i*BODY_W+n+m]-a[i*BODY_W+m]-a[(i-1)*BODY_W+n+m]+a[(i-1)*BODY_W+m]);s+=Math.hypot(...q)*(t1<X.key&&(n===27||n===52)?.3:1);}r.push(s);}
   const sm=r.map((_,i)=>{let s=0,n=0;for(let j=-2;j<=2;j++)if(r[i+j]!==undefined){s+=r[i+j];n++;}return s/n;}),av=sm.reduce((x,y)=>x+y,0)/sm.length;(M[K]=A={i0,v:sm.map(x=>t1>X.key?.5+1.9*Math.min(2.2,x/av):.2+.8*Math.min(2,x/av))});}
@@ -336,7 +336,7 @@ function bmKeys(K){let a=_bmK.get(K);if(a)return a;const side=g=>({w:g.w,e:g.e,d
   a=K.keys.map(k=>{if(k.j)k=bmFromAngles(k);const L=k.L||k.S,R=k.R||{...L,w:fl(L.w),e:fl(L.e),d:fl(L.d),p:fl(L.p),b:fl(L.b),k:fl(L.k),f:[L.f[0],-L.f[1]]};return{t:k.t,a:bmFlat({hp:k.hp,hq:bmEul(k.h),cq:bmEul(k.c),nq:bmEul(k.n),L:side(L),R:side(R)},new Float32Array(BM_N))};});
   if(K.loop){const j=a.findIndex(o=>o.t===K.from);a=[...a,...[0,1,2].map(i=>({t:a[j+i].t+K.loop,a:a[j+i].a}))];}
   for(let i=1;i<a.length;i++){a[i].a=a[i].a.slice();_bmSgn(a[i].a,a[i-1].a);}_bmK.set(K,a);return a;}
-function sampleKeys(K,t){const a=bmKeys(K),n=a.length;if(K.loop){const s=a[n-2].t-K.loop;if(t>s)t=s+(t-s)%K.loop;}/* 從循環的第二個姿勢接回去，接的地方前後鄰居一樣，速度才連續 */t=clamp(t,a[0].t,a[n-1].t);let i=0;while(i<n-2&&t>a[i+1].t)i++;
+export function sampleKeys(K,t){const a=bmKeys(K),n=a.length;if(K.loop){const s=a[n-2].t-K.loop;if(t>s)t=s+(t-s)%K.loop;}/* 從循環的第二個姿勢接回去，接的地方前後鄰居一樣，速度才連續 */t=clamp(t,a[0].t,a[n-1].t);let i=0;while(i<n-2&&t>a[i+1].t)i++;
   const p1=a[i],p2=a[i+1],p0=a[Math.max(0,i-1)],p3=a[Math.min(n-1,i+2)],h=p2.t-p1.t||1,x=(t-p1.t)/h,x2=x*x,x3=x2*x,o=new Float32Array(BM_N),h0=2*x3-3*x2+1,h1=x3-2*x2+x,h2=3*x2-2*x3,h3=x3-x2,d1=p2.t-p0.t||1,d2=p3.t-p1.t||1;
   for(let j=0;j<BM_N;j++)o[j]=h0*p1.a[j]+h1*h*(p2.a[j]-p0.a[j])/d1+h2*p2.a[j]+h3*h*(p3.a[j]-p1.a[j])/d2;return bmUnflat(o);}
 // 預備姿勢（data/bodyKeys.js 的 ready，照重心高低取樣）；每個人慣用的前腳不同

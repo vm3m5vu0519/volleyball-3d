@@ -8,6 +8,7 @@ import { ballGeo, bTex } from '../../view/ball.js';
 import { poseRig } from '../../view/character/animator.js';
 import { bodyBall, bodyPace, bodyPose, mirrorBody, mixBody, sampleBody } from '../../view/character/bodyMotion.js';
 import { hitHand } from '../../view/character/contact.js';
+import { castAux } from '../../view/cast/cast.js';
 import { faceDrive } from '../../view/character/faceMotion.js';
 import { BodyFlex } from '../../view/character/flex.js';
 import { buildRig, dropRig } from '../../view/character/rig.js';
@@ -53,7 +54,7 @@ export function lbPut(o,dt,real,at,tone,mood){const R=LB.rig,p=LB.p,G=R.glb,K=LB
   if(G&&G.body){const q={...o.q};if(!lbFx.f)lbFx.f=new BodyFlex();lbFx.f.update(Math.max(dt,1e-4),q,o.sp,o.ball.s>.5?o.ball.p:null,!(dt>0),tone);
     // 模型一下子換到別的地方（重新開始、拖時間軸）：關節不接上一格
     const h=q.hp,cut=lbHip&&Math.hypot(h[0]-lbHip[0],h[1]-lbHip[1],h[2]-lbHip[2])>150;lbHip=h;bodyPose(R,q,cut?0:Math.max(dt,1e-4));
-    if(R.faceX)R.faceX.force=LB.face!==null?LB.face:R.faceX.set[mood]?mood:'';faceDrive(p,R,Math.min(real,.05),{});R.g.updateMatrixWorld(true);for(let l=Math.min(real,.1);l>1e-5;l-=1/60)vrmPost(R,Math.min(1/60,l));}
+    if(R.faceX)R.faceX.force=LB.face!==null?LB.face:R.faceX.set[mood]?mood:'';faceDrive(p,R,Math.min(real,.05),{});R.g.updateMatrixWorld(true);for(let l=Math.min(real,.1);l>1e-5;l-=1/60)vrmPost(R,Math.min(1/60,l),castAux);}
   else{   // 骨架不完整的人偶：只有站和走
     const st=WORLD.state;WORLD.state='menu';p.y=p.oy=0;p.pose='';p.swing=0;p.vx=Math.sin(at.yaw)*o.sp*K;p.vz=Math.cos(at.yaw)*o.sp*K;try{poseRig(p,R,real);}catch(e){}WORLD.state=st;}
   // 球

@@ -27283,7 +27283,7 @@ function restAt(b) {
 function b0(s) {
   return s.b;
 }
-function vrmPost(R5, dt) {
+function vrmPost(R5, dt, aux) {
   pxSync(R5);
   const V3 = R5.glb && R5.glb.vx;
   if (!V3) return;
@@ -27296,6 +27296,7 @@ function vrmPost(R5, dt) {
     V3.ord = 1;
   }
   if (V3.cons.length) applyCons(V3);
+  if (aux) aux(R5);
   if (V3.springs.length) applySprings(V3, dt);
   if (!V3.rest) {
     const S2 = new Set(V3.springs.map((x) => x.b));
@@ -29051,6 +29052,107 @@ var BIO = /* @__PURE__ */ (() => {
   return { W: W6, HIT, DATA };
 })();
 
+// src/view/cast/style.js
+var csL = null;
+var styleInit = (T) => {
+  csL = T;
+};
+var CS_C = [13, 190, -3], CS_U = [35.5, -9.4, -6], CS_LA = 111.8, CS_LB = 96.7, CS_LIM = { tw: 1.45, fl: 1.2, sd: 0.4 };
+var CS_REF = [0.475, -0.879, -0.054];
+var CS_OLD = 286.3 / 306.3, CS_HIP = 4.9;
+var csT = null;
+var csInit = () => {
+  const v = () => new csL.Vector3(), q3 = () => new csL.Quaternion(), T = csT = { S: v(), r: v(), D: v(), P: v(), U: v(), F: v(), B: v(), X: v(), h: v(), K: q3(), cl: q3(), pw: q3(), qw: q3(), qF: q3(), a: q3(), b: q3(), m: new csL.Matrix4(), m2: new csL.Matrix4(), e: new csL.Euler(), J: {} };
+  for (const [s, m] of [["L", 1], ["R", -1]]) {
+    const g2 = (x, y, z2) => new csL.Vector3(x * m, y, z2).normalize(), u = g2(...CS_REF), f = g2(0.526, -0.841, 0.124), z = new csL.Vector3(0, 0, 1).addScaledVector(u, -u.z).normalize(), e = new csL.Vector3().crossVectors(u, z).normalize(), n = new csL.Vector3(-0.832 * m, -0.555, 0), wf = new csL.Vector3().crossVectors(f, n).normalize(), wz = new csL.Vector3().crossVectors(f, wf);
+    const M2 = new csL.Matrix4().makeBasis(u, z, e), h = g2(0.545, -0.804, 0.238), nz = n.clone().addScaledVector(h, -n.dot(h)).normalize();
+    T.J[s] = { m, e, e0: Math.atan2(f.dot(z), f.dot(u)), up: M2.clone().transpose(), tri: new csL.Quaternion().setFromRotationMatrix(new csL.Matrix4().makeBasis(f, wf, wz)), hand: new csL.Matrix4().makeBasis(h, new csL.Vector3().crossVectors(nz, h), nz).transpose() };
+  }
+};
+function csArm(p, s) {
+  if (!csT) csInit();
+  const T = csT, J = T.J[s], m = J.m, g2 = p[s], { S: S2, r, D: D3, P: P3, U, F, B: B2, X: X2, h, K: K2, cl, pw, qw, qF, a, b, e } = T;
+  K2.set(...p.cq);
+  S2.set((CS_C[0] + CS_U[0]) * m, CS_C[1] + CS_U[1], CS_C[2] + CS_U[2]).applyQuaternion(K2);
+  r.set(g2.w[0] - p.hp[0], g2.w[1] - p.hp[1], g2.w[2] - p.hp[2]);
+  D3.copy(r).sub(S2).normalize().applyQuaternion(a.copy(K2).invert());
+  const c = [0.34 * clamp((D3.y + 0.25) / 1.2, 0, 1), -0.24 * clamp(D3.z, -0.7, 1)];
+  cl.setFromEuler(e.set(0, m * c[1], m * c[0], "YZX"));
+  pw.copy(K2).multiply(cl);
+  S2.set(CS_U[0] * m, CS_U[1], CS_U[2]).applyQuaternion(cl);
+  S2.x += CS_C[0] * m;
+  S2.y += CS_C[1];
+  S2.z += CS_C[2];
+  D3.copy(r).sub(S2.applyQuaternion(K2));
+  const d = clamp(D3.length(), 40, (CS_LA + CS_LB) * 0.998);
+  D3.normalize();
+  P3.set(...g2.e);
+  P3.addScaledVector(D3, -P3.dot(D3));
+  if (P3.lengthSq() < 1e-5) P3.set(m * 0.4, -0.5, -0.7).addScaledVector(D3, -(m * 0.4 * D3.x - 0.5 * D3.y - 0.7 * D3.z));
+  P3.normalize();
+  const x = (CS_LA * CS_LA - CS_LB * CS_LB + d * d) / (2 * d), y = Math.sqrt(Math.max(0, CS_LA * CS_LA - x * x));
+  U.copy(D3).multiplyScalar(x).addScaledVector(P3, y);
+  F.copy(D3).multiplyScalar(d).sub(U).normalize();
+  U.normalize();
+  const el2 = Math.acos(clamp(U.dot(F), -1, 1));
+  B2.copy(P3).addScaledVector(U, -P3.dot(U)).normalize().negate();
+  X2.crossVectors(U, B2);
+  qw.setFromRotationMatrix(T.m.makeBasis(U, B2, X2).multiply(J.up));
+  const uq = pw.invert().multiply(qw).clone();
+  qF.copy(qw).multiply(a.setFromAxisAngle(J.e, el2 - J.e0));
+  h.set(...g2.d).normalize();
+  B2.set(...g2.n);
+  B2.addScaledVector(h, -B2.dot(h));
+  if (B2.lengthSq() < 1e-6) B2.set(0, 0, 1).addScaledVector(h, -h.z);
+  B2.normalize();
+  X2.crossVectors(B2, h);
+  b.setFromRotationMatrix(T.m.makeBasis(h, X2, B2).multiply(J.hand)).premultiply(qF.invert());
+  a.copy(J.tri).invert().multiply(b).multiply(J.tri);
+  e.setFromQuaternion(a, "XYZ");
+  return { cl: c, uq, el: [el2, csTw(m * e.x), e.y, -e.z] };
+}
+var csW = (a) => a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a, csSm = (a, b, v) => {
+  const t = clamp((v - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+var csTw = (x) => {
+  x = csW(x);
+  const a = Math.abs(x), l = CS_LIM.tw;
+  return a <= l ? x : Math.sign(x) * l * (Math.PI - a) / (Math.PI - l);
+};
+var csKeep = (v, l, o) => clamp(v, Math.min(-l, o), Math.max(l, o));
+function castTurn(q3, r, abs) {
+  if (r === q3) return q3;
+  const o = { ...r, L: { ...r.L }, R: { ...r.R } };
+  if (!csT) csInit();
+  {
+    const Q2 = (a) => new csL.Quaternion(...a), h0 = Q2(q3.hq), h1 = Q2(r.hq), w = h0.clone().multiply(Q2(q3.lq)), t = h1.clone().multiply(h0.invert()).slerp(Q2(r.cq).multiply(Q2(q3.cq).invert()), 0.5);
+    o.lq = h1.clone().invert().multiply(t.multiply(w)).normalize().toArray();
+  }
+  for (const s of "LR") {
+    const g2 = q3[s], A = csArm(q3, s), Z = csArm(r, s), E = A.uq.clone().invert().multiply(new csL.Quaternion(...g2.uq)), k = abs ? 1 - csSm(0.15, 0.9, A.uq.angleTo(Z.uq)) : 1;
+    if (k < 1) E.slerp(new csL.Quaternion(), 1 - k);
+    const d = [0, 1, 2, 3].map((i) => (g2.el[i] - A.el[i]) * k), e = Z.el.map((v, i) => v + d[i]), L = CS_LIM;
+    o[s].cl = [0, 1].map((i) => Z.cl[i] + (g2.cl[i] - A.cl[i]) * k);
+    o[s].uq = Z.uq.multiply(E).normalize().toArray();
+    o[s].el = [clamp(e[0], Math.min(g2.el[0], 0.14), 2.6), csKeep(e[1], L.tw, g2.el[1]), csKeep(e[2], L.fl, g2.el[2]), csKeep(e[3], L.sd, g2.el[3])];
+  }
+  return o;
+}
+function castFrom(p) {
+  const u = clamp(1 - 2 * (p.hq[0] ** 2 + p.hq[2] ** 2), 0, 1) * CS_HIP, f = (v, y) => [v[0] / CS_OLD, (v[1] - y) / CS_OLD, v[2] / CS_OLD], o = { ...p, hp: f(p.hp, u), lf: 0, speed: 0 };
+  if (!csT) csInit();
+  for (const s of "LR") o[s] = { ...p[s], w: f(p[s].w, u), b: f(p[s].b, 0), to: 0 };
+  o.lq = new csL.Quaternion().slerp(new csL.Quaternion(...p.hq).invert().multiply(new csL.Quaternion(...p.cq)), 0.5).toArray();
+  for (const s of "LR") {
+    const a = csArm(o, s), L = CS_LIM;
+    o[s].cl = a.cl;
+    o[s].uq = a.uq.toArray();
+    o[s].el = [a.el[0], a.el[1], clamp(a.el[2], -L.fl, L.fl), clamp(a.el[3], -L.sd, L.sd)];
+  }
+  return o;
+}
+
 // src/view/cast/upstream/motion.js
 function castLib(THREE2, { W: W6, HIT, DATA }) {
   const clamp3 = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -29426,7 +29528,7 @@ function castLib(THREE2, { W: W6, HIT, DATA }) {
 
 // src/view/cast/cast.js
 var caLib = null;
-var castUp = () => caLib || (caLib = castLib(TH, BIO));
+var castUp = () => caLib || (styleInit(TH), caLib = castLib(TH, BIO));
 var CAST_PX = 408;
 var caSm = (a, b, v) => {
   const t = clamp((v - a) / (b - a), 0, 1);
@@ -29501,6 +29603,14 @@ function caBack(a, like) {
   return p;
 }
 var caSide = 0;
+var caFwd = (q3, m) => {
+  const x = CS_REF[0] * m, y = CS_REF[1], z = CS_REF[2], [a, b, c, w] = q3, p = 2 * (b * z - c * y), r = 2 * (c * x - a * z), t = 2 * (a * y - b * x);
+  return z + w * t + a * r - b * p;
+};
+var caUp = (q3, m) => {
+  const x = CS_REF[0] * m, y = CS_REF[1], z = CS_REF[2], [a, b, c, w] = q3, p = 2 * (b * z - c * y), r = 2 * (c * x - a * z), t = 2 * (a * y - b * x);
+  return y + w * r + c * p - a * t;
+};
 function castBlend(C2, q3, dt, cut, len, dy) {
   const T = C2.T || (C2.T = new Float32Array(CA_LEN)), N = caFlat(q3, T);
   caSide = (N - 20) / 2;
@@ -29524,6 +29634,7 @@ function castBlend(C2, q3, dt, cut, len, dy) {
   if (cut) {
     C2.it = 0;
     C2.il = Math.max(len, 0.06);
+    C2.zf = [20 + 4, 20 + caSide + 4].map((b, i) => caFwd([D3[b], D3[b + 1], D3[b + 2], D3[b + 3]], i ? -1 : 1));
     for (let i = 0; i < N; i++) {
       O[i] = D3[i] - T[i];
       const w = V3[i], m = 2.6 * Math.abs(O[i]) / C2.il;
@@ -29542,45 +29653,87 @@ function castBlend(C2, q3, dt, cut, len, dy) {
     V3[i] = (P3[i] - D3[i]) * iv;
     D3[i] = P3[i];
   }
-  return x < 1 ? caBack(P3, q3) : q3;
+  if (!(x < 1)) return q3;
+  const r = caBack(P3, q3);
+  ["L", "R"].forEach((s, i) => {
+    const m = i ? -1 : 1, z = caFwd(r[s].uq, m), lo = Math.min(-0.25, C2.zf ? C2.zf[i] : -1, lerp(caFwd(q3[s].uq, m), -0.25, bmSmooth(0.1, 0.5, caUp(r[s].uq, m) - caUp(q3[s].uq, m))));
+    if (z < lo - 1e-3) {
+      const { a, b, q: Q2 } = C2;
+      a.set(CS_REF[0] * m, CS_REF[1], CS_REF[2]).applyQuaternion(Q2.set(...r[s].uq)).normalize();
+      const k = Math.sqrt(Math.max(0, 1 - lo * lo) / Math.max(1e-4, 1 - a.z * a.z));
+      b.set(a.x * k, a.y * k, lo).normalize();
+      r[s].uq = Q2.setFromUnitVectors(a, b).multiply(C2.q2.set(...r[s].uq)).toArray();
+    }
+  });
+  for (const s of "LR") {
+    const e = r[s].el;
+    e[0] = Math.max(e[0], 0);
+    e[1] = clamp(e[1], -1.45, 1.45);
+    e[2] = clamp(e[2], -1.25, 1.2);
+    e[3] = clamp(e[3], -0.5, 0.5);
+  }
+  return r;
 }
 var CA_AUX = { shoulder: "shoulder", upTw: "upTw", elbow: "elbow", foTw1: "foTw1", foTw2: "foTw2", hip: "hip", knee: "knee", ankle: "ankle", scapula: "scapula" };
 function castSetup(R5, Y) {
-  const m = R5.glb.m, src = m.getObjectByName("Aux_L_scapula");
-  if (!src || Y.cast) return Y.cast || null;
+  const m = R5.glb.m;
+  if (Y.cast !== void 0) return Y.cast;
+  Y.cast = null;
+  const real = !!m.getObjectByName("Aux_L_scapula"), k = R5.glb.px ? R5.glb.px.u : 1 / CAST_PX, PX = 1 / k;
   const name = /* @__PURE__ */ new Map(), B2 = {};
-  for (const k in Y.b) {
-    name.set(Y.b[k], k);
-    B2[k] = Y.b[k];
+  for (const k2 in Y.b) {
+    name.set(Y.b[k2], k2);
+    B2[k2] = Y.b[k2];
   }
-  for (const s of "LR") for (const k in CA_AUX) {
-    const o = m.getObjectByName(`Aux_${s}_${k}`);
-    if (!o) return null;
-    name.set(o, k + s);
-    B2[k + s] = o;
+  for (const s of "LR") for (const k2 in CA_AUX) {
+    const o = m.getObjectByName(`Aux_${s}_${k2}`);
+    if (!o) {
+      if (real) return null;
+      continue;
+    }
+    name.set(o, k2 + s);
+    B2[k2 + s] = o;
   }
   const S2 = {}, rest = {}, root = new TH.Object3D(), index = {}, names2 = [];
   (function walk(o, par, at) {
     for (const c of o.children) {
-      const k = name.get(c), p = k ? c.position : null;
-      if (!k) {
+      const k2 = name.get(c), p = k2 ? c.position : null;
+      if (!k2) {
         if (c.isBone || c.children.length) walk(c, par, at);
         continue;
       }
-      const n = new TH.Object3D(), w = k === "hips" ? [c.position.x * CAST_PX, c.position.y * CAST_PX, c.position.z * CAST_PX] : [at[0] + p.x * CAST_PX, at[1] + p.y * CAST_PX, at[2] + p.z * CAST_PX];
-      n.name = k;
+      const n = new TH.Object3D(), w = k2 === "hips" ? [c.position.x * PX, c.position.y * PX, c.position.z * PX] : [at[0] + p.x * PX, at[1] + p.y * PX, at[2] + p.z * PX];
+      n.name = k2;
       n.position.set(w[0] - at[0], w[1] - at[1], w[2] - at[2]);
-      S2[k] = n;
-      rest[k] = w;
-      index[k] = names2.push(k) - 1;
+      S2[k2] = n;
+      rest[k2] = w;
+      index[k2] = names2.push(k2) - 1;
       par.add(n);
       walk(c, n, w);
     }
   })(m, root, [0, 0, 0]);
-  if (!S2.hips || !S2.scapulaL || !S2.f4cR) return null;
-  const main = Y.main.filter((k) => k !== "hips"), pos = {};
-  for (const k in S2) pos[k] = S2[k].position.clone();
-  return Y.cast = { B: B2, S: S2, pos, main, fx: new (castUp()).Flex(), rig: { root: S2.hips, rest, index, version: 1, get: (n) => S2[n] }, v: new TH.Vector3(), a: new TH.Vector3(), b: new TH.Vector3(), q: new TH.Quaternion() };
+  if (!S2.hips || !S2.f4cR || real && !S2.scapulaL) return null;
+  let dy = 0;
+  if (!real) {
+    for (const s of "LR") for (const [k2, j] of [["shoulder", "upperArm"], ["upTw", "lowerArm"], ["elbow", "lowerArm"], ["foTw1", "hand"], ["foTw2", "hand"], ["hip", "upperLeg"], ["knee", "lowerLeg"], ["ankle", "foot"]]) if (!S2[k2 + s]) {
+      const n = S2[k2 + s] = new TH.Object3D(), o = S2[j + s];
+      n.name = k2 + s;
+      n.position.copy(o.position);
+      rest[k2 + s] = rest[j + s];
+      index[k2 + s] = names2.push(k2 + s) - 1;
+      o.parent.add(n);
+    }
+    dy = 7 - rest.toeL[1];
+    if (Math.abs(dy) > 0.5) {
+      for (const k2 of new Set(Object.values(rest))) k2[1] += dy;
+      S2.hips.position.y += dy;
+    } else dy = 0;
+  }
+  const main = Y.main.filter((k2) => k2 !== "hips"), pos = {};
+  for (const k2 in S2) pos[k2] = S2[k2].position.clone();
+  const C2 = Y.cast = { B: B2, S: S2, pos, main, real, k, dy, arm: null, fx: new (castUp()).Flex(), rig: { root: S2.hips, rest, index, version: 1, get: (n) => S2[n] }, v: new TH.Vector3(), a: new TH.Vector3(), b: new TH.Vector3(), q: new TH.Quaternion(), q2: new TH.Quaternion() };
+  if (!real) C2.arm = [["L", 1], ["R", -1]].map(([s, m2]) => new TH.Quaternion().setFromUnitVectors(S2["lowerArm" + s].position.clone().normalize(), new TH.Vector3(CS_REF[0] * m2, CS_REF[1], CS_REF[2]).normalize()));
+  return C2;
 }
 var HIP_REF = 387.7;
 function caReach(C2, p) {
@@ -29606,22 +29759,41 @@ function caReach(C2, p) {
 var caWrite = (Y, C2, p, dt) => {
   p = caReach(C2, p);
   const { S: S2, B: B2, pos } = C2;
+  if (C2.arm) p = { ...p, L: { ...p.L, uq: C2.q.set(...p.L.uq).multiply(C2.arm[0]).toArray() }, R: { ...p.R, uq: C2.q.set(...p.R.uq).multiply(C2.arm[1]).toArray() } };
   for (const k in S2) if (k !== "hips") S2[k].position.copy(pos[k]);
   castUp().apply(C2.rig, { ...p, dt }, C2.v);
   if (dt > 0) bmLimit(Y, dt, S2, C2.lim || (C2.lim = {}), 1, true);
   else C2.lim = null;
   for (const k of C2.main) B2[k].quaternion.copy(S2[k].quaternion);
-  for (const s of "LR") {
+  if (C2.real) for (const s of "LR") {
     const k = "scapula" + s;
     B2[k].quaternion.copy(S2[k].quaternion);
     B2[k].position.copy(S2[k].position).multiplyScalar(1 / CAST_PX);
   }
   B2.hips.quaternion.copy(S2.hips.quaternion);
   B2.hips.position.copy(S2.hips.position);
-  B2.hips.position.y -= p.lf || 0;
-  B2.hips.position.multiplyScalar(1 / CAST_PX);
+  B2.hips.position.y -= (p.lf || 0) + C2.dy;
+  B2.hips.position.multiplyScalar(C2.k);
   B2.hips.updateMatrixWorld(true);
 };
+var CA_ARM = ["clavicle", "upperArm", "lowerArm", "hand"];
+function castAux(R5) {
+  const Y = R5.glb && R5.glb.body, C2 = Y && castSetup(R5, Y);
+  if (!C2 || !C2.B.shoulderL) return;
+  const { S: S2, B: B2 } = C2;
+  for (const s of "LR") for (const k of CA_ARM) S2[k + s].quaternion.copy(B2[k + s].quaternion);
+  castUp().helpers(C2.rig);
+  for (const s of "LR") {
+    B2["shoulder" + s].quaternion.copy(S2["shoulder" + s].quaternion);
+    if (C2.real) {
+      const k = "scapula" + s;
+      B2[k].quaternion.copy(S2[k].quaternion);
+      B2[k].position.copy(S2[k].position).multiplyScalar(C2.k);
+      B2[k].updateWorldMatrix(false, true);
+    }
+    B2["shoulder" + s].updateWorldMatrix(false, true);
+  }
+}
 function castPlay(R5, k, t) {
   const Y = R5.glb.body, C2 = castSetup(R5, Y);
   if (!C2) return false;
@@ -29657,8 +29829,16 @@ var CA_DIVE = { sampleBody: castPose, mixBody: castMix, mirrorBody: castMirror, 
   const r = caReady();
   return castMix(q3, { ...r, L: { ...r.L, b: q3.L.b, fq: q3.L.fq }, R: { ...r.R, b: q3.R.b, fq: q3.R.fq } }, clamp(k * 0.55, 0, 1));
 } };
+var caOwn = (q3, p, R5, M2, Y, k, t, s, dt, GM, dv) => {
+  const X2 = k === "loco" ? null : BODY_CLIPS[k] || null;
+  return castTurn(q3, mvPose(q3, p, R5, M2, Y, k, t, X2, s, dt, { cock: X2 && /^spike/.test(k) ? bmBowOf(X2, k)[1] : 0, kx: M2.kx, ttg: s.air ? bmTtg(p) : 0, guard: k === "stand" ? lerp(0.55, 1, bmSmooth(0.3, 1, GM.lv)) * s.guard : 0, own: false, low: !!dv, sample: sampleBody }));
+};
+var caEmo = (q3, p, R5, M2, k, t) => {
+  const st2 = castPose(BODY_CLIPS.stand, WORLD.time), e = mvEmo(q3, p, R5, M2, k, t, st2, castMix);
+  return M2.em && M2.em.kind ? castTurn(st2, e, true) : e;
+};
 function castDrive(p, R5, dt, s) {
-  const Y = R5.glb.body, C2 = castSetup(R5, Y), M2 = Y.st || (Y.st = { k: "", t: 0, w: 1, f: 1, land: 0 }), m = R5.glb.m, Kw = Y.u * m.scale.x, Kc = m.scale.x / CAST_PX;
+  const Y = R5.glb.body, C2 = castSetup(R5, Y), M2 = Y.st || (Y.st = { k: "", t: 0, w: 1, f: 1, land: 0 }), m = R5.glb.m, Kw = Y.u * m.scale.x, Kc = m.scale.x * C2.k;
   faceDrive(p, R5, dt, s);
   mvMeet(p, R5);
   CA_DIVE.loco = (D3, v, h2) => {
@@ -29697,6 +29877,12 @@ function castDrive(p, R5, dt, s) {
     if (Y.ro) Y.ro.o[0] = Y.ro.o[1] = Y.ro.o[2] = 0;
     Y.ca = dv.ca;
   } else bmRoot(Y, R5, p, k, t, dt, Kw);
+  const mv = C2.real ? null : mvOf(p);
+  if (M2.gm && !C2.real) {
+    const own = mv && !(WORLD.server === p && WORLD.state === "serve");
+    M2.gm.am = own ? mv.al.am : 1;
+    M2.gm.tp = own ? mv.al.tp : 1;
+  }
   const GM = gmStep(M2, p, R5, dt), hold = WORLD.state === "serve" && WORLD.server === p && !WORLD.ball.toss, flip2 = /^spike|^serve/.test(k) && !hitHand(p);
   let q3, hop = false;
   R5.hh = hold ? hitHand(p) ? "R" : "L" : null;
@@ -29725,9 +29911,11 @@ function castDrive(p, R5, dt, s) {
         q3[S2] = { ...q3[S2], w: g2.w.map((v, i) => v + d[i]), e: g2.e, d: g2.d, n: g2.n, cl: g2.cl, uq: g2.uq, el: g2.el, curl: g2.curl, fan: g2.fan, pt: g2.pt };
       }
     }
-  } else if (k === "stand" || !BODY_CLIPS[k]) {
+  } else if (BODY_KEYS[k]) q3 = castFrom(sampleKeys(BODY_KEYS[k], t));
+  else if (k === "stand" || !BODY_CLIPS[k]) {
     q3 = castPose(BODY_CLIPS.stand, k === "stand" ? t : WORLD.time + R5.g.id % 7 * 1.1);
     if (k === "stand" && s.guard > 0.02) q3 = castMix(q3, caReady(), lerp(0.55, 1, bmSmooth(0.3, 1, GM.lv)) * s.guard);
+    if (!C2.real && k === "stand") q3 = castTurn(q3, gmAlive(q3, GM, t, s.guard));
   } else {
     const L = BODY_CLIPS[k];
     q3 = castPose(L, t);
@@ -29746,6 +29934,8 @@ function castDrive(p, R5, dt, s) {
       for (const S2 of "LR") q3[S2] = { ...q3[S2], b: j[S2].b, fq: j[S2].fq, k: j[S2].k, to: j[S2].to };
     }
   }
+  if (!dv && !s.intro && (k === "cheer" || /^lose/.test(k))) q3 = caEmo(q3, p, R5, M2, k, t);
+  if (!C2.real || WORLD.server !== p || WORLD.state !== "serve") q3 = caOwn(q3, p, R5, M2, Y, k, t, s, dt, GM, dv);
   if (k !== "loco" && !/^(spike|block|jump)/.test(k)) Y.lt = 0;
   const cut = dv ? dv.cut || k !== M2.k && !(k === "dive2" && M2.k === "dive") : hop || k !== M2.k || k !== "loco" && k !== "stand" && !/^lose/.test(k) && Math.abs(t - M2.t) > 0.05 + dt * 2.5, h = (p.y > 0 ? p.y : 0) / Kc, dy = M2.air && !s.air ? M2.py || 0 : 0;
   M2.py = h;
@@ -29955,7 +30145,7 @@ function poseRig(p, R5, dt) {
     (!window.__oldBody && castSetup(R5, R5.glb.body) ? castDrive : bodyDrive)(p, R5, dt, { pose, air, run, sp: sp2, hitter, blk, crouch, intro: p.introT > 0, guard: 1 - R5.idw, gk: 1 - clamp((R5.gup || 0) / GUP, 0, 1), dvk: 1 - (p.dive + (1 - a) / 60) / (p.diveT || 0.5), jserve: B2 && B2.toss && jumpSrv(B2.tossKind) });
     bodyLimit(R5, dt, contactIK(p, R5, dt));
     armClear(p, R5, dt);
-    vrmPost(R5, dt);
+    vrmPost(R5, dt, castAux);
   } else {
     standIn(R5, sp2, dt);
     if (R5.glb) {
@@ -36979,7 +37169,7 @@ function lbPut(o, dt, real, at, tone, mood) {
     if (R5.faceX) R5.faceX.force = LB.face !== null ? LB.face : R5.faceX.set[mood] ? mood : "";
     faceDrive(p, R5, Math.min(real, 0.05), {});
     R5.g.updateMatrixWorld(true);
-    for (let l = Math.min(real, 0.1); l > 1e-5; l -= 1 / 60) vrmPost(R5, Math.min(1 / 60, l));
+    for (let l = Math.min(real, 0.1); l > 1e-5; l -= 1 / 60) vrmPost(R5, Math.min(1 / 60, l), castAux);
   } else {
     const st2 = WORLD.state;
     WORLD.state = "menu";
