@@ -22413,7 +22413,7 @@ function gmLean(q3, g2, w, stand) {
 }
 
 // src/view/character/footRoll.js
-var FR_FREE = 38, FR_MAX = 47, FR_D = 57.29578;
+var FR_FREE = 38, FR_MAX = 47, FR_MIN = -75, FR_D = 57.29578;
 var frInv = (q3) => [-q3[0], -q3[1], -q3[2], q3[3]];
 function ankleBend(H, g2, fq, a, c, toe, sole) {
   const t = gmRot(fq, toe), A = [g2.b[0] - t[0], g2.b[1] + sole - t[1], g2.b[2] - t[2]], v = [A[0] - H[0], A[1] - H[1], A[2] - H[2]], l = Math.hypot(v[0], v[1], v[2]) || 1, d = clamp(l, Math.abs(a - c) + 2, (a + c) * 0.998);
@@ -22425,11 +22425,22 @@ function ankleBend(H, g2, fq, a, c, toe, sole) {
 }
 function footRoll(H, g2, a, c, toe, sole) {
   const e0 = ankleBend(H, g2, g2.fq, a, c, toe, sole);
+  if (e0 < FR_MIN) {
+    let f2 = 0, fq2 = g2.fq, e2 = e0;
+    for (let i = 0; i < 4; i++) {
+      let d = e2 - FR_MIN;
+      if (d < -180) d += 360;
+      f2 = clamp(f2 + d * 1.1, -125, 20);
+      fq2 = gmMul(g2.fq, gmAx(1, 0, 0, f2));
+      e2 = ankleBend(H, g2, fq2, a, c, toe, sole);
+    }
+    return { ...g2, fq: fq2 };
+  }
   if (e0 <= FR_FREE) return g2;
   const want2 = FR_FREE + (FR_MAX - FR_FREE) * (1 - Math.exp(-(e0 - FR_FREE) / (FR_MAX - FR_FREE)));
   let f = 0, fq = g2.fq, e = e0;
   for (let i = 0; i < 4; i++) {
-    f = clamp(f + (e - want2) * 1.1, 0, 70);
+    f = clamp(f + (e - want2) * 1.1, 0, g2.b[1] > 24 ? 120 : 70);
     fq = gmMul(g2.fq, gmAx(1, 0, 0, f));
     e = ankleBend(H, g2, fq, a, c, toe, sole);
   }
@@ -25906,6 +25917,32 @@ function bmInert(M2, q3, dt, jump, len, dy) {
   }
   return x < 1 ? bmUnflat(out) : q3;
 }
+function bmOrder(st2, S2, T, s, b, hp, c, n, no, dt) {
+  const g2 = s === "L" ? 1 : -1, x = (b[0] + S2.o[0] * c - S2.o[1] * n - hp[0]) * g2, vl = Math.abs(st2.vx * c - st2.vz * n), vf = Math.abs(st2.vx * n + st2.vz * c), free = no || vl > vf * 0.8 && st2.v > 0.8 && !(st2.tw > 0.05), d = free ? 0 : Math.max(0, -24 - x);
+  if (S2.on) {
+    if (d > 8 && (T.on || T.u > 0.6 || d > 34)) {
+      S2.on = 0;
+      if (st2.v1 > 3) S2.wait = 0.1;
+      else {
+        S2.u = 0;
+        S2.f = S2.a;
+        S2.l = d;
+        S2.du = 0.12;
+        S2.wait = 0;
+      }
+    }
+    return;
+  }
+  {
+    const v = clamp((d - (S2.sd || 0)) * 14, -700, 1300);
+    S2.sv = lerp(S2.sv || 0, v, 1 - Math.exp(-dt * 30));
+    S2.sd = Math.max(0, (S2.sd || 0) + S2.sv * dt);
+  }
+  if (d > 0 || S2.sd > 0.5) {
+    const m = Math.min(S2.sd, Math.max(d, 0));
+    S2.o = [S2.o[0] + m * g2 * c, S2.o[1] - m * g2 * n];
+  }
+}
 function bmPlant(Y, R5, q3, dt, Kw, off2, k, start, GM) {
   const st2 = Y.pl2 || (Y.pl2 = { L: { o: [0, 0], on: 0, u: 1 }, R: { o: [0, 0], on: 0, u: 1 } }), g2 = R5.g.position, yaw = R5.g.rotation.y, c = Math.cos(yaw), n = Math.sin(yaw), X2 = g2.x / Kw, Z = g2.z / Kw, r = { ...q3 };
   {
@@ -25949,6 +25986,10 @@ function bmPlant(Y, R5, q3, dt, Kw, off2, k, start, GM) {
     const u = LS["lowerLeg" + s].position.length() + LS["foot" + s].position.length() + LS["toe" + s].position.length() * 0.9;
     return Math.sqrt(Math.max(3600, u * u * 0.97 - hB * hB));
   };
+  {
+    const F1 = !off2 && !tn && !big && st2.v1 < 2.6 && (st2.dc || k === "stand") && (k === "loco" || k === "stand") && GM.br > 0.35;
+    st2.sq = clamp((st2.sq || 0) + (F1 ? dt * 7 : -dt * 7), 0, 1);
+  }
   const calm = k !== "loco" && st2.v < 1.2, slow = (e) => clamp(0.2 + e / 560, 0.22, 0.46);
   for (const s of "LR") {
     const S2 = st2[s], b02 = q3[s].b;
@@ -25959,7 +26000,7 @@ function bmPlant(Y, R5, q3, dt, Kw, off2, k, start, GM) {
       S2.wait = 0;
       S2.w = S2.a = S2.f = null;
     }
-    const b = st2.tw > 0 ? [b02[0], lerp(b02[1], Math.min(b02[1], 8), st2.tw), b02[2] * (1 - 0.75 * st2.tw)] : b02, wx = b[0] * c + b[2] * n + X2, wz = b[2] * c - b[0] * n + Z, d0 = Math.hypot(S2.o[0], S2.o[1]);
+    const b = st2.tw > 0 ? [b02[0], lerp(b02[1], Math.min(b02[1], 8), st2.tw), b02[2] * (1 - 0.75 * st2.tw)] : st2.sq > 0 && b02[1] > 10 ? [b02[0], lerp(b02[1], 10, st2.sq * st2.sq * (3 - 2 * st2.sq)), b02[2]] : b02, wx = b[0] * c + b[2] * n + X2, wz = b[2] * c - b[0] * n + Z, d0 = Math.hypot(S2.o[0], S2.o[1]);
     if (off2 || d0 > 600) {
       S2.on = 0;
       S2.u = 1;
@@ -25969,7 +26010,7 @@ function bmPlant(Y, R5, q3, dt, Kw, off2, k, start, GM) {
     } else {
       const T = st2[s === "L" ? "R" : "L"];
       S2.hd = Math.max(0, (S2.hd || 0) - dt);
-      const hd = S2.hd > 0 && S2.tg, low = hd || tn || b[1] < (S2.on ? 17 : 12.5);
+      const hd = S2.hd > 0 && S2.tg, bw = k === "loco" && (R5.gd ?? 1) < 0 && !start ? 1 : 0, low = hd || tn || b[1] + (bw ? Math.min(0, bmRot(q3[s].fq, [0, 0, 36])[1]) : 0) < (S2.on ? 17 : 12.5);
       let up = 0;
       if (tn && !hd && !S2.on && !(S2.u < 1)) {
         const a = b02[1] <= q3[s === "L" ? "R" : "L"].b[1];
@@ -26009,7 +26050,8 @@ function bmPlant(Y, R5, q3, dt, Kw, off2, k, start, GM) {
         } else if (e > (hd ? 175 : far)) {
           if (!step) {
             S2.on = 0;
-            if (e > 60) {
+            if (big) S2.wait = 0.14;
+            else if (e > 60) {
               S2.u = 0;
               S2.f = S2.a;
               S2.l = e;
@@ -26041,9 +26083,14 @@ function bmPlant(Y, R5, q3, dt, Kw, off2, k, start, GM) {
             S2.o = [S2.o[0] + ex * c + ez * n, S2.o[1] + ez * c - ex * n];
           }
         }
+        if (k === "loco" && !hd && b[1] > 110) {
+          const w = 1 - bmSmooth(110, 200, b[1]) * 0.85;
+          S2.o = [S2.o[0] * w, S2.o[1] * w];
+        }
         S2.l = Math.max(S2.l, Math.hypot(tx - S2.f[0], tz - S2.f[1]));
         up = Math.sin(Math.PI * S2.u) * (tn ? Math.min(64, 18 + S2.l * 0.25) : k === "loco" || k === "stand" ? Math.min(58, 14 + S2.l * 0.2) : Math.min(46, 9 + S2.l * 0.17));
         if (S2.w && !hd) up = Math.max(up, Math.min(44, Math.hypot(wx + S2.o[0] - S2.w[0], wz + S2.o[1] - S2.w[1]) * 0.6));
+        up = Math.min(up, Math.max(0, q3.hp[1] - 205 - b[1]));
         if (S2.u >= 1 && low) {
           S2.on = 1;
           S2.a = [wx + S2.o[0], wz + S2.o[1]];
@@ -26054,8 +26101,12 @@ function bmPlant(Y, R5, q3, dt, Kw, off2, k, start, GM) {
         S2.o = [S2.o[0] * e, S2.o[1] * e];
         if (S2.wait) S2.wait = Math.max(0, S2.wait - dt);
       }
-      S2.up = S2.on ? 0 : up || Math.min(26, Math.hypot(S2.o[0], S2.o[1]) * 0.4);
+      {
+        const l0 = Math.hypot(S2.o[0], S2.o[1]), u1 = S2.on ? 0 : up || (S2.wait > 0 ? Math.min(32, 17 + l0 * 0.3) : Math.min(26, l0 * 0.4)), u0 = S2.up || 0;
+        S2.up = big ? u0 + clamp(u1 - u0, -dt * 420, dt * 1100) : u1;
+      }
     }
+    bmOrder(st2, S2, st2[s === "L" ? "R" : "L"], s, b, q3.hp, c, n, off2 || big || k !== "loco" && k !== "stand" || S2.hd > 0, dt);
     S2.w = [wx + S2.o[0], wz + S2.o[1]];
     S2.hy = lerp(S2.hy || 0, !off2 && S2.hd > 0 && S2.tg ? 1 : 0, 1 - Math.exp(-dt * (S2.hd > 0 ? 45 : 16)));
     S2.fl = lerp(S2.fl || 0, !off2 && !big && S2.u < 1 ? 0.8 : 0, 1 - Math.exp(-dt * 22));
