@@ -24519,6 +24519,29 @@ function mvApply(q3, p, V3, S2, Y, c, hand, air, o) {
   return r;
 }
 
+// src/view/character/stride.js
+var ST_SCREEN = 0.85;
+function strideRate(v, len) {
+  const a = v / len, b = (2.7 + 0.11 * v / 408 * ST_SCREEN) / ST_SCREEN / 2;
+  return a <= 0 ? 0 : a / Math.pow(1 + Math.pow(a / b, 6), 1 / 6);
+}
+var ST_A = [0.569, 0.558], ST_S = [0.49, 0.31], ST_MAX = 1.12;
+function strideOf(v, len, k) {
+  const s0 = lerp(ST_S[0], ST_S[1], k), P3 = v > 1 ? v / strideRate(v, len) : len, x = P3 / len, z = clamp(1 + (x - 1) * 0.5, 1, ST_MAX);
+  return { a: lerp(ST_A[0], ST_A[1], k), s0, s1: clamp(s0 * z / x, 0.12, s0), z };
+}
+var stWrap = (x) => x - Math.floor(x), stLine = (u, o) => {
+  const n = Math.floor(u);
+  u -= n;
+  return n + (u < o.s1 ? u * o.s0 / o.s1 : o.s0 + (u - o.s1) * (1 - o.s0) / (1 - o.s1));
+};
+function stridePhase(ph, h, o) {
+  if (o.s1 >= o.s0 - 2e-3) return ph;
+  const u = stWrap(ph + h - o.a), w = 0.05;
+  return ph - u + (stLine(u - w, o) + 2 * stLine(u, o) + stLine(u + w, o)) / 4;
+}
+var strideReach = (b, z) => z > 1 ? [b[0], b[1], b[2] * lerp(z, 1, b[2] < 0 ? clamp((b[1] - 14) / 50, 0, 1) : 0)] : b;
+
 // src/view/character/bodyMotion.js
 var BM_RUN = BODY_CLIPS.run.sync || 0;
 var bmGrav = 9.81 * 408, bmLeg = 286;
@@ -24977,13 +25000,24 @@ var bmSeg = (x, a) => {
   return a[a.length - 1][1];
 };
 function bmLoco(Y, R5, p, sp2, dt, Kw) {
-  const v0 = sp2 / Kw, v = Y.lv = Y.lv === void 0 || Y.lt === 0 ? v0 : lerp(Y.lv, v0, 1 - Math.exp(-dt * 12)), w = BODY_CLIPS.walk, r = BODY_CLIPS.run, k0 = bmSmooth(420, 900, v0), k = Y.lk = Y.lt === 0 || Y.lk === void 0 ? k0 : lerp(Y.lk, k0, 1 - Math.exp(-dt * 5)), len = lerp(w.len, r.len, k), st2 = clamp(v / (len * 1.75), 1, 1.45);
+  const v0 = sp2 / Kw, v = Y.lv = Y.lv === void 0 || Y.lt === 0 ? v0 : lerp(Y.lv, v0, 1 - Math.exp(-dt * 12)), w = BODY_CLIPS.walk, r = BODY_CLIPS.run, k0 = bmSmooth(420, 900, v0), k = Y.lk = Y.lt === 0 || Y.lk === void 0 ? k0 : lerp(Y.lk, k0, 1 - Math.exp(-dt * 5)), len = lerp(w.len, r.len, k), big = k * clamp(v0 / 1500, 0, 1);
   if (!Y.lt && Y.st.fD) Y.ph = bmBestPhase(Y.st.fD, k);
   Y.lt = 1;
-  Y.ph = (Y.ph || 0) + dt * v0 / (len * st2) * clamp((R5.gd ?? 1) * 1.6, -1, 1);
-  const a = sampleBody(w, Y.ph * w.n / w.fps), b = sampleBody(r, (Y.ph + BM_RUN) * r.n / r.fps), o = bmBig(mixBody(a, b, k), k * clamp(v0 / 1500, 0, 1));
-  if (st2 > 1) for (const s of "LR") o[s] = { ...o[s], b: [o[s].b[0], o[s].b[1], o[s].b[2] * st2] };
-  return bmSteer(o, (R5.ga || 0) * 1);
+  const g2 = clamp((R5.gd ?? 1) * 1.6, -1, 1), at = (ph) => bmBig(mixBody(sampleBody(w, ph * w.n / w.fps), sampleBody(r, (ph + BM_RUN) * r.n / r.fps), k), big);
+  if (WORLD.state === "serve" && WORLD.server === p) {
+    const st2 = clamp(v / (len * 1.75), 1, 1.45);
+    Y.ph = (Y.ph || 0) + dt * v0 / (len * st2) * g2;
+    const o2 = at(Y.ph);
+    if (st2 > 1) for (const s of "LR") o2[s] = { ...o2[s], b: [o2[s].b[0], o2[s].b[1], o2[s].b[2] * st2] };
+    return bmSteer(o2, R5.ga || 0);
+  }
+  Y.ph = (Y.ph || 0) + dt * strideRate(v0, len) * g2;
+  const S2 = strideOf(v, len, k), o = { ...at(Y.ph) };
+  for (const s of "LR") {
+    const f = stridePhase(Y.ph, s === "L" ? 0 : 0.5, S2), q3 = (f === Y.ph ? o : at(f))[s];
+    o[s] = { ...o[s], b: strideReach(q3.b, S2.z), fq: q3.fq, k: q3.k };
+  }
+  return bmSteer(o, R5.ga || 0);
 }
 function bmTakeoff(p, W6, lag, on2) {
   const b = W6.ball;
@@ -25564,7 +25598,7 @@ function bmPush(Y, R5, p, last3, v) {
     }
   }
   const c = Math.sin(R5.g.rotation.y - Math.atan2(p.vx, p.vz)), x = -c, z = Math.cos(R5.g.rotation.y - Math.atan2(p.vx, p.vz)), e = (k) => last3[k].b[0] * x + last3[k].b[2] * z, g2 = (R5.gd ?? 1) < 0 ? -1 : 1, lead = e("L") >= e("R") === g2 > 0, w = lerp(BODY_CLIPS.walk.len, BODY_CLIPS.run.len, Y.lk || 0);
-  return _bmSplit[0] + (lead ? 0 : 0.5) - g2 * 0.13 * v / (w * clamp(v / (w * 1.75), 1, 1.45));
+  return _bmSplit[0] + (lead ? 0 : 0.5) - g2 * 0.13 * strideRate(v, w);
 }
 function bmBestPhase(D3, k) {
   let best = 9e9, ph = 0;
@@ -29628,13 +29662,25 @@ function castPlay(R5, k, t) {
   caWrite(Y, C2, castPose(BODY_CLIPS[k], t), 0);
   return true;
 }
-function castLoco(Y, R5, sp2, dt, Kw) {
-  const v0 = sp2 / Kw, v = Y.lv = Y.lv === void 0 || Y.lt === 0 ? v0 : lerp(Y.lv, v0, 1 - Math.exp(-dt * 12)), w = BODY_CLIPS.walk, r = BODY_CLIPS.run, k0 = bmSmooth(420, 900, v0), k = Y.lk = Y.lt === 0 || Y.lk === void 0 ? k0 : lerp(Y.lk, k0, 1 - Math.exp(-dt * 5)), len = lerp(w.len, r.len, k), st2 = clamp(v / (len * 2.15), 1, 1.3);
+function castLoco(Y, R5, sp2, dt, Kw, old) {
+  const v0 = sp2 / Kw, v = Y.lv = Y.lv === void 0 || Y.lt === 0 ? v0 : lerp(Y.lv, v0, 1 - Math.exp(-dt * 12)), w = BODY_CLIPS.walk, r = BODY_CLIPS.run, k0 = bmSmooth(420, 900, v0), k = Y.lk = Y.lt === 0 || Y.lk === void 0 ? k0 : lerp(Y.lk, k0, 1 - Math.exp(-dt * 5)), len = lerp(w.len, r.len, k);
   if (!Y.lt && Y.st.fD) Y.ph = bmBestPhase(Y.st.fD, k);
   Y.lt = 1;
-  Y.ph = (Y.ph || 0) + dt * v0 / (len * st2) * clamp((R5.gd ?? 1) * 1.6, -1, 1);
-  const a = k < 1 ? castPose(w, Y.ph * w.n / w.fps) : null, b = k > 0 ? castPose(r, (Y.ph + BM_RUN) * r.n / r.fps) : null, o = { ...a && b ? castMix(a, b, k) : a || b };
-  if (st2 > 1) for (const s of "LR") o[s] = { ...o[s], b: [o[s].b[0], o[s].b[1], o[s].b[2] * st2] };
+  const g2 = clamp((R5.gd ?? 1) * 1.6, -1, 1), at = (ph) => {
+    const a = k < 1 ? castPose(w, ph * w.n / w.fps) : null, b = k > 0 ? castPose(r, (ph + BM_RUN) * r.n / r.fps) : null;
+    return a && b ? castMix(a, b, k) : a || b;
+  };
+  if (old) {
+    const st2 = clamp(v / (len * 2.15), 1, 1.3);
+    Y.ph = (Y.ph || 0) + dt * v0 / (len * st2) * g2;
+    return bmSteer({ ...at(Y.ph) }, R5.ga || 0);
+  }
+  Y.ph = (Y.ph || 0) + dt * strideRate(v0, len) * g2;
+  const S2 = strideOf(v, len, k), o = { ...at(Y.ph) };
+  for (const s of "LR") {
+    const f = stridePhase(Y.ph, s === "L" ? 0 : 0.5, S2), q3 = (f === Y.ph ? o : at(f))[s];
+    o[s] = { ...o[s], b: strideReach(q3.b, S2.z), fq: q3.fq, k: q3.k, to: q3.to };
+  }
   return bmSteer(o, R5.ga || 0);
 }
 var caReady = () => castPose(BODY_CLIPS.bump, Math.max(0, BODY_CLIPS.bump.key - 0.42));
@@ -29710,10 +29756,10 @@ function castDrive(p, R5, dt, s) {
     }
     const s1 = start && !M2.s0 && M2.last && M2.mt < 0.1;
     M2.s0 = start;
-    q3 = castLoco(Y, R5, s.sp, M2.gd ?? dt, Kw);
+    q3 = castLoco(Y, R5, s.sp, M2.gd ?? dt, Kw, hold);
     if (s1) {
       Y.ph = bmPush(Y, R5, p, M2.last, s.sp / Kw);
-      q3 = castLoco(Y, R5, s.sp, 0, Kw);
+      q3 = castLoco(Y, R5, s.sp, 0, Kw, hold);
     }
     if (hold) {
       const V3 = bmClip(bmHoldClip(p));

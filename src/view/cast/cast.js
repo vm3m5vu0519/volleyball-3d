@@ -12,6 +12,7 @@ import { diveStep } from '../character/diveMotion.js';
 import { faceDrive } from '../character/faceMotion.js';
 import { gmStep } from '../character/groundMotion.js';
 import { mvMeet } from '../character/moveStyle.js';
+import { strideOf, stridePhase, strideRate, strideReach } from '../character/stride.js';
 import { TH } from '../renderer.js';
 import { BIO } from '../../data/bio.js';
 import { castLib } from './upstream/motion.js';
@@ -73,10 +74,12 @@ const caWrite=(Y,C,p,dt)=>{p=caReach(C,p);const{S,B,pos}=C;for(const k in S)if(k
 export function castPlay(R,k,t){const Y=R.glb.body,C=castSetup(R,Y);if(!C)return false;caWrite(Y,C,castPose(BODY_CLIPS[k],t),0);return true;}
 
 // ---- 走路、跑步：同一個步伐進度，兩段照速度混
-function castLoco(Y,R,sp,dt,Kw){const v0=sp/Kw,v=Y.lv=Y.lv===undefined||Y.lt===0?v0:lerp(Y.lv,v0,1-Math.exp(-dt*12)),w=BODY_CLIPS.walk,r=BODY_CLIPS.run,k0=bmSmooth(420,900,v0),k=Y.lk=Y.lt===0||Y.lk===undefined?k0:lerp(Y.lk,k0,1-Math.exp(-dt*5)),len=lerp(w.len,r.len,k),st=clamp(v/(len*2.15),1,1.3);   // 先加快步頻（每秒最多 2.15 輪，真人衝刺的節奏），還不夠才放大步幅
- 
-  if(!Y.lt&&Y.st.fD)Y.ph=bmBestPhase(Y.st.fD,k);Y.lt=1;Y.ph=(Y.ph||0)+dt*v0/(len*st)*clamp((R.gd??1)*1.6,-1,1);
-  const a=k<1?castPose(w,Y.ph*w.n/w.fps):null,b=k>0?castPose(r,(Y.ph+BM_RUN)*r.n/r.fps):null,o={...(a&&b?castMix(a,b,k):a||b)};if(st>1)for(const s of'LR')o[s]={...o[s],b:[o[s].b[0],o[s].b[1],o[s].b[2]*st]};return bmSteer(o,R.ga||0);}
+function castLoco(Y,R,sp,dt,Kw,old){const v0=sp/Kw,v=Y.lv=Y.lv===undefined||Y.lt===0?v0:lerp(Y.lv,v0,1-Math.exp(-dt*12)),w=BODY_CLIPS.walk,r=BODY_CLIPS.run,k0=bmSmooth(420,900,v0),k=Y.lk=Y.lt===0||Y.lk===undefined?k0:lerp(Y.lk,k0,1-Math.exp(-dt*5)),len=lerp(w.len,r.len,k);
+  if(!Y.lt&&Y.st.fD)Y.ph=bmBestPhase(Y.st.fD,k);Y.lt=1;const g=clamp((R.gd??1)*1.6,-1,1),at=ph=>{const a=k<1?castPose(w,ph*w.n/w.fps):null,b=k>0?castPose(r,(ph+BM_RUN)*r.n/r.fps):null;return a&&b?castMix(a,b,k):a||b;};
+  if(old){const st=clamp(v/(len*2.15),1,1.3);Y.ph=(Y.ph||0)+dt*v0/(len*st)*g;return bmSteer({...at(Y.ph)},R.ga||0);}   // 拿著球走去發球：手的位置會回饋給模擬（拋球的起點），步伐照舊
+  Y.ph=(Y.ph||0)+dt*strideRate(v0,len)*g;const S=strideOf(v,len,k),o={...at(Y.ph)};   // 步頻、踩地、騰空怎麼分：stride.js
+  for(const s of'LR'){const f=stridePhase(Y.ph,s==='L'?0:.5,S),q=(f===Y.ph?o:at(f))[s];o[s]={...o[s],b:strideReach(q.b,S.z),fq:q.fq,k:q.k,to:q.to};}
+  return bmSteer(o,R.ga||0);}
 const caReady=()=>castPose(BODY_CLIPS.bump,Math.max(0,BODY_CLIPS.bump.key-.42));   // 他墊球片段裡蹲低等球的那一刻
 const caLift=(c,t)=>c.up!==undefined&&c.down!==undefined&&t>c.up&&t<c.down?.5*9.81*CAST_PX*(t-c.up)*(c.down-t):0;
 const caDown=(q,y)=>({...q,hp:[q.hp[0],q.hp[1]-y,q.hp[2]]});
@@ -93,7 +96,7 @@ export function castDrive(p,R,dt,s){const Y=R.glb.body,C=castSetup(R,Y),M=Y.st||
   const GM=gmStep(M,p,R,dt),hold=WORLD.state==='serve'&&WORLD.server===p&&!WORLD.ball.toss,flip=/^spike|^serve/.test(k)&&!hitHand(p);let q,hop=false;R.hh=hold?hitHand(p)?'R':'L':null;
   M.mt=s.run&&s.sp>.35?(M.k&&M.k!=='loco'&&!/^(stand|serve|bump|set|dive)/.test(M.k)&&!(M.mt>0)?1:M.mt||0)+dt:0;const start=k==='loco'&&M.mt<.26;
   if(dv)q=dv.q;
-  else if(k==='loco'){if(!start&&M.s0&&M.last&&M.k==='loco'){Y.ph=bmBestPhase(caOld(M.last),Y.lk);hop=true;}const s1=start&&!M.s0&&M.last&&M.mt<.1;M.s0=start;q=castLoco(Y,R,s.sp,M.gd??dt,Kw);if(s1){Y.ph=bmPush(Y,R,p,M.last,s.sp/Kw);q=castLoco(Y,R,s.sp,0,Kw);}
+  else if(k==='loco'){if(!start&&M.s0&&M.last&&M.k==='loco'){Y.ph=bmBestPhase(caOld(M.last),Y.lk);hop=true;}const s1=start&&!M.s0&&M.last&&M.mt<.1;M.s0=start;q=castLoco(Y,R,s.sp,M.gd??dt,Kw,hold);if(s1){Y.ph=bmPush(Y,R,p,M.last,s.sp/Kw);q=castLoco(Y,R,s.sp,0,Kw,hold);}
     if(hold){const V=bmClip(bmHoldClip(p));let h=castPose(V,V.toss-.3);if(!hitHand(p))h=castMirror(h);q={...q,cq:caQ(q.cq,h.cq,.5)};for(const S of'LR'){const g=h[S],d=[0,1,2].map(i=>q.hp[i]-h.hp[i]);q[S]={...q[S],w:g.w.map((v,i)=>v+d[i]),e:g.e,d:g.d,n:g.n,cl:g.cl,uq:g.uq,el:g.el,curl:g.curl,fan:g.fan,pt:g.pt};}}}
   else if(k==='stand'||!BODY_CLIPS[k]){q=castPose(BODY_CLIPS.stand,k==='stand'?t:WORLD.time+(R.g.id%7)*1.1);if(k==='stand'&&s.guard>.02)q=castMix(q,caReady(),lerp(.55,1,bmSmooth(.3,1,GM.lv))*s.guard);}
   else{const L=BODY_CLIPS[k];q=castPose(L,t);if(/^block[LR]/.test(k)){const x=q.hp[0],u=v=>[v[0]-x,v[1],v[2]];q={...q,hp:u(q.hp),L:{...q.L,w:u(q.L.w),b:u(q.L.b)},R:{...q.R,w:u(q.R.w),b:u(q.R.b)}};}

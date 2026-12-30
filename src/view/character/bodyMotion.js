@@ -21,6 +21,7 @@ import { BodyFlex } from './flex.js';
 import { gmAlive, gmBraking, gmCrouch, gmLean, gmShift, gmShuffle, gmStep, gmSway } from './groundMotion.js';
 import { MOCAP } from './mocap.js';
 import { mvEmo, mvForm, mvMeet, mvOf, mvPose } from './moveStyle.js';
+import { strideOf, stridePhase, strideRate, strideReach } from './stride.js';
 import { TH } from '../renderer.js';
 
 export const BM_RUN=BODY_CLIPS.run.sync||0;   // 跑步從哪裡開始播，左右腳才跟走路同一拍（build_clips.mjs 量的）
@@ -172,8 +173,12 @@ const bmWarp=(X,k,c,e,T)=>{let a=0;const n=10,h=(e-c)/n;if(h<=0)return 0;for(let
 const bmCock=V=>V.key-.2;   // 發球拉弓最滿的時刻
 const bmSeg=(x,a)=>{for(let i=1;i<a.length;i++)if(x<=a[i][0])return lerp(a[i-1][1],a[i][1],(x-a[i-1][0])/(a[i][0]-a[i-1][0]));return a[a.length-1][1];};
 // 走、跑：每走一公尺播多少由速度算，腳不會在地上滑；跑得比片段快就把步幅拉大
-function bmLoco(Y,R,p,sp,dt,Kw){const v0=sp/Kw,v=Y.lv=Y.lv===undefined||Y.lt===0?v0:lerp(Y.lv,v0,1-Math.exp(-dt*12)),w=BODY_CLIPS.walk,r=BODY_CLIPS.run,k0=bmSmooth(420,900,v0),k=Y.lk=Y.lt===0||Y.lk===undefined?k0:lerp(Y.lk,k0,1-Math.exp(-dt*5)),len=lerp(w.len,r.len,k),st=clamp(v/(len*1.75),1,1.45);if(!Y.lt&&Y.st.fD)Y.ph=bmBestPhase(Y.st.fD,k);Y.lt=1;Y.ph=(Y.ph||0)+dt*v0/(len*st)*clamp((R.gd??1)*1.6,-1,1);
-  const a=sampleBody(w,Y.ph*w.n/w.fps),b=sampleBody(r,(Y.ph+BM_RUN)*r.n/r.fps),o=bmBig(mixBody(a,b,k),k*clamp(v0/1500,0,1));if(st>1)for(const s of'LR')o[s]={...o[s],b:[o[s].b[0],o[s].b[1],o[s].b[2]*st]};return bmSteer(o,(R.ga||0)*1.0);}
+function bmLoco(Y,R,p,sp,dt,Kw){const v0=sp/Kw,v=Y.lv=Y.lv===undefined||Y.lt===0?v0:lerp(Y.lv,v0,1-Math.exp(-dt*12)),w=BODY_CLIPS.walk,r=BODY_CLIPS.run,k0=bmSmooth(420,900,v0),k=Y.lk=Y.lt===0||Y.lk===undefined?k0:lerp(Y.lk,k0,1-Math.exp(-dt*5)),len=lerp(w.len,r.len,k),big=k*clamp(v0/1500,0,1);if(!Y.lt&&Y.st.fD)Y.ph=bmBestPhase(Y.st.fD,k);Y.lt=1;
+  const g=clamp((R.gd??1)*1.6,-1,1),at=ph=>bmBig(mixBody(sampleBody(w,ph*w.n/w.fps),sampleBody(r,(ph+BM_RUN)*r.n/r.fps),k),big);
+  if(WORLD.state==='serve'&&WORLD.server===p){const st=clamp(v/(len*1.75),1,1.45);Y.ph=(Y.ph||0)+dt*v0/(len*st)*g;const o=at(Y.ph);if(st>1)for(const s of'LR')o[s]={...o[s],b:[o[s].b[0],o[s].b[1],o[s].b[2]*st]};return bmSteer(o,R.ga||0);}   // 拿著球走去發球：手的位置會回饋給模擬（拋球的起點），步伐照舊
+  Y.ph=(Y.ph||0)+dt*strideRate(v0,len)*g;const S=strideOf(v,len,k),o={...at(Y.ph)};   // 步頻、踩地、騰空怎麼分：stride.js
+  for(const s of'LR'){const f=stridePhase(Y.ph,s==='L'?0:.5,S),q=(f===Y.ph?o:at(f))[s];o[s]={...o[s],b:strideReach(q.b,S.z),fq:q.fq,k:q.k};}
+  return bmSteer(o,R.ga||0);}
 // 還有多久起跳去扣球（秒）；不是要去扣球就回 null
 function bmTakeoff(p,W,lag,on){const b=W.ball;if(!b||p.y>0||p.dive>0||p.rec>0||p.stun>0||p.landT>0)return null;
   if(W.state==='serve'){if(W.server!==p||!b.toss||!jumpSrv(b.tossKind))return null;return Math.max(0,p.loadT>0?p.loadT+lag:(b.vy-2.6)/G+.1+lag);}
@@ -359,7 +364,7 @@ export function bmLook(Y,R,q,k,dt,Kw){const b=WORLD.ball,on=b&&WORLD.state==='pl
 // 起跑：挑跟目前姿勢最接近的那一步開始
 // 起步：第一步要跨得開。從跑步循環裡挑「兩腳前後分最開」的時刻，排在起步後 0.13 秒；本來就在前面的那隻腳先跨。以前挑的是最像站姿的一格＝兩腳併在身體下面，像原地跳
 let _bmSplit=null;export function bmPush(Y,R,p,last,v){if(!_bmSplit){let b=-1;for(let i=0;i<40;i++){const o=sampleBody(BODY_CLIPS.run,(i/40+BM_RUN)*BODY_CLIPS.run.n/BODY_CLIPS.run.fps),d=o.L.b[2]-o.R.b[2];if(d>b){b=d;_bmSplit=[i/40];}}}
-  const c=Math.sin(R.g.rotation.y-Math.atan2(p.vx,p.vz)),x=-c,z=Math.cos(R.g.rotation.y-Math.atan2(p.vx,p.vz)),e=k=>last[k].b[0]*x+last[k].b[2]*z,g=(R.gd??1)<0?-1:1,lead=(e('L')>=e('R'))===(g>0),w=lerp(BODY_CLIPS.walk.len,BODY_CLIPS.run.len,Y.lk||0);return _bmSplit[0]+(lead?0:.5)-g*.13*v/(w*clamp(v/(w*1.75),1,1.45));}
+  const c=Math.sin(R.g.rotation.y-Math.atan2(p.vx,p.vz)),x=-c,z=Math.cos(R.g.rotation.y-Math.atan2(p.vx,p.vz)),e=k=>last[k].b[0]*x+last[k].b[2]*z,g=(R.gd??1)<0?-1:1,lead=(e('L')>=e('R'))===(g>0),w=lerp(BODY_CLIPS.walk.len,BODY_CLIPS.run.len,Y.lk||0);return _bmSplit[0]+(lead?0:.5)-g*.13*strideRate(v,w);}
 export function bmBestPhase(D,k){let best=9e9,ph=0;const F=new Float32Array(BM_N);for(let i=0;i<20;i++){const q=i/20,a=bmFlat(mixBody(sampleBody(BODY_CLIPS.walk,q*BODY_CLIPS.walk.n/BODY_CLIPS.walk.fps),sampleBody(BODY_CLIPS.run,(q+BM_RUN)*BODY_CLIPS.run.n/BODY_CLIPS.run.fps),k),F);let e=0;for(const o of[15,40])for(let n=0;n<3;n++)e+=(a[o+n]-D[o+n])**2*.35+(a[o+12+n]-D[o+12+n])**2;if(e<best){best=e;ph=q;}}return ph;}
 
 // ---- 慣性銜接：換片段或跳到片段別的地方時，記下跟新動作差多少、差距正在用多快的速度變化，再用一條平滑曲線收到 0
