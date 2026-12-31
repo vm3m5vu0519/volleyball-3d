@@ -24958,6 +24958,15 @@ var bmTmp = () => {
   const v = () => new TH.Vector3(), q3 = () => new TH.Quaternion();
   return { A: v(), B: v(), C: v(), D: v(), E: v(), P: v(), X: v(), Z: v(), ru: v(), rl: v(), t: v(), v: v(), qa: q3(), qb: q3(), qc: q3(), qd: q3(), H: q3(), K: q3(), N: q3(), I: q3(), q1: q3(), q2: q3(), A1: v(), m1: new TH.Matrix4(), m2: new TH.Matrix4() };
 };
+var BM_STD = { head: 590, hip: 368, sho: 554, ank: 62 };
+function bmOwnSize(b) {
+  const y = (o) => {
+    let h = 0;
+    for (; o && o.isBone; o = o.parent) h += o.position.y;
+    return h;
+  }, u = y(b.head) / BM_STD.head, ank = y(b.footL) / u;
+  return ank > BM_STD.ank - 12 ? null : { u, ank, rise: y(b.hips) / u - BM_STD.hip, riseW: y(b.upperArmL) / u - BM_STD.sho };
+}
 function bodySetup(m, px) {
   if (!m.getObjectByName(bmNames.spine2) || !m.getObjectByName(bmNames.neck2)) return null;
   if (!bmT) bmT = bmTmp();
@@ -24967,6 +24976,7 @@ function bodySetup(m, px) {
     if (!o) return null;
     b[k] = o;
   }
+  if (!px) px = bmOwnSize(b);
   const u = px ? px.u : (b.lowerLegL.position.length() + b.footL.position.length()) / bmLeg, root = new TH.Object3D(), rest = {};
   for (const k in bmNames) {
     const o = S2[k] = new TH.Object3D();

@@ -94,9 +94,14 @@ for(const s of'LR'){Object.assign(bmNames,{['clavicle'+s]:`J_Bip_${s}_Shoulder`,
   bmFing.forEach((f,i)=>[1,2,3].forEach(j=>bmNames[`f${i}${'abc'[j-1]}${s}`]=`J_Bip_${s}_${f}${j}`));}
 let bmT=null;
 const bmTmp=()=>{const v=()=>new TH.Vector3(),q=()=>new TH.Quaternion();return{A:v(),B:v(),C:v(),D:v(),E:v(),P:v(),X:v(),Z:v(),ru:v(),rl:v(),t:v(),v:v(),qa:q(),qb:q(),qc:q(),qd:q(),H:q(),K:q(),N:q(),I:q(),q1:q(),q2:q(),A1:v(),m1:new TH.Matrix4(),m2:new TH.Matrix4()};};
+// 比例跟標準骨架不同的角色（腳踝在正確高度、腿比較長，例如換成共用素體的）：不能用小腿長度推整個人的大小，不然會被當成更大的人，手腳每個目標都偏掉二三十度。
+//   改成頭、髖、肩、腳踝的高度分開量。標準骨架的腳踝是 62 像素，差不多的照舊
+const BM_STD={head:590,hip:368,sho:554,ank:62};
+function bmOwnSize(b){const y=o=>{let h=0;for(;o&&o.isBone;o=o.parent)h+=o.position.y;return h;},u=y(b.head)/BM_STD.head,ank=y(b.footL)/u;return ank>BM_STD.ank-12?null:{u,ank,rise:y(b.hips)/u-BM_STD.hip,riseW:y(b.upperArmL)/u-BM_STD.sho};}
 export function bodySetup(m,px){   // px＝中介骨架自己量好的單位和高度差（bodyProxy.js）
   if(!m.getObjectByName(bmNames.spine2)||!m.getObjectByName(bmNames.neck2))return null;if(!bmT)bmT=bmTmp();
   const b={},S={};for(const k in bmNames){const o=m.getObjectByName(bmNames[k]);if(!o)return null;b[k]=o;}
+  if(!px)px=bmOwnSize(b);
   const u=px?px.u:(b.lowerLegL.position.length()+b.footL.position.length())/bmLeg,root=new TH.Object3D(),rest={};
   for(const k in bmNames){const o=S[k]=new TH.Object3D();o.position.copy(b[k].position).multiplyScalar(1/u);rest[k]=o.position.clone();}
   const inv=new Map(Object.keys(b).map(k=>[b[k],k]));for(const k in bmNames){let q=b[k].parent;while(q&&!inv.has(q))q=q.parent;(q?S[inv.get(q)]:root).add(S[k]);}
