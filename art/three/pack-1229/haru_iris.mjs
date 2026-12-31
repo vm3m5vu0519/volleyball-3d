@@ -1,0 +1,5 @@
+// 晴的虹膜（照 haru_01 放大圖）：橘色由上往下變亮，上緣一片暗影、小瞳孔、右上一顆高光
+const mix = (a, b, t) => { t = Math.min(1, Math.max(0, t)); return a.map((v, i) => v + (b[i] - v) * t); }, st = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+export function iris(x, y) { const r = Math.hypot(x, y); let c = mix([255, 176, 74], [240, 116, 24], st(-.85, .25, y)); const edge = .22 + .16 * Math.cos(x * 5.2) - .12 * x * x; c = mix(c, [186, 66, 14], st(edge - .03, edge + .03, y) * .82); c = mix(c, [150, 44, 10], st(.45, .95, y) * .7);
+  for (const [R, k] of [[.40, .5], [.66, .3]]) c = mix(c, [214, 92, 20], Math.exp(-(((r - R) / .018) ** 2)) * k * st(.3, -.1, y)); c = mix(c, [255, 206, 120], Math.exp(-(((r - .8) / .07) ** 2)) * .5 * st(.1, -.5, y - .3 * x));
+  c = mix(c, [84, 30, 14], st(1.04, .96, Math.hypot(x / .12, (y + .02) / .23))); c = mix(c, [96, 34, 14], st(.89, .95, r)); c = mix(c, [255, 252, 244], st(1.06, .94, Math.hypot((x - .16) / .20, (y - .40) / .085))); c = mix(c, [255, 236, 190], st(1.1, .9, Math.hypot((x - .72 + (y + .3) * .35) / .045, (y + .28) / .16)) * .9); return c; }

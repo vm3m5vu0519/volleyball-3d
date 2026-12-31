@@ -16,7 +16,7 @@ export function wear(M0, J0, dir) {
   const M = { V: M0.V.map(v => ({ ...v, p: old(v.p) })), I: M0.I }, J = Object.fromEntries(Object.entries(J0).map(([k, p]) => [k, old(p)]));
   const out = [], zc = .0, add = (id, slot, sh, axis, y0, y1, w, h, paint) => { const ax = typeof axis === 'function' ? axis : () => axis, ch = p => { const [x, z] = ax(p[1]); return [(Math.atan2(p[0] - x, -(p[2] - z)) / (2 * Math.PI) + 1) % 1, (y1 - p[1]) / (y1 - y0)]; }; out.push({ id, slot, ...bake(sh, ch, paint, w, h, dir + '/wear-' + id + '.png') }); };
   // ---- 上衣（含高領）：肩膀削到脖子的無袖，下擺塞進腰帶
-  const armhole = v => { const x = Math.abs(v.p[0]), a = arm(v.p[1]) - x; return v.p[1] > 1.284 ? a : Math.max(-.02, Math.min(.02, (.5 - armW(v)) * .05)); };
+  const armhole = v => { const x = Math.abs(v.p[0]), a = arm(v.p[1]) - x; const k = Math.max(-.02, Math.min(.02, (.5 - armW(v)) * .05)); return v.p[1] > 1.33 ? a : v.p[1] > 1.255 ? Math.min(a, (.42 - armW(v)) * .05) : k; };
   const top = shell(M, { pre: v => v.p[1] > 1.0 && armW(v) < .9, sub: 1, fields: [v => v.p[1] - (1.070 + 1.7 * v.p[0] * v.p[0]), v => 1.4405 + v.p[2] * -.05 - v.p[1], armhole], off: v => v.p[1] > 1.39 ? .003 : v.p[1] < 1.13 ? .0035 : .0025 });
   const yoke = interp([[0, 1.3705], [.012, 1.3715], [.024, 1.378], [.032, 1.3875], [.05, 1.378], [.0764, 1.3605], [.09, 1.349], [.12, 1.33]]), collar = interp([[0, 1.3705], [.012, 1.3715], [.024, 1.378], [.034, 1.391], [.045, 1.41], [.06, 1.44]]);
   add('top', 'top', top, [0, -.01], 1.05, 1.45, 2048, 1300, (p, n) => { const [x, y, z] = p, ax = Math.abs(x), front = n[2] > -.05, a = Math.atan2(ax, front ? z + .01 : -(z + .01)) * 57.3, ed = y > 1.284 ? arm(y) - ax : 9, yk = y - (front ? yoke(ax) : 1.352 + ax * .1);
