@@ -19,7 +19,7 @@ export function vrmSetup(R,m,src){
       if(!tail&&i<bones.length-1)continue;out.springs.push({b,tail,st:p.st,gp:p.gp,gd:new TH.Vector3(...p.gd),dr:p.dr,r0:b.quaternion.clone(),ax:null,len:0,cur:null,prev:null});}};
   const sb=ex.VRMC_springBone;
   // hr：裙子的骨頭自己也有厚度（hitRadius），要離大腿這麼遠，蹲低、抬腿時腿才不會從裙子穿出來；頭髮照舊貼著身體算
-  // 碰撞範圍（只有新規格的角色讀，見 docs/chara-pipeline.md）：長髮才不會穿過背和手臂
+  // 碰撞範圍（只有新規格的角色讀，見 docs/motion.md）：長髮才不會穿過背和手臂
   if(ex.VB_cel&&sb&&sb.colliders)out.cols=sb.colliders.map(c=>{const k=c.shape&&c.shape.capsule;return k&&N[c.node]?{b:N[c.node],o:new TH.Vector3(...k.offset),t:new TH.Vector3(...k.tail),r:k.radius,a:new TH.Vector3(),z:new TH.Vector3()}:null;}).filter(Boolean);
   // leg：裙骨照大腿的方向擺（只看方向、不看扭轉）。[左腿幾成, 右腿幾成, 這條骨頭朝外的方向 x, z]；大腿往這條骨頭的方向抬才跟得多，另一側只跟三成
   const LG=['J_Bip_L_UpperLeg','J_Bip_R_UpperLeg'].map(n=>Object.values(N).find(b=>b&&b.name===n));out.legs=LG[0]&&LG[1]?LG.map(b=>({b,r:b.quaternion.clone().invert(),d:new TH.Vector3()})):null;
