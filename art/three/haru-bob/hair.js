@@ -11,7 +11,8 @@ let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647
 
 // ---- one continuous sheet of hair. Its angle runs from the parting over her left (90), the back (180) and her right (270) to the fringe, which lies on top of the start
 const ang = (x, row) => { const s = clamp(Math.abs(x) / vol(row)[0], 0, .999) ** (N / 2), a = Math.asin(s) / RAD; return 360 + Math.sign(x) * a }
-const HEM = [[13, 78], [16, 84.5], [21, 88], [27, 92.5], [33, 97.5], [38, 102], [46, 105], [58, 107.5], [72, 109.5], [86, 111], [97, 112.5], [103, 117], [108, 124], [118, 129], [135, 127], [150, 124], [165, 122], [180, 124], [195, 122], [212, 124], [228, 124], [245, 124], [252, 121], [259, 106], [266, 121], [280, 124], [298, 125], [312, 127], [320, 126], [324, 118], [327, 109], [336, 108], [348, 107], [354, 105], [360, 102], [365, 98], [370, 92], [374, 84], [376.5, 74], [378, 64], [380, 57]]
+const TEETH = [...Array(43)].map((_, i) => [110 + i * 4.9, 148 + (i % 2 ? 1.6 : -1.6) + [.5, -.3, .2, -.6, 0][i % 5]])
+const HEM = [[13, 78], [16, 84.5], [21, 88], [27, 92.5], [33, 97.5], [38, 102], [46, 105], [58, 107.5], [72, 109.5], [86, 111], [98, 113], [106, 118], [111, 130], [114, 144], ...TEETH.slice(1), [321, 142], [325, 133], [330, 125], [337, 118], [346, 116], [354, 112], [360, 107], [365, 100], [370, 92], [374, 84], [376.5, 74], [378, 64], [380, 57]]
 const hem = a => { let i = 0; while (i < HEM.length - 2 && HEM[i + 1][0] < a) i++; const p = HEM[i], q = HEM[i + 1], t = clamp((a - p[0]) / (q[0] - p[0])); return lerp(p[1], q[1], t) }
 const A0 = HEM[0][0], A1 = HEM[HEM.length - 1][0]
 const lift = (a, row) => (2.2 * smooth(318, 340, a) - 2.2) * smooth(51.5, 57, row)
@@ -21,8 +22,8 @@ const E1 = a => (hem(a + .4) - hem(a - .4)) / .8
 function sheetPoint(a, row, out = 0) { const p = at(row, a / 360, a < 180 ? tuck(a, row) : 1), n = normal(p); return { p: add(p, n, lift(a, row) + out), n } }
 
 // ---- bones: chains hang inside the sheet, one every 14 degrees or so
-const CH = [[108], [118], [128], [138], [148], [158], [168], [178], [188], [198], [208], [218], [228], [238], [248], [258], [268], [278], [288], [298], [308], [318]].map(([a]) => ({ name: 'side' + Math.round(a), a, stiff: 150, limit: .20, rows: [100, 116, 132, a > 140 && a < 215 ? 146 : 158] }))
-const FR = [[-24, 110], [-18, 113], [-12, 116], [-6, 114], [0, 114], [7, 101], [12.5, 87]].map(([x, h], i) => i < 2 ? { name: 'side' + Math.round(ang(x, h)), a: ang(x, h), stiff: 150, limit: .20, rows: [94, 112, 132, 158] } : { name: 'fringe' + i, a: ang(x, h), stiff: 190, limit: .10, rows: [h - 30, h - 20, h - 10, h] })
+const CH = [[108], [118], [128], [138], [148], [158], [168], [178], [188], [198], [208], [218], [228], [238], [248], [258], [268], [278], [288], [298], [308], [318]].map(([a]) => ({ name: 'side' + Math.round(a), a, stiff: 210, limit: .08, rows: [100, 116, 132, a > 140 && a < 215 ? 146 : 158] }))
+const FR = [[-24, 110], [-18, 113], [-12, 116], [-6, 114], [0, 114], [7, 101], [12.5, 87]].map(([x, h], i) => i < 2 ? { name: 'side' + Math.round(ang(x, h)), a: ang(x, h), stiff: 210, limit: .08, rows: [94, 112, 132, 158] } : { name: 'fringe' + i, a: ang(x, h), stiff: 230, limit: .035, rows: [h - 30, h - 20, h - 10, h] })
 const rowSkin = (name, R, v) => { const m = R.length - 1; if (v <= R[0] - 7) return [['head', 1]]; let k = 0; while (k < m - 1 && v > R[k + 1]) k++; const s = clamp((v - R[k]) / (R[k + 1] - R[k])), p = clamp(.5 - s), n = k < m - 1 ? clamp(s - .5) : 0, out = [[name + '_' + k, 1 - p - n]]; if (p) out.push(k ? [name + '_' + (k - 1), p] : ['head', p]); if (n) out.push([name + '_' + (k + 1), n]); return out }
 function sheetSkin(a, row) {
   if (a < 98) return [['head', 1]]
@@ -34,20 +35,19 @@ function sheetSkin(a, row) {
 // ---- separate pieces: the orange layer below, one tress before the ear, the ahoge
 const LOCKS = []
 const lock = (name, path, { joints, stiff = 135, mat = 'hair', calm = .85, line = 1.3, byT = false }) => LOCKS.push({ name, path, joints, stiff, mat, calm, line, byT, id: rnd() })
-for (let i = 0; i < 19; i++) {
-  const c = lerp(112, 305, i / 18), m = 1 - Math.abs(i / 18 - .5) * 2, tip = 147 + 3 * smooth(0, .9, m) + (i % 2 ? 2 : -2), from = c < 118 ? 116 : c > 280 ? 116 : 106, w = 9.6 - 1.4 * (i % 2)
-  lock('in' + i, range(from, tip, 3).map(r => { const e = clamp((tip - r) / 24), p = at(r, (c + (c > 180 ? 6 : -5) * smooth(130, tip, r) * (1 - m)) / 360, (i % 2 ? .87 : .84) * (c < 180 ? tuck(c, r) * lerp(.94, 1, smooth(112, 140, c)) : 1)), n = normal(p); return { p: add(p, n, -2.2 * (1 - e) ** 2), n, w: w * (.03 + .97 * Math.sqrt(e)) * (c < 118 || c > 280 ? .1 + .9 * smooth(from, from + 16, r) : 1), th: 2.6 * (.05 + .95 * Math.sqrt(e)), row: r } }), { mat: 'inner', joints: [128, 142, tip] })
+for (let i = 0; i < 24; i++) {
+  const c = lerp(120, 318, i / 23), tip = 147 + (i % 2 ? 1 : -1), from = 104, w = 8.6
+  lock('in' + i, range(from, tip, 3).map(r => { const e = clamp((tip - r) / 14), p = at(r, c / 360, (i % 2 ? .865 : .84) * (c < 180 ? tuck(c, r) : 1)), n = normal(p); return { p, n, w: w * (.35 + .65 * Math.sqrt(e)) * (.15 + .85 * smooth(from, from + 14, r)), th: 1.6 * (.1 + .9 * Math.sqrt(e)), row: r } }), { mat: 'inner', joints: [122, 135, tip] })
 }
 // 照新圖：她左邊耳朵前面垂下來的一片（兩束疊著），前緣再加一絲細的
-const drop = (name, rows, n, o) => { const T = table(rows.map((q, i) => [i, ...q])); lock(name, range(0, rows.length - 1, .2).map(t => { const [x, r, z, w] = T(t); return { p: [x, Y(r), z], n: unit([n[0], lerp(.6, 0, clamp(t / 3)), n[1]]), w, th: Math.min(2.6, .05 + w * .5), row: r } }), { stiff: 120, line: 1.25, ...o }) }
-drop('tress', [[7, 58, 10, 1], [22, 62.5, 11, 4], [34, 74, 9, 5.6], [40, 92, 7, 6.2], [42.5, 108, 5, 6.2], [43.5, 124, 4, 5.6], [42, 138, 4, 3.8], [38, 153, 5, .1]], [.74, .67], { joints: [92, 108, 124, 138, 153] })
-drop('tressF', [[8, 58.5, 14, .8], [20, 63, 19, 3.5], [31, 75, 18, 5.2], [35, 92, 17, 6], [36.5, 108, 14.5, 6], [37, 124, 13, 5], [36, 137, 12.5, 3.2], [32.5, 150, 13, .1]], [.62, .78], { joints: [92, 106, 120, 135, 150] })
-drop('tressW', [[9, 60, 17, .4], [21, 68, 22, 1.2], [30, 82, 22, 1.5], [35, 98, 19, 1.5], [36, 113, 16.5, 1.1], [32.5, 130, 17.5, .08]], [.7, .7], { joints: [92, 104, 117, 130], line: .8 })
+const drop = (name, rows, n, o) => { const T = table(rows.map((q, i) => [i, ...q])); lock(name, range(0, rows.length - 1, .2).map(t => { const [x, r, z, w] = T(t); return { p: [x, Y(r), z], n: unit([n[0], lerp(.6, 0, clamp(t / 3)), n[1]]), w, th: Math.min(1.5, .05 + w * .4), row: r } }), { stiff: 120, line: 1.25, ...o }) }
+// 從分線越過太陽穴、蓋住耳朵前面的一大片：四束並排，髮尾切齊
+for (const [i, z, w, end, o] of [[0, 18, 3, 144, 1.6], [1, 14, 4, 149.5, .8], [2, 9.4, 4, 148, 0], [3, 5, 3.6, 150.5, -.6]]) drop('tress' + (i || ''), [[5 + i * .6, 57.2, 13 - i * 1.4, 2], [18.5, 58.8 - i * .5, z * .8 + 3, 3.8], [32 + o * .3, 70 - i * .9, z + 1.5, w], [40 - o * .3, 86, z + .5, w], [43.4 - o * .5, 104, z, w], [43 - o * .8, 124, z - .5, w * .95], [41 - o * 1.1, 139, z - .9, w * .7], [39 - o * 1.2, end, z - 1.2, .1]], [.95 - i * .01, .3 - i * .1], { joints: [92, 108, 124, 137, end], line: .9 })
 // 照新圖：頭頂的小圈，寬面朝外的一條帶子繞一圈回到根部
-lock('ahoge', range(0, 5, .1).map(t => { const q = lerp(-82, 238, t / 5) * RAD, k = 1 - .10 * t / 5, u = Math.cos(q) * 7.6 * k, v = Math.sin(q) * 6.3 * k - 2.6 * smooth(.7, 0, t), n = unit([.8 * Math.cos(q), Math.sin(q), -.6 * Math.cos(q)]); return { p: [-3.2 + .8 * u, Y(48.8) + v, 14 - .6 * u], n, w: 2.6 + 3 * smooth(0, 1.8, t) - 5.4 * smooth(2.8, 5, t), th: 1.3 * smooth(5.2, 4, t) + .05, row: 60, t } }), { joints: [0, 1, 2, 3, 4, 5], byT: true, stiff: 170, calm: .4 })
+lock('ahoge', range(0, 5, .1).map(t => { const q = lerp(-70, 262, t / 5) * RAD, k = 1 - .10 * t / 5, u = Math.cos(q) * 6.6 * k, v = Math.sin(q) * 5.6 * k - 2.6 * smooth(.7, 0, t), n = unit([.8 * Math.cos(q), Math.sin(q), -.6 * Math.cos(q)]); return { p: [-3.2 + .8 * u, Y(48.8) + v, 14 - .6 * u], n, w: 2.4 + 4 * smooth(0, 1.6, t) - 6.2 * smooth(3, 5, t), th: 1.3 * smooth(5.2, 4, t) + .05, row: 60, t } }), { joints: [0, 1, 2, 3, 4, 5], byT: true, stiff: 170, calm: .4 })
 const key = (L, q) => L.byT ? q.t : q.row
 export const hairChains = () => [...[...CH, ...FR].map(c => ({ name: c.name, stiff: c.stiff, limit: c.limit, pts: c.rows.map(r => sheetPoint(c.a, r, -2).p) })),
-  ...LOCKS.map(L => ({ name: L.name, stiff: L.stiff, limit: L.name === 'ahoge' ? .10 : L.name.startsWith('tress') ? .20 : .24, pts: L.joints.map(j => { let i = 0; const P = L.path; while (i < P.length - 2 && key(L, P[i + 1]) < j) i++; const a = P[i], b = P[i + 1], t = clamp((j - key(L, a)) / (key(L, b) - key(L, a) || 1)); return mixv(a.p, b.p, t) }) }))]
+  ...LOCKS.map(L => ({ name: L.name, stiff: L.stiff, limit: L.name === 'ahoge' ? .10 : L.name.startsWith('tress') ? .08 : .08, pts: L.joints.map(j => { let i = 0; const P = L.path; while (i < P.length - 2 && key(L, P[i + 1]) < j) i++; const a = P[i], b = P[i + 1], t = clamp((j - key(L, a)) / (key(L, b) - key(L, a) || 1)); return mixv(a.p, b.p, t) }) }))]
 
 // ---- the locks that lie on the sheet. Every one is a separate piece with its own tip, two or three finer strands and drawn hairs; they ride on the bones of the sheet
 const X = (x, r) => [ang(x, r), r], TOP = []
@@ -72,37 +72,29 @@ function bundle(keys, w, o = {}) {
   if (o.fine) strandOn(tail(-s * w * .35, -3 - 5 * rnd()), w * .20, { ...o, up: up + .75, th: .5, from: .30 + .2 * rnd(), line: .55, taper: .7 })
 }
 const Fx = (...q) => q.map(([x, r]) => [ang(x, r), r]), Bk = (...q) => q.map(([u, r]) => [180 + Math.sign(u) * Math.asin(clamp(Math.abs(u) / vol(r)[0], 0, .999) ** (N / 2)) / RAD, r]), An = (...q) => q
-// back, read off the back view (distance from the middle, row); the middle panel lies on top and ends in a point
-bundle(Bk([-16, 61], [-29, 82], [-33.5, 104], [-33, 126], [-25, 146]), 6.8, { up: .5, side: -1, curl: 2 }); bundle(Bk([14, 60], [27, 84], [31, 106], [31, 126], [24, 145]), 6.8, { up: .6, side: 1, curl: 2 })
-bundle(Bk([-12, 62], [-21, 84], [-23, 106], [-20.5, 126], [-11, 146]), 6.8, { up: 1.1, side: 1, curl: 2 }); bundle(Bk([9, 62], [19, 84], [22, 106], [21, 126], [13, 147]), 6.6, { up: 1.2, side: -1, curl: 2 })
-bundle(Bk([-9, 63], [-13.5, 84], [-14.5, 104], [-12, 122], [-4, 138]), 5.6, { up: 1.7, side: -1, curl: 1.5 }); bundle(Bk([4, 62], [11, 84], [13, 104], [11, 122], [4.5, 141]), 5.6, { up: 1.8, side: 1, curl: 1.5 })
-bundle(Bk([-1.5, 60], [-1, 84], [-1, 106], [-.6, 126], [0, 145]), 9, { up: 2.3, side: 1, curl: 1.5, taper: .42, plain: true })
-// behind her left ear and down the side
-bundle(An([92, 62], [118, 84], [127, 108], [129, 130], [127, 150]), 6.6, { up: 1, side: 1, flare: 2.4 }); bundle(An([116, 62], [137, 84], [143, 108], [143, 128], [139, 147]), 6.2, { up: .5, side: 1, curl: 1 })
-bundle(An([72, 62], [96, 80], [113, 102], [118, 126], [115, 146], [108, 158]), 6.8, { up: 1.4, side: -1, flare: 1.8 }); bundle(An([60, 62], [82, 78], [100, 96], [108, 116], [108, 138], [100, 157.5]), 5.6, { up: 1.6, side: -1, flare: 1.4 })
-// combed back over the ear from the parting: long shallow curves, the lowest one makes the hairline
-bundle(An([34, 60], [52, 70], [72, 83], [90, 98], [103, 114], [110, 134]), 5.6, { up: .9, side: -1, curl: 1 })
-bundle(An([25, 62], [36, 71], [52, 82], [70, 94], [86, 103], [100, 113], [109, 128]), 5, { up: .7, side: -1, plain: true, taper: .4 })
-bundle(An([19, 68], [27, 77], [40, 87], [57, 97], [76, 105], [94, 112], [105, 122]), 4.4, { up: 1, side: 1, plain: true, taper: .4 })
-bundle(An([16, 78], [21, 84], [31, 92], [45, 100], [66, 106.5], [90, 112]), 3.2, { up: 1.2, side: 1, plain: true, taper: .4, from: .04 })
-// her right side, front to back
-bundle(An([226, 62], [226, 84], [228, 108], [230, 130], [228, 150]), 6.6, { up: 1, side: -1, curl: 1.4 }); bundle(An([246, 62], [241, 84], [243, 108], [246, 132], [246, 154.5]), 7, { up: .5, side: 1, curl: 1.4 })
-bundle(An([264, 62], [257, 84], [259, 108], [262, 130], [259, 149]), 7, { up: 1.5, side: -1, flare: 2.6 }); bundle(An([276, 62], [272, 84], [275, 108], [280, 132], [284, 155.5]), 7.4, { up: .7, side: 1, curl: 1 })
-bundle(An([293, 62], [288, 84], [291, 108], [297, 132], [304, 157]), 7, { up: 1.5, side: -1, curl: 1.4 })
-bundle(Fx([-10, 57.5], [-29, 67], [-38.5, 84], [-42, 104], [-42, 128], [-38.5, 142], [-33, 153]), 6.8, { up: .7, side: 1, curl: 1.6 })
-bundle(Fx([-7, 57.5], [-25, 67.5], [-34, 84], [-37.5, 104], [-36.5, 126], [-34, 141], [-27, 152]), 6.8, { up: 1.5, side: -1, curl: 2 })
-// swept fringe: everything starts at the parting and swings to her right
-// 照新圖：整片瀏海斜著蓋過去，髮尾排成一條往她右眼落下的線，不分岔成尖齒
-bundle(Fx([-4, 58], [-18, 67.5], [-27, 83], [-31.5, 101], [-31, 117], [-27, 131]), 6.4, { up: 1.3, side: -1, taper: .4 })
-bundle(Fx([-3, 58], [-14, 67.5], [-22, 82], [-26, 99], [-29, 117.5]), 6.6, { up: .5, side: 1, taper: .5 }); bundle(Fx([-1, 58], [-9, 68], [-15, 83], [-18.5, 100], [-23.5, 118]), 6.6, { up: .9, side: 1, taper: .52 })
-bundle(Fx([1, 58], [-3.5, 69], [-7.5, 84], [-11, 101], [-17, 119]), 6.4, { up: 1.3, side: 1, taper: .54 }); bundle(Fx([3.5, 58], [2.6, 70], [0, 86], [-3.6, 102], [-10.5, 116.5]), 6.2, { up: 1.7, side: 1, taper: .55 })
-bundle(Fx([6.5, 58], [8.6, 69], [8.2, 84], [4.4, 100], [-4, 113.5]), 4.8, { up: 2.2, side: -1, taper: .48 })
-// 照新圖：外層白髮之間透出來的幾道橘色
-for (const [k, w] of [[[[293, 92], [296, 120], [302, 151]], 3.6], [[[153, 92], [153, 120], [152, 149]], 3.8]]) strandOn(k, w, { up: 1.9, taper: .7, point: .75, mat: 'inner' })
+// 照新圖：整齊的鮑伯。每束是一片寬髮片，從髮旋直下到同一條切口，髮尾只收短短一截；不加分岔和細絲
+const cutEnd = i => 149.6 + [.6, -.7, 0, .9, -.4][i % 5]
+for (let i = 0, a = 119; a <= 319; a += 8.7, i++) { const top = a < 180 ? lerp(90, a, smooth(100, 180, a)) : a > 270 ? a + 4 * smooth(270, 318, a) : a; strandOn(An([top, 62], [lerp(top, a, .7), 82], [a, 104], [a, 128], [a + (i % 2 ? .8 : -.8), cutEnd(i) + .8]), 5 + (i % 3) * .5, { up: [.6, 1.1, .8, 1.35][i % 4], th: 1, taper: .24, curl: .6, side: i % 2 ? 1 : -1, line: .85 }) }
+// 她右臉旁的外層：從分線繞過去，前緣貼著臉
+strandOn(Fx([-9, 57.5], [-27, 67], [-36.5, 84], [-40, 104], [-40, 126], [-36, 150]), 6, { up: 1.5, side: 1, curl: .6, taper: .3, line: 1 })
+strandOn(Fx([-7, 57.5], [-23, 67.5], [-31.5, 84], [-34.5, 104], [-34, 126], [-31, 148]), 4.6, { up: 1.9, side: -1, curl: .6, taper: .34, line: 1 })
+// 從分線往後梳到耳後：貼著頭皮的長弧線
+strandOn(An([34, 60], [52, 70], [72, 83], [90, 98], [102, 112], [109, 130]), 5.6, { up: .7, side: -1, taper: .3 })
+strandOn(An([25, 62], [36, 71], [52, 82], [70, 94], [86, 103], [101, 114]), 5, { up: .5, side: -1, taper: .3 })
+strandOn(An([19, 68], [27, 77], [40, 87], [57, 97], [76, 105], [96, 112]), 4.2, { up: .8, side: 1, taper: .3 })
+strandOn(An([16, 78], [21, 84], [31, 92], [45, 100], [66, 106.5], [90, 111.5]), 3, { up: 1, side: 1, taper: .3, from: .04 })
+// 斜瀏海：全部從分線出發往她右邊掃，尾端收細，最長的落在兩眼之間
+strandOn(Fx([-3, 58], [-14, 67.5], [-23, 82], [-27, 100], [-29, 122]), 6.8, { up: .8, side: 1, taper: .3, line: 1 })
+strandOn(Fx([-1.5, 58], [-9.5, 68], [-16.5, 83], [-21, 101], [-25, 123.5]), 6.8, { up: 1.1, side: 1, taper: .34, line: 1 })
+strandOn(Fx([.5, 58], [-4, 69], [-9, 84], [-13.5, 102], [-19.5, 124]), 6.6, { up: 1.4, side: 1, taper: .38, line: 1 })
+strandOn(Fx([3, 58], [1.6, 70], [-1.5, 86], [-6, 104], [-13.5, 123.5]), 6.4, { up: 1.7, side: 1, taper: .42, line: 1 })
+strandOn(Fx([6, 58], [9.4, 68], [10, 84], [5.4, 101], [-5, 121]), 5.6, { up: 2.1, side: -1, taper: .48, line: 1 })
+// 後側的橘色條紋：上窄下寬，到切口為止
+for (const [a, r0, w] of [[122, 100, 2.6], [150, 92, 3.8], [166, 112, 2.6], [206, 104, 3], [228, 96, 3.4], [262, 108, 2.4], [284, 98, 3.6], [303, 106, 3]]) strandOn(An([a, r0], [a + .4, r0 + 16], [a, 134], [a - .4, 149.5]), w, { up: 2.1, th: .9, taper: .1, point: .98, curl: .6, mat: 'inner', line: .8 })
 // a few drawn lines and soft shadows from the parting, as on the design sheet: [path, half width, colour]
 const INK = [[Fx([2, 62], [-5, 60.6], [-12, 64], [-19, 72], [-24.5, 82]), .7, 'soft'], [Fx([8.8, 63.4], [13.5, 62.6], [18.5, 67], [24, 75.5], [28.5, 86]), .7, 'soft'], [Fx([1, 63.4], [-6, 62.6], [-12, 66.4], [-17, 73]), 1, 'soft'], [Fx([10, 65.2], [14, 64.6], [18.2, 69], [22, 76]), .9, 'soft'],
   [An([60, 57], [66, 60.5], [73, 66], [79, 71.5]), .6, 'soft'], [An([98, 56], [106, 62], [114, 71], [120, 82]), .8, 'soft'], [An([132, 55.5], [138, 61], [142, 69], [144, 80]), .6, 'soft'], [An([172, 56], [170, 62], [168, 72], [167, 84]), .6, 'soft'], [An([222, 56], [218, 63], [215, 72], [214, 82]), .6, 'soft'], [An([246, 55.5], [242, 62], [239, 71], [238, 80]), .8, 'soft'], [An([268, 56], [262, 62], [258, 71], [256, 82]), .6, 'soft'], [An([292, 56], [287, 62], [284, 70], [282, 79]), .7, 'soft'],
-  [Fx([-9, 57], [-18, 60.5], [-26, 67.5], [-31, 75]), .7, 'soft'], [Bk([2, 57.6], [9, 59], [16, 65], [22, 75]), .9, 'soft'], [Bk([-6, 57.8], [-13, 60], [-21, 69]), .9, 'soft']]
+  [Fx([1, 59.5], [-9, 59.8], [-18, 64.5], [-25, 72], [-29.5, 82]), 1.9, 'soft'], [Fx([6, 59.8], [13, 60.4], [20, 65], [27, 73], [32, 84]), 1.9, 'soft'], [Fx([-9, 57], [-18, 60.5], [-26, 67.5], [-31, 75]), .7, 'soft'], [Bk([2, 57.6], [9, 59], [16, 65], [22, 75]), .9, 'soft'], [Bk([-6, 57.8], [-13, 60], [-21, 69]), .9, 'soft']]
 // single hairs that stand off the outline
 const STRAY = [].map(([a, r, len]) => { const { p, n } = sheetPoint(a, r); return range(0, 1, .125).map(t => ({ p: add(add(p, n, 1 + len * .5 * t * t), [0, -len * 1.5 * t, 0]), n, w: .7 * (1 - t) + .08, th: .35, row: 60, a, t })) })
 
