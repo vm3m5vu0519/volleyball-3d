@@ -320,7 +320,7 @@ SKIN=<角色代號> node tests/node/motions.mjs out/<角色>-motions     # 跑�
 **換模型或調外觀**
 
 0. 換了新的 GLB，先跑一次 `node tests/node/dump-attrs.mjs`：把編輯器裡每個點的著色資料（材質種類、暗面色、線條粗細、陰影偏移、皮膚高光）倒到 `out/c1229/attrs/`。GLB 沒有存這些，少了它轉檔會停下來。
-1. 在編輯器調體型、臉型（每項 -1～1，預設全部不調、照他的原樣），把數值寫進 `art/three/pack-1229/<代號>.json` 的 `dials`；`rest` 是平常的表情，`hairShade` 是頭髮暗面的顏色。
+1. 在編輯器調體型、臉型（每項 -1～1，預設全部不調、照他的原樣），把數值寫進 `art/three/pack-1229/<代號>.json` 的 `dials`；`rest` 是平常的表情，`hairShade` 是頭髮暗面的顏色。`save` 讓不顯眼的部位多減幾級（使用者 2026-12-31 指定的方向：比賽版從鞋子這類位置省，臉、頭髮、手不動），例如 `{"shoes":2,"coat":1,"acc":1,"ears":2}`；茜這樣設是 20.4 萬 → 18.1 萬面，鞋 1.5 萬 → 0.76 萬。沒寫就跟以前完全相同。
 2. `node tools/chara/three/import_glb.mjs <模型.glb> skins/_temp/<代號>_c1.vrm.wasm art/three/pack-1229/<代號>.json`，一次做完轉檔和省面版，每套約 20～40 秒。
 3. `src/data/skins.js` 的 `TEMP_SKINS` 加一筆，`npm run build`。
 4. 檢查：`GPU=1 SKIN=<代號> node tests/node/model-look.mjs`（臉、全身、表情）、`match-look.mjs`（比賽裡六種動作和每格時間）。
