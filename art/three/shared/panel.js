@@ -1,5 +1,5 @@
 import { table, range, lerp, clamp, smooth } from './geo.js'
-// 大片髮束的共用工具（2026-12-28，從澪的新頭髮抽出來）。每個角色複製到自己的 src/，內容不要改；用法看 docs/hair-panels.md
+// 大片髮束的共用工具（2026-12-28，從澪的新頭髮抽出來）。每個角色複製到自己的 src/，內容不要改；用法看 git 紀錄（2026-12-31 停用）
 // 做法：整頂一個光滑的外形，切成大片；相鄰兩片上半段共用同一條邊、下半段才分開收尖；髮縫、漸層、高光畫在貼圖上
 const RAD = Math.PI / 180, unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l) }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 export const H1 = (i, k = 0) => { const v = Math.sin((i + 1) * 127.1 + (k + 1) * 311.7) * 43758.5453; return v - Math.floor(v) } // 照編號固定的亂數

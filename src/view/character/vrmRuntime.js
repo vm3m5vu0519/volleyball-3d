@@ -18,7 +18,7 @@ export function vrmSetup(R,m,src){
   const addChain=(bones,p)=>{for(let i=0;i<bones.length;i++){const b=bones[i];if(!b)continue;let tail=bones[i+1]||b.children.find(c=>c.isBone)||null;
       if(!tail&&i<bones.length-1)continue;out.springs.push({b,tail,st:p.st,gp:p.gp,gd:new TH.Vector3(...p.gd),dr:p.dr,r0:b.quaternion.clone(),ax:null,len:0,cur:null,prev:null});}};
   const sb=ex.VRMC_springBone;
-  // 碰撞範圍（只有新規格的角色讀，見 docs/chara-pipeline.md）：長髮才不會穿過背和手臂
+  // 碰撞範圍（只有新規格的角色讀，見 docs/motion.md）：長髮才不會穿過背和手臂
   if(ex.VB_cel&&sb&&sb.colliders)out.cols=sb.colliders.map(c=>{const k=c.shape&&c.shape.capsule;return k&&N[c.node]?{b:N[c.node],o:new TH.Vector3(...k.offset),t:new TH.Vector3(...k.tail),r:k.radius,a:new TH.Vector3(),z:new TH.Vector3()}:null;}).filter(Boolean);
   if(sb&&sb.springs)sb.springs.forEach(s=>{const hit=!!(out.cols&&s.colliderGroups);const js=s.joints||[];const bones=js.map(x=>N[x.node]),gk=ex.VB_cel&&bones[0]&&bones[0].parent&&/^Kami_(?!ahoge)/.test(bones[0].name)?bones[0].parent.uuid:null;
     for(let i=0;i<js.length-1;i++){const x=js[i],b=N[x.node],t=N[js[i+1].node];if(!b||!t)continue;

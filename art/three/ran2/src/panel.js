@@ -15,7 +15,7 @@ import { table, range, lerp, clamp, smooth, Y } from './geo.js'
 //   馬尾那種不在頭上的片：PANELS 那一項寫 nohalo: 1，strip 寫 band: [[左 u, 右 u, 列, 長, 濃度], …] 指定一小群
 //   2. 顏色組的 hi：[2] 提亮的顏色、[3] 最亮的那幾筆；其他筆是 mid 和 hi[2] 混出來的
 //   3. PANELS 都排好以後、export hairChains 之前叫一次 halo(PANELS)。筆觸照角度排，跨片接得起來；r0 開頭的片（髮尾、底層；瀏海要畫就寫 halo: 1）和 set 是 inner／dark 的不畫
-// 大片髮束的共用工具（2026-12-28，從澪的新頭髮抽出來）。每個角色複製到自己的 src/，內容不要改；用法看 docs/hair-panels.md
+// 大片髮束的共用工具（2026-12-28，從澪的新頭髮抽出來）。每個角色複製到自己的 src/，內容不要改；用法看 git 紀錄（2026-12-31 停用）
 // 做法：整頂一個光滑的外形，切成大片；相鄰兩片上半段共用同一條邊、下半段才分開收尖；髮縫、漸層、高光畫在貼圖上
 const RAD = Math.PI / 180, unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l) }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 export const H1 = (i, k = 0) => { const v = Math.sin((i + 1) * 127.1 + (k + 1) * 311.7) * 43758.5453; return v - Math.floor(v) } // 照編號固定的亂數
