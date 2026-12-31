@@ -506,7 +506,7 @@ ES 模組會先執行被 import 的模組，頂層程式的執行順序會跟著
 - 狀態容器的初始值（`WORLD.players=[]` 等 40 個）經過遞移分析，確認原位置之前沒有任何會執行的程式碰到它們，直接寫進容器的物件字面值。
 - 打包用 ESM 格式、不搖樹，輸出是平的腳本：頂層名稱仍是全域，舊測試和主控台照常可用。
 
-轉換工具：`tools/refactor/modularize.mjs`（引擎）＋ `tools/refactor/layout.mjs`（每個名稱放哪個模組、每個模組的說明）。之後再搬動程式就直接改模組檔案，不再用這兩個工具。
+當時的轉換工具已在 2027-01-01 刪除（git 找得回來）；搬動程式直接改模組檔案。`tools/refactor/relink.mjs` 還在，分層檢查要用。
 
 ### 分層：模擬層透過 IO（2026-11-18）
 - `PRES`（表現狀態）、`HOOKS`（可包裝的函式）搬到 `sim/`；玩家設定 `S` 搬到 `model/settings.js`；`MATCH` 搬到 `sim/modes/config.js`；`D` 搬到 `data/difficulty.js`。
