@@ -332,6 +332,17 @@ SKIN=<角色代號> node tests/node/motions.mjs out/<角色>-motions     # 跑�
 - 臉的網格欄位剛好用滿顯示卡的上限，不能再加欄位；表情最多 7 個。
 - 網格要照檔案順序排（`vrm.js` 的 `parseSkin`），載入器的順序不固定，部件表會對錯。
 
+**換掉頭髮（接別的模型的頭髮，2026-12-31，暫時版 `b-t-haru2`）**
+
+使用者指定：臉和輪廓用編輯器的調整項調，不自己捏點。晴的短鮑伯在編輯器裡沒有對應的髮型，所以接同事 three.js 版的短髮。
+
+1. 設定檔 `haru_short.json`：`dials` 照新圖量測後自動搜尋再看圖修；`hide` 把雙辮和原本的頭髮收起來。跑 `import_glb.mjs` 轉出身體（`NOLOD=1`，放在 `out/`）。
+2. 頭髮：`art/three/haru-bob/hair.js`（同事的 hair.js 改瀏海、耳前髮片、頭頂小圈）。`SRC=art/three/upstream/haru HAIR=art/three/haru-bob/hair.js COAT=1 LIMIT=1 node tools/chara/three/export_vrm.mjs <頭髮檔>`。
+3. `node tools/chara/three/graft_hair.mjs <身體> <頭髮檔> skins/_temp/haru_m1.vrm.wasm art/three/pack-1229/haru_short.json`：頭髮連搖擺骨接到頭上，順便做省面版。設定檔的 `graft`：`scale`、`move` 對頭型，`color` 是白髮的亮面和暗面。
+
+- 調整項調不到的：鼻尖高度（參考 .64、最低約 .88，單位是半個眼距）、眼睛的虹膜單獨放大、眼線寬、眉長。鼻樑拉到 1 側面會變尖，用 .7。
+- 亮面設成純白 `#ffffff` 髮絲的光澤會不見，用 `#f4f5fa`。
+
 **換動作**
 
 - 每格 105 欄，前 79 欄跟遊戲的格式一樣，直接取用。新骨架的腿比較長，長度統一乘 286.3/306.3，姿勢不變。

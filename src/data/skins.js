@@ -24,6 +24,7 @@ export const BUILTIN=[{id:'b-girl',name:'三葉（pixiv 範例）',url:'skins/gi
 const OPP_JERSEY={base:'T',side:'D',sleeve:'D',trim:'#ffffff',num:'#ffffff',no:'D',shorts:'D',stripe:'T',pad:'#22212a',sock:'#f2f2f6',shoe:'#f6f6fa'};
 export const TEMP_SKINS=[{id:'b-t-haru',name:'晴（暫時版）',url:'skins/_temp/haru_up.vrm.wasm',lod:1,wear:{coat:0},credit:'原創角色「晴」（同事最新版原樣，暫時版，尚未定案；與同事合作）',temp:1},
   {id:'b-t-haru-coat',name:'晴・外套（暫時版）',of:'b-t-haru',credit:'原創角色「晴」（同事最新版原樣，暫時版，尚未定案；與同事合作）',temp:1},
+  {id:'b-t-haru2',name:'晴・照新圖（暫時版）',url:'skins/_temp/haru_m1.vrm.wasm',lod:1,wear:{coat:0},ch:'oh1',credit:'原創角色「晴」（臉和身體：同事 2026-12-29 版用編輯器調整，頭髮：同事 three.js 版修改，暫時版，尚未定案；與同事合作）',temp:1,tall:1.65},
   {id:'b-t-ran',name:'嵐（暫時版）',url:'skins/_temp/ran_n1.vrm.wasm',lod:1,wear:{coat:0},ch:'mb3',credit:'原創角色「嵐」（暫時版，尚未定案）；臉以 VRM1_Constraint_Twist_Sample © pixiv Inc.（VRM Public License 1.0）為底修改',temp:1,cap:'#2f2d36',tall:1.86},
   {id:'b-t-ran-coat',name:'嵐・綁外套（暫時版）',of:'b-t-ran',credit:'原創角色「嵐」（暫時版，尚未定案）；臉以 VRM1_Constraint_Twist_Sample © pixiv Inc.（VRM Public License 1.0）為底修改',temp:1,tall:1.86},
   {id:'b-t-mio',name:'澪（暫時版）',url:'skins/_temp/mio_t5.vrm.wasm',lod:1,credit:'原創角色「澪」（暫時版，尚未定案）；臉以 VRM1_Constraint_Twist_Sample © pixiv Inc.（VRM Public License 1.0）為底修改',temp:1,tall:1.83},
