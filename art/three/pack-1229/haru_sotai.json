@@ -513,5 +513,126 @@
     690
    ]
   }
- }
+ },
+ "wearPaint": [
+  {
+   "ids": [
+    "top"
+   ],
+   "kind": "cloth",
+   "dir": "../../../out/play/skins/_temp/art",
+   "close": {
+    "file": "haru_01_head_front.png",
+    "x0": 519.4,
+    "y0": 4204.7832,
+    "ppm": 2366,
+    "skip": [
+     [
+      0,
+      0,
+      1024,
+      785
+     ]
+    ],
+    "box": [
+     270,
+     780,
+     490,
+     244
+    ]
+   },
+   "front": {
+    "file": "haru_08_body_front.png",
+    "oy": 280,
+    "x0": 512,
+    "y0": 1180.1599999999999,
+    "ppm": 800,
+    "box": [
+     380,
+     20,
+     265,
+     455
+    ]
+   }
+  },
+  {
+   "slots": [
+    "shorts"
+   ],
+   "kind": "cloth",
+   "dir": "../../../out/play/skins/_temp/art",
+   "front": {
+    "file": "haru_08_body_front.png",
+    "oy": 280,
+    "x0": 512,
+    "y0": 1180.1599999999999,
+    "ppm": 800,
+    "legs": [
+     0.9,
+     0.5,
+     0.03,
+     0.012
+    ],
+    "box": [
+     375,
+     280,
+     275,
+     200
+    ]
+   }
+  },
+  {
+   "slots": [
+    "acc"
+   ],
+   "kind": "cloth",
+   "dir": "../../../out/play/skins/_temp/art",
+   "front": {
+    "file": "haru_08_body_front.png",
+    "oy": 512,
+    "x0": 512,
+    "y0": 948.1599999999999,
+    "ppm": 800,
+    "legs": [
+     0.9,
+     0.5,
+     0.03,
+     0.012
+    ],
+    "box": [
+     375,
+     48,
+     275,
+     540
+    ]
+   }
+  },
+  {
+   "slots": [
+    "shoes"
+   ],
+   "kind": "cloth",
+   "dir": "../../../out/play/skins/_temp/art",
+   "front": {
+    "file": "haru_08_body_front.png",
+    "oy": 512,
+    "x0": 512,
+    "y0": 948.1599999999999,
+    "ppm": 800,
+    "legs": [
+     0.9,
+     0.5,
+     0.03,
+     0.012
+    ],
+    "box": [
+     370,
+     798,
+     290,
+     160
+    ],
+    "skip": []
+   }
+  }
+ ]
 }
