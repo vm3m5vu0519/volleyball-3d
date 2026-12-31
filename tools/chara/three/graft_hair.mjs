@@ -1,7 +1,7 @@
 // 把一個模型的頭髮（含搖擺骨）接到另一個模型的頭上（暫時版工具）
 // 用法：node tools/chara/three/graft_hair.mjs <身體.vrm.wasm> <提供頭髮的.vrm.wasm> <輸出.vrm.wasm> [設定.json]
 //   身體先用 import_glb.mjs 轉好、頭髮用設定檔的 hide 收起來；頭髮來源是 export_vrm.mjs 轉的模型（頭髮不靠貼圖，每個點自己帶著色資料）
-//   設定的 graft：{ "scale":[左右,上下,前後], "move":[左右,上下,前後 公尺] }，以頭的骨頭為中心
+//   設定的 graft：{ "scale":[左右,上下,前後], "move":[左右,上下,前後 公尺] }，以頭的骨頭為中心；front：頭骨前面那一半的前後再乘多少（瀏海離臉太遠時縮小）
 //   頭髮的面、點、骨頭、搖擺設定原樣搬，只有整頂縮放和平移；身體那邊的檔案內容不改，只在後面加一塊網格
 import fs from 'node:fs'; import path from 'node:path'; import { makeLod } from './lod.mjs';
 const [A, B, OUT, CF] = process.argv.slice(2); if (!OUT) { console.log('用法：node tools/chara/three/graft_hair.mjs <身體> <頭髮來源> <輸出> [設定.json]'); process.exit(1); }
@@ -10,7 +10,7 @@ const T = { 5126: Float32Array, 5121: Uint8Array, 5123: Uint16Array, 5125: Uint3
 const load = f => { const b = fs.readFileSync(f), l = b.readUInt32LE(12); return { J: JSON.parse(b.subarray(20, 20 + l)), bin: b.subarray(28 + l, 28 + l + b.readUInt32LE(20 + l)) }; };
 const a = load(A), b = load(B), JA = a.J, JB = b.J, acc = i => { const q = JB.accessors[i], v = JB.bufferViews[q.bufferView], o = (v.byteOffset || 0) + (q.byteOffset || 0), n = q.count * NC[q.type], C = T[q.componentType]; if (v.byteStride) throw Error('不支援交錯的資料'); return new C(new Uint8Array(b.bin.subarray(o, o + n * C.BYTES_PER_ELEMENT)).buffer); };
 const tree = J => { const par = J.nodes.map(() => -1), W = []; J.nodes.forEach((n, i) => (n.children || []).forEach(c => par[c] = i)); const w = i => W[i] || (W[i] = (J.nodes[i].translation || [0, 0, 0]).map((v, k) => v + (par[i] >= 0 ? w(par[i])[k] : 0))); J.nodes.forEach((_, i) => w(i)); return { par, W }; };
-const ta = tree(JA), tb = tree(JB), idx = J => Object.fromEntries(J.nodes.map((n, i) => [n.name, i])), ia = idx(JA), ib = idx(JB), HA = ta.W[ia.J_Bip_C_Head], HB = tb.W[ib.J_Bip_C_Head], map = p => p.map((v, k) => HA[k] + (v - HB[k]) * SC[k] + MV[k]);
+const ta = tree(JA), tb = tree(JB), idx = J => Object.fromEntries(J.nodes.map((n, i) => [n.name, i])), ia = idx(JA), ib = idx(JB), HA = ta.W[ia.J_Bip_C_Head], HB = tb.W[ib.J_Bip_C_Head], FR = CFG.front || 1, map = p => p.map((v, k) => HA[k] + (v - HB[k]) * SC[k] * (k === 2 && v > HB[2] ? FR : 1) + MV[k]);
 // ---- 骨頭：只搬頭髮用到的
 const part = JB.extensions.VB_cel.parts.find(p => p.slot === 'hair'), prims = JB.meshes.flatMap(m => m.primitives), pr = prims[part.mesh], sk = JB.skins[0].joints, jo = acc(pr.attributes.JOINTS_0), we = acc(pr.attributes.WEIGHTS_0), want = new Set(); for (let i = 0; i < jo.length; i++) if (we[i] > 0) want.add(sk[jo[i]]);
 const SB = JB.extensions.VRMC_springBone, springs = SB.springs.filter(s => s.joints.some(j => want.has(j.node))); for (const s of springs) for (const j of s.joints) want.add(j.node);

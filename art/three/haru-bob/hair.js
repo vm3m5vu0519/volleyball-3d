@@ -11,7 +11,7 @@ let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647
 
 // ---- one continuous sheet of hair. Its angle runs from the parting over her left (90), the back (180) and her right (270) to the fringe, which lies on top of the start
 const ang = (x, row) => { const s = clamp(Math.abs(x) / vol(row)[0], 0, .999) ** (N / 2), a = Math.asin(s) / RAD; return 360 + Math.sign(x) * a }
-const HEM = [[13, 78], [16, 84.5], [21, 88], [27, 92.5], [33, 97.5], [38, 102], [46, 105], [58, 107.5], [72, 109.5], [86, 111], [97, 112.5], [103, 117], [108, 124], [118, 129], [135, 127], [150, 124], [165, 122], [180, 124], [195, 122], [212, 124], [228, 124], [245, 124], [252, 121], [259, 106], [266, 121], [280, 124], [298, 125], [312, 127], [320, 126], [324, 120], [327, 114], [336, 114], [348, 113], [354, 111], [360, 107], [365, 102], [370, 92], [374, 84], [376.5, 74], [378, 64], [380, 57]]
+const HEM = [[13, 78], [16, 84.5], [21, 88], [27, 92.5], [33, 97.5], [38, 102], [46, 105], [58, 107.5], [72, 109.5], [86, 111], [97, 112.5], [103, 117], [108, 124], [118, 129], [135, 127], [150, 124], [165, 122], [180, 124], [195, 122], [212, 124], [228, 124], [245, 124], [252, 121], [259, 106], [266, 121], [280, 124], [298, 125], [312, 127], [320, 126], [324, 118], [327, 109], [336, 108], [348, 107], [354, 105], [360, 102], [365, 98], [370, 92], [374, 84], [376.5, 74], [378, 64], [380, 57]]
 const hem = a => { let i = 0; while (i < HEM.length - 2 && HEM[i + 1][0] < a) i++; const p = HEM[i], q = HEM[i + 1], t = clamp((a - p[0]) / (q[0] - p[0])); return lerp(p[1], q[1], t) }
 const A0 = HEM[0][0], A1 = HEM[HEM.length - 1][0]
 const lift = (a, row) => (2.2 * smooth(318, 340, a) - 2.2) * smooth(51.5, 57, row)
@@ -56,14 +56,14 @@ const X = (x, r) => [ang(x, r), r], TOP = []
 const C = [0, Y(100), -1], dirOf = p => unit(add(p, C, -1)), WHORL = dirOf([4.5, Y(56), 14]), JOIN = 86
 const project = d => { let a = 4, b = 90; for (let i = 0; i < 26; i++) { const m = (a + b) / 2, p = add(C, d, m); if (FLOOR - p[1] > 51.7 && level(p) < 1) a = m; else b = m } return add(C, d, a) }
 // keys: [[angle, row], ...]. One lock is broad in its upper half and runs out in a long point
-function strandOn(keys, w, { up = .8, th = 1.3, taper = .55, curl = 0, flare = 0, line = 1.25, side = 0, from = 0 } = {}) {
+function strandOn(keys, w, { up = .8, th = 1.3, taper = .55, curl = 0, flare = 0, line = 1.25, side = 0, from = 0, mat = 'hair' } = {}) {
   const T = table(keys.map((q, i) => [i, ...q])), m = keys.length - 1, all = range(0, m, m / 110).map(t => T(t)), arc = [0]; for (let i = 1; i < all.length; i++) arc.push(arc[i - 1] + Math.hypot((all[i][0] - all[i - 1][0]) * .85, all[i][1] - all[i - 1][1]))
   const total = arc[arc.length - 1], pts = [], crown = !from && keys[0][1] < 72, join = all.findIndex(q => q[1] >= 80), s0 = crown ? arc[Math.max(0, join)] : from * total, n = Math.max(10, Math.round((total - s0) / 3))
   if (crown) { const [ja, jr] = all[Math.max(0, join)], d1 = dirOf(sheetPoint(ja, jr).p); for (const s of range(0, .94, .06)) { const p = project(unit(mixv(WHORL, d1, s))), nn = normal(p), row = FLOOR - p[1]; pts.push({ p: add(p, nn, lift(ja, row) + lerp(-1.4, up + 1, smooth(.1, .9, s))), n: nn, a: ja, row, w: w * lerp(.30, .94, smooth(0, 1, s)), th: th * lerp(.3, 1, s) }) } }
   for (let i = crown ? 0 : 0; i <= n; i++) { const d = lerp(s0, total, i / n); let k = 0; while (k < arc.length - 2 && arc[k + 1] < d) k++; const f = clamp((d - arc[k]) / (arc[k + 1] - arc[k] || 1)), a = lerp(all[k][0], all[k + 1][0], f), row = lerp(all[k][1], all[k + 1][1], f), t = i / n, { p, n: nn } = sheetPoint(a, row, up + 1 - (crown ? 0 : 2.6 * (1 - smooth(0, .3, t))) - curl * smooth(.45, 1, t) ** 2 + flare * smooth(.5, 1, t) ** 1.6), e = clamp((1 - t) / taper), q = e ** .72 * (1 + .10 * Math.sin(Math.PI * clamp(e * 1.1))) * (crown ? 1 : smooth(-.05, .4, t)); pts.push({ p, n: nn, a, row, w: w * (.012 + .988 * q), th: th * (.05 + .95 * Math.sqrt(e)) }) }
   // no corner where the crown meets the drawn path
   for (let k = 0; k < 16; k++) for (let i = 1; i < pts.length * .62; i++) { const A = pts[i - 1].p, B = pts[i + 1].p, w0 = .5 * smooth(pts.length * .62, pts.length * .4, i); pts[i].p = pts[i].p.map((v, q) => lerp(v, (A[q] + B[q]) / 2, w0)); pts[i].n = unit(pts[i].n.map((v, q) => lerp(v, (pts[i - 1].n[q] + pts[i + 1].n[q]) / 2, w0))) }
-  TOP.push({ line, side, id: rnd(), pts })
+  TOP.push({ mat, line, side, id: rnd(), pts })
 }
 // a lock with a narrower point that splits off beside its tip, and one fine strand lying on it
 function bundle(keys, w, o = {}) {
@@ -94,9 +94,11 @@ bundle(Fx([-7, 57.5], [-25, 67.5], [-34, 84], [-37.5, 104], [-36.5, 126], [-34, 
 // swept fringe: everything starts at the parting and swings to her right
 // 照新圖：整片瀏海斜著蓋過去，髮尾排成一條往她右眼落下的線，不分岔成尖齒
 bundle(Fx([-4, 58], [-18, 67.5], [-27, 83], [-31.5, 101], [-31, 117], [-27, 131]), 6.4, { up: 1.3, side: -1, taper: .4 })
-bundle(Fx([-3, 58], [-14, 67.5], [-22, 82], [-26, 99], [-28.5, 120]), 7.2, { up: .5, side: 1, taper: .34 }); bundle(Fx([-1, 58], [-9, 68], [-15, 83], [-18.5, 100], [-22.5, 121.5]), 7.2, { up: .9, side: 1, taper: .34 })
-bundle(Fx([1, 58], [-3.5, 69], [-7.5, 84], [-11, 101], [-16, 121]), 7, { up: 1.3, side: 1, taper: .36 }); bundle(Fx([3.5, 58], [2.6, 70], [0, 86], [-3.6, 102], [-10, 120]), 6.6, { up: 1.7, side: 1, taper: .40 })
-bundle(Fx([6.5, 58], [8.6, 69], [8.2, 84], [4.4, 100], [-3.5, 117]), 4.8, { up: 2.2, side: -1, taper: .48 })
+bundle(Fx([-3, 58], [-14, 67.5], [-22, 82], [-26, 99], [-29, 117.5]), 6.6, { up: .5, side: 1, taper: .5 }); bundle(Fx([-1, 58], [-9, 68], [-15, 83], [-18.5, 100], [-23.5, 118]), 6.6, { up: .9, side: 1, taper: .52 })
+bundle(Fx([1, 58], [-3.5, 69], [-7.5, 84], [-11, 101], [-17, 119]), 6.4, { up: 1.3, side: 1, taper: .54 }); bundle(Fx([3.5, 58], [2.6, 70], [0, 86], [-3.6, 102], [-10.5, 116.5]), 6.2, { up: 1.7, side: 1, taper: .55 })
+bundle(Fx([6.5, 58], [8.6, 69], [8.2, 84], [4.4, 100], [-4, 113.5]), 4.8, { up: 2.2, side: -1, taper: .48 })
+// 照新圖：外層白髮之間透出來的幾道橘色
+for (const [k, w] of [[[[295, 100], [297, 124], [302, 150]], 4], [[[280, 108], [281, 130], [284, 149]], 3.4], [[[152, 98], [153, 124], [153, 148]], 4.4], [[[133, 108], [134, 130], [132, 148]], 3.2]]) strandOn(k, w, { up: 2.4, taper: .45, mat: 'inner' })
 // a few drawn lines and soft shadows from the parting, as on the design sheet: [path, half width, colour]
 const INK = [[Fx([2, 62], [-5, 60.6], [-12, 64], [-19, 72], [-24.5, 82]), .34, 'ink'], [Fx([8.8, 63.4], [13.5, 62.6], [18.5, 67], [24, 75.5], [28.5, 86]), .34, 'ink'], [Fx([1, 63.4], [-6, 62.6], [-12, 66.4], [-17, 73]), 1, 'soft'], [Fx([10, 65.2], [14, 64.6], [18.2, 69], [22, 76]), .9, 'soft'],
   [An([60, 57], [66, 60.5], [73, 66], [79, 71.5]), .24, 'ink'], [An([98, 56], [106, 62], [114, 71], [120, 82]), .8, 'soft'], [An([132, 55.5], [138, 61], [142, 69], [144, 80]), .24, 'ink'], [An([172, 56], [170, 62], [168, 72], [167, 84]), .24, 'ink'], [An([222, 56], [218, 63], [215, 72], [214, 82]), .24, 'ink'], [An([246, 55.5], [242, 62], [239, 71], [238, 80]), .8, 'soft'], [An([268, 56], [262, 62], [258, 71], [256, 82]), .24, 'ink'], [An([292, 56], [287, 62], [284, 70], [282, 79]), .7, 'soft'],
@@ -109,7 +111,7 @@ const inkPoint = (a, row) => { const A = sheetPoint(a, row); if (a < 366) return
 const above = (p, n) => { let h = 0; for (const L of TOP) for (const q of L.pts) { const d = add(q.p, p, -1), up = d[0] * n[0] + d[1] * n[1] + d[2] * n[2], r2 = Math.max(0, d[0] ** 2 + d[1] ** 2 + d[2] ** 2 - up * up), k = r2 / (q.w * q.w); if (k < 1 && r2 < 60) h = Math.max(h, up + q.th * Math.sqrt(1 - k)) } return h }
 export function hair(b) {
   sheet(b)
-  for (const L of TOP) b.strand({ id: L.id, mat: 'hair', pts: L.pts, nA: 9, calm: .93, line: r => L.line * lerp(.45, 1, smooth(74, 112, r)), skin: q => sheetSkin(q.a, q.row), more: (q, i, n) => [i / n, L.side || .0001] })
+  for (const L of TOP) b.strand({ id: L.id, mat: L.mat, pts: L.pts, nA: 9, calm: .93, line: r => L.line * lerp(.45, 1, smooth(74, 112, r)), skin: q => sheetSkin(q.a, q.row), more: (q, i, n) => [i / n, L.side || .0001] })
   for (const [P, w, mat] of INK) {
     const T = table(P.map((q, i) => [i, ...q])), m = P.length - 1, L = range(0, m, m / 28).map(i => { const [a, row] = T(i), { p, n } = inkPoint(a, row); return { a, row, p, n, t: i / m, h: above(p, n) } })
     const H = L.map((_, i) => Math.max(...L.slice(Math.max(0, i - 1), i + 2).map(q => q.h))), hs = L.map((_, i) => { const S = H.slice(Math.max(0, i - 2), i + 3); return S.reduce((x, y) => x + y, 0) / S.length })

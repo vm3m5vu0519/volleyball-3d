@@ -4,5 +4,5 @@
  "rest": { "mSmile": 0.25 },
  "hide": ["hair-back", "hair-fringe", "hair-side-l", "hair-side-r", "hair-ahoge", "hair-braid-front", "hair-braid-back", "braid-tie"],
  "hairShade": [0.735, 0.745, 0.81],
- "graft": { "scale": [1.06, 1.03, 1.04], "move": [0, 0, 0], "color": ["#f4f5fa", "#c3c8df"] }
+ "graft": { "scale": [1.06, 1.03, 1.04], "move": [0, 0, 0], "front": 0.8, "color": ["#f9fafe", "#c9cee6"] }
 }
