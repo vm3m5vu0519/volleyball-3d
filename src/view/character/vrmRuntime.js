@@ -18,11 +18,12 @@ export function vrmSetup(R,m,src){
   const addChain=(bones,p)=>{for(let i=0;i<bones.length;i++){const b=bones[i];if(!b)continue;let tail=bones[i+1]||b.children.find(c=>c.isBone)||null;
       if(!tail&&i<bones.length-1)continue;out.springs.push({b,tail,st:p.st,gp:p.gp,gd:new TH.Vector3(...p.gd),dr:p.dr,r0:b.quaternion.clone(),ax:null,len:0,cur:null,prev:null});}};
   const sb=ex.VRMC_springBone;
+  // hr：裙子的骨頭自己也有厚度（hitRadius），要離大腿這麼遠，蹲低、抬腿時腿才不會從裙子穿出來；頭髮照舊貼著身體算
   // 碰撞範圍（只有新規格的角色讀，見 docs/chara-pipeline.md）：長髮才不會穿過背和手臂
   if(ex.VB_cel&&sb&&sb.colliders)out.cols=sb.colliders.map(c=>{const k=c.shape&&c.shape.capsule;return k&&N[c.node]?{b:N[c.node],o:new TH.Vector3(...k.offset),t:new TH.Vector3(...k.tail),r:k.radius,a:new TH.Vector3(),z:new TH.Vector3()}:null;}).filter(Boolean);
   if(sb&&sb.springs)sb.springs.forEach(s=>{const hit=!!(out.cols&&s.colliderGroups);const js=s.joints||[];const bones=js.map(x=>N[x.node]),gk=ex.VB_cel&&bones[0]&&bones[0].parent&&/^Kami_(?!ahoge)/.test(bones[0].name)?bones[0].parent.uuid:null;
     for(let i=0;i<js.length-1;i++){const x=js[i],b=N[x.node],t=N[js[i+1].node];if(!b||!t)continue;
-      out.springs.push({b,tail:t,st:x.stiffness??1,gp:x.gravityPower??0,gd:new TH.Vector3(...(x.gravityDir||[0,-1,0])),dr:x.dragForce??.5,hit,gr:gk?((out.grp||(out.grp={}))[gk+i]||(out.grp[gk+i]={i,m:[]})):null,r0:b.quaternion.clone(),lim:s.extras&&s.extras.limit||.6,push:s.extras&&s.extras.push||.7,ax:null,len:0,cur:null,prev:null});}});
+      out.springs.push({b,tail:t,st:x.stiffness??1,gp:x.gravityPower??0,gd:new TH.Vector3(...(x.gravityDir||[0,-1,0])),dr:x.dragForce??.5,hit,gr:gk?((out.grp||(out.grp={}))[gk+i]||(out.grp[gk+i]={i,m:[]})):null,r0:b.quaternion.clone(),lim:s.extras&&s.extras.limit||.6,push:s.extras&&s.extras.push||.7,hr:/^Coat_js\d/.test(b.name)?x.hitRadius||0:0,ax:null,len:0,cur:null,prev:null});}});
   const sa=ex.VRM&&ex.VRM.secondaryAnimation;
   if(sa&&sa.boneGroups)sa.boneGroups.forEach(g=>{const gd=g.gravityDir||{x:0,y:-1,z:0},p={st:g.stiffiness??g.stiffness??1,gp:g.gravityPower??0,gd:[gd.x,gd.y,gd.z],dr:g.dragForce??.4};
     (g.bones||[]).forEach(ri=>{const root=N[ri];if(!root)return;root.traverse(b=>{if(!b.isBone)return;const t=b.children.find(c=>c.isBone)||null;
@@ -54,7 +55,7 @@ export function applySprings(V,dt){dt=Math.min(dt,1/30);if(dt<=0)return;const f6
       VX.q4.set(VX.v4.x,VX.v4.y,VX.v4.z,VX.v4.w).normalize().multiply(VX.q5.copy(s.old).invert());if(VX.q4.w<0)VX.q4.set(-VX.q4.x,-VX.q4.y,-VX.q4.z,-VX.q4.w);
       /* 跟鄰居最多差幾度：髮根 2 度、越往髮尾越多。沒有上限的話甩大動作時一束一束散開像觸手，束跟束中間的面也會被拉開 */const df=2*Math.acos(Math.min(1,VX.q4.w)),mx=(2+1.6*s.gr.i)*Math.PI/180;VX.q3.identity().slerp(VX.q4,Math.max(s.gr.i<4?.62:.62-.1*(s.gr.i-3),df>mx?1-mx/df:0));VX.q5.copy(VX.q1).invert();next.applyQuaternion(VX.q5).applyQuaternion(VX.q3).applyQuaternion(VX.q1);bend(next,s,s.lim);}   /* 牽動完一定要再限制一次：不然兩束互相拉，角度每格放大，17 度的上限會轉到 127 度（晴的側髮橫在臉前就是這樣） */
     next.multiplyScalar(len).add(VX.v1);
-    if(s.hit)for(const c of V.cols){const d=VX.v2.copy(c.z).sub(c.a),L=d.lengthSq(),k=L>1e-10?Math.max(0,Math.min(1,VX.v3.copy(next).sub(c.a).dot(d)/L)):0;d.multiplyScalar(k).add(c.a);VX.v3.copy(next).sub(d);const m=VX.v3.length(),R=c.r*ws;if(m<R&&m>1e-6){next.addScaledVector(VX.v3,(R-m)/m);next.sub(VX.v1).normalize().multiplyScalar(len).add(VX.v1);}}
+    if(s.hit)for(const c of V.cols){const d=VX.v2.copy(c.z).sub(c.a),L=d.lengthSq(),k=L>1e-10?Math.max(0,Math.min(1,VX.v3.copy(next).sub(c.a).dot(d)/L)):0;d.multiplyScalar(k).add(c.a);VX.v3.copy(next).sub(d);const m=VX.v3.length(),R=(c.r+(s.hr||0))*ws;if(m<R&&m>1e-6){next.addScaledVector(VX.v3,(R-m)/m);next.sub(VX.v1).normalize().multiplyScalar(len).add(VX.v1);}}
     if(s.hit){next.sub(VX.v1).normalize();bend(next,s,s.lim+s.push);next.multiplyScalar(len).add(VX.v1);}   // 被身體推開最多再多幾度：模型自己可以寫（extras.push），沒寫是 40 度
     s.prev.copy(s.cur);s.cur.copy(next);
     const from=VX.v2.copy(s.ax).applyQuaternion(VX.q2),to=VX.v3.copy(next).sub(VX.v1).normalize();

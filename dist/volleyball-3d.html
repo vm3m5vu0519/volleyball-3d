@@ -5572,10 +5572,11 @@ var TEMP_SKINS = [
   { id: "b-c-akane", name: "茜・同事版（暫時版）", url: "skins/_temp/akane_c1.vrm.wasm", lod: 1, ch: "op1", wear: { coat: 0 }, credit: "原創角色「茜」（模型：同事 2026-12-29 版，暫時版，尚未定案；與同事合作）", temp: 1, tall: 1.8 },
   { id: "b-c-akane-coat", name: "茜・同事版・外套（暫時版）", of: "b-c-akane", credit: "原創角色「茜」（模型：同事 2026-12-29 版，暫時版，尚未定案；與同事合作）", temp: 1, tall: 1.8 },
   { id: "b-c-akane2", name: "茜・同事版短髮（暫時版）", url: "skins/_temp/akane2_c1.vrm.wasm", lod: 1, credit: "原創角色「茜」（模型：同事 2026-12-29 版，暫時版，尚未定案；與同事合作）", temp: 1, tall: 1.8 },
-  { id: "b-c-mio", name: "澪・同事版（暫時版）", url: "skins/_temp/mio_c1.vrm.wasm", lod: 1, ch: "s1", credit: "原創角色「澪」（模型：同事 2026-12-29 版，暫時版，尚未定案；與同事合作）", temp: 1, tall: 1.83 },
-  { id: "b-c-mio-lite", name: "澪・同事版・不穿外套（暫時版）", of: "b-c-mio", wear: { coat: 0 }, credit: "原創角色「澪」（模型：同事 2026-12-29 版，暫時版，尚未定案；與同事合作）", temp: 1, tall: 1.83 },
+  { id: "b-c-mio", name: "澪・同事版（暫時版）", url: "skins/_temp/mio_c1.vrm.wasm", lod: 1, credit: "原創角色「澪」（模型：同事 2026-12-29 版，暫時版，尚未定案；與同事合作）", temp: 1, tall: 1.83 },
+  { id: "b-c-mio-lite", name: "澪・同事版・不穿外套（暫時版）", of: "b-c-mio", ch: "s1", wear: { coat: 0 }, credit: "原創角色「澪」（模型：同事 2026-12-29 版，暫時版，尚未定案；與同事合作）", temp: 1, tall: 1.83 },
   { id: "b-c-mio2", name: "澪・同事版包頭（暫時版）", url: "skins/_temp/mio2_c1.vrm.wasm", lod: 1, credit: "原創角色「澪」（模型：同事 2026-12-29 版，暫時版，尚未定案；與同事合作）", temp: 1, tall: 1.83 },
-  { id: "b-c-haru", name: "晴・同事版雙辮（暫時版）", url: "skins/_temp/haru_c1.vrm.wasm", lod: 1, ch: "oh1", credit: "原創角色「晴」（模型：同事 2026-12-29 版，暫時版，尚未定案；與同事合作）", temp: 1, tall: 1.65 },
+  { id: "b-c-haru", name: "晴・同事版雙辮（暫時版）", url: "skins/_temp/haru_c1.vrm.wasm", lod: 1, credit: "原創角色「晴」（模型：同事 2026-12-29 版，暫時版，尚未定案；與同事合作）", temp: 1, tall: 1.65 },
+  { id: "b-c-haru-lite", name: "晴・同事版雙辮・不穿外套（暫時版）", of: "b-c-haru", ch: "oh1", wear: { coat: 0 }, credit: "原創角色「晴」（模型：同事 2026-12-29 版，暫時版，尚未定案；與同事合作）", temp: 1, tall: 1.65 },
   { id: "b-t-momo", name: "小桃（暫時版）", url: "skins/_temp/momo_n1.vrm.wasm", lod: 1, ch: "op3", credit: "原創角色「小桃」（暫時版，尚未定案）；臉以 VRM1_Constraint_Twist_Sample © pixiv Inc.（VRM Public License 1.0）為底修改", temp: 1, tall: 1.66 },
   { id: "b-t-yuki", name: "雪（暫時版）", url: "skins/_temp/yuki_n1.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "s2", credit: "原創角色「雪」（暫時版，尚未定案）；臉以 VRM1_Constraint_Twist_Sample © pixiv Inc.（VRM Public License 1.0）為底修改", temp: 1, tall: 1.83 },
   { id: "b-m-gaku", tall: 1.9, name: "岳（替身）", of: "b-fumi", hair: ["#cfcfda", "#b4b4c2"], eye: "#8a5ad8", jersey: { base: "#f6f6fa", side: "#6a2fc0", sleeve: "#2a2834", trim: "#6a2fc0", num: "#6a2fc0", shorts: "#35333f", stripe: "#6a2fc0", pad: "#22212a", sock: "#2a2834", shoe: "#e9e4f8", mid: 1, broad: 0.5, head: 0.93, bang: 0.22, mature: 0.72 }, ch: "mb1", credit: "Sakurada Fumiriya © pixiv（VRoid 範例，CC0），換髮色、球衣", temp: 1 },
@@ -27462,7 +27463,7 @@ function vrmSetup(R5, m, src) {
     for (let i = 0; i < js.length - 1; i++) {
       const x = js[i], b = N[x.node], t = N[js[i + 1].node];
       if (!b || !t) continue;
-      out2.springs.push({ b, tail: t, st: x.stiffness ?? 1, gp: x.gravityPower ?? 0, gd: new TH.Vector3(...x.gravityDir || [0, -1, 0]), dr: x.dragForce ?? 0.5, hit, gr: gk ? (out2.grp || (out2.grp = {}))[gk + i] || (out2.grp[gk + i] = { i, m: [] }) : null, r0: b.quaternion.clone(), lim: s.extras && s.extras.limit || 0.6, push: s.extras && s.extras.push || 0.7, ax: null, len: 0, cur: null, prev: null });
+      out2.springs.push({ b, tail: t, st: x.stiffness ?? 1, gp: x.gravityPower ?? 0, gd: new TH.Vector3(...x.gravityDir || [0, -1, 0]), dr: x.dragForce ?? 0.5, hit, gr: gk ? (out2.grp || (out2.grp = {}))[gk + i] || (out2.grp[gk + i] = { i, m: [] }) : null, r0: b.quaternion.clone(), lim: s.extras && s.extras.limit || 0.6, push: s.extras && s.extras.push || 0.7, hr: /^Coat_js\d/.test(b.name) ? x.hitRadius || 0 : 0, ax: null, len: 0, cur: null, prev: null });
     }
   });
   const sa = ex.VRM && ex.VRM.secondaryAnimation;
@@ -27571,7 +27572,7 @@ function applySprings(V4, dt) {
       const d = VX.v2.copy(c.z).sub(c.a), L = d.lengthSq(), k = L > 1e-10 ? Math.max(0, Math.min(1, VX.v3.copy(next2).sub(c.a).dot(d) / L)) : 0;
       d.multiplyScalar(k).add(c.a);
       VX.v3.copy(next2).sub(d);
-      const m = VX.v3.length(), R5 = c.r * ws;
+      const m = VX.v3.length(), R5 = (c.r + (s.hr || 0)) * ws;
       if (m < R5 && m > 1e-6) {
         next2.addScaledVector(VX.v3, (R5 - m) / m);
         next2.sub(VX.v1).normalize().multiplyScalar(len).add(VX.v1);
