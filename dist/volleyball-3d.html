@@ -27457,6 +27457,8 @@ function vrmSetup(R5, m, src) {
     const k = c.shape && c.shape.capsule;
     return k && N[c.node] ? { b: N[c.node], o: new TH.Vector3(...k.offset), t: new TH.Vector3(...k.tail), r: k.radius, a: new TH.Vector3(), z: new TH.Vector3() } : null;
   }).filter(Boolean);
+  const LG = ["J_Bip_L_UpperLeg", "J_Bip_R_UpperLeg"].map((n) => Object.values(N).find((b) => b && b.name === n));
+  out2.legs = LG[0] && LG[1] ? LG.map((b) => ({ b, r: b.quaternion.clone().invert(), d: new TH.Vector3() })) : null;
   if (sb && sb.springs) sb.springs.forEach((s) => {
     const hit = !!(out2.cols && s.colliderGroups);
     const js = s.joints || [];
@@ -27464,7 +27466,7 @@ function vrmSetup(R5, m, src) {
     for (let i = 0; i < js.length - 1; i++) {
       const x = js[i], b = N[x.node], t = N[js[i + 1].node];
       if (!b || !t) continue;
-      out2.springs.push({ b, tail: t, st: x.stiffness ?? 1, gp: x.gravityPower ?? 0, gd: new TH.Vector3(...x.gravityDir || [0, -1, 0]), dr: x.dragForce ?? 0.5, hit, gr: gk ? (out2.grp || (out2.grp = {}))[gk + i] || (out2.grp[gk + i] = { i, m: [] }) : null, r0: b.quaternion.clone(), lim: s.extras && s.extras.limit || 0.6, push: s.extras && s.extras.push || 0.7, hr: /^Coat_js\d/.test(b.name) ? x.hitRadius || 0 : 0, ax: null, len: 0, cur: null, prev: null });
+      out2.springs.push({ b, tail: t, st: x.stiffness ?? 1, gp: x.gravityPower ?? 0, gd: new TH.Vector3(...x.gravityDir || [0, -1, 0]), dr: x.dragForce ?? 0.5, hit, gr: gk ? (out2.grp || (out2.grp = {}))[gk + i] || (out2.grp[gk + i] = { i, m: [] }) : null, r0: b.quaternion.clone(), lim: s.extras && s.extras.limit || 0.6, push: s.extras && s.extras.push || 0.7, hr: /^Coat_js\d/.test(b.name) ? (x.hitRadius || 0) * [0, 0.45, 0.7][Math.min(2, i)] : 0, leg: i < 2 && s.extras && s.extras.leg && LG[0] && LG[1] ? { w: s.extras.leg, k: i ? 0.65 : 0.35 } : null, ax: null, len: 0, cur: null, prev: null });
     }
   });
   const sa = ex.VRM && ex.VRM.secondaryAnimation;
@@ -27523,6 +27525,7 @@ function applySprings(V4, dt) {
     c.a.copy(c.o).applyMatrix4(c.b.matrixWorld);
     c.z.copy(c.t).applyMatrix4(c.b.matrixWorld);
   }
+  if (V4.legs) for (const l of V4.legs) l.d.set(0, -1, 0).applyQuaternion(VX.q3.copy(l.r).multiply(l.b.quaternion));
   for (const s of V4.springs) {
     const b = b0(s);
     b.parent.updateWorldMatrix(!s.pOk, false);
@@ -27538,7 +27541,9 @@ function applySprings(V4, dt) {
     b.updateWorldMatrix(false, false);
     VX.v1.setFromMatrixPosition(b.matrixWorld);
     b.parent.matrixWorld.decompose(VX.v2, VX.q1, VX.v3);
-    VX.q2.copy(VX.q1).multiply(s.r0);
+    VX.q2.copy(VX.q1);
+    if (s.leg) VX.q2.multiply(legSwing(V4, s.leg));
+    VX.q2.multiply(s.r0);
     const ws = VX.v3.x, len = s.lenL * ws;
     if (!s.cur || s.cur.distanceTo(VX.v1) > len * 4 + 1) {
       s.cur = VX.v2.copy(s.ax).applyQuaternion(VX.q2).multiplyScalar(len).add(VX.v1).clone();
@@ -27601,6 +27606,22 @@ function applySprings(V4, dt) {
     for (const s of g2.m) if (!s.nb) link(s, g2.m);
     for (const s of g2.m) (s.old || (s.old = new TH.Quaternion())).copy(s.now);
   }
+}
+var LS1 = null, LS2 = null;
+function legSwing(V4, g2) {
+  if (!LS1) {
+    LS1 = new TH.Vector3();
+    LS2 = new TH.Vector3();
+  }
+  const w = g2.w, o = LS1.set(0, -1, 0), D3 = [0, 0, 0];
+  V4.legs.forEach((l, i) => {
+    const t = Math.max(0, Math.min(1, (l.d.x * w[2] + l.d.z * w[3]) / 0.3)), k = w[i] * g2.k * (0.3 + 0.7 * t * t * (3 - 2 * t));
+    D3[0] += l.d.x * k;
+    D3[1] += (l.d.y + 1) * k;
+    D3[2] += l.d.z * k;
+  });
+  LS2.set(D3[0], -1 + D3[1], D3[2]).normalize();
+  return VX.q3.setFromUnitVectors(o, LS2);
 }
 function bend(d, s, lim) {
   const rd = VX.v3.copy(s.ax).applyQuaternion(VX.q2), a = d.angleTo(rd);

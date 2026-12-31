@@ -21,9 +21,11 @@ export function vrmSetup(R,m,src){
   // hr：裙子的骨頭自己也有厚度（hitRadius），要離大腿這麼遠，蹲低、抬腿時腿才不會從裙子穿出來；頭髮照舊貼著身體算
   // 碰撞範圍（只有新規格的角色讀，見 docs/chara-pipeline.md）：長髮才不會穿過背和手臂
   if(ex.VB_cel&&sb&&sb.colliders)out.cols=sb.colliders.map(c=>{const k=c.shape&&c.shape.capsule;return k&&N[c.node]?{b:N[c.node],o:new TH.Vector3(...k.offset),t:new TH.Vector3(...k.tail),r:k.radius,a:new TH.Vector3(),z:new TH.Vector3()}:null;}).filter(Boolean);
+  // leg：裙骨照大腿的方向擺（只看方向、不看扭轉）。[左腿幾成, 右腿幾成, 這條骨頭朝外的方向 x, z]；大腿往這條骨頭的方向抬才跟得多，另一側只跟三成
+  const LG=['J_Bip_L_UpperLeg','J_Bip_R_UpperLeg'].map(n=>Object.values(N).find(b=>b&&b.name===n));out.legs=LG[0]&&LG[1]?LG.map(b=>({b,r:b.quaternion.clone().invert(),d:new TH.Vector3()})):null;
   if(sb&&sb.springs)sb.springs.forEach(s=>{const hit=!!(out.cols&&s.colliderGroups);const js=s.joints||[];const bones=js.map(x=>N[x.node]),gk=ex.VB_cel&&bones[0]&&bones[0].parent&&/^Kami_(?!ahoge)/.test(bones[0].name)?bones[0].parent.uuid:null;
     for(let i=0;i<js.length-1;i++){const x=js[i],b=N[x.node],t=N[js[i+1].node];if(!b||!t)continue;
-      out.springs.push({b,tail:t,st:x.stiffness??1,gp:x.gravityPower??0,gd:new TH.Vector3(...(x.gravityDir||[0,-1,0])),dr:x.dragForce??.5,hit,gr:gk?((out.grp||(out.grp={}))[gk+i]||(out.grp[gk+i]={i,m:[]})):null,r0:b.quaternion.clone(),lim:s.extras&&s.extras.limit||.6,push:s.extras&&s.extras.push||.7,hr:/^Coat_js\d/.test(b.name)?x.hitRadius||0:0,ax:null,len:0,cur:null,prev:null});}});
+      out.springs.push({b,tail:t,st:x.stiffness??1,gp:x.gravityPower??0,gd:new TH.Vector3(...(x.gravityDir||[0,-1,0])),dr:x.dragForce??.5,hit,gr:gk?((out.grp||(out.grp={}))[gk+i]||(out.grp[gk+i]={i,m:[]})):null,r0:b.quaternion.clone(),lim:s.extras&&s.extras.limit||.6,push:s.extras&&s.extras.push||.7,hr:/^Coat_js\d/.test(b.name)?(x.hitRadius||0)*[0,.45,.7][Math.min(2,i)]:0,leg:i<2&&s.extras&&s.extras.leg&&LG[0]&&LG[1]?{w:s.extras.leg,k:i?.65:.35}:null,ax:null,len:0,cur:null,prev:null});}});
   const sa=ex.VRM&&ex.VRM.secondaryAnimation;
   if(sa&&sa.boneGroups)sa.boneGroups.forEach(g=>{const gd=g.gravityDir||{x:0,y:-1,z:0},p={st:g.stiffiness??g.stiffness??1,gp:g.gravityPower??0,gd:[gd.x,gd.y,gd.z],dr:g.dragForce??.4};
     (g.bones||[]).forEach(ri=>{const root=N[ri];if(!root)return;root.traverse(b=>{if(!b.isBone)return;const t=b.children.find(c=>c.isBone)||null;
@@ -39,9 +41,10 @@ export function applyCons(V){for(const c of V.cons){const d=c.dst;
   d.updateWorldMatrix(false,false);}}
 export function applySprings(V,dt){dt=Math.min(dt,1/30);if(dt<=0)return;const f60=dt*60,f2=f60*f60/60,fv=f60/(V.f60||f60);V.f60=f60;   // 慣性和力都換算成跟 60Hz 一樣，高更新率螢幕的頭髮才不會變硬
   if(V.cols)for(const c of V.cols){c.b.updateWorldMatrix(true,false);c.a.copy(c.o).applyMatrix4(c.b.matrixWorld);c.z.copy(c.t).applyMatrix4(c.b.matrixWorld);}
+  if(V.legs)for(const l of V.legs)l.d.set(0,-1,0).applyQuaternion(VX.q3.copy(l.r).multiply(l.b.quaternion));
   for(const s of V.springs){const b=b0(s);b.parent.updateWorldMatrix(!s.pOk,false);
     if(!s.ax){if(s.tail){s.ax=s.tail.position.clone();}else{s.ax=b.position.clone().normalize().multiplyScalar(.07);} s.lenL=s.ax.length()||.01;s.ax.normalize();}
-    b.updateWorldMatrix(false,false);VX.v1.setFromMatrixPosition(b.matrixWorld);b.parent.matrixWorld.decompose(VX.v2,VX.q1,VX.v3);VX.q2.copy(VX.q1).multiply(s.r0);
+    b.updateWorldMatrix(false,false);VX.v1.setFromMatrixPosition(b.matrixWorld);b.parent.matrixWorld.decompose(VX.v2,VX.q1,VX.v3);VX.q2.copy(VX.q1);if(s.leg)VX.q2.multiply(legSwing(V,s.leg));VX.q2.multiply(s.r0);
     const ws=VX.v3.x,len=s.lenL*ws;
     if(!s.cur||s.cur.distanceTo(VX.v1)>len*4+1){s.cur=VX.v2.copy(s.ax).applyQuaternion(VX.q2).multiplyScalar(len).add(VX.v1).clone();s.prev=s.cur.clone();}
     const inert=VX.v2.copy(s.cur).sub(s.prev).multiplyScalar(Math.pow(1-Math.max(.35,s.dr),f60)*fv);if(inert.length()>len*.35*f60)inert.setLength(len*.35*f60);const _i=inert.clone();
@@ -63,6 +66,9 @@ export function applySprings(V,dt){dt=Math.min(dt,1/30);if(dt<=0)return;const f6
     if(s.gr){const q=(s.now||(s.now=new TH.Quaternion())).copy(s.r0).invert().premultiply(b.quaternion);if(q.w<0)q.set(-q.x,-q.y,-q.z,-q.w);if(!s.nb)s.gr.m.push(s);}
     b.updateWorldMatrix(false,false);}
   if(V.grp)for(const k in V.grp){const g=V.grp[k];for(const s of g.m)if(!s.nb)link(s,g.m);for(const s of g.m)(s.old||(s.old=new TH.Quaternion())).copy(s.now);}}
+let LS1=null,LS2=null;
+function legSwing(V,g){if(!LS1){LS1=new TH.Vector3();LS2=new TH.Vector3();}const w=g.w,o=LS1.set(0,-1,0),D=[0,0,0];V.legs.forEach((l,i)=>{const t=Math.max(0,Math.min(1,(l.d.x*w[2]+l.d.z*w[3])/.3)),k=w[i]*g.k*(.3+.7*t*t*(3-2*t));D[0]+=l.d.x*k;D[1]+=(l.d.y+1)*k;D[2]+=l.d.z*k;});
+  LS2.set(D[0],-1+D[1],D[2]).normalize();return VX.q3.setFromUnitVectors(o,LS2);}
 // 方向 d（單位向量）最多偏離原本方向 lim；VX.q2＝骨頭原本的世界旋轉
 function bend(d,s,lim){const rd=VX.v3.copy(s.ax).applyQuaternion(VX.q2),a=d.angleTo(rd);if(a>lim)d.lerp(rd,1-lim/a).normalize();}
 // 找相鄰的髮束：照原始姿勢的距離給權重，太遠的不算

@@ -1,8 +1,44 @@
 {
  "name": "晴・照新圖（暫時版）",
- "dials": { "faceW": 0.475, "cheek": -0.375, "jaw": 0.1, "chinW": -0.25, "eyeS": 0.1, "eyeH": 0.2, "eyeT": -0.15, "noseH": 0.7, "ear": -0.8, "mouthW": 0.5, "mouthY": 0.15 },
- "rest": { "mSmile": 0.25 },
+ "dials": {
+  "faceW": 0.475,
+  "cheek": -0.375,
+  "jaw": 0.1,
+  "chinW": -0.25,
+  "eyeS": 0.1,
+  "eyeH": 0.2,
+  "eyeT": -0.15,
+  "noseH": 0.35,
+  "ear": 0,
+  "mouthW": 0.5,
+  "mouthY": 0.15
+ },
+ "rest": {
+  "mSmile": 0.25
+ },
  "hide": ["hair-back", "hair-fringe", "hair-side-l", "hair-side-r", "hair-ahoge", "hair-braid-front", "hair-braid-back", "braid-tie"],
  "hairShade": [0.735, 0.745, 0.81],
- "graft": { "scale": [1.06, 1.03, 1.04], "move": [0, 0, 0], "front": 0.8, "color": ["#f9fafe", "#c9cee6"] }
+ "graft": {
+  "scale": [1.06, 1.03, 1.04],
+  "move": [0, 0, 0],
+  "front": 0.76,
+  "hit": false,
+  "color": ["#f9fafe", "#c9cee6"],
+  "tone": "#d3dbf0"
+ },
+ "skirtRig": 0.8,
+ "profile": [
+  [-1.1, 0, 60],
+  [-0.62, -7, 60],
+  [-0.3, -4, 45],
+  [0, 7, 16],
+  [0.25, 3, 16],
+  [0.42, -2, 14],
+  [0.55, 7, 30],
+  [0.68, 9, 34],
+  [0.8, 9, 36],
+  [0.93, 9, 34],
+  [1.05, 6, 34],
+  [1.3, 0, 30]
+ ]
 }
