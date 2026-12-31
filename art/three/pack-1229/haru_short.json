@@ -13,7 +13,11 @@
   "mouthW": 0.5,
   "mouthY": 0.15,
   "shoulder": -0.55,
-  "armW": -0.35
+  "armW": -0.35,
+  "waist": -0.5,
+  "hip": -0.38,
+  "thigh": -0.52,
+  "calf": -0.15
  },
  "rest": {
   "mSmile": 0.6
@@ -66,5 +70,6 @@
   [0.96, -8, 32]
  ],
  "brow": "#8d8488",
- "earBack": 11
+ "earBack": 11,
+ "neckW": [0.76, 0.87, 13]
 }
