@@ -1,0 +1,8 @@
+{
+ "name": "晴・照新圖（暫時版）",
+ "dials": { "faceW": 0.475, "cheek": -0.375, "jaw": 0.1, "chinW": -0.25, "eyeS": 0.1, "eyeH": 0.2, "eyeT": -0.15, "noseH": 0.7, "ear": -0.8, "mouthW": 0.5, "mouthY": 0.15 },
+ "rest": { "mSmile": 0.25 },
+ "hide": ["hair-back", "hair-fringe", "hair-side-l", "hair-side-r", "hair-ahoge", "hair-braid-front", "hair-braid-back", "braid-tie"],
+ "hairShade": [0.735, 0.745, 0.81],
+ "graft": { "scale": [1.06, 1.03, 1.04], "move": [0, 0, 0], "front": 0.8, "color": ["#f9fafe", "#c9cee6"] }
+}

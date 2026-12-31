@@ -1,7 +1,7 @@
 // 把同事做的 three.js 版「晴」（art/three/haru）轉成遊戲吃的 VRM 1.0（暫時版）
 // 用法：node tools/chara/three/export_vrm.mjs [輸出檔] ；來源資料夾用環境變數 SRC 指定（預設 art/three/haru）
 //   模型檔裡帶套件表（VB_cel.parts）：素體、頭髮、上衣、短褲、護膝、鞋子、外套……各佔哪些面，遊戲照它穿脫和換裝（src/view/character/dress.js）
-//   預設是完整版：原版的每一個面、每一根骨頭都保留。環境變數 COAT=1 連外套和外套的骨頭一起；EXPR='{"smile":0,"frown":0.3}' 固定的表情；NAME 模型名稱；LITE=1 是省面版（截面點數、段數調低重算）
+//   預設是完整版：原版的每一個面、每一根骨頭都保留。環境變數 COAT=1 連外套和外套的骨頭一起；EXPR='{"smile":0,"frown":0.3}' 固定的表情；NAME 模型名稱；HAIR=檔案 用另一份 hair.js（只換髮型）；LITE=1 是省面版（截面點數、段數調低重算）
 //   做法：在瀏覽器裡跑它自己的建模程式→ 以原本的 A 字姿勢當基準
 //   → 頭髮的亮紋和線條用它自己的著色器烤成貼圖 → 輔助骨寫成 VRM 的節點約束、頭髮寫成搖擺骨。
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import { fileURLToPath } from 'node:url'; import { chromium } from '@playwright/test';
@@ -15,7 +15,7 @@ const srv = http.createServer((q, r) => { if (q.url.split('?')[0] === '/src/fit.
 const br = await chromium.launch({ args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist'] }), page = await br.newPage(); page.on('pageerror', e => console.log('頁面錯誤', e.message)); page.on('console', m => { if (/warn|error/.test(m.type())) console.log(m.type(), m.text().slice(0, 300)); });
 // 模型程式只准連自己和 three.js 函式庫：別人給的檔案就算夾帶別的連線也送不出去
 await page.route(u => u.hostname !== '127.0.0.1' && !(u.hostname === 'cdn.jsdelivr.net' && u.pathname.startsWith('/npm/three@')), r => { console.log('擋掉對外連線', r.request().url().slice(0, 120)); return r.abort(); });
-await page.route('**/src/hair.js', async r => { const t = fs.readFileSync(path.join(SRC, 'src', 'hair.js'), 'utf8'); if (LITE && !t.includes('n = 40,')) throw Error('hair.js 改版了，找不到髮片段數'); await r.fulfill({ contentType: 'text/javascript', body: LITE ? t.replace('n = 40,', 'n = 20,') : t }); });
+await page.route('**/src/hair.js', async r => { const t = fs.readFileSync(process.env.HAIR || path.join(SRC, 'src', 'hair.js'), 'utf8'); if (LITE && !t.includes('n = 40,')) throw Error('hair.js 改版了，找不到髮片段數'); await r.fulfill({ contentType: 'text/javascript', body: LITE ? t.replace('n = 40,', 'n = 20,') : t }); });
 await page.goto(`http://127.0.0.1:${srv.address().port}/?still`); await page.waitForFunction('window.lab', { timeout: 90000 });
 const D = await page.evaluate(async ({ LITE, COAT, FACEPX, EXPR }) => {
   const THREE = await import('three'), { Builder, MAT, COVER } = await import('./src/geo.js'), B = await import('./src/body.js'), { hair } = await import('./src/hair.js'), { face } = await import('./src/face.js'), { shared, cel } = await import('./src/cel.js'), { jacket } = await import('./src/jacket.js');
