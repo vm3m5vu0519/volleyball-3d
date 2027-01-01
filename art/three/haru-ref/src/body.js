@@ -24,7 +24,7 @@ const ROOT = along([[178, 'upperArmL'], [204, 'upperArmL'], [232, 'upTwL']]), ar
 const SHOULDER = [['clavicleL', .3], ['shoulderL', .7]]
 export function armPoint(row, u, grow = 0, deep = grow) {
   const [x, z, rx, rz] = arm(row), x0 = arm(row - 3)[0], x1 = arm(row + 3)[0]; let dx = x1 - x0, dy = -6, l = Math.hypot(dx, dy); if (row < 196) { dx = .52; dy = -.85; l = 1 } dx /= l; dy /= l
-  const a = u * Math.PI * 2, q = Math.sin(a), pit = Math.max(0, -q), fit = lerp(.3, 1, smooth(190, 256, row)), s = q * (rx + grow) * lerp(1, fit, pit), c = Math.cos(a) * (rz + deep) * (1 - .25 * pit * smooth(234, 208, row)); return [x - dy * s, Y(row) + dx * s, z + c]
+  const a = u * Math.PI * 2, q = Math.sin(a), pit = Math.max(0, -q), fit = lerp(.22, 1, smooth(190, 278, row)), s = q * (rx + grow) * lerp(1, fit, pit), c = Math.cos(a) * (rz + deep) * (1 - .25 * pit * smooth(234, 208, row)); return [x - dy * s, Y(row) + dx * s, z + c]
 }
 export const legPoint = (row, u, grow = 0) => { const [cx, w, cz, d] = leg(row), a = u * Math.PI * 2; return [cx + (w + grow) * Math.sin(a), Y(row), cz + (d + grow) * Math.cos(a)] }
 const both = f => { f(false); f(true) }
@@ -32,7 +32,7 @@ export function skin(b) {
   b.tag('base')
   both(mirror => {
     // 上臂根部和身體是同一片皮膚（weld.js），這裡只做 244 以下
-    b.loft({ ts: range(244, 350, 4), nA: 40, mirror, bands: [[0, 'skin']], skin: armTop, shade: r => -.55 * smooth(262, 244, r), point: (r, u) => armPoint(r, u) })
+    b.loft({ ts: range(244, 350, 4), nA: 40, mirror, bands: [[0, 'skin']], skin: armTop, shade: r => -1.1 * smooth(340, 200, r), point: (r, u) => armPoint(r, u) })
     b.loft({ ts: range(384, 690, 6), nA: 34, mirror, bands: [[0, 'skin']], skin: legTop, shade: r => .8 * (1 - smooth(399, 404, r)), point: (r, u) => legPoint(r, u, -5 * (1 - smooth(386, 396, r))) })
   })
 }
