@@ -22,7 +22,7 @@ function backHem(a) {
   const k = pieceOf(a), L = CUT[k - 1] || [110, 150, 1], R = CUT[k] || [304, 146, 2], [tip, m, , drop] = PIECE[k], s = clamp((a - L[0]) / (R[0] - L[0])), end = tip - drop * 1.9 * (s < m ? ((m - s) / m) ** .95 : ((s - m) / (1 - m)) ** .95); let h = end
   for (const [c, top, w] of [...CUT, ...NICK]) { const d = Math.abs(a - c) / w; if (d < 1) h = Math.min(h, lerp(top, end, d)) } return h
 }
-const HEM = [[13, 78], [16, 84.5], [21, 88], [27, 92.5], [33, 97.5], [38, 102], [46, 105], [58, 107.5], [72, 108.5], [82, 110], [90, 112.5], [96, 118], [99.5, 127], [102, 137], [104.5, 147], [108, 152], ...[...range(112, 300, .6), ...[...CUT, ...NICK].map(c => c[0])].sort((p, q) => p - q).filter((a, i, A) => !i || a - A[i - 1] > .05).map(a => [a, backHem(a)]), [300.8, 128], [302.5, 145], [306, 154.5], [308.5, 147], [310.5, 130], [312.5, 110], [318, 103], [326, 101], [329, 100], [336, 95], [344, 89], [351, 82], [357, 76], [364, 70], [370, 65], [374, 62], [376.5, 60], [378, 58], [380, 56]]
+const HEM = [[13, 78], [16, 84.5], [21, 88], [27, 92.5], [33, 97.5], [38, 102], [46, 105], [58, 107.5], [72, 108.5], [82, 107.5], [90, 105.5], [97, 105], [103, 106.5], [106, 111], [108, 122], [109.5, 138], [111, 150], ...[...range(112, 300, .6), ...[...CUT, ...NICK].map(c => c[0])].sort((p, q) => p - q).filter((a, i, A) => !i || a - A[i - 1] > .05).map(a => [a, backHem(a)]), [300.8, 128], [302.5, 145], [306, 154.5], [308.5, 147], [310.5, 130], [312.5, 110], [318, 103], [326, 101], [329, 100], [336, 95], [344, 89], [351, 82], [357, 76], [364, 70], [370, 65], [374, 62], [376.5, 60], [378, 58], [380, 56]]
 // 立體：切口往上延伸成淺溝，切口以下相鄰兩塊一前一後，中間微鼓，髮尾往脖子收
 function relief(a, row) {
   if (a < 112 || a > 304) return 0; const k = pieceOf(a), on = smooth(112, 119, a) * smooth(304, 299, a); let up = PIECE[k][2], g = 0
@@ -62,9 +62,9 @@ const lock = (name, path, { joints, stiff = 135, mat = 'hair', calm = .85, line 
 lock('tress', range(60, 152, 4).map(r => { const p = at(r, 78 / 360); return { p, n: normal(p), w: 1, th: 1, row: r } }), { joints: [92, 108, 124, 138, 151], stiff: 150 }) // 只用它的骨頭，形狀在 leftSlab
 // 頭頂的圈：一條扁髮帶，照正面圖描。根部收尖貼在頭髮上，往上變寬，繞過頂端到左邊再捲回來。[t, 離中線, 高度, 前後, 半寬]
 lock('ahoge', (() => { const K = table([[0, 3.4, 60, 23, .3], [1, 3.8, 55, 20, 2.1], [2, 2.2, 49.6, 18.6, 3], [3, -2, 46.2, 19.8, 2.6], [4, -7.4, 47.4, 22.6, 1.8], [5, -9.6, 51, 24, 1.6], [6, -9, 54.6, 23.4, 1.4], [7, -7, 57.6, 21.5, .6]])
-  const P = range(0, 7, .1).map(t => { const [x, r, z, w] = K(t); return { p: [x, Y(r), z], n: [0, 0, 1], w, th: .7 * Math.min(1, w / 1.5), row: 60, t } })
+  const P = range(0, 7, .1).map(t => { const [x, r, z0, w] = K(t), z = z0 - .6 * (x + 2); return { p: [x, Y(r), z], n: [0, 0, 1], w, th: .7 * Math.min(1, w / 1.5), row: 60, t } })
   for (let q = 0; q < 40; q++) { const C = P.map(v => v.p); for (let m = 1; m < P.length - 1; m++) P[m].p = C[m].map((v, e) => lerp(v, (C[m - 1][e] + C[m + 1][e]) / 2, .5)) }
-  for (const v of P) { const k = smooth(0, 1.5, v.t); v.n = unit([.2 * k * (v.p[0] + 2.4) / 6.5, .2 * k * (v.p[1] - Y(50)) / 5 + .5 * (1 - k), 1]) } return P })(), { joints: [0, 1.4, 2.8, 4.2, 5.6, 7], byT: true, stiff: 230, calm: .3 })
+  for (const v of P) { const k = smooth(0, 1.5, v.t); v.n = unit([.45 * k * (v.p[0] + 2.4) / 6.5, .45 * k * (v.p[1] - Y(50)) / 5 + .5 * (1 - k), 1]); v.n = unit([v.n[0] + .5 * k, v.n[1], v.n[2]]) } return P })(), { joints: [0, 1.4, 2.8, 4.2, 5.6, 7], byT: true, stiff: 230, calm: .3 })
 const key = (L, q) => L.byT ? q.t : q.row
 export const hairChains = () => [...[...CH, ...FR].map(c => ({ name: c.name, stiff: c.stiff, limit: c.limit, pts: c.rows.map(r => sheetPoint(c.a, r, -2).p) })),
   ...LOCKS.map(L => ({ name: L.name, stiff: L.stiff, limit: L.name === 'ahoge' ? .30 : L.name === 'tress' ? .035 : .08, pts: L.joints.map(j => { let i = 0; const P = L.path; while (i < P.length - 2 && key(L, P[i + 1]) < j) i++; const a = P[i], b = P[i + 1], t = clamp((j - key(L, a)) / (key(L, b) - key(L, a) || 1)); return mixv(a.p, b.p, t) }) }))]
