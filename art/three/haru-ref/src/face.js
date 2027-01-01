@@ -85,8 +85,9 @@ export function face(b) {
   eyes(b, V0, I0)
   // ear: helix, inner fold and concha
   const E = table([[0, 1, 31, 0], [.16, 1.06, 36.2, 0], [.30, .98, 38.3, 0], [.42, .86, 37.6, 0], [.52, .76, 36.6, 0], [.64, .62, 36.4, 0], [.76, .46, 35.2, .8], [.9, .22, 33.6, .9], [1, .02, 33.2, .9]])
+  // 右耳整個在頭髮底下，做小一點、貼近頭，仰視時才不會從髮片下緣露出半截
   for (const mirror of [false, true]) b.loft({ ts: range(0, 1, .04), nA: 30, mirror, bands: [[-1, 'skin']], line: t => t < .35 ? .9 : 0, shade: (t, u) => E(t)[2] + .8 * smooth(.4, .5, t) * smooth(.62, .54, t) * smooth(-.1, .5, Math.cos(u * Math.PI * 2 + .7)), skin: () => [['head', 1]],
-    point: (t, u) => { const a = u * Math.PI * 2, [k, x] = E(t), c = Math.cos(a), s = Math.sin(a), low = clamp(-c), y = 12 * c * k, z = -(6.6 - 2.3 * low) * s * k - .16 * y; return [x - .16 * (z + 2) - (1.6 + 2.6 * low) * low * (1 - t) - 1.6 * clamp(c) ** 2 * (1 - t), Y(120.5) + y, -8.5 + z] } })
+    point: (t, u) => { const a = u * Math.PI * 2, [k0, x0] = E(t), k = mirror ? k0 * .6 : k0, x = mirror ? x0 - 3 : x0, c = Math.cos(a), s = Math.sin(a), low = clamp(-c), y = 12 * c * k, z = -(6.6 - 2.3 * low) * s * k - .16 * y; return [x - .16 * (z + 2) - (1.6 + 2.6 * low) * low * (1 - t) - 1.6 * clamp(c) ** 2 * (1 - t), Y(120.5) + y, -8.5 + z] } })
 }
 // 挖開眼眶、補上眼白、虹膜、睫毛、眉毛
 function eyes(b, V0, I0) {

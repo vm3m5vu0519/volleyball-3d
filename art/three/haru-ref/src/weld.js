@@ -1,6 +1,7 @@
 // 身體和手臂接成一整片皮膚：把兩個形狀合成一個實心體，再從外面取一層皮。
 // 手臂和身體各做一塊再插在一起的話，舉手時一定看得到接縫（同事原版也是）。
 import { Y, lerp, clamp, smooth } from './geo.js'
+import { POSES } from './poses.js'
 const V = 1.5
 const hyp = Math.hypot
 // 軀幹：superellipse 截面，回傳離表面多遠（外正內負，近似）
@@ -41,6 +42,31 @@ function build(T, arm, r0, r1, rA, slim) {
   for (let k = 0; k < 24; k++) { const S = P.map((p, i) => { const n = [...p.n]; for (const j of N[i]) for (let e = 0; e < 3; e++) n[e] += P[j].n[e] * .7; if (p[3] === 0) n[0] = 0; const l = hyp(...n) || 1; return n.map(v => v / l) }); P.forEach((p, i) => { p.n = S[i] }) }
   return { P, tri, N: N.map(s => [...s]), yTop, yLow }
 }
+// 反推跟動比例（Delta Mush 的想法）：每個比賽姿勢先照原本比例彎，再把皮膚抹順、補回原本的起伏，
+//   當成「這個姿勢該長的樣子」，然後替每個點找最接近的骨頭比例。不用人工猜比例
+function refit(M, W0, lock, soft = 260, keep = 6) {
+  const { P, N } = M, n = P.length, BN = ['chest2', 'chest', 'neck', 'clavicleL', 'shoulderL', 'upperArmL', 'upTwL'], nb = BN.length, W = W0.map(o => BN.map(k => o.get(k) || 0)), ok = P.map((p, i) => !lock[i] && N[i].length && W[i].reduce((a, v) => a + v, 0) > .999)
+  const ref = P.map((p, i) => N[i].length ? N[i][0] : i), start = new Int32Array(n + 1), near = []; for (let i = 0; i < n; i++) { start[i] = near.length; near.push(...N[i]) } start[n] = near.length; const nx = Int32Array.from(near)
+  const relax = S => { let A = new Float64Array(n * 3), B = new Float64Array(n * 3); for (let i = 0; i < n; i++) for (let e = 0; e < 3; e++) A[i * 3 + e] = B[i * 3 + e] = S[i][e]
+    for (let k = 0; k < soft; k++) { for (let i = 0; i < n; i++) { const a = start[i], c = start[i + 1]; if (a === c) continue; let x = 0, y = 0, z = 0; for (let q = a; q < c; q++) { const j = nx[q] * 3; x += A[j]; y += A[j + 1]; z += A[j + 2] } const m = .6 / (c - a), t = i * 3; B[t] = A[t] * .4 + x * m; B[t + 1] = A[t + 1] * .4 + y * m; B[t + 2] = A[t + 2] * .4 + z * m } const T = A; A = B; B = T }
+    return P.map((_, i) => [A[i * 3], A[i * 3 + 1], A[i * 3 + 2]]) }
+  const T = new Array(n); for (let i = 0; i < n; i++) T[i] = []; for (const t of M.tri) for (const i of t) if (T[i].length < 8) T[i].push(t)
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], un = a => { const l = hyp(...a) || 1; return a.map(v => v / l) }
+  const frame = (S, i) => { const m = [0, 0, 0]; for (const t of T[i]) { const c = cross(sub(S[t[1]], S[t[0]]), sub(S[t[2]], S[t[0]])); for (let e = 0; e < 3; e++) m[e] += c[e] } const z = un(m), d = sub(S[ref[i]], S[i]), k = dot(d, z), x = un(d.map((v, e) => v - z[e] * k)); return [x, cross(z, x), z] }
+  // 開口邊緣的點抹了會縮進去，靠近邊緣的都鎖住不動，只在裡面取用
+  const S0 = relax(P), dl = P.map((p, i) => { if (!ok[i]) return null; const F = frame(S0, i), d = sub(p, S0[i]); return F.map(a => dot(d, a)) })
+  // 放下手時腋下是一條深溝，手越舉高越要攤平，不把溝補回去
+  const pit = P.map(p => smooth(40, 12, hyp(p[0] - 52, (p[1] - Y(220)) * .8, (p[2] + 6) * .6)))
+  const move = (m, p) => [m[0] * p[0] + m[3] * p[1] + m[6] * p[2] + m[9], m[1] * p[0] + m[4] * p[1] + m[7] * p[2] + m[10], m[2] * p[0] + m[5] * p[1] + m[8] * p[2] + m[11]], A = P.map(() => new Float64Array(nb * nb)), R = P.map(() => new Float64Array(nb))
+  POSES.forEach(o => { const flat = smooth(-.5, .5, -o.upperArmL[4]), imp = 1 + 3 * flat, Mb = BN.map(k => o[k]), X = P.map(p => Mb.map(m => m ? move(m, p) : [p[0], p[1], p[2]])), Q = P.map((p, i) => { const s = W[i].reduce((a, v) => a + v, 0), q = [0, 0, 0]; for (let b = 0; b < nb; b++) for (let e = 0; e < 3; e++) q[e] += X[i][b][e] * W[i][b]; for (let e = 0; e < 3; e++) q[e] += p[e] * (1 - s); return q }), S = relax(Q)
+    for (let i = 0; i < n; i++) { if (!ok[i]) continue; const F = frame(S, i), h = 1 - .75 * flat * pit[i], g = [0, 1, 2].map(e => S[i][e] + (F[0][e] * dl[i][0] + F[1][e] * dl[i][1] + F[2][e] * dl[i][2]) * h)
+      for (let a = 0; a < nb; a++) { const xa = sub(X[i][a], P[i]), gg = sub(g, P[i]); R[i][a] += imp * dot(xa, gg); for (let c = 0; c < nb; c++) A[i][a * nb + c] += imp * dot(xa, sub(X[i][c], P[i])) } } })
+  // 每個點：非負、加起來是 1，慢慢往目標走；keep 是不要離原本太遠的拉力
+  const simplex = v => { const s = [...v].sort((a, b) => b - a); let c = 0, t = 0; for (let i = 0; i < s.length; i++) { c += s[i]; const q = (c - 1) / (i + 1); if (s[i] > q) t = q } return v.map(x => Math.max(0, x - t)) }
+  let V = W.map((w, i) => { if (!ok[i]) return w; const a = A[i], r = R[i]; let tr = keep; for (let b = 0; b < nb; b++) tr += a[b * nb + b]; let x = [...w]; for (let k = 0; k < 400; k++) { const g = x.map((v, b) => { let s = keep * (v - w[b]) - r[b]; for (let c = 0; c < nb; c++) s += a[b * nb + c] * x[c]; return s }); x = simplex(x.map((v, b) => v - g[b] / tr)) } return x })
+  for (let k = 0; k < 45; k++) V = V.map((v, i) => !ok[i] ? v : v.map((q, b) => { let s = 0; for (const j of N[i]) s += V[j][b]; return lerp(q, s / N[i].length, .6) }))
+  return W0.map((o, i) => ok[i] ? new Map(BN.map((k, b) => [k, V[i][b]]).filter(q => q[1] > 1e-3).sort((x, y) => y[1] - x[1]).slice(0, 4).map((q, _, L) => [q[0], q[1] / L.reduce((t, v) => t + v[1], 0)])) : o)
+}
 // skinT(row, u, p)、skinA(row)：身體和手臂各自的跟動；mid：兩邊交接處跟的骨頭
 export function weldTorso(b, { torso, arm, r0 = 168, r1 = 332, rA = 244, slim = 0, skinT, skinA, mid, matT, extraT, width = 12, iter = 150 }) {
   const key = [r0, r1, rA, slim].join(), M = cache.get(key) || build(torso, arm, r0, r1, rA, slim); cache.set(key, M)
@@ -52,9 +78,10 @@ export function weldTorso(b, { torso, arm, r0 = 168, r1 = 332, rA = 244, slim = 
   for (let k = 0; k < iter; k++) w = w.map((v, i) => !used[i] || hold[i] || !N[i].length ? v : lerp(v, N[i].reduce((s, j) => s + w[j], 0) / N[i].length, .7))
   const armRow = p => { let lo = 181, hi = 262; for (let k = 0; k < 14; k++) { const r = (lo + hi) / 2, [x] = arm(r), x0 = arm(r - 3)[0], x1 = arm(r + 3)[0]; (p[0] - x) * (x1 - x0) + (p[1] - Y(r)) * -6 > 0 ? lo = r : hi = r } return (lo + hi) / 2 }
   const mix = (L, k, o) => { for (const [n, v] of L) o.set(n, (o.get(n) || 0) + v * k) }
+  const W0 = P.map((p, i) => { const v = w[i], o = new Map(); if (!used[i]) return o; if (v < .5) mix(skinT(746 - p[1], 0, [p[0], p[1], p[2]]), 1 - 2 * v, o), mix(mid, 2 * v, o); else mix(mid, 2 - 2 * v, o), mix(skinA(armRow(p)), 2 * v - 1, o); return o })
+  const lock = P.map((p, i) => hold[i] || 746 - p[1] > 262 || (p.m > 0 && armRow(p) > 238) ? 1 : 0), fit = refit(M, W0, lock)
   for (const mirror of [false, true]) { const s = mirror ? -1 : 1, map = new Map(), side = n => mirror ? n.replace(/L$/, 'R') : n
-    const put = (i, kind) => { const k = i * 2 + kind; if (map.has(k)) return map.get(k); const p = P[i], row = 746 - p[1], a = Math.atan2(Math.abs(p[0]) / torso(row)[0], p[2] / (p[2] > 0 ? torso(row)[1] : torso(row)[2])), q = n => Math.sign(n) * Math.abs(n) ** 1.1, u0 = clamp(Math.atan2(q(Math.sin(a)), q(Math.cos(a))) / (Math.PI * 2), 0, .5), u = mirror ? 1 - u0 : u0, v = w[i], o = new Map(), ar = armRow(p)
-      if (v < .5) mix(skinT(row, u, [s * p[0], p[1], p[2]]), 1 - 2 * v, o), mix(mid.map(([n, e]) => [side(n), e]), 2 * v, o); else mix(mid.map(([n, e]) => [side(n), e]), 2 - 2 * v, o), mix(skinA(ar).map(([n, e]) => [side(n), e]), 2 * v - 1, o)
-      const h = b.vert([s * p[0], p[1], p[2]], kind ? 'skin' : matT(row), [kind ? ar : row, 0, 1], kind ? [0, 0] : extraT(row, u), [...o]); b.n.splice(h * 3, 3, s * p.n[0], p.n[1], p.n[2]); map.set(k, h); return h }
+    const put = (i, kind) => { const k = i * 2 + kind; if (map.has(k)) return map.get(k); const p = P[i], row = 746 - p[1], a = Math.atan2(Math.abs(p[0]) / torso(row)[0], p[2] / (p[2] > 0 ? torso(row)[1] : torso(row)[2])), q = n => Math.sign(n) * Math.abs(n) ** 1.1, u0 = clamp(Math.atan2(q(Math.sin(a)), q(Math.cos(a))) / (Math.PI * 2), 0, .5), u = mirror ? 1 - u0 : u0, ar = armRow(p), o = [...fit[i]].map(([n, e]) => [side(n), e])
+      const h = b.vert([s * p[0], p[1], p[2]], kind ? 'skin' : matT(row), [kind ? ar : row, 0, 1 - .55 * smooth(34, 16, hyp(p[0] - 51, p[1] - Y(200)))], kind ? [0, 0] : extraT(row, u), o); b.n.splice(h * 3, 3, s * p.n[0], p.n[1], p.n[2]); map.set(k, h); return h }
     for (const t of tri) { const kind = (P[t[0]].m + P[t[1]].m + P[t[2]].m) / 3 > 0 ? 1 : 0, [A, B, C] = t.map(i => put(i, kind)); mirror ? b.ix.push(A, C, B) : b.ix.push(A, B, C) } }
 }
