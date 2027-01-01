@@ -83,8 +83,6 @@ export function face(b) {
     // 下顎線以上的嘴和下巴當成朝前、不朝下，側面看時影子才不會爬到嘴邊；下顎線以下照舊
     normalFrom: (p, n) => { const low = p[2] > 0 ? smooth(118, 132, 746 - p[1]) * smooth(157, 153, 746 - p[1]) : 0, q = [p[0] / 36 * (1 + .8 * low), (p[1] - Y(108)) / 58 * (1 - 1.15 * low), p[2] / 40 * (p[2] > 0 ? LK.flat * (1 - .6 * low) : 1)], l = Math.hypot(...q), w = .12 * (1 - .9 * low), under = smooth(-.82, -.97, n[1]) * smooth(153, 156, 746 - p[1]), w1 = Math.max(w, under), m = q.map((v, i) => v / l * (1 - w1) + n[i] * w1), k = Math.hypot(...m); return m.map(v => v / k) } })
   eyes(b, V0, I0)
-  // drawn line of the jaw, from under the ear to the chin
-  for (const mirror of [false, true]) b.strand({ id: 0, mat: 'jaw', nA: 5, mirror, line: 0, calm: .9, skin: q => faceSkin(q.r, .25), pts: range(0, 1, .04).map(t => { const r = lerp(468, 527, t), [x, z] = pt(r, .252); return { r, p: [x * FX(r) + .1, FY(r), z * S + DZ], n: [.9, -.35, .1], w: .3 * Math.sin(Math.PI * lerp(.04, .96, t ** .8)), th: .22, row: 0 } }) })
   // ear: helix, inner fold and concha
   const E = table([[0, 1, 31, 0], [.16, 1.06, 36.2, 0], [.30, .98, 38.3, 0], [.42, .86, 37.6, .3], [.52, .76, 35.6, .75], [.64, .62, 36.6, 0], [.76, .46, 35.2, .8], [.9, .22, 33.6, .9], [1, .02, 33.2, .9]])
   for (const mirror of [false, true]) b.loft({ ts: range(0, 1, .04), nA: 30, mirror, bands: [[-1, 'skin']], line: t => t < .35 ? .9 : 0, shade: t => E(t)[2], skin: () => [['head', 1]],
