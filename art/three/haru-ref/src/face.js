@@ -62,7 +62,7 @@ function faceSkin(r, u) {
 // expression -> bones. Positions are offsets from the rest pose, in head space
 export function moveFace(rig, e) {
   const put = (n, dx, dy, dz) => { const b = rig.get(n), r = rig.rest[n], h = rig.rest.head; b.position.set(r[0] - h[0] + dx, r[1] - h[1] + dy, r[2] - h[2] + dz) }
-  const open = clamp(Math.max(e.open || 0, (e.joy || 0) * .9, (e.round || 0) * .6)), up = clamp((e.smile || 0) * .5 + (e.joy || 0)); rig.get('jaw').rotation.x = .12 * open
+  const open = clamp(Math.max(e.open || 0, (e.joy || 0) * .9, (e.round || 0) * .6)), up = clamp((e.smile || 0) * .5 + (e.joy || 0)); rig.get('jaw').rotation.x = .09 * open
   put('lipUp', 0, .25 * open, 0); put('lipLow', 0, -.6 * open, 0)
   for (const [q, s] of [['L', 1], ['R', -1]]) {
     put('mouth' + q, s * .35 * up, .55 * up - .5 * (e.frown || 0), 0); put('cheek' + q, s * .2 * up, 1.0 * up, .7 * up)
@@ -77,7 +77,7 @@ const closing = (e, s) => { const blink = clamp(Math.max((s > 0 ? e.blinkL : e.b
 const warp = u => { const s = u < .5 ? 1 : -1, a = (u < .5 ? u : 1 - u) * 2, w = a < .72 ? a / .72 * .52 : .52 + (a - .72) / .28 * .48; return s > 0 ? w / 2 : 1 - w / 2 } // most columns go to the face
 export function face(b) {
   b.tag('base'); const V0 = b.p.length / 3, I0 = b.ix.length
-  b.loft({ ts: [76, 77.5, 80, 84, ...range(88, 328, 4), ...range(330, 531, 2), ...range(532, 543, 1), 544, 544.9, 545.5, 545.85], nA: 216, caps: [true, true], bands: [[0, 'face']], line: r => lerp(1.35, 0, smooth(529, 534, r)), skin: (r, u) => faceSkin(r, warp(u)),
+  b.loft({ ts: [76, 77.5, 80, 84, ...range(88, 328, 4), ...range(330, 531, 2), ...range(532, 543, 1), 544, 544.9, 545.5, 545.85], nA: 216, caps: [true, true], bands: [[0, 'face']], line: r => lerp(1.35, 1, smooth(520, 540, r)), skin: (r, u) => faceSkin(r, warp(u)),
     extra: (r, q) => { const u = warp(q), [x] = pt(r, u); return [.5 + x / MAPW, u > .27 && u < .73 ? -1 : 1 - (r - MAP0) / MAPW] },
     point: (r, q) => { const u = warp(q), [x, z] = pt(r, u), under = 5 * smooth(503, 530, r) * smooth(545.5, 534, r) * Math.max(0, -Math.cos(u * Math.PI * 2)); return [x * FX(r), FY(r - under), z * S + DZ] },
     normalFrom: (p, n) => { const q = [p[0] / 36, (p[1] - Y(108)) / 58, p[2] / 40 * (p[2] > 0 ? LK.flat : 1)], l = Math.hypot(...q), m = q.map((v, i) => v / l * .88 + n[i] * .12), k = Math.hypot(...m); return m.map(v => v / k) } })

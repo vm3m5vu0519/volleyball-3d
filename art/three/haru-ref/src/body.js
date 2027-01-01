@@ -16,14 +16,14 @@ export const legSkin = along([[386, 'hips'], [406, 'hipL'], [432, 'upperLegL'], 
 const sole = z => { const k = smooth(16, 40, z); return [['footL', 1 - k], ['toeL', k]] }
 export function armPoint(row, u, grow = 0, deep = grow) {
   const [x, z, rx, rz] = arm(row), x0 = arm(row - 3)[0], x1 = arm(row + 3)[0]; let dx = x1 - x0, dy = -6, l = Math.hypot(dx, dy); if (row < 196) { dx = .52; dy = -.85; l = 1 } dx /= l; dy /= l
-  const a = u * Math.PI * 2, s = Math.sin(a) * (rx + grow), c = Math.cos(a) * (rz + deep); return [x - dy * s, Y(row) + dx * s, z + c]
+  const a = u * Math.PI * 2, q = Math.sin(a), pit = smooth(226, 206, row) * Math.max(0, -q), s = q * (rx + grow) * (1 - .40 * pit), c = Math.cos(a) * (rz + deep) * (1 - .15 * pit); return [x - dy * s, Y(row) + dx * s, z + c]
 }
 export const legPoint = (row, u, grow = 0) => { const [cx, w, cz, d] = leg(row), a = u * Math.PI * 2; return [cx + (w + grow) * Math.sin(a), Y(row), cz + (d + grow) * Math.cos(a)] }
 const both = f => { f(false); f(true) }
 export function skin(b) {
   b.tag('base')
   both(mirror => {
-    b.loft({ ts: [180, 183, 187, 192, ...range(197, 350, 6)], nA: 26, mirror, caps: [true, false], bands: [[0, 'skin']], skin: armSkin, line: (r, u) => Math.max(smooth(196, 218, r), smooth(182, 190, r) * smooth(.25, .75, Math.sin(u * Math.PI * 2))), point: (r, u) => armPoint(r, u) })
+    b.loft({ ts: [180, 183, 187, 192, ...range(197, 350, 6)], nA: 26, mirror, caps: [true, false], bands: [[0, 'skin']], skin: (r, u) => armSkin(r + 11 * Math.max(0, Math.sin(u * Math.PI * 2)) * smooth(208, 192, r)), line: (r, u) => Math.max(smooth(196, 218, r), smooth(182, 190, r) * smooth(.25, .75, Math.sin(u * Math.PI * 2))), point: (r, u) => armPoint(r, u) })
     b.loft({ ts: range(384, 690, 6), nA: 34, mirror, bands: [[0, 'skin']], skin: legSkin, shade: r => .8 * (1 - smooth(399, 404, r)), point: (r, u) => legPoint(r, u, -5 * (1 - smooth(386, 396, r))) })
   })
 }
@@ -44,7 +44,7 @@ const neckShape = table([[114, 12.2, 1.5, 17.5], [124, 12.2, 3.6, 17.6], [134, 1
 const neckPoint = (r, u, g = 0) => { const [w, f, k] = neckShape(r), a = u * 360 > 180 ? 360 - u * 360 : u * 360, cord = .75 * Math.exp(-(((a - lerp(66, 20, clamp((r - 126) / 36))) / 9) ** 2)) + .6 * Math.exp(-((a / 8) ** 2) - ((r - 146) / 5) ** 2), [x, z] = section(u, w + cord + g, f + cord + g, k + g, 2.05); return [x, Y(r), z] }
 export function neck(b) {
   b.tag('base')
-  b.loft({ ts: range(114, 176, 2), nA: 44, bands: [[0, 'throat']], line: r => smooth(128, 140, r), skin: torsoSkin, shade: (r, u) => { const c = Math.cos(u * Math.PI * 2); return 1.5 * smooth(151 + 2 * c, 148 + 2 * c, r) }, point: neckPoint })
+  b.loft({ ts: range(114, 176, 2), nA: 44, bands: [[0, 'throat']], line: r => smooth(128, 140, r), skin: torsoSkin, shade: (r, u) => { const c = Math.cos(u * Math.PI * 2); return 1.5 * smooth(157.5 + 2 * c, 155 + 2 * c, r) }, point: neckPoint })
   both(mirror => { // the long neck muscle from behind the ear to the pit of the throat
     b.strand({ id: 0, mat: 'fold', mirror, nA: 5, line: 0, calm: .9, skin: q => torsoSkin(q.row), pts: range(0, 1, .08).map(t => { const r = lerp(134, 163, t), u = lerp(58, 20, t ** .9) / 360, p = neckPoint(r, u, .12); return { p, n: [p[0], 0, p[2] + 6], w: .42 * Math.sin(Math.PI * lerp(.06, .94, t)), th: .14, row: r } }) }) })
   b.tag('top')

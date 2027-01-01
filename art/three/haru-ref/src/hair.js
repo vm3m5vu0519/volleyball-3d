@@ -60,8 +60,8 @@ const bandSkin = (L, a, row) => { let i = 0; while (i < L.length - 2 && a > L[i 
 const LOCKS = []
 const lock = (name, path, { joints, stiff = 135, mat = 'hair', calm = .85, line = 1.3, byT = false }) => LOCKS.push({ name, path, joints, stiff, mat, calm, line, byT, id: rnd() })
 lock('tress', range(60, 152, 4).map(r => { const p = at(r, 78 / 360); return { p, n: normal(p), w: 1, th: 1, row: r } }), { joints: [92, 108, 124, 138, 151], stiff: 150 }) // 只用它的骨頭，形狀在 leftSlab
-lock('ahoge', (() => { const W = table([[0, 1.5], [1, 2.1], [2.4, 3.2], [4, 4], [5.5, 3.3], [6.5, 1.7], [7, .2]]), A0 = -28, A1 = 306
-  const P = range(0, 7, .1).map(t => { const k = clamp(t - 1, 0, 6) / 6, a = lerp(A0, A1, k) * RAD, c = Math.cos(a), q = Math.sin(a), u = Math.max(0, 1 - t), x = lerp(-4.8 + 8 * c, 4.4, u ** 1.3), r = lerp(46.6 - 7 * q, 58, u); return { p: [x, Y(r), 17.5 - (x - 4) * .5 + 1.5 * k], n: unit([.5 + .95 * c, .95 * q, 1]), w: W(t)[0], th: .7 * Math.min(1, W(t)[0] / 1.5), row: 60, t } })
+lock('ahoge', (() => { const W = table([[0, 2.4], [1, 2.3], [2.4, 3], [4, 4], [5.5, 3.3], [6.5, 1.7], [7, .2]]), A0 = -28, A1 = 306
+  const P = range(0, 7, .1).map(t => { const k = clamp(t - 1, 0, 6) / 6, a = lerp(A0, A1, k) * RAD, c = Math.cos(a), q = Math.sin(a), u = Math.max(0, 1 - t), x = lerp(-5.4 + 8.6 * c, 4.6, u ** 1.3), r = lerp(47.6 - 5.9 * q, 58, u); return { p: [x, Y(r), 17.5 - (x - 4) * .5 + 1.5 * k], n: unit([.5 + .95 * c, .95 * q, 1]), w: W(t)[0], th: .7 * Math.min(1, W(t)[0] / 1.5), row: 60, t } })
   for (let q = 0; q < 12; q++) { const C = P.map(v => v.p); for (let m = 1; m < P.length - 1; m++) P[m].p = C[m].map((v, e) => lerp(v, (C[m - 1][e] + C[m + 1][e]) / 2, .5)) } return P })(), { joints: [0, 1.4, 2.8, 4.2, 5.6, 7], byT: true, stiff: 230, calm: .3 })
 const key = (L, q) => L.byT ? q.t : q.row
 export const hairChains = () => [...[...CH, ...FR].map(c => ({ name: c.name, stiff: c.stiff, limit: c.limit, pts: c.rows.map(r => sheetPoint(c.a, r, -2).p) })),
@@ -137,9 +137,10 @@ function sheet(b) {
 // 橘色內層：貼在外層裡面的一整片，跟外層同一個角度用同一組骨頭，所以不會晃到外面去。TIP：尖端的[角度, 高度]，兩個尖端之間凹進去
 function innerSheet(b) {
   const TIP = [[111, 150], [119, 155.5], [123, 152], [133, 157.5], [145, 153.5], [150, 156], [164, 158.5], [170, 153], [184, 157], [189, 154], [203, 158.5], [212, 153.5], [216, 156], [231, 157.5], [240, 152.5], [252, 158], [257, 154], [272, 157.5], [279, 153], [292, 157.5], [298, 153.5], [310, 156.5], [318, 153], [326, 149]]
-  const low = a => { let i = 0; while (i < TIP.length - 2 && TIP[i + 1][0] < a) i++; const [a0, r0] = TIP[i], [a1, r1] = TIP[i + 1], t = clamp((a - a0) / (a1 - a0)); const e = 1 - Math.abs(2 * t - 1); return lerp(r0, r1, t) + 2 - Math.min(10, 2 + .62 * (a1 - a0)) * e ** 1.2 }
+  const low = a => { let i = 0; while (i < TIP.length - 2 && TIP[i + 1][0] < a) i++; const [a0, r0] = TIP[i], [a1, r1] = TIP[i + 1], t = clamp((a - a0) / (a1 - a0)); const e = 1 - Math.abs(2 * t - 1); return lerp(r0, r1, t) + 2 - 6 * Math.max(smooth(146, 116, a), smooth(276, 306, a)) - Math.min(10, 2 + .62 * (a1 - a0)) * e ** 1.2 }
+  const vein = (a, row) => { let v = 0; for (let i = 0; i + 1 < TIP.length; i++) { const c = (TIP[i][0] + TIP[i + 1][0]) / 2, w = (i % 3 === 1 ? 2.6 : 1.5) * smooth(i % 2 ? 112 : 124, 152, row); if (w) v = Math.max(v, clamp(.5 + (w - Math.abs(a - c)) * .9)) } return v }
   const A = range(111, 326, .5), n = 16, O = [], I = []
-  const put = (a, t, out) => { const h = low(a), top = lerp(118, 98, smooth(111, 124, a) * smooth(326, 316, a)), row = lerp(top, h, t), k = .80 * (a < 180 ? tuck(a, row) * lerp(.95, 1, smooth(112, 140, a)) : 1), q = at(row, a / 360, k); q[2] *= lerp(1, .12, smooth(300, 322, a)); const nn = normal(q), edge = smooth(0, .12, 1 - t), v = b.vert(add(q, nn, (out ? 1.1 : -1.1) * (.15 + .85 * edge)), 'inner', [row, out ? -.32 : -.1, 1.1 * smooth(104, 112, row)], [.4, a * .1 + 385, h - row, 0], sheetSkin(a, row)); b.n.splice(v * 3, 3, ...(out ? nn : nn.map(x => -x))); return v }
+  const put = (a, t, out) => { const h = low(a), top = lerp(118, 98, smooth(111, 124, a) * smooth(326, 316, a)), row = lerp(top, h, t), k = lerp(.80, .62, smooth(126, 158, row)) * (a < 180 ? tuck(a, row) * lerp(.95, 1, smooth(112, 140, a)) : 1), q = at(row, a / 360, k); q[2] *= lerp(1, .12, smooth(300, 322, a)); const nn = normal(q), edge = smooth(0, .12, 1 - t), v = b.vert(add(q, nn, (out ? 1.1 : -1.1) * (.15 + .85 * edge)), 'inner', [row, (out ? -.32 : -.1) + 1.5 * vein(a, row), 1.1 * smooth(104, 112, row)], [.4, a * .1 + 385, h - row, 0], sheetSkin(a, row)); b.n.splice(v * 3, 3, ...(out ? nn : nn.map(x => -x))); return v }
   for (const a of A) { O.push(range(0, 1, 1 / n).map(t => put(a, t, 1))); I.push(range(0, 1, 1 / n).map(t => put(a, t, 0))) }
   const quad = (a, b_, c, d) => b.ix.push(a, c, b_, b_, c, d)
   for (let j = 0; j + 1 < A.length; j++) { for (let i = 0; i < n; i++) { quad(O[j][i], O[j + 1][i], O[j][i + 1], O[j + 1][i + 1]); quad(I[j + 1][i], I[j][i], I[j + 1][i + 1], I[j][i + 1]) } quad(O[j][n], O[j + 1][n], I[j][n], I[j + 1][n]) }
@@ -148,10 +149,10 @@ function innerSheet(b) {
 function leftSlab(b) {
   const E = table([[58, 26, 62], [64, 40, 68], [70, 54, 73], [84, 61, 82], [102, 65, 89], [122, 67, 90], [141, 69, 88], [154, 71, 86]])
   // 下緣：靠臉的一小束短，中間最長，後緣再短一點
-  const H = [[0, 130], [.1, 139], [.17, 141], [.2, 133], [.24, 141], [.42, 151], [.5, 153.5], [.6, 149], [.64, 143], [.69, 148], [.8, 152], [.9, 147], [1, 136]]
+  const H = [[0, 124], [.08, 137], [.14, 143], [.2, 132], [.25, 117], [.3, 133], [.42, 150], [.48, 154], [.55, 146], [.62, 124], [.68, 140], [.79, 151], [.84, 152], [.92, 142], [1, 126]]
   const low = u => { let k = 0; while (k < H.length - 2 && H[k + 1][0] < u) k++; const t = clamp((u - H[k][0]) / (H[k + 1][0] - H[k][0])); return lerp(H[k][1], H[k + 1][1], t) }
   const U = range(0, 1, .02), n = 34, O = [], I = []
-  const put = (u, t, out) => { const h = low(u), row = lerp(58, h, t), [a0, a1] = E(row), a = lerp(a0, a1, u), q = at(row, a / 360, 1 - smooth(64, 100, row) * (.05 + .09 * u ** 1.6)), nn = normal(q), rim = Math.min(smooth(0, .07, u), smooth(1, .93, u)), on = smooth(58, 68, row), up = -1.5 + 2.6 * on + 1.1 * Math.sin(Math.PI * u) * on - 2.5 * smooth(136, 156, row) ** 1.4, th = .9 * (.1 + .9 * rim * smooth(0, .06, 1 - t))
+  const put = (u, t, out) => { const h = low(u), row = lerp(58, h, t), [a0, a1] = E(row), a = lerp(a0, a1, u), q = at(row, a / 360, 1 - smooth(64, 100, row) * (.05 + .07 * u ** 1.6) - smooth(92, 134, row) * .10), nn = normal(q), rim = Math.min(smooth(0, .07, u), smooth(1, .93, u)), on = smooth(58, 68, row), up = -1.5 + 2.6 * on + 1.1 * Math.sin(Math.PI * u) * on - 2.5 * smooth(136, 156, row) ** 1.4, th = .9 * (.1 + .9 * rim * smooth(0, .06, 1 - t))
     const dark = clamp(.6 + (u - lerp(1.04, .80, smooth(84, 150, row))) * 6), v = b.vert(add(q, nn, up + (out ? th : -th)), 'hair', [row, out ? -.32 + 1.5 * dark : 2, 1.2 * smooth(60, 74, row)], [.77, a - 90, h - row, 0], rowSkin('tress', [92, 108, 124, 138, 151], row)); b.n.splice(v * 3, 3, ...(out ? nn : nn.map(x => -x))); return v }
   for (const u of U) { O.push(range(0, 1, 1 / n).map(t => put(u, t, 1))); I.push(range(0, 1, 1 / n).map(t => put(u, t, 0))) }
   const quad = (a, b_, c, d) => b.ix.push(a, c, b_, b_, c, d), m = U.length - 1
