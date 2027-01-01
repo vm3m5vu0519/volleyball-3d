@@ -3,7 +3,7 @@ import { table, clamp } from './geo.js'
 export const SIZE = 2048, T = { r0: 164, r1: 396, h: 1160 }, SH = { y: 1200, h: 800, z0: -40, z1: 64, top: 68 }
 export const torsoUV = (row, u) => [u >= 1 ? 1 : u, 1 - (row - T.r0) / (T.r1 - T.r0) * T.h / SIZE]
 export const shoeUV = (z, y) => [(z - SH.z0) / (SH.z1 - SH.z0), 1 - (SH.y + (1 - y / SH.top) * SH.h) / SIZE]
-const WHITE = '#fbfbfa', BLACK = '#3d3c43', ORANGE = '#f5822c', SKIN = '#fde8da'
+const WHITE = '#fbfbfa', BLACK = '#2b2a31', ORANGE = '#f5822c', SKIN = '#fde8da'
 const half = table([[164, 16], [170, 25], [174, 37], [178, 45], [186, 49], [196, 49.5], [206, 49], [226, 50], [236, 50], [246, 47.5], [256, 44.5], [266, 42], [278, 40.5], [290, 42], [300, 46], [310, 49.5], [320, 55], [396, 70]])
 export function paintAtlas(ctx) {
   const X = u => u * SIZE, Yr = r => (r - T.r0) / (T.r1 - T.r0) * T.h, ang = (x, r) => Math.asin(Math.min(1, Math.abs(x) / half(r)[0]) ** 1.1) / (Math.PI * 2)
