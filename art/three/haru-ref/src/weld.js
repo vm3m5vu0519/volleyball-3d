@@ -99,12 +99,12 @@ export function weldTorso(b, { torso, arm, r0 = 168, r1 = 332, rA = 244, slim = 
   w = w.map((v, i) => { const p = P[i]; return full[i] ? v : v * lerp(smooth(30, 50, p[0]), 1, smooth(-6, 10, p.m)) })
   for (let k = 0; k < 40; k++) w = w.map((v, i) => !used[i] || hold[i] || full[i] || !N[i].length ? v : lerp(v, N[i].reduce((s, j) => s + w[j], 0) / N[i].length, .7))
   // 肩膀到腋下不讓影子落上去：這裡彎得最多，影子會碎成一塊一塊像污漬
-  const glow = (p, ar) => -1.1 * smooth(36, 44, p[0]) * (p.m > 0 ? smooth(340, 200, ar) : smooth(62, 30, hyp(p[0] - 56, p[1] - Y(212))))
+  const glow = (p, ar) => -1.1 * smooth(36, 44, p[0]) * (p.m > 0 ? smooth(340, 200, ar) : smooth(80, 34, hyp(p[0] - 56, p[1] - Y(212))))
   const mix = (L, k, o) => { for (const [n, v] of L) o.set(n, (o.get(n) || 0) + v * k) }
   const W0 = P.map((p, i) => { const v = w[i], o = new Map(); if (!used[i]) return o; const S = [skinT(746 - p[1], 0, [p[0], p[1], p[2]]), [['pitL', 1]], mid, [['brachL', 1]], skinA(armRow(p))], k = Math.min(3, Math.floor(v * 4)), t = v * 4 - k; mix(S[k], 1 - t, o); mix(S[k + 1], t, o); return o }) // 身體→四分之一→一半→四分之三→手臂，一級一級接過去
   const lock = P.map((p, i) => hold[i] || 746 - p[1] > 262 || (p.m > 0 && armRow(p) > 238) ? 1 : 0), fit = refit(M, W0, lock)
   for (const mirror of [false, true]) { const s = mirror ? -1 : 1, map = new Map(), side = n => mirror ? n.replace(/L$/, 'R') : n
     const put = (i, kind) => { const k = i * 2 + kind; if (map.has(k)) return map.get(k); const p = P[i], row = 746 - p[1], a = Math.atan2(Math.abs(p[0]) / torso(row)[0], p[2] / (p[2] > 0 ? torso(row)[1] : torso(row)[2])), q = n => Math.sign(n) * Math.abs(n) ** 1.1, u0 = clamp(Math.atan2(q(Math.sin(a)), q(Math.cos(a))) / (Math.PI * 2), 0, .5), u = mirror ? 1 - u0 : u0, ar = armRow(p), o = [...fit[i]].map(([n, e]) => [side(n), e])
-      const h = b.vert([s * p[0], p[1], p[2]], kind ? 'skin' : matT(row), [kind ? ar : row, glow(p, ar), 1 - .55 * smooth(34, 16, hyp(p[0] - 51, p[1] - Y(200)))], kind ? [0, 0] : extraT(row, u), o); b.n.splice(h * 3, 3, s * p.n[0], p.n[1], p.n[2]); map.set(k, h); return h }
+      const h = b.vert([s * p[0], p[1], p[2]], kind ? 'skin' : matT(row), [kind ? ar : row, glow(p, ar), 1 - .97 * Math.max(.57 * smooth(34, 16, hyp(p[0] - 51, p[1] - Y(200))), smooth(30, 14, hyp(p[0] - 52, p[1] - Y(214)))) /* 腋下不描邊：皮膚在這裡摺，線會碎 */], kind ? [0, 0] : extraT(row, u), o); b.n.splice(h * 3, 3, s * p.n[0], p.n[1], p.n[2]); map.set(k, h); return h }
     for (const t of tri) { const kind = (P[t[0]].m + P[t[1]].m + P[t[2]].m) / 3 > 0 ? 1 : 0, [A, B, C] = t.map(i => put(i, kind)); mirror ? b.ix.push(A, C, B) : b.ix.push(A, B, C) } }
 }
