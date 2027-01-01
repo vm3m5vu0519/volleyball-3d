@@ -9,7 +9,7 @@ export const torso = table([
 // [row, centre x, half width, centre z, half depth]
 export const leg = table([[378, 35, 33.5, 1, 38], [392, 36, 33, 2, 36], [410, 36, 32.5, 2.5, 34.5], [430, 35, 30, 3, 32.5], [450, 34.5, 27, 3, 29.5], [470, 34, 23.5, 2, 26.5], [490, 33.5, 20.8, 1.5, 23], [510, 32.5, 19, 1.5, 21.5], [530, 33, 18.8, -.5, 21.5], [550, 35.5, 18.8, -7, 21.5], [570, 37, 20, -12.5, 21], [590, 37.5, 20.3, -14, 20.5], [610, 37.5, 17.6, -13.5, 18], [630, 37.5, 14.4, -13, 15.6], [650, 36.5, 11.8, -12.5, 14], [670, 35.5, 10.8, -11.5, 13], [692, 35, 11, -11, 13]])
 // arm centre line: [row, x, z, radius across, radius deep]
-export const arm = table([[180, 42, -9, 8, 10], [187, 48, -9, 13, 15], [197, 54, -9, 15.2, 17], [212, 61, -9.5, 15, 17], [230, 70, -11, 14, 16.5], [250, 80.5, -14, 13, 14.5], [270, 92, -16, 12.6, 13], [290, 104, -15.5, 12.8, 13], [310, 116, -12, 11.8, 12.4], [330, 129.5, -7, 9.8, 11], [345, 139.5, -4, 8.4, 9.8], [358, 147.5, -1, 8, 10]])
+export const arm = table([[180, 42, -9, 8, 10], [187, 48, -9, 13, 15], [197, 54, -9, 15.2, 17], [212, 61, -9.5, 15, 17], [230, 70, -11, 14, 16.5], [250, 80.5, -14, 13, 14.5], [270, 92, -16, 12.6, 13], [290, 104, -15.5, 12.8, 13], [310, 116, -12, 11.8, 12.4], [330, 129.5, -7, 9.8, 11], [345, 139.5, -4, 8, 9.3], [358, 147.5, -1, 7, 8.7]])
 export const torsoSkin = along([[142, 'head'], [156, 'neck2'], [168, 'neck'], [184, 'chest2'], [216, 'chest2'], [242, 'chest'], [260, 'chest'], [282, 'spine2'], [300, 'spine2'], [320, 'spine'], [332, 'spine'], [352, 'hips']])
 export const armSkin = along([[176, 'chest2'], [184, 'clavicleL'], [193, 'shoulderL'], [206, 'upperArmL'], [232, 'upTwL'], [262, 'upTwL'], [279, 'elbowL'], [296, 'lowerArmL'], [308, 'foTw1L'], [330, 'foTw2L'], [342, 'foTw2L'], [360, 'handL']])
 export const legSkin = along([[386, 'hips'], [406, 'hipL'], [432, 'upperLegL'], [508, 'upperLegL'], [531, 'kneeL'], [554, 'lowerLegL'], [668, 'lowerLegL'], [682, 'ankleL'], [694, 'footL']])
@@ -23,15 +23,15 @@ const both = f => { f(false); f(true) }
 export function skin(b) {
   b.tag('base')
   both(mirror => {
-    b.loft({ ts: [180, 183, 187, 192, ...range(197, 350, 6)], nA: 26, mirror, caps: [true, false], bands: [[0, 'skin']], skin: armSkin, line: r => smooth(196, 218, r), point: (r, u) => armPoint(r, u) })
-    b.loft({ ts: range(384, 690, 6), nA: 34, mirror, bands: [[0, 'skin']], skin: legSkin, shade: r => .8 * (1 - smooth(399, 404, r)), point: (r, u) => legPoint(r, u) })
+    b.loft({ ts: [180, 183, 187, 192, ...range(197, 350, 6)], nA: 26, mirror, caps: [true, false], bands: [[0, 'skin']], skin: armSkin, line: (r, u) => Math.max(smooth(196, 218, r), smooth(182, 190, r) * smooth(.25, .75, Math.sin(u * Math.PI * 2))), point: (r, u) => armPoint(r, u) })
+    b.loft({ ts: range(384, 690, 6), nA: 34, mirror, bands: [[0, 'skin']], skin: legSkin, shade: r => .8 * (1 - smooth(399, 404, r)), point: (r, u) => legPoint(r, u, -5 * (1 - smooth(386, 396, r))) })
   })
 }
 export function hands(b) {
-  const palm = table([[-9, 7, 8.6, 0], [0, 6, 8.6, .3], [8, 5.6, 10, .8], [18, 5.4, 12, 1.2], [27, 4.6, 11.8, 1], [33, 3.4, 11, .6]])
+  const palm = table([[-9, 7, 8.5, 0], [0, 6.3, 8.7, .3], [8, 5.6, 10, .8], [18, 5.4, 12, 1.2], [27, 4.6, 11.8, 1], [33, 3.4, 11, .6]])
   both(mirror => {
     const hand = (palmMat, bandsOf) => {
-    b.loft({ ts: range(-9, 33, 3.5), nA: 18, mirror, caps: [false, true], bands: [[-99, palmMat]], line: .8, skin: t => { const k = smooth(-9, 3, t); return [['foTw2L', 1 - k], ['handL', k]] }, point: (t, u) => { const [th, w, s] = palm(t), a = u * Math.PI * 2; return at(t, Math.sin(a) * th, Math.cos(a) * w + s) } })
+    b.loft({ ts: range(-9, 33, 3.5), nA: 18, mirror, caps: [false, true], bands: [[-99, palmMat]], line: t => .8 * smooth(-7, 3, t), skin: t => { const k = smooth(-9, 3, t); return [['foTw2L', 1 - k], ['handL', k]] }, point: (t, u) => { const [th, w, s] = palm(t), a = u * Math.PI * 2; return at(t, Math.sin(a) * th, Math.cos(a) * w + s) } })
     FINGERS.forEach((F, i) => { const n = j => `f${i}${'abc'[j]}L`, [j0, j1, j2] = F.joints, W = along([[j0 - .12, 'handL'], [j0 + .10, n(0)], [j1 - .09, n(0)], [j1 + .07, n(1)], [j2 - .08, n(1)], [j2 + .06, n(2)]])
       b.loft({ ts: range(0, 1, .05), nA: 12, mirror, caps: [false, true], bands: bandsOf(F, i), line: .55, skin: W, point: (s, u) => { const a = u * Math.PI * 2, k = F.thumb ? lerp(1, .6, s) : (s < .33 ? 1.14 : 1) * (1 - .24 * s) * (1 + .05 * Math.exp(-(((s - j1) / .06) ** 2)) + .05 * Math.exp(-(((s - j2) / .05) ** 2))), e = F.r * k * Math.sqrt(1 - clamp((s - .84) / .16) ** 2 * .88), [t, x, y] = fingerAxis(F, s); return at(t, x + Math.sin(a) * e, y + Math.cos(a) * e) } })
       if (!F.thumb || true) { const [t, x, y] = fingerAxis(F, .93), r = F.r * .62; b.loft({ ts: [0, .5, 1], nA: 10, mirror, bands: [[-1, 'nail']], line: .25, skin: () => [[n(2), 1]], point: (q, u) => { const a = u * Math.PI * 2, k = 1 - q; return at(t + Math.cos(a) * r * 1.25 * k, x + r * 1.02 - .5 * k * k * Math.abs(Math.sin(a)) - .25 * k, y + Math.sin(a) * r * k) } }) } })
@@ -71,9 +71,9 @@ export function outfit(b) {
   b.loft({ ts: range(154, 176, 3), nA: 34, bands: [[0, 'black']], skin: r => torsoSkin(r), shade: r => .35 * (1 - smooth(160, 168, r)), point: (r, u) => { const k = smooth(164, 176, r), [x, z] = section(u, lerp(16.8, 23, k * k), lerp(12.5, 15.5, k), lerp(23, 29, k)); return [x, Y(r) + (r < 156 ? 1 : 0), z] } })
   // belt with orange loops and a buckle
   b.tag('belt')
-  const belt = (r, u, g) => { const [w, f, k] = torso(323), [x, z] = section(u, w + 3 + g, f + 2.6 + g, k + 3 + g, 2.3); return [x, Y(r) - 3 * Math.cos(u * Math.PI * 2) + (r - 322) * -.02, z] }
+  const belt = (r, u, g) => { const [w, f, k] = torso(r + 3 * Math.cos(u * Math.PI * 2)), [x, z] = section(u, w + 2.2 + g, f + 2 + g, k + 2.2 + g, 2.25); return [x, Y(r) - 3 * Math.cos(u * Math.PI * 2) + (r - 322) * -.02, z] }
   b.loft({ ts: range(313, 332, 3), nA: 60, caps: [false, false], bands: [[0, 'black']], skin: torsoSkin, point: (r, u) => belt(r, u, 0) })
-  for (const c of [.078, -.078, .232, -.232, .41, -.41]) b.loft({ ts: range(311, 334, 4), nA: 5, closed: false, bands: [[0, 'orange']], line: .6, skin: torsoSkin, point: (r, u) => belt(r, c + (u - .5) * .034, 1.3) })
+  for (const c of [.078, -.078, .232, -.232, .41, -.41]) b.loft({ ts: range(311, 334, 4), nA: 5, closed: false, bands: [[0, Math.abs(c) > .3 ? 'black' : 'orange']], line: .6, skin: torsoSkin, point: (r, u) => belt(r, c + (u - .5) * .034, 1.3) })
   b.loft({ ts: range(312, 334, 3), nA: 14, closed: false, bands: [[0, 'black']], line: .8, skin: torsoSkin, point: (r, u) => belt(r, (u - .5) * .104, 2.6) })
   // 筆畫：[左上 u, 左下 u, 上, 下]
   for (const [u0, u1, r0, r1] of [[-.040, -.040, 316, 330], [-.038, -.026, 316, 330], [-.024, -.024, 316, 330], [-.011, -.011, 316, 330], [.003, .003, 316, 330], [.014, .014, 317, 322], [.009, .015, 324, 330], [.028, .028, 316, 330]]) b.loft({ ts: range(r0, r1, (r1 - r0) / 4), nA: 4, closed: false, bands: [[0, 'white']], line: 0, skin: torsoSkin, point: (r, u) => belt(r, lerp(u0, u1, (r - r0) / (r1 - r0)) + (u - .5) * .0052, 3.3) })
@@ -82,10 +82,10 @@ export function outfit(b) {
     // short legs of the shorts with orange piping
     const hem = u => 397 + 3 * Math.cos((u - .75) * Math.PI * 2)
     b.tag('shorts')
-    b.loft({ ts: range(0, 1, .1), nA: 34, mirror, bands: [[-1, 'black'], [.82, 'orange']], skin: (t, u) => legSkin(lerp(372, hem(u), t)), point: (t, u) => { const r = lerp(372, hem(u), t); return legPoint(r, u, 2.4 + .8 * t) } })
+    b.loft({ ts: range(0, 1, .1), nA: 34, mirror, bands: [[-1, 'black']], skin: (t, u) => legSkin(lerp(368, hem(u), t)), point: (t, u) => { const r = lerp(368, hem(u), t), q = legPoint(r, u, 2 + .8 * t), m = smooth(370, 394, r), [w, f, k] = torso(Math.min(r, 379)), x = Math.min(q[0], lerp(w + .6, q[0], m)), c = Math.max(0, 1 - Math.min(1, Math.abs(x) / (w + 1.2)) ** 2.2) ** (1 / 2.2), lim = (q[2] > 0 ? f + .6 : k + .6) * c; return [x, q[1], Math.sign(q[2]) * Math.min(Math.abs(q[2]), lerp(lim, Math.abs(q[2]), m))] } })
     const side = r => r < 384 ? (() => { const [w, f, k] = torso(r), [x, z] = section(.245, w + 1.8, f + 1.8, k + 1.8, 2.2); return [x, Y(r), z] })() : legPoint(r, .25, 3.4)
-    if (!mirror) b.strand({ id: 0, mat: 'orange', mirror, nA: 6, line: .7, calm: .8, skin: q => q.row < 384 ? torsoSkin(q.row) : legSkin(q.row), pts: range(334, 398, 5).map(r => ({ p: side(r), n: [1, 0, .15], w: 2.6, th: .7, row: r })) })
-    if (mirror) { const K = table([[0, .098, 337, 1.2], [1, .112, 334.5, 2.7], [2, .135, 337, 3], [3, .156, 343, 3], [4, .172, 351, 2.9], [5, .180, 360, 2.6], [6, .178, 369, 2], [7, .170, 376, .3]])
+    if (!mirror) b.strand({ id: 0, mat: 'orange', mirror, nA: 6, line: .7, calm: .8, skin: q => q.row < 384 ? torsoSkin(q.row) : legSkin(q.row), pts: range(334, 392, 4).map(r => ({ p: side(r), n: [1, 0, .15], w: lerp(5, 2.2, smooth(336, 388, r)), th: .7, row: r })) })
+    if (mirror) { const K = table([[0, .078, 345, 2.6], [1, .096, 343, 3.6], [2, .118, 344, 3.8], [3, .140, 349, 4], [4, .158, 356, 4], [5, .168, 364, 3.6], [6, .170, 372, 2.8], [7, .162, 380, .4]])
       b.strand({ id: 0, mat: 'orange', mirror, nA: 8, line: .6, calm: .8, skin: q => torsoSkin(q.row), pts: range(0, 7, .2).map(t => { const [u, r, w0] = K(t), [w, f, k] = torso(r), [x, z] = section(u, w + 1.6, f + 1.6, k + 1.6, 2.2); return { p: [x, Y(r), z], n: [Math.sin(u * 6.28), 0, Math.cos(u * 6.28)], w: w0, th: .6, row: r } }) }) }
     // knee pads: sleeve, orange edge, moulded shield
     b.tag('knee')
@@ -97,7 +97,7 @@ export function outfit(b) {
   // thigh strap, her left leg only
   b.tag('strap')
   const strap = (r, u, g) => { const p = legPoint(r, u, 1.6 + g); p[1] += 2.5 * Math.sin(u * Math.PI * 2); return p }
-  b.loft({ ts: range(437, 450, 3), nA: 34, bands: [[0, 'black']], skin: legSkin, point: (r, u) => strap(r, u, 0) }); b.loft({ ts: range(436, 451, 3), nA: 8, closed: false, bands: [[0, 'orange']], line: .7, skin: legSkin, point: (r, u) => strap(r, .07 + .1 * u, 1) })
+  b.loft({ ts: range(437, 450, 3), nA: 34, bands: [[0, 'black']], skin: legSkin, point: (r, u) => strap(r, u, 0) }); b.loft({ ts: range(436, 451, 3), nA: 8, closed: false, bands: [[0, 'orange']], line: .7, skin: legSkin, point: (r, u) => strap(r, .015 + .1 * u, 1) })
 }
 // Sneaker, from the enlarged side view: [z, half width, height of the upper]
 const last = table([[-37, 9, 34], [-34, 12.5, 50], [-28, 14.5, 56], [-18, 15.5, 54], [-7, 15.8, 52], [0, 16, 56], [7, 16.4, 60], [13, 16.8, 55], [20, 17.6, 47], [31, 19.6, 35], [44, 19.8, 28.5], [53, 16.5, 24.5], [58, 12.5, 20], [61, 8, 15]])

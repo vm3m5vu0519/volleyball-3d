@@ -11,22 +11,28 @@ export function paintAtlas(ctx) {
   // front lines are [x, row] on the sheet; back lines likewise, measured from the back view
   const F = (x, r, s) => [X(s > 0 ? ang(x, r) : 1 - ang(x, r)), Yr(r)], B = (x, r, s) => [X(s > 0 ? .5 - ang(x, r) : .5 + ang(x, r)), Yr(r)]
   const area = (pts, c) => { ctx.fillStyle = c; ctx.beginPath(); pts.forEach(p => ctx.lineTo(...p)); ctx.fill() }, line = (pts, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(p => ctx.lineTo(...p)); ctx.stroke() }
+  // 通過每一點的平滑曲線
+  const cur = P => { const o = []; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)]; for (let k = 0; k < 10; k++) { const t = k / 10; o.push([0, 1].map(e => .5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t * t * t))) } } o.push(P[P.length - 1]); return o }
   for (const s of [1, -1]) {
-    const e = r => [X(s > 0 ? .25 : .75), Yr(r)]
-    const seam = [[0, 189], [9, 188], [18, 184], [25, 185.5], [33, 196], [40, 208], [46, 221]].map(([x, r]) => F(x, r, s)), hb = [[25, 164], [30, 172], [35, 184], [40, 198], [44, 212], [48.5, 224]].map(([x, r]) => B(x, r, s)), sb = [[0, 187], [9, 186], [18, 182], [24, 184], [31, 196], [37, 210], [44, 226]].map(([x, r]) => B(x, r, s)), hole = [[25, 164], [30, 172], [36, 182], [41, 193], [44.5, 204], [47.5, 214], [49, 221]].map(([x, r]) => F(x, r, s))
-    area([F(0, 164, s), ...seam, ...[...hole].reverse()], BLACK); area([B(0, 164, s), ...sb, ...[...hb].reverse()], BLACK) // 領口到袖口的黑邊，前後一樣
-    area([...hole, e(222), e(164)], SKIN); area([...hb, e(228), e(164)], SKIN)
-    const panel = [[49, 220], [47, 234], [42.5, 246], [37, 254], [34, 268], [32.5, 282], [35, 296], [38, 306], [38, 330]].map(([x, r]) => F(x, r, s)), rear = [[49.5, 224], [47, 240], [42, 256], [38.5, 272], [37.5, 286], [40, 300], [43, 312], [44, 330]].map(([x, r]) => B(x, r, s))
-    area([...panel, e(330), e(220)], BLACK); area([...rear, e(330), e(222)], BLACK)
-    line(seam, '#5a2a14', 17); line(seam, ORANGE, 11); line(panel, '#5a2a14', 20); line(panel, ORANGE, 14); line(rear, '#5a2a14', 8)
-    line(sb, '#5a2a14', 14); line(sb, ORANGE, 9); for (const q of [hole, hb]) line(q, '#3a2320', 6)
-    ctx.fillStyle = BLACK; ctx.fillRect(0, Yr(322), SIZE, T.h - Yr(322) + 20)
-    ctx.fillStyle = BLACK; ctx.fillRect(0, 0, SIZE, Yr(170.6));
-    // soft folds of the white cloth, as flat grey shapes
-    area([[6, 208], [14, 206], [3, 212]].map(([x, r]) => F(x, r, s)), '#d5d8e4'); area([[34, 296], [18, 303], [4, 305], [16, 309], [36, 312]].map(([x, r]) => F(x, r, s)), '#cdd0de'); area([[33, 276], [20, 284], [33, 285]].map(([x, r]) => F(x, r, s)), '#d5d8e4')
-    area([[10, 214], [18, 238], [15, 214]].map(([x, r]) => B(x, r, s)), '#cdd0de'); area([[37, 286], [12, 298], [38, 302]].map(([x, r]) => B(x, r, s)), '#d5d8e4')
+    const E = (u, r) => [X(s > 0 ? u : 1 - u), Yr(r)], f = L => cur(L.map(([x, r]) => F(x, r, s))), g = L => cur(L.map(([x, r]) => B(x, r, s)))
+    const seam = f([[0, 190], [8, 189], [15, 186.2], [21, 185.4], [27, 188], [34, 195], [40.5, 206], [45.5, 219], [47, 226]])
+    // 袖口：前面順著肩斜下，背面挖背；兩邊在腋下接成一條圓弧
+    const front = cur([E(.25, 168.5), E(.17, 171), E(.128, 175), E(.118, 181), E(.13, 190), E(.15, 200), E(.175, 212), E(.205, 223), E(.232, 230), E(.25, 232)])
+    const back = cur([E(.25, 168.5), E(.34, 171), E(.41, 177), E(.447, 188), E(.462, 200), E(.452, 209), E(.42, 218), E(.37, 225), E(.31, 230), E(.25, 232)])
+    const panel = f([[48.5, 226], [46, 237], [41.5, 248], [37, 258], [34.5, 270], [34, 282], [36, 295], [38.5, 307], [40, 330]]), rear = g([[49, 228], [46, 240], [42.5, 254], [39.5, 268], [39, 284], [42.5, 300], [46, 312], [48, 330]])
+    // 白布的大塊陰影：胸下、腰、背
+    area(f([[46, 224], [34, 231], [20, 232], [8, 227], [12, 234], [26, 239], [44, 238]]), '#d3d7e6'); area(f([[0, 246], [10, 243], [20, 258], [30, 276], [33, 300], [20, 306], [0, 308]]), '#e6e8f1')
+    area(f([[3, 244], [8, 262], [20, 284], [12, 262], [7, 246]]), '#fbfbfa'); area(f([[36, 284], [20, 291], [6, 303], [22, 298], [37, 294]]), '#cfd3e3'); area(f([[34, 262], [22, 268], [33, 271]]), '#d3d7e6')
+    area([...g([[0, 212], [14, 213], [30, 222], [49, 234]]), ...g([[46, 244], [34, 247], [20, 254], [8, 264], [0, 268]])], '#e0e3ee'); area(g([[38, 280], [18, 290], [5, 300], [20, 297], [40, 292]]), '#cfd3e3')
+    area([F(0, 164, s), ...seam, E(.25, 232), ...[...front].reverse()], BLACK); area([B(0, 164, s), B(0, 204, s), E(.462, 204), ...[...back].reverse().filter(q => q[1] < Yr(204))], BLACK) // 領口到袖口的黑布
+    area([...panel, E(.25, 330), E(.25, 226)], BLACK); area([...rear, E(.25, 330), E(.25, 226)], BLACK)
+    line(seam, '#5a2a14', 15); line(seam, ORANGE, 10); line(panel, '#5a2a14', 18); line(panel, ORANGE, 12); line(rear, '#5a2a14', 7); line([B(0, 204, s), E(.462, 204)], '#232226', 8)
+    area([...front, ...[...back].reverse()], SKIN); for (const q of [front, back]) line(q, '#2b2a30', 15)
+    ctx.fillStyle = BLACK; ctx.fillRect(0, Yr(322), SIZE, T.h - Yr(322) + 20); ctx.fillRect(0, 0, SIZE, Yr(168.6)); ctx.fillStyle = '#1f1e23'; ctx.fillRect(0, Yr(333), SIZE, 14)
   }
-  for (let i = 0; i < 4; i++) { const x = 13 + i * 5; area([F(x + 1.4, 199.5, 1), F(x + 5.2, 199.5, 1), F(x + 3.8, 203, 1), F(x, 203, 1)], BLACK) } // 胸前的標誌
+  // 胸前的標誌：一筆連著的斜向字樣
+  area([[11, 202.4], [31, 200], [33.5, 200.8], [30, 202.2], [12, 204]].map(([x, r]) => F(x, r, 1)), BLACK); for (const [x, w, h] of [[13, 3.2, 3.6], [17.4, 2.8, 4.2], [21.4, 2.8, 4], [25.4, 2.6, 3.4]]) area([[x + 2.4, 202.6 - h], [x + w + 2.4, 202.2 - h], [x + w, 202.6], [x, 203]].map(([a, r]) => F(a, r, 1)), BLACK)
+  for (const [x, r, w] of [[40, 343, 7], [47, 360, 6], [50, 366, 4]]) area([F(x, r, 1), F(x + w, r - 1, 1), F(x + w - 1, r + 1.2, 1), F(x, r + 2, 1)], '#d8d9e2')
   for (const [x, r, w] of [[40, 352, 5], [44, 364, 3], [50, 364, 3], [46, 371, 6]]) area([F(x, r, -1), F(x + w, r, -1), F(x + w, r + 2.4, -1), F(x, r + 2.4, -1)], '#d8d9e2')
   line([F(0, 334, 1), F(0, 396, 1)], '#232226', 5); line([[X(1) - 1, Yr(334)], [X(1) - 1, Yr(396)]], '#232226', 5); line([B(0, 334, 1), B(0, 396, 1)], '#232226', 6)
   // sneaker side: z runs left (heel) to right (toe)
