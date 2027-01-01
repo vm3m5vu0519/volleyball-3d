@@ -32,7 +32,7 @@ export function skin(b) {
   b.tag('base')
   both(mirror => {
     // 上臂根部和身體是同一片皮膚（weld.js），這裡只做 244 以下
-    b.loft({ ts: range(244, 350, 4), nA: 40, mirror, bands: [[0, 'skin']], skin: armTop, point: (r, u) => armPoint(r, u) })
+    b.loft({ ts: range(244, 350, 4), nA: 40, mirror, bands: [[0, 'skin']], skin: armTop, shade: r => -.55 * smooth(262, 244, r), point: (r, u) => armPoint(r, u) })
     b.loft({ ts: range(384, 690, 6), nA: 34, mirror, bands: [[0, 'skin']], skin: legTop, shade: r => .8 * (1 - smooth(399, 404, r)), point: (r, u) => legPoint(r, u, -5 * (1 - smooth(386, 396, r))) })
   })
 }
