@@ -28,7 +28,7 @@ const full = (x, r) => 21 * g2(x, r, 122, 400, 46, 42) + 6 * g2(x, r, 116, 346, 
 const calm = (x, r) => { const v = calm0(x, r) + full(x, r), k = smooth(412, 484, r); if (!k || r > 545) return v; const e = edge(r), q = calm0(0, r), t = clamp(Math.abs(x) / Math.max(hw(r), 1)); return v + k * Math.max(0, e + (q - e) * Math.sqrt(1 - t * t) - v) }
 const calm0 = (x, r) => { const e = Math.exp(-(((Math.abs(x) - 82) / 50) ** 2) - ((r - 360) / 42) ** 2), k = clamp(e * 1.5); if (k < .02) return depth(x, r); let s = 0, n = 0; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const w = Math.exp(-(i * i + j * j) / 9); s += w * depth(x + i * 9, r + j * 9); n += w } return lerp(depth(x, r), s / n, k) }
 const surf = (x, r, out = 0) => [x * FX(r), FY(r), calm(x, r) * S + DZ + out]
-const jaw = table([[418, -6], [440, -1], [462, 6], [482, 15], [500, 29], [514, 48], [525, 70], [534, 93], [545, 114]]), edge = r => jaw(r)[0]
+const jaw = table([[418, -6], [440, -1], [462, 6], [482, 15], [500, 33], [514, 56], [525, 82], [534, 104], [545, 118]]), edge = r => jaw(r)[0]
 const back = table([[76, 20], [88, 87], [100, 112], [124, 146], [148, 165], [184, 185], [220, 196], [256, 200], [292, 198], [328, 189], [364, 172], [390, 145], [410, 60], [430, -14], [455, -6], [480, 14], [505, 36], [526, 52], [538, 88], [546, 124]].map(([r, v]) => [r, r < 420 ? -v : v]))
 
 // ---- facial bones. Eye space: x toward the outer corner, y down, in pixels of the enlarged eye study
@@ -68,7 +68,7 @@ export function moveFace(rig, e) {
     put('mouth' + q, s * .35 * up, .55 * up - .5 * (e.frown || 0), 0); put('cheek' + q, s * .2 * up, 1.0 * up, .7 * up)
     const bu = e.browUp || 0, bs = e.browSad || 0, bf = e.frown || 0, j = e.joy || 0; put('browIn' + q, -s * .5 * bf, 1.6 * bu + 1.7 * bs - 2.1 * bf + .6 * j, .2 * bf); put('browMid' + q, 0, 2 * bu + .1 * bs - .9 * bf + .9 * j, 0); put('browOut' + q, 0, 1.6 * bu - 1.5 * bs + .5 * bf + .5 * j, 0)
     const [shut, joy] = closing(e, s), o = 1 - shut; rig.get('eye' + q).rotation.set(-.45 * (e.lookY || 0) * -1, .5 * (e.lookX || 0), 0)
-    LID.forEach(([lx], i) => { const t = 1 - (lx / 215) ** 2, y0 = topY(lx), end = joy ? 34 - 66 * t : shutY(lx) - 3, y = lerp(end, y0, o), b = rig.get(`lid${i}${q}`); put(`lid${i}${q}`, 0, -(y - y0) * EZY * S, .5 * shut); b.rotation.x = 0 })
+    LID.forEach(([lx], i) => { const t = 1 - (lx / 215) ** 2, y0 = topY(lx), end = joy ? 56 - 66 * t : shutY(lx) + 17, y = lerp(end, y0, o), b = rig.get(`lid${i}${q}`); put(`lid${i}${q}`, 0, -(y - y0) * EZY * S, .5 * shut); b.rotation.x = 0 })
     put('lidLow' + q, 0, joy ? shut * 112 * EZY * S : shut * RISE * EZY * S, 0)
   }
 }
@@ -83,7 +83,7 @@ export function face(b) {
     normalFrom: (p, n) => { const q = [p[0] / 36, (p[1] - Y(108)) / 58, p[2] / 40 * (p[2] > 0 ? LK.flat : 1)], l = Math.hypot(...q), m = q.map((v, i) => v / l * .88 + n[i] * .12), k = Math.hypot(...m); return m.map(v => v / k) } })
   eyes(b, V0, I0)
   // drawn line of the jaw, from under the ear to the chin
-  for (const mirror of [false, true]) b.strand({ id: 0, mat: 'jaw', nA: 5, mirror, line: 0, calm: .9, skin: q => faceSkin(q.r, .25), pts: range(0, 1, .04).map(t => { const r = lerp(440, 528, t), [x, z] = pt(r, .252); return { r, p: [x * FX(r) + .1, FY(r), z * S + DZ], n: [.9, -.35, .1], w: .25 * Math.sin(Math.PI * lerp(.04, .96, t ** .8)), th: .22, row: 0 } }) })
+  for (const mirror of [false, true]) b.strand({ id: 0, mat: 'jaw', nA: 5, mirror, line: 0, calm: .9, skin: q => faceSkin(q.r, .25), pts: range(0, 1, .04).map(t => { const r = lerp(468, 528, t), [x, z] = pt(r, .252); return { r, p: [x * FX(r) + .1, FY(r), z * S + DZ], n: [.9, -.35, .1], w: .25 * Math.sin(Math.PI * lerp(.04, .96, t ** .8)), th: .22, row: 0 } }) })
   // ear: helix, inner fold and concha
   const E = table([[0, 1, 31, 0], [.16, 1.06, 36.2, 0], [.30, .98, 38.3, 0], [.42, .86, 37.6, .3], [.52, .76, 35.6, .75], [.64, .62, 36.6, 0], [.76, .46, 35.2, .8], [.9, .22, 33.6, .9], [1, .02, 33.2, .9]])
   for (const mirror of [false, true]) b.loft({ ts: range(0, 1, .04), nA: 30, mirror, bands: [[-1, 'skin']], line: t => t < .35 ? .9 : 0, shade: t => E(t)[2], skin: () => [['head', 1]],
@@ -153,7 +153,7 @@ function iris(ctx, e, s) {
     ctx.save(); ctx.beginPath(); ctx.ellipse(0, -9, 97, 100, 0, 0, 7); ctx.clip()
     for (let i = 0; i < 56; i++) { const a = i / 56 * 6.283, r0 = 40 + 9 * Math.sin(i * 5.3), r1 = 74 + 18 * Math.abs(Math.sin(i * 2.7)), dn = Math.sin(a) > -.1; ctx.strokeStyle = i % 2 ? `rgba(120,34,6,${dn ? .10 : .14})` : `rgba(255,206,120,${dn ? .2 : .08})`; ctx.lineWidth = i % 3 ? 2.6 : 4.2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, -9 + Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * r1, -9 + Math.sin(a) * r1); ctx.stroke() }
     blob(ctx, 4, 66, 66, '255,190,90', .5, .72); ctx.strokeStyle = 'rgba(255,238,184,.75)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(2, -9, 80, 84, 0, .55, 2.35); ctx.stroke()
-    ctx.strokeStyle = 'rgba(110,30,8,.55)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(0, -8, 30, 56, 0, 0, 7); ctx.stroke(); el(0, -8, 20, 46, '#7a230a'); el(0, 6, 11, 26, '#a53c0e')
+    ctx.strokeStyle = 'rgba(110,30,8,.55)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(0, -8, 30, 56, 0, 0, 7); ctx.stroke(); el(0, -8, 17, 40, '#94300c'); el(0, 4, 9, 22, '#b84a12')
     ctx.fillStyle = 'rgba(66,14,8,.50)'; { const u = ctx.createLinearGradient(0, -109, 0, 30); u.addColorStop(0, 'rgba(150,40,6,.85)'); u.addColorStop(.55, 'rgba(150,40,6,.28)'); u.addColorStop(1, 'rgba(150,40,6,0)'); ctx.save(); ctx.fillStyle = u; ctx.fillRect(-130, -130, 260, 200); ctx.restore(); blob(ctx, 0, 72, 74, '255,200,100', .4, .5) } ctx.beginPath(); ctx.moveTo(-130, -130); ctx.lineTo(130, -130); ctx.lineTo(130, -52); ctx.quadraticCurveTo(0, -84, -130, -40); ctx.fill(); el(38 * s, -58, 30, 13, 'rgba(255,190,150,.55)', .25 * s); ctx.restore()
     el(-10, -62, 17, 15, '#fff'); el(-40, 38, 7, 7, 'rgba(255,240,214,.8)'); ctx.restore()
 }
