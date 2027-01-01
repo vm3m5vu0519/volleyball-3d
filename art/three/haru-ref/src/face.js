@@ -83,7 +83,7 @@ export function face(b) {
     normalFrom: (p, n) => { const q = [p[0] / 36, (p[1] - Y(108)) / 58, p[2] / 40 * (p[2] > 0 ? LK.flat : 1)], l = Math.hypot(...q), m = q.map((v, i) => v / l * .88 + n[i] * .12), k = Math.hypot(...m); return m.map(v => v / k) } })
   eyes(b, V0, I0)
   // drawn line of the jaw, from under the ear to the chin
-  for (const mirror of [false, true]) b.strand({ id: 0, mat: 'jaw', nA: 5, mirror, line: 0, calm: .9, skin: q => faceSkin(q.r, .25), pts: range(0, 1, .04).map(t => { const r = lerp(468, 538, t), [x, z] = pt(r, .252); return { r, p: [x * FX(r) + .1, FY(r), z * S + DZ], n: [.9, -.35, .1], w: .25 * Math.sin(Math.PI * lerp(.04, .96, t ** .8)), th: .22, row: 0 } }) })
+  for (const mirror of [false, true]) b.strand({ id: 0, mat: 'jaw', nA: 5, mirror, line: 0, calm: .9, skin: q => faceSkin(q.r, .25), pts: range(0, 1, .04).map(t => { const r = lerp(468, 538, t), [x, z] = pt(r, .252); return { r, p: [x * FX(r) + .1, FY(r), z * S + DZ], n: [.9, -.35, .1], w: .38 * Math.sin(Math.PI * lerp(.04, .96, t ** .8)), th: .22, row: 0 } }) })
   // ear: helix, inner fold and concha
   const E = table([[0, 1, 31, 0], [.16, 1.06, 36.2, 0], [.30, .98, 38.3, 0], [.42, .86, 37.6, .3], [.52, .76, 35.6, .75], [.64, .62, 36.6, 0], [.76, .46, 35.2, .8], [.9, .22, 33.6, .9], [1, .02, 33.2, .9]])
   for (const mirror of [false, true]) b.loft({ ts: range(0, 1, .04), nA: 30, mirror, bands: [[-1, 'skin']], line: t => t < .35 ? .9 : 0, shade: t => E(t)[2], skin: () => [['head', 1]],
