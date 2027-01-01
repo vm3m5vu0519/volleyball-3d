@@ -2,6 +2,7 @@ import { table, range, section, Y, lerp, clamp, smooth } from './geo.js'
 import { torsoUV, shoeUV } from './paint.js'
 import { along } from './rig.js'
 import { at, FINGERS, fingerAxis } from './hand.js'
+import { weldTorso } from './weld.js'
 // Measured from the turnaround sheet: [row, half width, front, back]
 export const torso = table([
   [156, 12.4, 8.6, 17], [166, 15, 10, 21], [170, 22.5, 12.6, 26], [174, 35, 16, 29], [178, 45, 19, 31], [186, 49, 24, 33], [196, 49.5, 31, 34], [206, 49, 40, 35.5], [216, 49.5, 48, 35.5], [226, 50, 54, 33], [236, 50, 55, 30], [246, 47.5, 51.5, 28],
@@ -18,8 +19,9 @@ export const legSkin = along([[386, 'hips'], [406, 'hipL'], [432, 'upperLegL'], 
 // 大腿上緣和褲管多跟大腿走一點，後腿往後伸時褲管才會蓋住
 const thighSkin = along([[362, 'hips'], [402, 'hipL'], [440, 'upperLegL'], [700, 'upperLegL']]), legTop = r => r < 440 ? thighSkin(r) : legSkin(r)
 const sole = z => { const k = smooth(16, 40, z); return [['footL', 1 - k], ['toeL', k]] }
-// 手臂根部整圈一起跟手臂轉。舉高時朝身體的那一側會轉到最外面，凸出多少就看它在關節處多厚，所以那一側在關節處做薄（armPoint），平常藏在身體裡。肩膀上緣整段都跟手臂（一頭留在鎖骨的話，舉高時中間會折出缺口）
-const ROOT = along([[178, 'clavicleL'], [189, 'shoulderL'], [202, 'upperArmL'], [232, 'upTwL']]), armTop = (r, u) => r < 232 ? ROOT(Math.min(232, r + 16 * smooth(-.1, .5, Math.sin(u * Math.PI * 2)) * smooth(226, 202, r))) : armSkin(r)
+// 上臂根部跟手臂轉
+const ROOT = along([[178, 'upperArmL'], [204, 'upperArmL'], [232, 'upTwL']]), armTop = r => r < 232 ? ROOT(r) : armSkin(r)
+const SHOULDER = [['clavicleL', .3], ['shoulderL', .7]]
 export function armPoint(row, u, grow = 0, deep = grow) {
   const [x, z, rx, rz] = arm(row), x0 = arm(row - 3)[0], x1 = arm(row + 3)[0]; let dx = x1 - x0, dy = -6, l = Math.hypot(dx, dy); if (row < 196) { dx = .52; dy = -.85; l = 1 } dx /= l; dy /= l
   const a = u * Math.PI * 2, q = Math.sin(a), pit = Math.max(0, -q), fit = lerp(.3, 1, smooth(190, 238, row)), s = q * (rx + grow) * lerp(1, fit, pit), c = Math.cos(a) * (rz + deep) * (1 - .25 * pit * smooth(234, 208, row)); return [x - dy * s, Y(row) + dx * s, z + c]
@@ -29,9 +31,8 @@ const both = f => { f(false); f(true) }
 export function skin(b) {
   b.tag('base')
   both(mirror => {
-    b.loft({ ts: [180, 182, 184, ...range(186, 250, 2), ...range(254, 350, 6)], nA: 40, mirror, caps: [true, false], bands: [[0, 'skin']], shade: (r, u) => -.6 * smooth(250, 226, r) * smooth(.1, -.6, Math.sin(u * Math.PI * 2)), skin: armTop, line: (r, u) => Math.max(smooth(196, 218, r), smooth(182, 190, r) * smooth(.25, .75, Math.sin(u * Math.PI * 2))), point: (r, u) => armPoint(r, u) })
-    // 肩頭：關節上的一顆圓球，手放下時藏在手臂裡，舉高時補上手臂和身體之間
-    b.loft({ ts: range(0, 1, .0625), nA: 24, mirror, caps: [true, true], bands: [[-1, 'skin']], line: .6, skin: () => [['clavicleL', .35], ['shoulderL', .65]], point: (t, u) => { const a = Math.PI * lerp(.03, .97, t), q = Math.sin(a), e = u * Math.PI * 2; return [51 + 11 * q * Math.sin(e), Y(193.5) + 11 * Math.cos(a), -9 + 12 * q * Math.cos(e)] } })
+    // 上臂根部和身體是同一片皮膚（weld.js），這裡只做 244 以下
+    b.loft({ ts: range(244, 350, 4), nA: 40, mirror, bands: [[0, 'skin']], skin: armTop, point: (r, u) => armPoint(r, u) })
     b.loft({ ts: range(384, 690, 6), nA: 34, mirror, bands: [[0, 'skin']], skin: legTop, shade: r => .8 * (1 - smooth(399, 404, r)), point: (r, u) => legPoint(r, u, -5 * (1 - smooth(386, 396, r))) })
   })
 }
@@ -52,7 +53,7 @@ const neckShape = table([[114, 12.2, 1.5, 17.5], [124, 12.2, 3.6, 17.6], [134, 1
 const neckPoint = (r, u, g = 0) => { const [w, f, k] = neckShape(r), a = u * 360 > 180 ? 360 - u * 360 : u * 360, cord = .75 * Math.exp(-(((a - lerp(66, 20, clamp((r - 126) / 36))) / 9) ** 2)) + .6 * Math.exp(-((a / 8) ** 2) - ((r - 146) / 5) ** 2), [x, z] = section(u, w + cord + g, f + cord + g, k + g, 2.05); return [x, Y(r), z] }
 export function neck(b) {
   b.tag('base')
-  b.loft({ ts: range(114, 176, 2), nA: 44, bands: [[0, 'throat']], line: r => smooth(128, 140, r), skin: torsoSkin, shade: (r, u) => { const c = Math.cos(u * Math.PI * 2); return 1.5 * smooth(157.5 + 2 * c, 155 + 2 * c, r) }, point: neckPoint })
+  b.loft({ ts: range(114, 176, 2), nA: 44, bands: [[0, 'throat']], line: r => smooth(128, 140, r), skin: torsoSkin, shade: (r, u) => { return 1.5 }, point: neckPoint })
   both(mirror => { // the long neck muscle from behind the ear to the pit of the throat
     b.strand({ id: 0, mat: 'fold', mirror, nA: 5, line: 0, calm: .9, skin: q => torsoSkin(q.row), pts: range(0, 1, .08).map(t => { const r = lerp(134, 163, t), u = lerp(58, 20, t ** .9) / 360, p = neckPoint(r, u, .12); return { p, n: [p[0], 0, p[2] + 6], w: .42 * Math.sin(Math.PI * lerp(.06, .94, t)), th: .14, row: r } }) }) })
   b.tag('top')
@@ -64,7 +65,8 @@ export function neck(b) {
 // 素體：衣服底下的身體，穿著貼身衣物。衣服穿上時這幾塊會收起來（geo.js 的 COVER）
 const footTable = table([[-31, 5, 14], [-28, 8.5, 34], [-23, 10.4, 54], [-14, 11.4, 64], [-4, 11.8, 65], [3, 12.2, 58], [10, 12.8, 47], [20, 14, 34], [32, 15.4, 24], [43, 15, 17.5], [51, 12, 13], [57, 5.5, 8]])
 export function under(b) {
-  b.loft({ ts: range(168, 394, 4), nA: 72, tags: [[0, 'under.top'], [332, 'under.hip']], caps: [false, true], bands: [[0, 'skin'], [203, 'under'], [288, 'skin'], [345, 'under']], skin: topSkin, point: (r, u) => { const [w, f, k] = torso(r), [x, z] = section(u, w - .5, f - .5, k - .5, 2.2); return [x, Y(r), z] } })
+  b.tag('under.top'); weldTorso(b, { torso, arm, slim: .5, skinT: topSkin, skinA: armTop, mid: SHOULDER, matT: r => r < 203 || r > 288 ? 'skin' : 'under', extraT: () => [0, 0] })
+  b.loft({ ts: range(332, 394, 4), nA: 72, tags: [[0, 'under.hip']], caps: [false, true], bands: [[0, 'skin'], [345, 'under']], skin: topSkin, point: (r, u) => { const [w, f, k] = torso(r), [x, z] = section(u, w - .5, f - .5, k - .5, 2.2); return [x, Y(r), z] } })
   b.tag('under.top'); b.loft({ ts: range(160, 180, 2), nA: 44, bands: [[0, 'skin']], line: 0, skin: topSkin, point: (r, u) => { const k = smooth(163, 180, r), [x, z] = section(u, lerp(12, 37, k * k), lerp(8, 18.5, k), lerp(17, 30.5, k)); return [x, Y(r), z] } })
   both(mirror => {
     b.tag('under.hip'); b.loft({ ts: range(372, 407, 5), nA: 34, mirror, bands: [[0, 'under']], skin: thighSkin, point: (r, u) => legPoint(r, u, .9) })
@@ -74,7 +76,8 @@ export function under(b) {
 export function outfit(b) {
   under(b)
   // sports top and shorts: one painted surface
-  b.loft({ ts: range(168, 394, 4), nA: 72, tags: [[0, 'top'], [332, 'shorts']], closed: false, caps: [false, true], bands: [[0, 'paint']], skin: topSkin, extra: (r, u) => torsoUV(r, u), point: (r, u) => { const [w, f, k] = torso(r), g = r > 332 ? 1.2 : 0, [x, z] = section(u, w + g, f + g, k + g, 2.2); return [x, Y(r), z] } })
+  b.tag('top'); weldTorso(b, { torso, arm, skinT: topSkin, skinA: armTop, mid: SHOULDER, matT: () => 'paint', extraT: torsoUV })
+  b.loft({ ts: range(332, 394, 4), nA: 72, tags: [[0, 'shorts']], closed: false, caps: [false, true], bands: [[0, 'paint']], skin: topSkin, extra: (r, u) => torsoUV(r, u), point: (r, u) => { const [w, f, k] = torso(r), g = r > 332 ? 1.2 : 0, [x, z] = section(u, w + g, f + g, k + g, 2.2); return [x, Y(r), z] } })
   b.tag('top')
   b.loft({ ts: range(160, 178, 3), nA: 34, bands: [[0, 'black']], skin: topSkin, shade: r => .35 * (1 - smooth(160, 168, r)), point: (r, u) => { const k = smooth(164, 176, r), [x, z] = section(u, lerp(13.6, 23, k * k), lerp(9.7, 15.5, k), lerp(18.4, 29, k)); return [x, Y(r + (r < 162 ? 1.5 * Math.cos(u * Math.PI * 2) : 0)), z] } })
   // belt with orange loops and a buckle
