@@ -373,6 +373,7 @@
   },
   "taper": 0.16
  },
+ "atlas": 8192,
  "hairdo": "haru_hair.mjs",
  "ear": {
   "y": [
