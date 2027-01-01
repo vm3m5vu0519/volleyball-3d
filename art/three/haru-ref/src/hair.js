@@ -61,10 +61,10 @@ const LOCKS = []
 const lock = (name, path, { joints, stiff = 135, mat = 'hair', calm = .85, line = 1.3, byT = false }) => LOCKS.push({ name, path, joints, stiff, mat, calm, line, byT, id: rnd() })
 lock('tress', range(60, 152, 4).map(r => { const p = at(r, 78 / 360); return { p, n: normal(p), w: 1, th: 1, row: r } }), { joints: [92, 108, 124, 138, 151], stiff: 150 }) // 只用它的骨頭，形狀在 leftSlab
 // 頭頂的圈：一條扁髮帶，照正面圖描。根部收尖貼在頭髮上，往上變寬，繞過頂端到左邊再捲回來。[t, 離中線, 高度, 前後, 半寬]
-lock('ahoge', (() => { const K = table([[0, 3.2, 58.6, 22.4, .5], [1, 4.3, 54.6, 19.5, 1.9], [2, 3.6, 49.6, 18.2, 2.9], [3, -.8, 45.4, 19.6, 2.9], [4, -6, 46.2, 22.6, 2.4], [5, -8.6, 49.8, 24.4, 1.9], [6, -6.6, 53.2, 23.4, 1.4], [7, -2.4, 54, 21, .25]])
+lock('ahoge', (() => { const K = table([[0, 3.4, 60, 23, .3], [1, 3.8, 55, 20, 2.1], [2, 2.2, 49.6, 18.6, 3], [3, -2, 46.2, 19.8, 2.6], [4, -7.4, 47.4, 22.6, 1.8], [5, -9.6, 51, 24, 1.6], [6, -9, 54.6, 23.4, 1.4], [7, -7, 57.6, 21.5, .6]])
   const P = range(0, 7, .1).map(t => { const [x, r, z, w] = K(t); return { p: [x, Y(r), z], n: [0, 0, 1], w, th: .7 * Math.min(1, w / 1.5), row: 60, t } })
   for (let q = 0; q < 40; q++) { const C = P.map(v => v.p); for (let m = 1; m < P.length - 1; m++) P[m].p = C[m].map((v, e) => lerp(v, (C[m - 1][e] + C[m + 1][e]) / 2, .5)) }
-  for (const v of P) { const k = smooth(0, 1.5, v.t); v.n = unit([.75 * k * (v.p[0] + 2.4) / 6.5, .75 * k * (v.p[1] - Y(50)) / 5 + .5 * (1 - k), 1]) } return P })(), { joints: [0, 1.4, 2.8, 4.2, 5.6, 7], byT: true, stiff: 230, calm: .3 })
+  for (const v of P) { const k = smooth(0, 1.5, v.t); v.n = unit([.2 * k * (v.p[0] + 2.4) / 6.5, .2 * k * (v.p[1] - Y(50)) / 5 + .5 * (1 - k), 1]) } return P })(), { joints: [0, 1.4, 2.8, 4.2, 5.6, 7], byT: true, stiff: 230, calm: .3 })
 const key = (L, q) => L.byT ? q.t : q.row
 export const hairChains = () => [...[...CH, ...FR].map(c => ({ name: c.name, stiff: c.stiff, limit: c.limit, pts: c.rows.map(r => sheetPoint(c.a, r, -2).p) })),
   ...LOCKS.map(L => ({ name: L.name, stiff: L.stiff, limit: L.name === 'ahoge' ? .30 : L.name === 'tress' ? .035 : .08, pts: L.joints.map(j => { let i = 0; const P = L.path; while (i < P.length - 2 && key(L, P[i + 1]) < j) i++; const a = P[i], b = P[i + 1], t = clamp((j - key(L, a)) / (key(L, b) - key(L, a) || 1)); return mixv(a.p, b.p, t) }) }))]
@@ -95,6 +95,8 @@ const Fx = (...q) => q.map(([x, r]) => [ang(x, r), r]), Bk = (...q) => q.map(([u
 // a few drawn lines and soft shadows from the parting, as on the design sheet: [path, half width, colour]
 const INK = [[Fx([2, 62], [-5, 60.6], [-12, 64], [-19, 72], [-24.5, 82]), .34, 'ink'], [Fx([1, 58.5], [-6, 57.8], [-14, 62.5], [-20.5, 70], [-25, 80]), 1.5, 'soft'], [Fx([1.5, 64.5], [-6, 64.8], [-12, 69], [-17, 77]), 1.2, 'soft'], [Fx([8, 58.5], [13, 58.2], [18, 61.5], [22, 67]), 1.1, 'soft'],
   [An([60, 57], [66, 60.5], [73, 66], [79, 71.5]), .24, 'ink'], [An([98, 56], [106, 62], [114, 71], [120, 82]), .8, 'soft'], [An([132, 55.5], [138, 61], [142, 69], [144, 80]), .24, 'ink'], [An([172, 56], [170, 62], [168, 72], [167, 84]), .24, 'ink'], [An([222, 56], [218, 63], [215, 72], [214, 82]), .24, 'ink'], [An([246, 55.5], [242, 62], [239, 71], [238, 80]), .8, 'soft'], [An([268, 56], [262, 62], [258, 71], [256, 82]), .24, 'ink'], [An([292, 56], [287, 62], [284, 70], [282, 79]), .7, 'soft'],
+  // 瀏海的分束線：從分線散開
+  ...[[.2, [-1, 64], [-8, 73], [-14, 84], [-18, 96]], [.13, [3, 64], [-1, 75], [-5, 87], [-9, 99]], [.16, [6, 64], [5, 75], [2.5, 86], [-.5, 96]]].map(([w, ...q]) => [Fx(...q), w, 'ink']),
   // 左太陽穴往耳後收的細線
   ...[[.15, [20, 64], [34, 73], [53, 83], [73, 94], [94, 105]], [.25, [17, 72.5], [27, 84], [44, 94], [64, 102], [86, 109]], [.1, [27, 62], [45, 72.5], [65, 85], [87, 98.5]], [.1, [24, 82.5], [38, 93], [54, 100], [70, 106]], [.1, [40, 90], [54, 97.5], [72, 104.5]]].map(([w, ...q]) => [An(...q), w, 'ink']), [An([33, 77], [46, 85], [60, 92.5], [78, 101]), .8, 'soft'],
   ...CUT.flatMap(([a, top, w], i) => { const q = a + (180 - a) * .03, u = top - [46, 24, 36][i % 3], L = An([q, u], [lerp(q, a, .33), lerp(u, top, .33)], [lerp(q, a, .67), lerp(u, top, .67)], [a, top + 1]); return [[L, i % 2 ? .22 : .3, 'ink']] }),
@@ -130,7 +132,7 @@ export function hair(b) {
     b.strand({ id: 0, mat, line: 0, nA: 5, calm: .95, skin: q => sheetSkin(q.a, q.row), pts: L.map((q, i) => ({ p: add(q.p, q.n, hs[i] * (1 - .2 * smooth(.7, 1, q.t)) + (mat === 'ink' ? .10 : .02)), n: q.n, a: q.a, row: q.row, w: w * Math.sin(Math.PI * lerp(.02, .98, q.t ** .85)), th: .28 })) })
   }
   for (const P of STRAY) b.strand({ id: .4, mat: 'hair', pts: P, nA: 5, calm: .6, line: .6, skin: () => [['head', 1]] })
-  for (const L of LOCKS) if (L.name !== 'tress') b.strand({ id: L.id, mat: L.mat, pts: L.path, calm: L.calm, nA: 12, line: L.line, skin: q => { const v = key(L, q), R = L.joints; if (!L.byT) return rowSkin(L.name, R, v); const m = R.length - 1; let k = 0; while (k < m - 1 && v > R[k + 1]) k++; const s = clamp((v - R[k]) / (R[k + 1] - R[k])), p = clamp(.5 - s), n = k < m - 1 ? clamp(s - .5) : 0, out = [[L.name + '_' + k, 1 - p - n]]; if (p) out.push(k ? [L.name + '_' + (k - 1), p] : ['head', p]); if (n) out.push([L.name + '_' + (k + 1), n]); return out }, more: (q, i, n) => [i / n, 0] })
+  for (const L of LOCKS) if (L.name !== 'tress') b.strand({ shade: q => L.byT ? -1.1 * smooth(3.9, 4.3, q.t) : 0, id: L.id, mat: L.mat, pts: L.path, calm: L.calm, nA: 12, line: L.line, skin: q => { const v = key(L, q), R = L.joints; if (!L.byT) return rowSkin(L.name, R, v); const m = R.length - 1; let k = 0; while (k < m - 1 && v > R[k + 1]) k++; const s = clamp((v - R[k]) / (R[k + 1] - R[k])), p = clamp(.5 - s), n = k < m - 1 ? clamp(s - .5) : 0, out = [[L.name + '_' + k, 1 - p - n]]; if (p) out.push(k ? [L.name + '_' + (k - 1), p] : ['head', p]); if (n) out.push([L.name + '_' + (k + 1), n]); return out }, more: (q, i, n) => [i / n, 0] })
 }
 // outer face, rounded rim, inner face
 function sheet(b) {
