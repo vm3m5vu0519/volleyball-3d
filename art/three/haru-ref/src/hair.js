@@ -94,7 +94,7 @@ function bundle(keys, w, o = {}) {
 }
 const Fx = (...q) => q.map(([x, r]) => [ang(x, r), r]), Bk = (...q) => q.map(([u, r]) => [180 + Math.sign(u) * Math.asin(clamp(Math.abs(u) / vol(r)[0], 0, .999) ** (N / 2)) / RAD, r]), An = (...q) => q
 // a few drawn lines and soft shadows from the parting, as on the design sheet: [path, half width, colour]
-const INK = [[Fx([2, 62], [-5, 60.6], [-12, 64], [-19, 72], [-24.5, 82]), .34, 'ink'], [Fx([1, 58.5], [-6, 57.8], [-14, 62.5], [-20.5, 70], [-25, 80]), 1.5, 'soft'], [Fx([1.5, 64.5], [-6, 64.8], [-12, 69], [-17, 77]), 1.2, 'soft'], [Fx([8, 58.5], [13, 58.2], [18, 61.5], [22, 67]), 1.1, 'soft'],
+const INK = [[Fx([2, 62], [-5, 60.6], [-12, 64], [-19, 72], [-24.5, 82]), .34, 'ink'], [Fx([1, 58.5], [-6, 57.8], [-14, 62.5], [-20.5, 70], [-25, 80]), 2.1, 'soft'], [Fx([1.5, 64.5], [-6, 64.8], [-12, 69], [-17, 77]), 1.2, 'soft'], [Fx([7, 58.5], [13, 59.5], [20, 65.5], [26, 75], [30, 86]), 1.9, 'soft'],
   [An([60, 57], [66, 60.5], [73, 66], [79, 71.5]), .24, 'ink'], [An([98, 56], [106, 62], [114, 71], [120, 82]), .8, 'soft'], [An([132, 55.5], [138, 61], [142, 69], [144, 80]), .24, 'ink'], [An([172, 56], [170, 62], [168, 72], [167, 84]), .24, 'ink'], [An([222, 56], [218, 63], [215, 72], [214, 82]), .24, 'ink'], [An([246, 55.5], [242, 62], [239, 71], [238, 80]), .8, 'soft'], [An([268, 56], [262, 62], [258, 71], [256, 82]), .24, 'ink'], [An([292, 56], [287, 62], [284, 70], [282, 79]), .7, 'soft'],
   // 瀏海的分束線：從分線散開
   ...[[.2, [-1, 64], [-8, 73], [-14, 84], [-18, 96]], [.13, [3, 64], [-1, 75], [-5, 87], [-9, 99]], [.16, [6, 64], [5, 75], [2.5, 86], [-.5, 96]]].map(([w, ...q]) => [Fx(...q), w, 'ink']),
@@ -172,12 +172,14 @@ function innerSheet(b) {
 // 她左耳前面那一大片：從分線旁蓋在往後梳的頭髮上，垂到下巴。照左側面圖描：[高度, 前緣角度, 後緣角度]
 function leftSlab(b) {
   const E = table([[58, 26, 62], [64, 40, 68], [70, 54, 73], [84, 61, 82], [102, 65, 89], [122, 67, 90], [141, 69, 88], [154, 71, 86]])
+  // 正面看是一大片：前緣貼著臉邊、後緣撐到最外側（照正面原圖量的離中線距離）；前後位置照側面圖
+  const FX = table([[60, 6], [69, 17], [82, 26], [96, 32], [111, 35.5], [126, 35.5], [140, 33], [154, 29]])
   // 下緣：靠臉的一小束短，中間最長，後緣再短一點
   const H = [[0, 124], [.08, 137], [.14, 143], [.2, 132], [.25, 117], [.3, 133], [.42, 150], [.48, 154], [.55, 146], [.62, 124], [.68, 140], [.79, 151], [.84, 152], [.92, 142], [1, 126]]
   const low = u => { let k = 0; while (k < H.length - 2 && H[k + 1][0] < u) k++; const t = clamp((u - H[k][0]) / (H[k + 1][0] - H[k][0])); return lerp(H[k][1], H[k + 1][1], t) }
   const U = range(0, 1, .02), n = 34, O = [], I = []
-  const put = (u, t, out) => { const h = low(u), row = lerp(58, h, t), [a0, a1] = E(row), a = lerp(a0, a1, u), q = at(row, a / 360, 1 - smooth(64, 100, row) * (.05 + .07 * u ** 1.6) - smooth(92, 134, row) * .10), nn = normal(q), rim = Math.min(smooth(0, .07, u), smooth(1, .93, u)), on = smooth(58, 78, row), up = -2.4 + 3.3 * on + 1.1 * Math.sin(Math.PI * u) * on - 2.5 * smooth(136, 156, row) ** 1.4, th = .9 * (.1 + .9 * rim * smooth(0, .06, 1 - t))
-    const dark = clamp(.6 + (u - lerp(1.04, .80, smooth(84, 150, row))) * 6), v = b.vert(add(q, nn, up + (out ? th : -th)), 'hair', [row, out ? -.32 + 1.5 * dark : 2, 1.2 * smooth(60, 74, row)], [.77, a - 90, h - row, 0], rowSkin('tress', [92, 108, 124, 138, 151], row)); b.n.splice(v * 3, 3, ...(out ? nn : nn.map(x => -x))); return v }
+  const put = (u, t, out) => { const h = low(u), row = lerp(58, h, t), [a0, a1] = E(row), a = lerp(a0, a1, u), q = at(row, a / 360, 1), nn = normal(q), comb = at(Math.min(row, 112), a / 360, tuck(a, Math.min(row, 112)))[0] - 1.2 - 4 * smooth(108, 130, row), wide = Math.max(comb, lerp(FX(row)[0], vol(row)[0] * .985 - 1.5, u ** .8)), rim = Math.min(smooth(0, .07, u), smooth(1, .93, u)), on = smooth(58, 78, row), up = -2.4 + 3.3 * on + 1.1 * Math.sin(Math.PI * u) * on - 2.5 * smooth(136, 156, row) ** 1.4, th = .9 * (.1 + .9 * rim * smooth(0, .06, 1 - t))
+    const dark = clamp(.6 + (u - lerp(1.04, .80, smooth(84, 150, row))) * 6), v = b.vert(add([lerp(q[0], wide, smooth(62, 82, row)), q[1], q[2]], nn, up + (out ? th : -th)), 'hair', [row, out ? -.32 + 1.5 * dark : 2, 1.2 * smooth(60, 74, row)], [.77, a - 90, h - row, 0], rowSkin('tress', [92, 108, 124, 138, 151], row)); b.n.splice(v * 3, 3, ...(out ? nn : nn.map(x => -x))); return v }
   for (const u of U) { O.push(range(0, 1, 1 / n).map(t => put(u, t, 1))); I.push(range(0, 1, 1 / n).map(t => put(u, t, 0))) }
   const quad = (a, b_, c, d) => b.ix.push(a, c, b_, b_, c, d), m = U.length - 1
   for (let k = 0; k < m; k++) { for (let i = 0; i < n; i++) { quad(O[k][i], O[k + 1][i], O[k][i + 1], O[k + 1][i + 1]); quad(I[k + 1][i], I[k][i], I[k + 1][i + 1], I[k][i + 1]) } quad(O[k][n], O[k + 1][n], I[k][n], I[k + 1][n]) }

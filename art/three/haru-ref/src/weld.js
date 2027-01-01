@@ -65,7 +65,12 @@ function refit(M, W0, lock, soft = 260, keep = 6) {
   const simplex = v => { const s = [...v].sort((a, b) => b - a); let c = 0, t = 0; for (let i = 0; i < s.length; i++) { c += s[i]; const q = (c - 1) / (i + 1); if (s[i] > q) t = q } return v.map(x => Math.max(0, x - t)) }
   let V = W.map((w, i) => { if (!ok[i]) return w; const a = A[i], r = R[i]; let tr = keep; for (let b = 0; b < nb; b++) tr += a[b * nb + b]; let x = [...w]; for (let k = 0; k < 400; k++) { const g = x.map((v, b) => { let s = keep * (v - w[b]) - r[b]; for (let c = 0; c < nb; c++) s += a[b * nb + c] * x[c]; return s }); x = simplex(x.map((v, b) => v - g[b] / tr)) } return x })
   for (let k = 0; k < 45; k++) V = V.map((v, i) => !ok[i] ? v : v.map((q, b) => { let s = 0; for (const j of N[i]) s += V[j][b]; return lerp(q, s / N[i].length, .6) }))
-  return W0.map((o, i) => ok[i] ? new Map(BN.map((k, b) => [k, V[i][b]]).filter(q => q[1] > 1e-3).sort((x, y) => y[1] - x[1]).slice(0, 4).map((q, _, L) => [q[0], q[1] / L.reduce((t, v) => t + v[1], 0)])) : o)
+  // 一個點最多跟 4 根骨頭：全部先減掉第 5 名再取，相鄰的點才不會一個砍這根、一個砍那根而錯開成裂痕
+  const four = L => { const s = L.filter(q => q[1] > 1e-4).sort((x, y) => y[1] - x[1]), m = s[4]?.[1] || 0, r = s.slice(0, 4).map(q => [q[0], q[1] - m]).filter(q => q[1] > 1e-5), t = r.reduce((a, q) => a + q[1], 0); return new Map(r.map(q => [q[0], q[1] / t])) }
+  // 鎖住的地方往外漸變回原本的比例
+  let free = P.map((_, i) => lock[i] ? 0 : 1); for (let k = 0; k < 60; k++) free = free.map((v, i) => lock[i] || !N[i].length ? v : Math.min(v, N[i].reduce((m, j) => Math.min(m, free[j]), 1) + .07))
+  for (let k = 0; k < 25; k++) free = free.map((v, i) => lock[i] || !N[i].length ? v : lerp(v, N[i].reduce((a, j) => a + free[j], 0) / N[i].length, .6))
+  return W0.map((o, i) => { const m = new Map(); for (const [k, v] of o) m.set(k, (1 - (ok[i] ? free[i] : 0)) * v); if (ok[i]) BN.forEach((k, b) => m.set(k, (m.get(k) || 0) + free[i] * V[i][b])); return four([...m]) })
 }
 // skinT(row, u, p)、skinA(row)：身體和手臂各自的跟動；mid：兩邊交接處跟的骨頭
 export function weldTorso(b, { torso, arm, r0 = 168, r1 = 332, rA = 244, slim = 0, skinT, skinA, mid, matT, extraT, width = 12, iter = 150 }) {
