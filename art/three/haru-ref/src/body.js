@@ -18,6 +18,9 @@ export const legSkin = along([[386, 'hips'], [406, 'hipL'], [432, 'upperLegL'], 
 // 大腿上緣和褲管多跟大腿走一點，後腿往後伸時褲管才會蓋住
 const thighSkin = along([[362, 'hips'], [402, 'hipL'], [440, 'upperLegL'], [700, 'upperLegL']]), legTop = r => r < 440 ? thighSkin(r) : legSkin(r)
 const sole = z => { const k = smooth(16, 40, z); return [['footL', 1 - k], ['toeL', k]] }
+// 腋下那一側：上端留在身體上，越往手肘越跟手臂走。舉手時中間被拉開成一條斜線，不會整片翻上去變成平的台階
+const pitSkin = along([[180, 'chest2'], [196, 'chest2'], [205, 'clavicleL'], [212, 'shoulderL'], [224, 'upperArmL'], [244, 'upTwL'], [262, 'upTwL'], [279, 'elbowL'], [296, 'lowerArmL'], [308, 'foTw1L'], [330, 'foTw2L'], [342, 'foTw2L'], [360, 'handL']])
+const blend = (A, B, k) => { const o = {}; for (const [L, w] of [[A, 1 - k], [B, k]]) for (const [n, v] of L) o[n] = (o[n] || 0) + v * w; return Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 4) }
 export function armPoint(row, u, grow = 0, deep = grow) {
   const [x, z, rx, rz] = arm(row), x0 = arm(row - 3)[0], x1 = arm(row + 3)[0]; let dx = x1 - x0, dy = -6, l = Math.hypot(dx, dy); if (row < 196) { dx = .52; dy = -.85; l = 1 } dx /= l; dy /= l
   const a = u * Math.PI * 2, q = Math.sin(a), pit = smooth(226, 206, row) * Math.max(0, -q), s = q * (rx + grow) * (1 - .40 * pit), c = Math.cos(a) * (rz + deep) * (1 - .15 * pit); return [x - dy * s, Y(row) + dx * s, z + c]
@@ -27,7 +30,7 @@ const both = f => { f(false); f(true) }
 export function skin(b) {
   b.tag('base')
   both(mirror => {
-    b.loft({ ts: [180, 183, 187, 192, ...range(197, 350, 6)], nA: 26, mirror, caps: [true, false], bands: [[0, 'skin']], skin: (r, u) => armSkin(r + 11 * Math.max(0, Math.sin(u * Math.PI * 2)) * smooth(208, 192, r)), line: (r, u) => Math.max(smooth(196, 218, r), smooth(182, 190, r) * smooth(.25, .75, Math.sin(u * Math.PI * 2))), point: (r, u) => armPoint(r, u) })
+    b.loft({ ts: [180, 183, 187, 192, ...range(197, 350, 6)], nA: 26, mirror, caps: [true, false], bands: [[0, 'skin']], skin: (r, u) => { const q = Math.sin(u * Math.PI * 2), k = smooth(.15, -.75, q); return k < .01 ? armSkin(r + 11 * Math.max(0, q) * smooth(208, 192, r)) : blend(armSkin(r), pitSkin(r), k) }, line: (r, u) => Math.max(smooth(196, 218, r), smooth(182, 190, r) * smooth(.25, .75, Math.sin(u * Math.PI * 2))), point: (r, u) => armPoint(r, u) })
     // 肩頭：關節上的一顆圓球，手放下時藏在手臂裡，舉高時補上手臂和身體之間
     b.loft({ ts: range(0, 1, .0625), nA: 24, mirror, caps: [true, true], bands: [[-1, 'skin']], line: .6, skin: () => [['clavicleL', .35], ['shoulderL', .65]], point: (t, u) => { const a = Math.PI * lerp(.03, .97, t), q = Math.sin(a), e = u * Math.PI * 2; return [51 + 11 * q * Math.sin(e), Y(193.5) + 11 * Math.cos(a), -9 + 12 * q * Math.cos(e)] } })
     b.loft({ ts: range(384, 690, 6), nA: 34, mirror, bands: [[0, 'skin']], skin: legTop, shade: r => .8 * (1 - smooth(399, 404, r)), point: (r, u) => legPoint(r, u, -5 * (1 - smooth(386, 396, r))) })
