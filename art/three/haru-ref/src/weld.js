@@ -12,15 +12,15 @@ function armD(A, x, y, z) { const off = q => (x - q.x) * q.ax + (y - q.y) * q.ay
   let q = A[bi]; const o0 = off(q), q1 = A[bi + Math.sign(o0)]; if (q1) { const o1 = off(q1); if (o0 * o1 < 0) { const t = o0 / (o0 - o1), m = {}; for (const k in q) m[k] = lerp(q[k], q1[k], t); q = m } }
   const al = (x - q.x) * q.ax + (y - q.y) * q.ay, s = (x - q.x) * -q.ay + (y - q.y) * q.ax, rs = s < 0 ? q.rx * q.fit : q.rx, c = (z - q.z) / q.rz, e = s / rs, g = hyp(e, c), over = bi === 0 ? Math.max(0, -al) : 0
   const side = g < 1e-4 ? -rs : (g - 1) * g / hyp(e / rs, c / q.rz); return over ? hyp(Math.max(0, side), over) + Math.min(0, side) * 0 : side }
-// K＝兩個形狀相接處抹多圓：肩頭上方很圓，腋下只留窄縫
+// K＝兩個形狀相接處抹多圓。腋下也要圓：真人那裡有一片皮膚連著，切成窄縫的話，舉手時沒有皮可以拉，會變成一個台階
 const smin = (a, b, K) => { const h = clamp(.5 + .5 * (b - a) / K); return lerp(b, a, h) - K * h * (1 - h) }
-const LAT = 21, PIT = 3
+const LAT = 16, PIT = 12
 const cache = new Map()
 // torso／arm 是量好的表；r0～r1 是身體的範圍，rA 是手臂做到哪一列
 function build(T, arm, r0, r1, rA, slim) {
   const A = []; for (let r = 181; r <= rA + 8; r += .75) { const [x, z, rx, rz] = arm(r), x0 = arm(r - 3)[0], x1 = arm(r + 3)[0], k = smooth(188, 202, r), l0 = hyp(x1 - x0, 6); let ax = lerp(.52, (x1 - x0) / l0, k), ay = lerp(-.85, -6 / l0, k); const l = hyp(ax, ay); A.push({ x, y: Y(r), z, rx, rz, ax: ax / l, ay: ay / l, r, fit: lerp(.22, 1, smooth(190, 278, r)) }) }
   const last = A.findIndex(q => q.r >= rA), E = A[last], endD = (x, y) => (x - E.x) * E.ax + (y - E.y) * E.ay
-  const both = (x, y, z) => [torsoD(T, x, 746 - y, z) + slim, armD(A, x, y, z)], F = (x, y, z) => { const [a, b] = both(x, y, z); return smin(a, b, lerp(12, 2, smooth(196, 214, 746 - y))) }
+  const both = (x, y, z) => [torsoD(T, x, 746 - y, z) + slim, armD(A, x, y, z)], F = (x, y, z) => { const [a, b] = both(x, y, z); return smin(a, b, lerp(12, 13, smooth(196, 214, 746 - y)) * (1 - .8 * smooth(222, 244, 746 - y))) }
   const X1 = 92, nx = Math.ceil(X1 / V) + 1, yTop = Y(r0), yLow = Y(r1), ny = Math.ceil((yTop - yLow) / V) + 1, z0 = -50, nz = Math.ceil(112 / V) + 1, dy = (yTop - yLow) / (ny - 1)
   const at = (i, j, k) => i + nx * (j + ny * k), G = new Float32Array(nx * ny * nz); for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) G[at(i, j, k)] = F(i * V, yLow + j * dy, z0 + k * V)
   // surface nets：每一格有正有負就放一個點
@@ -67,7 +67,7 @@ function refit(M, W0, lock, soft = 260, keep = 6) {
   // 每個點：非負、加起來是 1，慢慢往目標走；keep 是不要離原本太遠的拉力
   const simplex = v => { const s = [...v].sort((a, b) => b - a); let c = 0, t = 0; for (let i = 0; i < s.length; i++) { c += s[i]; const q = (c - 1) / (i + 1); if (s[i] > q) t = q } return v.map(x => Math.max(0, x - t)) }
   let V = W.map((w, i) => { if (!ok[i]) return w; const a = A[i], r = R[i]; let tr = keep; for (let b = 0; b < nb; b++) tr += a[b * nb + b]; let x = [...w]; for (let k = 0; k < 400; k++) { const g = x.map((v, b) => { let s = keep * (v - w[b]) - r[b]; for (let c = 0; c < nb; c++) s += a[b * nb + c] * x[c]; return s }); x = simplex(x.map((v, b) => v - g[b] / tr)) } return x })
-  for (let k = 0; k < 45; k++) V = V.map((v, i) => !ok[i] ? v : v.map((q, b) => { let s = 0; for (const j of N[i]) s += V[j][b]; return lerp(q, s / N[i].length, .6) }))
+  for (let k = 0; k < 130; k++) V = V.map((v, i) => !ok[i] ? v : v.map((q, b) => { let s = 0; for (const j of N[i]) s += V[j][b]; return lerp(q, s / N[i].length, .6) }))
   // 一個點最多跟 4 根骨頭：全部先減掉第 5 名再取，相鄰的點才不會一個砍這根、一個砍那根而錯開成裂痕
   const four = L => { const s = L.filter(q => q[1] > 1e-4).sort((x, y) => y[1] - x[1]), m = s[4]?.[1] || 0, r = s.slice(0, 4).map(q => [q[0], q[1] - m]).filter(q => q[1] > 1e-5), t = r.reduce((a, q) => a + q[1], 0); return new Map(r.map(q => [q[0], q[1] / t])) }
   // 鎖住的地方往外漸變回原本的比例
