@@ -20,7 +20,7 @@ export const legSkin = along([[386, 'hips'], [406, 'hipL'], [432, 'upperLegL'], 
 const thighSkin = along([[362, 'hips'], [402, 'hipL'], [440, 'upperLegL'], [700, 'upperLegL']]), legTop = r => r < 440 ? thighSkin(r) : legSkin(r)
 const sole = z => { const k = smooth(16, 40, z); return [['footL', 1 - k], ['toeL', k]] }
 // 上臂根部跟手臂轉
-const ROOT = along([[178, 'upperArmL'], [204, 'upperArmL'], [232, 'upTwL']]), armTop = r => r < 232 ? ROOT(r) : armSkin(r)
+const ROOT = along([[178, 'upT0L'], [206, 'upT0L'], [238, 'upTwL']]), armTop = r => r < 238 ? ROOT(r) : armSkin(r)
 const SHOULDER = [['clavicleL', .3], ['shoulderL', .7]]
 export function armPoint(row, u, grow = 0, deep = grow) {
   const [x, z, rx, rz] = arm(row), x0 = arm(row - 3)[0], x1 = arm(row + 3)[0]; let dx = x1 - x0, dy = -6, l = Math.hypot(dx, dy); if (row < 196) { dx = .52; dy = -.85; l = 1 } dx /= l; dy /= l
@@ -95,8 +95,8 @@ export function outfit(b) {
     const hem = u => 397 + 3 * Math.cos((u - .75) * Math.PI * 2)
     b.tag('shorts')
     b.loft({ ts: range(0, 1, .1), nA: 34, mirror, bands: [[-1, 'black']], skin: (t, u) => thighSkin(lerp(368, hem(u), t)), point: (t, u) => { const r = lerp(368, hem(u), t), q = legPoint(r, u, 2 + .8 * t), m = smooth(370, 394, r), [w, f, k] = torso(Math.min(r, 379)), x = Math.min(q[0], lerp(w + .6, q[0], m)), c = Math.max(0, 1 - Math.min(1, Math.abs(x) / (w + 1.2)) ** 2.2) ** (1 / 2.2), lim = (q[2] > 0 ? f + .6 : k + .6) * c; return [x, q[1], Math.sign(q[2]) * Math.min(Math.abs(q[2]), lerp(lim, Math.abs(q[2]), m))] } })
-    const side = r => { const [w, f, k] = torso(Math.min(r, 380)), [x, z] = section(.245, w + 1.8, f + 1.8, k + 1.8, 2.2), q = legPoint(r, .25, 3.4), m = smooth(366, 394, r); return [lerp(x, q[0], m), Y(r), lerp(z, q[2], m)] }
-    if (!mirror) b.strand({ id: 0, mat: 'orange', mirror, nA: 6, line: .7, calm: .8, skin: q => q.row < 384 ? torsoSkin(q.row) : thighSkin(q.row), pts: range(334, 392, 4).map(r => ({ p: side(r), n: [1, 0, .15], w: lerp(5, 3.4, smooth(336, 392, r)), th: .7, row: r })) })
+    const side = r => { const [w, f, k] = torso(Math.min(r, 380)), [x, z] = section(.245, w + 1.8, f + 1.8, k + 1.8, 2.2), q = legPoint(r, .25, 3.4), m = smooth(366, 394, r); return [lerp(x, q[0], m) + .9 * smooth(358, 372, r), Y(r), lerp(z, q[2], m)] }
+    if (!mirror) b.strand({ id: 0, mat: 'orange', mirror, nA: 6, line: .7, calm: .8, skin: q => q.row < 360 ? torsoSkin(q.row) : thighSkin(q.row), pts: range(334, 394, 3).map(r => ({ p: side(r), n: [1, 0, .15], w: lerp(5, 3.4, smooth(336, 392, r)), th: .7, row: r })) })
     if (mirror) { const K = table([[0, .078, 345, 2.6], [1, .096, 343, 3.6], [2, .118, 344, 3.8], [3, .140, 349, 4], [4, .158, 356, 4], [5, .168, 364, 3.6], [6, .170, 372, 2.8], [7, .162, 380, .4]])
       b.strand({ id: 0, mat: 'orange', mirror, nA: 8, line: .6, calm: .8, skin: q => torsoSkin(q.row), pts: range(0, 7, .2).map(t => { const [u, r, w0] = K(t), [w, f, k] = torso(r), [x, z] = section(u, w + 1.6, f + 1.6, k + 1.6, 2.2); return { p: [x, Y(r), z], n: [Math.sin(u * 6.28), 0, Math.cos(u * 6.28)], w: w0, th: .6, row: r } }) }) }
     // knee pads: sleeve, orange edge, moulded shield

@@ -14,7 +14,7 @@ function armD(A, x, y, z) { const off = q => (x - q.x) * q.ax + (y - q.y) * q.ay
   const side = g < 1e-4 ? -rs : (g - 1) * g / hyp(e / rs, c / q.rz); return over ? hyp(Math.max(0, side), over) + Math.min(0, side) * 0 : side }
 // K＝兩個形狀相接處抹多圓。腋下也要圓：真人那裡有一片皮膚連著，切成窄縫的話，舉手時沒有皮可以拉，會變成一個台階
 const smin = (a, b, K) => { const h = clamp(.5 + .5 * (b - a) / K); return lerp(b, a, h) - K * h * (1 - h) }
-const LAT = 8, PIT = 6
+const LAT = 8, PIT = 0
 // 輔助骨 pit／brach 的轉動：從鎖骨的方向往上臂轉 w 成，跟遊戲裡的骨頭約束同一個算法。矩陣是 3 欄轉動＋位移
 const JOINT = [50.999,553.984,-9]
 export function partTurn(C, U, w, J = JOINT) {
@@ -26,6 +26,15 @@ export function partTurn(C, U, w, J = JOINT) {
   for (let r = 0; r < 3; r++) O.push(C[r] * J[0] + C[3 + r] * J[1] + C[6 + r] * J[2] + C[9 + r] - O[r] * J[0] - O[3 + r] * J[1] - O[6 + r] * J[2]); return O
 }
 const cache = new Map()
+// 上臂根部 upT0：跟上臂一起舉，但把自轉整個抵掉（真人肩膀根部的皮膚幾乎不跟著自轉）。比賽裡手舉高時自轉中位數 66 度、最多 151 度，照跟的話厚的那面會轉到外側、腋下凸一角
+const AXIS = (a => a.map(v => v / hyp(...a)))([47, -87, -6]), ROLL = 1
+export function rootTurn(C, U, s = 1) {
+  const A = [AXIS[0] * s, AXIS[1], AXIS[2]], J = [JOINT[0] * s, JOINT[1], JOINT[2]], M = []; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) M.push(C[r * 3] * U[c * 3] + C[r * 3 + 1] * U[c * 3 + 1] + C[r * 3 + 2] * U[c * 3 + 2])
+  const tr = M[0] + M[4] + M[8], w = Math.sqrt(Math.max(1e-9, 1 + tr)) / 2, v = [(M[5] - M[7]) / (4 * w), (M[6] - M[2]) / (4 * w), (M[1] - M[3]) / (4 * w)]; let t = 2 * Math.atan2(v[0] * A[0] + v[1] * A[1] + v[2] * A[2], w); if (t > Math.PI) t -= 2 * Math.PI; if (t < -Math.PI) t += 2 * Math.PI; t *= -ROLL
+  const [x, y, z] = A, c = Math.cos(t), n = Math.sin(t), q = 1 - c, T = [q * x * x + c, q * x * y + n * z, q * x * z - n * y, q * x * y - n * z, q * y * y + c, q * y * z + n * x, q * x * z + n * y, q * y * z - n * x, q * z * z + c], O = []
+  for (let a = 0; a < 3; a++) for (let r = 0; r < 3; r++) O.push(U[r] * T[a * 3] + U[3 + r] * T[a * 3 + 1] + U[6 + r] * T[a * 3 + 2])
+  for (let r = 0; r < 3; r++) O.push(U[r] * J[0] + U[3 + r] * J[1] + U[6 + r] * J[2] + U[9 + r] - O[r] * J[0] - O[3 + r] * J[1] - O[6 + r] * J[2]); return O
+}
 // torso／arm 是量好的表；r0～r1 是身體的範圍，rA 是手臂做到哪一列
 function build(T, arm, r0, r1, rA, slim) {
   const A = []; for (let r = 181; r <= rA + 8; r += .75) { const [x, z, rx, rz] = arm(r), x0 = arm(r - 3)[0], x1 = arm(r + 3)[0], k = smooth(188, 202, r), l0 = hyp(x1 - x0, 6); let ax = lerp(.52, (x1 - x0) / l0, k), ay = lerp(-.85, -6 / l0, k); const l = hyp(ax, ay); A.push({ x, y: Y(r), z, rx, rz, ax: ax / l, ay: ay / l, r, fit: lerp(.22, 1, smooth(190, 278, r)) }) }
@@ -56,7 +65,7 @@ function build(T, arm, r0, r1, rA, slim) {
 // 反推跟動比例（Delta Mush 的想法）：每個比賽姿勢先照原本比例彎，再把皮膚抹順、補回原本的起伏，
 //   當成「這個姿勢該長的樣子」，然後替每個點找最接近的骨頭比例。不用人工猜比例
 function refit(M, W0, lock, soft = 260, keep = 6) {
-  const { P, N } = M, n = P.length, BN = ['chest2', 'chest', 'neck', 'clavicleL', 'pitL', 'shoulderL', 'brachL', 'upperArmL', 'upTwL'], nb = BN.length, W = W0.map(o => BN.map(k => o.get(k) || 0)), ok = P.map((p, i) => !lock[i] && N[i].length && W[i].reduce((a, v) => a + v, 0) > .999)
+  const { P, N } = M, n = P.length, BN = ['chest2', 'chest', 'neck', 'clavicleL', 'pitL', 'shoulderL', 'brachL', 'upT0L', 'upperArmL', 'upTwL'], nb = BN.length, W = W0.map(o => BN.map(k => o.get(k) || 0)), ok = P.map((p, i) => !lock[i] && N[i].length && W[i].reduce((a, v) => a + v, 0) > .999)
   const ref = P.map((p, i) => N[i].length ? N[i][0] : i), start = new Int32Array(n + 1), near = []; for (let i = 0; i < n; i++) { start[i] = near.length; near.push(...N[i]) } start[n] = near.length; const nx = Int32Array.from(near)
   const relax = S => { let A = new Float64Array(n * 3), B = new Float64Array(n * 3); for (let i = 0; i < n; i++) for (let e = 0; e < 3; e++) A[i * 3 + e] = B[i * 3 + e] = S[i][e]
     for (let k = 0; k < soft; k++) { for (let i = 0; i < n; i++) { const a = start[i], c = start[i + 1]; if (a === c) continue; let x = 0, y = 0, z = 0; for (let q = a; q < c; q++) { const j = nx[q] * 3; x += A[j]; y += A[j + 1]; z += A[j + 2] } const m = .6 / (c - a), t = i * 3; B[t] = A[t] * .4 + x * m; B[t + 1] = A[t + 1] * .4 + y * m; B[t + 2] = A[t + 2] * .4 + z * m } const T = A; A = B; B = T }
@@ -71,7 +80,7 @@ function refit(M, W0, lock, soft = 260, keep = 6) {
   // 舉手時背闊肌往外展開，把手臂根部和身體側面的落差填成斜坡；手臂根部那側往裡收一點
   const lat = P.map(p => { const r = 746 - p[1], z = Math.exp(-(((p[2] + 5) / 26) ** 2)); return p.m < 0 ? LAT * smooth(32, 47, p[0]) * z * Math.exp(-(((r - 214) / (r < 214 ? 14 : 30)) ** 2)) : -PIT * z * Math.exp(-(((r - 222) / 18) ** 2)) * smooth(66, 52, p[0]) })
   const move = (m, p) => [m[0] * p[0] + m[3] * p[1] + m[6] * p[2] + m[9], m[1] * p[0] + m[4] * p[1] + m[7] * p[2] + m[10], m[2] * p[0] + m[5] * p[1] + m[8] * p[2] + m[11]], A = P.map(() => new Float64Array(nb * nb)), R = P.map(() => new Float64Array(nb))
-  POSES.forEach(o => { const flat = smooth(-.5, .5, -o.upperArmL[4]), imp = 1 + 3 * flat, Mb = BN.map(k => k === 'pitL' ? partTurn(o.clavicleL, o.upperArmL, .25) : k === 'brachL' ? partTurn(o.clavicleL, o.upperArmL, .75) : o[k]), X = P.map(p => Mb.map(m => m ? move(m, p) : [p[0], p[1], p[2]])), Q = P.map((p, i) => { const s = W[i].reduce((a, v) => a + v, 0), q = [0, 0, 0]; for (let b = 0; b < nb; b++) for (let e = 0; e < 3; e++) q[e] += X[i][b][e] * W[i][b]; for (let e = 0; e < 3; e++) q[e] += p[e] * (1 - s); return q }), S = relax(Q)
+  POSES.forEach(o => { const flat = smooth(-.5, .5, -o.upperArmL[4]), imp = 1 + 3 * flat, Mb = BN.map(k => k === 'pitL' ? partTurn(o.clavicleL, o.upperArmL, .25) : k === 'brachL' ? partTurn(o.clavicleL, o.upperArmL, .75) : k === 'upT0L' ? rootTurn(o.clavicleL, o.upperArmL) : o[k]), X = P.map(p => Mb.map(m => m ? move(m, p) : [p[0], p[1], p[2]])), Q = P.map((p, i) => { const s = W[i].reduce((a, v) => a + v, 0), q = [0, 0, 0]; for (let b = 0; b < nb; b++) for (let e = 0; e < 3; e++) q[e] += X[i][b][e] * W[i][b]; for (let e = 0; e < 3; e++) q[e] += p[e] * (1 - s); return q }), S = relax(Q)
     for (let i = 0; i < n; i++) { if (!ok[i]) continue; const F = frame(S, i), h = 1 - .75 * flat * pit[i], g = [0, 1, 2].map(e => S[i][e] + (F[0][e] * dl[i][0] + F[1][e] * dl[i][1] + F[2][e] * dl[i][2]) * h + (e ? 0 : lat[i] * flat))
       for (let a = 0; a < nb; a++) { const xa = sub(X[i][a], P[i]), gg = sub(g, P[i]); R[i][a] += imp * dot(xa, gg); for (let c = 0; c < nb; c++) A[i][a * nb + c] += imp * dot(xa, sub(X[i][c], P[i])) } } })
   // 每個點：非負、加起來是 1，慢慢往目標走；keep 是不要離原本太遠的拉力
@@ -101,10 +110,10 @@ export function weldTorso(b, { torso, arm, r0 = 168, r1 = 332, rA = 244, slim = 
   // 肩膀到腋下不讓影子落上去：這裡彎得最多，影子會碎成一塊一塊像污漬
   const glow = (p, ar) => -1.1 * smooth(36, 44, p[0]) * (p.m > 0 ? smooth(340, 200, ar) : smooth(80, 34, hyp(p[0] - 56, p[1] - Y(212))))
   const mix = (L, k, o) => { for (const [n, v] of L) o.set(n, (o.get(n) || 0) + v * k) }
-  const W0 = P.map((p, i) => { const v = w[i], o = new Map(); if (!used[i]) return o; const S = [skinT(746 - p[1], 0, [p[0], p[1], p[2]]), [['pitL', 1]], mid, [['brachL', 1]], skinA(armRow(p))], k = Math.min(3, Math.floor(v * 4)), t = v * 4 - k; mix(S[k], 1 - t, o); mix(S[k + 1], t, o); return o }) // 身體→四分之一→一半→四分之三→手臂，一級一級接過去
+  const W0 = P.map((p, i) => { const v = w[i], o = new Map(); if (!used[i]) return o; const S = [skinT(746 - p[1], 0, [p[0], p[1], p[2]]), [['pitL', 1]], mid, [['upT0L', 1]], skinA(armRow(p))], k = Math.min(3, Math.floor(v * 4)), t = v * 4 - k; mix(S[k], 1 - t, o); mix(S[k + 1], t, o); return o }) // 身體→四分之一→一半→四分之三→手臂，一級一級接過去
   const lock = P.map((p, i) => hold[i] || 746 - p[1] > 262 || (p.m > 0 && armRow(p) > 238) ? 1 : 0), fit = refit(M, W0, lock)
   for (const mirror of [false, true]) { const s = mirror ? -1 : 1, map = new Map(), side = n => mirror ? n.replace(/L$/, 'R') : n
     const put = (i, kind) => { const k = i * 2 + kind; if (map.has(k)) return map.get(k); const p = P[i], row = 746 - p[1], a = Math.atan2(Math.abs(p[0]) / torso(row)[0], p[2] / (p[2] > 0 ? torso(row)[1] : torso(row)[2])), q = n => Math.sign(n) * Math.abs(n) ** 1.1, u0 = clamp(Math.atan2(q(Math.sin(a)), q(Math.cos(a))) / (Math.PI * 2), 0, .5), u = mirror ? 1 - u0 : u0, ar = armRow(p), o = [...fit[i]].map(([n, e]) => [side(n), e])
-      const h = b.vert([s * p[0], p[1], p[2]], kind ? 'skin' : matT(row), [kind ? ar : row, glow(p, ar), 1 - .97 * Math.max(.57 * smooth(34, 16, hyp(p[0] - 51, p[1] - Y(200))), smooth(30, 14, hyp(p[0] - 52, p[1] - Y(214)))) /* 腋下不描邊：皮膚在這裡摺，線會碎 */], kind ? [0, 0] : extraT(row, u), o); b.n.splice(h * 3, 3, s * p.n[0], p.n[1], p.n[2]); map.set(k, h); return h }
+      const h = b.vert([s * p[0], p[1], p[2]], kind ? 'skin' : matT(row), [kind ? ar : row, glow(p, ar), 1 - .55 * smooth(34, 16, hyp(p[0] - 51, p[1] - Y(200)))], kind ? [0, 0] : extraT(row, u), o); b.n.splice(h * 3, 3, s * p.n[0], p.n[1], p.n[2]); map.set(k, h); return h }
     for (const t of tri) { const kind = (P[t[0]].m + P[t[1]].m + P[t[2]].m) / 3 > 0 ? 1 : 0, [A, B, C] = t.map(i => put(i, kind)); mirror ? b.ix.push(A, C, B) : b.ix.push(A, B, C) } }
 }

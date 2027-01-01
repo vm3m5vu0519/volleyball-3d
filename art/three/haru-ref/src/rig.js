@@ -7,7 +7,7 @@ export const JACKET = { n: 18, rows: [300, 326, 354, 382, 410, 438] }
 const CORE = [['hips', null, 0, 378, 0], ['spine', 'hips', 0, 326, -2], ['spine2', 'spine', 0, 290, -3], ['chest', 'spine2', 0, 252, -4], ['chest2', 'chest', 0, 214, -6], ['neck', 'chest2', 0, 178, -9], ['neck2', 'neck', 0, 167, -8], ['head', 'neck2', 0, 156, -6], ['crown', 'head', 0, 88, -2],
   ['clavicleL', 'chest2', 13, 181, -3], ['shoulderL', 'clavicleL', 51, 192, -9], ['upperArmL', 'clavicleL', 51, 192, -9],
   // 腋下的輔助骨：跟上臂轉四分之一、四分之三（shoulder 轉一半）。手舉高時上臂轉 150 度，只有三級的話每級差 75 度，腋下會擠出台階
-  ['pitL', 'clavicleL', 51, 192, -9], ['brachL', 'clavicleL', 51, 192, -9], ['upTwL', 'upperArmL', 74, 236, -12], ['elbowL', 'upperArmL', 98, 279, -15], ['lowerArmL', 'upperArmL', 98, 279, -15], ['foTw1L', 'lowerArmL', 113, 303, -11], ['foTw2L', 'lowerArmL', 130, 330, -6], ['handL', 'lowerArmL', 143, 351, -3],
+  ['pitL', 'clavicleL', 51, 192, -9], ['brachL', 'clavicleL', 51, 192, -9], ['upT0L', 'upperArmL', 51, 192, -9], ['upTwL', 'upperArmL', 74, 236, -12], ['elbowL', 'upperArmL', 98, 279, -15], ['lowerArmL', 'upperArmL', 98, 279, -15], ['foTw1L', 'lowerArmL', 113, 303, -11], ['foTw2L', 'lowerArmL', 130, 330, -6], ['handL', 'lowerArmL', 143, 351, -3],
   ['hipL', 'hips', 35, 398, 0], ['upperLegL', 'hips', 35, 398, 0], ['kneeL', 'upperLegL', 34, 531, -2], ['lowerLegL', 'upperLegL', 34, 531, -2], ['ankleL', 'lowerLegL', 36, 684, -11], ['footL', 'lowerLegL', 36, 684, -11], ['toeL', 'footL', 39.5, 739, 30]]
 export const HALF = [['shoulder', 'upperArm'], ['elbow', 'lowerArm'], ['hip', 'upperLeg'], ['knee', 'lowerLeg'], ['ankle', 'foot']]
 export function buildRig(shape) {
