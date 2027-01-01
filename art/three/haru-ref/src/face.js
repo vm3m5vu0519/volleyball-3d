@@ -4,7 +4,7 @@ import { ROW0, STEP, HALF_WIDTH, DEPTH } from './face-depth.js'
 // The head sheet is drawn 1/0.208 times larger than the body sheet
 export const S = .208, bodyRow = r => 59.5 + (r - 76) * S
 const low = r => r > 340 ? 340 + (r - 340) * LK.chin : r, FY = r => Y(bodyRow(low(r))), // 下巴：照正面參考圖量的半寬（高度, 半寬），收成尖的
-  CHIN = table([[122, 29.6], [130, 26.4], [138, 22], [145, 17.3], [150, 12], [153, 7.6], [155.5, 3.6], [157, 1.6]]),
+  CHIN = table([[122, 30.2], [130, 28.2], [138, 24.4], [144, 19.8], [149, 14.2], [152.5, 9], [155.3, 4.4], [157, 1.8]]),
   FX = r => { const k = smooth(440, 480, r), j = lerp(1, LK.jaw, smooth(380, 500, r)); return S * (k ? lerp(j, clamp(CHIN(bodyRow(low(r)))[0] / (S * Math.max(hw(r), 1)), .35, 1.1), k) : j) }
 const DZ = 2, MAPW = 352, MAP0 = 230
 // 下巴尖端放圓：最下面一段的半寬照橢圓收，不照原始資料的 V 字
@@ -83,7 +83,7 @@ export function face(b) {
     normalFrom: (p, n) => { const q = [p[0] / 36, (p[1] - Y(108)) / 58, p[2] / 40 * (p[2] > 0 ? LK.flat : 1)], l = Math.hypot(...q), m = q.map((v, i) => v / l * .88 + n[i] * .12), k = Math.hypot(...m); return m.map(v => v / k) } })
   eyes(b, V0, I0)
   // drawn line of the jaw, from under the ear to the chin
-  for (const mirror of [false, true]) b.strand({ id: 0, mat: 'jaw', nA: 5, mirror, line: 0, calm: .9, skin: q => faceSkin(q.r, .25), pts: range(0, 1, .04).map(t => { const r = lerp(468, 528, t), [x, z] = pt(r, .252); return { r, p: [x * FX(r) + .1, FY(r), z * S + DZ], n: [.9, -.35, .1], w: .25 * Math.sin(Math.PI * lerp(.04, .96, t ** .8)), th: .22, row: 0 } }) })
+  for (const mirror of [false, true]) b.strand({ id: 0, mat: 'jaw', nA: 5, mirror, line: 0, calm: .9, skin: q => faceSkin(q.r, .25), pts: range(0, 1, .04).map(t => { const r = lerp(468, 538, t), [x, z] = pt(r, .252); return { r, p: [x * FX(r) + .1, FY(r), z * S + DZ], n: [.9, -.35, .1], w: .25 * Math.sin(Math.PI * lerp(.04, .96, t ** .8)), th: .22, row: 0 } }) })
   // ear: helix, inner fold and concha
   const E = table([[0, 1, 31, 0], [.16, 1.06, 36.2, 0], [.30, .98, 38.3, 0], [.42, .86, 37.6, .3], [.52, .76, 35.6, .75], [.64, .62, 36.6, 0], [.76, .46, 35.2, .8], [.9, .22, 33.6, .9], [1, .02, 33.2, .9]])
   for (const mirror of [false, true]) b.loft({ ts: range(0, 1, .04), nA: 30, mirror, bands: [[-1, 'skin']], line: t => t < .35 ? .9 : 0, shade: t => E(t)[2], skin: () => [['head', 1]],
