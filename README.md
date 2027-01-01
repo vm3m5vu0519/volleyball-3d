@@ -34,7 +34,7 @@
 | `net/server.js` | 多人連線伺服器（Node 18＋，不需要套件） |
 | `skins/` | 內建角色（VRM，副檔名 .vrm.wasm 只是為了讓網頁伺服器能傳送） |
 | `pose/` | 動作擷取用的 MediaPipe Pose 模型 |
-| `tools/` | `vrmshrink.py`、`make_offline.py`（離線包）、`check-layers.mjs`（分層檢查）、`refactor/`（這次重構用的轉換工具） |
+| `tools/` | `vrmshrink.py`、`make_offline.py`（離線包）、`check-layers.mjs`（分層檢查）、`refactor/relink.mjs`（分層檢查用的模組讀取工具） |
 | `tests/node/` | 行為比對器（見下方） |
 | `tests/*.py` | 舊的 Playwright 測試（Python） |
 | `docs/ARCHITECTURE.md` | 架構設計 |

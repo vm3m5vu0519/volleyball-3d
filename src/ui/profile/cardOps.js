@@ -19,7 +19,6 @@ export function toggle(sid){const pf=profCur(),s=TS[sid];if(!pf||!s)return{ok:fa
   else if(lo.pas.includes(sid)){lo.pas=lo.pas.filter(x=>x!==sid);msg=`拿下「${s.name}」`;}
   else{if(lo.pas.length>=C.pas)return{ok:false,full:1,msg:''};lo.pas.push(sid);msg=`帶上「${s.name}」`;}
   pf.sets[pf.set]=lo;profSave();return{ok:true,msg};}
-export function unequip(sid){const pf=profCur();if(!pf)return;const lo=loOf(pf);if(lo.act2===sid)delete lo.act2;lo.pas=lo.pas.filter(x=>x!==sid);pf.sets[pf.set]=lo;profSave();}
 // 換卡：把 oldId 那一格換成 newId（同一種才能換）
 export function swapIn(newId,oldId){const pf=profCur(),a=TS[newId],b=TS[oldId];if(!pf||!a||!b||!!a.act!==!!b.act)return'';const lo=loOf(pf);if(isOn(lo,newId)||!isOn(lo,oldId))return'';
   if(lo.act===oldId)lo.act=newId;else if(lo.act2===oldId)lo.act2=newId;else lo.pas=lo.pas.map(x=>x===oldId?newId:x);

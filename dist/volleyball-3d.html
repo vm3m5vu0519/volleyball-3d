@@ -5558,7 +5558,6 @@ var OPP_JERSEY = { base: "T", side: "D", sleeve: "D", trim: "#ffffff", num: "#ff
 var TEMP_SKINS = [
   { id: "b-t-haru", name: "晴（暫時版）", url: "skins/_temp/haru_up.vrm.wasm", lod: 1, wear: { coat: 0 }, credit: "原創角色「晴」（同事最新版原樣，暫時版，尚未定案；與同事合作）", temp: 1 },
   { id: "b-t-haru-coat", name: "晴・外套（暫時版）", of: "b-t-haru", credit: "原創角色「晴」（同事最新版原樣，暫時版，尚未定案；與同事合作）", temp: 1 },
-  { id: "b-t-haru2", name: "晴・照新圖（暫時版）", url: "skins/_temp/haru_m1.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "oh1", credit: "原創角色「晴」（臉和身體：同事 2026-12-29 版用編輯器調整，頭髮：同事 three.js 版修改，暫時版，尚未定案；與同事合作）", temp: 1, tall: 1.65 },
   { id: "b-t-ran", name: "嵐（暫時版）", url: "skins/_temp/ran_n1.vrm.wasm", lod: 1, wear: { coat: 0 }, ch: "mb3", credit: "原創角色「嵐」（暫時版，尚未定案）；臉以 VRM1_Constraint_Twist_Sample © pixiv Inc.（VRM Public License 1.0）為底修改", temp: 1, cap: "#2f2d36", tall: 1.86 },
   { id: "b-t-ran-coat", name: "嵐・綁外套（暫時版）", of: "b-t-ran", credit: "原創角色「嵐」（暫時版，尚未定案）；臉以 VRM1_Constraint_Twist_Sample © pixiv Inc.（VRM Public License 1.0）為底修改", temp: 1, tall: 1.86 },
   { id: "b-t-mio", name: "澪（暫時版）", url: "skins/_temp/mio_t5.vrm.wasm", lod: 1, credit: "原創角色「澪」（暫時版，尚未定案）；臉以 VRM1_Constraint_Twist_Sample © pixiv Inc.（VRM Public License 1.0）為底修改", temp: 1, tall: 1.83 },
@@ -17747,15 +17746,6 @@ function toggle(sid) {
   profSave();
   return { ok: true, msg };
 }
-function unequip(sid) {
-  const pf = profCur();
-  if (!pf) return;
-  const lo = loOf(pf);
-  if (lo.act2 === sid) delete lo.act2;
-  lo.pas = lo.pas.filter((x) => x !== sid);
-  pf.sets[pf.set] = lo;
-  profSave();
-}
 function swapIn(newId, oldId) {
   const pf = profCur(), a = TS[newId], b = TS[oldId];
   if (!pf || !a || !b || !!a.act !== !!b.act) return "";
@@ -17925,7 +17915,6 @@ var CD = {
   streak: "連續發球",
   fresh: "這一輪第一發"
 }, CN2 = { long: "來回還不多時", tempo: "舉高球", quick: "不是快攻", back: "前排起跳", ks: "跳發、跳飄", deepD: "不在後場時", early: "過了開局後", first: "第一球不是你接的", apex: "沒碰在最高點", vsq: "對方不打快攻", bump: "上手舉球" };
-var COND_SHORT = CD;
 var cond = (L) => (L || []).map((c) => c[0] === "!" ? CN2[c.slice(1)] || "不是" + CD[c.slice(1)] : CD[c]).join("、");
 var WS = { me: "你", mates: "每位隊友", setter: "舉球員", hitter: "攻手", low: "最累的隊友", foe: "對手", foes: "每個對手", fset: "對方舉球員", fsrv: "對方發球的人", next: "下一個隊友" };
 var wh = (w) => ({ used: "做完後", win: "得分後", lose: "丟分後", ast: "隊友打下你舉的球後", dug: "被接起來後", blkd: "被攔到後" })[w] || WHEN[w].t.replace(/（.*?）/g, "").replace(/之後$/, "後");
@@ -18085,7 +18074,6 @@ function pickAll(ch) {
   }
   return M2;
 }
-var cardIconName = (s) => (PICK[s.ch] || pickAll(s.ch))[s.id];
 function cardIcon(s) {
   return EMB[(PICK[s.ch] || pickAll(s.ch))[s.id]] || EMB.star;
 }
@@ -27476,7 +27464,7 @@ function vrmSetup(R5, m, src) {
     for (let i = 0; i < js.length - 1; i++) {
       const x = js[i], b = N[x.node], t = N[js[i + 1].node];
       if (!b || !t) continue;
-      out2.springs.push({ b, tail: t, st: x.stiffness ?? 1, gp: x.gravityPower ?? 0, gd: new TH.Vector3(...x.gravityDir || [0, -1, 0]), dr: x.dragForce ?? 0.5, hit, gr: gk ? (out2.grp || (out2.grp = {}))[gk + i] || (out2.grp[gk + i] = { i, m: [] }) : null, r0: b.quaternion.clone(), lim: s.extras && s.extras.limit || 0.6, push: s.extras && s.extras.push || 0.7, hr: /^Coat_js\d/.test(b.name) ? (x.hitRadius || 0) * [0, 0.45, 0.7][Math.min(2, i)] : 0, leg: i < 2 && s.extras && s.extras.leg && LG[0] && LG[1] ? { w: s.extras.leg, k: i ? 0.65 : 0.35 } : null, ax: null, len: 0, cur: null, prev: null });
+      out2.springs.push({ b, tail: t, st: x.stiffness ?? 1, gp: x.gravityPower ?? 0, gd: new TH.Vector3(...x.gravityDir || [0, -1, 0]), dr: x.dragForce ?? 0.5, hit, gr: gk ? (out2.grp || (out2.grp = {}))[gk + i] || (out2.grp[gk + i] = { i, m: [] }) : null, r0: b.quaternion.clone(), lim: s.extras && s.extras.limit || 0.6, push: s.extras && s.extras.push || 0.7, no: s.extras && s.extras.out ? new TH.Vector3(...s.extras.out) : null, hr: /^Coat_js\d/.test(b.name) ? (x.hitRadius || 0) * [0, 0.45, 0.7][Math.min(2, i)] : 0, leg: i < 2 && s.extras && s.extras.leg && LG[0] && LG[1] ? { w: s.extras.leg, k: i ? 0.65 : 0.35 } : null, ax: null, len: 0, cur: null, prev: null });
     }
   });
   const sa = ex.VRM && ex.VRM.secondaryAnimation;
@@ -27566,6 +27554,7 @@ function applySprings(V4, dt) {
     const next2 = s.cur.clone().add(_i).add(stiff).addScaledVector(s.gd, s.gp * f2);
     next2.sub(VX.v1).normalize();
     bend(next2, s, s.lim || 0.6);
+    if (s.no) outOnly(next2, s);
     if (s.nb && s.nb.length) {
       VX.v4.set(0, 0, 0, 0);
       for (const e of s.nb) {
@@ -27582,6 +27571,7 @@ function applySprings(V4, dt) {
       VX.q5.copy(VX.q1).invert();
       next2.applyQuaternion(VX.q5).applyQuaternion(VX.q3).applyQuaternion(VX.q1);
       bend(next2, s, s.lim);
+      if (s.no) outOnly(next2, s);
     }
     next2.multiplyScalar(len).add(VX.v1);
     if (s.hit) for (const c of V4.cols) {
@@ -27636,6 +27626,10 @@ function legSwing(V4, g2) {
 function bend(d, s, lim) {
   const rd = VX.v3.copy(s.ax).applyQuaternion(VX.q2), a = d.angleTo(rd);
   if (a > lim) d.lerp(rd, 1 - lim / a).normalize();
+}
+function outOnly(d, s) {
+  const n = VX.v2.copy(s.no).applyQuaternion(VX.q2), k = d.dot(n) - VX.v3.copy(s.ax).applyQuaternion(VX.q2).dot(n);
+  if (k < -0.015) d.addScaledVector(n, -0.015 - k).normalize();
 }
 function link(s, m) {
   const at = (x) => x.home || (x.home = restAt(x.b));
@@ -30206,12 +30200,6 @@ function castAux(R5) {
     B2["shoulder" + s].updateWorldMatrix(false, true);
   }
 }
-function castPlay(R5, k, t) {
-  const Y = R5.glb.body, C2 = castSetup(R5, Y);
-  if (!C2) return false;
-  caWrite(Y, C2, castPose(BODY_CLIPS[k], t), 0);
-  return true;
-}
 function castLoco(Y, R5, sp2, dt, Kw, old) {
   const v0 = sp2 / Kw, v = Y.lv = Y.lv === void 0 || Y.lt === 0 ? v0 : lerp(Y.lv, v0, 1 - Math.exp(-dt * 12)), w = BODY_CLIPS.walk, r = BODY_CLIPS.run, k0 = bmSmooth(420, 900, v0), k = Y.lk = Y.lt === 0 || Y.lk === void 0 ? k0 : lerp(Y.lk, k0, 1 - Math.exp(-dt * 5)), len = lerp(w.len, r.len, k);
   if (!Y.lt && Y.st.fD) Y.ph = bmBestPhase(Y.st.fD, k);
@@ -30235,7 +30223,6 @@ function castLoco(Y, R5, sp2, dt, Kw, old) {
 }
 var caReady = () => castPose(BODY_CLIPS.bump, Math.max(0, BODY_CLIPS.bump.key - 0.42));
 var caLift = (c, t) => c.up !== void 0 && c.down !== void 0 && t > c.up && t < c.down ? 0.5 * 9.81 * CAST_PX * (t - c.up) * (c.down - t) : 0;
-var caDown = (q3, y) => ({ ...q3, hp: [q3.hp[0], q3.hp[1] - y, q3.hp[2]] });
 var CA_F65 = new Float32Array(65);
 var caOld = (p) => {
   let n = 0;
@@ -31616,7 +31603,22 @@ function plainTex(sc2) {
 }
 async function loadBuiltins() {
   for (const r of SK_ROLES) if (OFF_COURT.includes(prep.skins[r]) && !(prep.skinPin && prep.skinPin[r]) && CHAR_SKIN[prep.chars[r]]) prep.skins[r] = CHAR_SKIN[prep.chars[r]];
+  const gone = (id) => id && /^b-(?!x-)/.test(id) && ![...BUILTIN, ...TEMP_SKINS].some((b) => b.id === id);
+  let fix = 0;
+  for (const r of SK_ROLES) if (gone(prep.skins[r])) {
+    prep.skins[r] = CHAR_SKIN[prep.chars[r]];
+    if (prep.skinPin) delete prep.skinPin[r];
+    fix = 1;
+  }
   for (const b of TEMP_SKINS) if (b.ch) wearChar(b);
+  if (fix) savePrep();
+  setTimeout(() => {
+    const q3 = profCur();
+    if (q3 && gone(q3.skin)) {
+      delete q3.skin;
+      profSave();
+    }
+  });
   const pf = profCur(), use = new Set([pf && (pf.skin || CHAR_SKIN[pf.look]), prep.skins[prep.role], ...Object.values(prep.skins || {}), ...SK_ROLES.map(mateSkin), ...Object.values(OPP_SKIN)].filter((id) => [...BUILTIN, ...TEMP_SKINS].some((b) => b.id === id))), Q3 = [...use], rank = (b) => {
     const i = Q3.indexOf(b.id);
     return i < 0 ? 99 : i;

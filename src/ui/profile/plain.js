@@ -34,7 +34,6 @@ const CD={behind:'落後時',behind3:'落後 3 分以上',ahead:'領先時',ahea
   jset:'跳起來舉',tomb:'舉給中間手',towing:'舉給兩邊攻手',diff:'換人舉',again:'連續舉同一人',toback:'舉到背後',tempo:'舉快球',bump:'低手舉球',tofoe:'對方先跳起來攔',
   solo:'一個人攔',duo:'兩個人攔',vsq:'對方打快攻',vsw:'對方從兩邊打',vst:'對方吊球',apex:'最高點碰到球',again2:'對上剛得分的人',kj:'跳發',kf:'跳飄',ks:'站飄、平飄',streak:'連續發球',fresh:'這一輪第一發'},
   CN={long:'來回還不多時',tempo:'舉高球',quick:'不是快攻',back:'前排起跳',ks:'跳發、跳飄',deepD:'不在後場時',early:'過了開局後',first:'第一球不是你接的',apex:'沒碰在最高點',vsq:'對方不打快攻',bump:'上手舉球'};
-export const COND_SHORT=CD;
 const cond=L=>(L||[]).map(c=>c[0]==='!'?CN[c.slice(1)]||'不是'+CD[c.slice(1)]:CD[c]).join('、');
 const WS={me:'你',mates:'每位隊友',setter:'舉球員',hitter:'攻手',low:'最累的隊友',foe:'對手',foes:'每個對手',fset:'對方舉球員',fsrv:'對方發球的人',next:'下一個隊友'};
 const wh=w=>({used:'做完後',win:'得分後',lose:'丟分後',ast:'隊友打下你舉的球後',dug:'被接起來後',blkd:'被攔到後'})[w]||WHEN[w].t.replace(/（.*?）/g,'').replace(/之後$/,'後');

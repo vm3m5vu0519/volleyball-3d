@@ -97,8 +97,6 @@ function caLand(C,lf){const{S,B}=C;S.hips.updateMatrixWorld(true);let lo=0;for(c
 const CA_ARM=['clavicle','upperArm','lowerArm','hand'];
 export function castAux(R){const Y=R.glb&&R.glb.body,C=Y&&castSetup(R,Y);if(!C||!C.B.shoulderL)return;const{S,B}=C;for(const s of'LR')for(const k of CA_ARM)S[k+s].quaternion.copy(B[k+s].quaternion);castUp().helpers(C.rig);
   for(const s of'LR'){B['shoulder'+s].quaternion.copy(S['shoulder'+s].quaternion);if(C.real){const k='scapula'+s;B[k].quaternion.copy(S[k].quaternion);B[k].position.copy(S[k].position).multiplyScalar(C.k);B[k].updateWorldMatrix(false,true);}B['shoulder'+s].updateWorldMatrix(false,true);}}
-// 不經過比賽、直接擺某一段的某一刻（測試、預覽用）
-export function castPlay(R,k,t){const Y=R.glb.body,C=castSetup(R,Y);if(!C)return false;caWrite(Y,C,castPose(BODY_CLIPS[k],t),0);return true;}
 
 // ---- 走路、跑步：同一個步伐進度，兩段照速度混
 function castLoco(Y,R,sp,dt,Kw,old){const v0=sp/Kw,v=Y.lv=Y.lv===undefined||Y.lt===0?v0:lerp(Y.lv,v0,1-Math.exp(-dt*12)),w=BODY_CLIPS.walk,r=BODY_CLIPS.run,k0=bmSmooth(420,900,v0),k=Y.lk=Y.lt===0||Y.lk===undefined?k0:lerp(Y.lk,k0,1-Math.exp(-dt*5)),len=lerp(w.len,r.len,k);
@@ -109,7 +107,6 @@ function castLoco(Y,R,sp,dt,Kw,old){const v0=sp/Kw,v=Y.lv=Y.lv===undefined||Y.lt
   return bmSteer(o,R.ga||0);}
 const caReady=()=>castPose(BODY_CLIPS.bump,Math.max(0,BODY_CLIPS.bump.key-.42));   // 他墊球片段裡蹲低等球的那一刻
 const caLift=(c,t)=>c.up!==undefined&&c.down!==undefined&&t>c.up&&t<c.down?.5*9.81*CAST_PX*(t-c.up)*(c.down-t):0;
-const caDown=(q,y)=>({...q,hp:[q.hp[0],q.hp[1]-y,q.hp[2]]});
 const CA_F65=new Float32Array(65);
 const caOld=p=>{let n=0;for(const k of['hp','hq','cq','nq'])for(const v of p[k])CA_F65[n++]=v;for(const s of'LR'){const g=p[s];for(const k of['w','e','d','n','b','fq','k'])for(const v of g[k])CA_F65[n++]=v;CA_F65[n++]=g.curl;CA_F65[n++]=g.fan;CA_F65[n++]=g.pt;}return CA_F65;};
 const CA_DIVE={sampleBody:castPose,mixBody:castMix,mirrorBody:castMirror,crouch:(q,k)=>{const r=caReady();return castMix(q,{...r,L:{...r.L,b:q.L.b,fq:q.L.fq},R:{...r.R,b:q.R.b,fq:q.R.fq}},clamp(k*.55,0,1));}};

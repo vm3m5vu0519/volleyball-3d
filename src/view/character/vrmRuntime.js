@@ -25,7 +25,7 @@ export function vrmSetup(R,m,src){
   const LG=['J_Bip_L_UpperLeg','J_Bip_R_UpperLeg'].map(n=>Object.values(N).find(b=>b&&b.name===n));out.legs=LG[0]&&LG[1]?LG.map(b=>({b,r:b.quaternion.clone().invert(),d:new TH.Vector3()})):null;
   if(sb&&sb.springs)sb.springs.forEach(s=>{const hit=!!(out.cols&&s.colliderGroups);const js=s.joints||[];const bones=js.map(x=>N[x.node]),gk=ex.VB_cel&&bones[0]&&bones[0].parent&&/^Kami_(?!ahoge)/.test(bones[0].name)?bones[0].parent.uuid:null;
     for(let i=0;i<js.length-1;i++){const x=js[i],b=N[x.node],t=N[js[i+1].node];if(!b||!t)continue;
-      out.springs.push({b,tail:t,st:x.stiffness??1,gp:x.gravityPower??0,gd:new TH.Vector3(...(x.gravityDir||[0,-1,0])),dr:x.dragForce??.5,hit,gr:gk?((out.grp||(out.grp={}))[gk+i]||(out.grp[gk+i]={i,m:[]})):null,r0:b.quaternion.clone(),lim:s.extras&&s.extras.limit||.6,push:s.extras&&s.extras.push||.7,hr:/^Coat_js\d/.test(b.name)?(x.hitRadius||0)*[0,.45,.7][Math.min(2,i)]:0,leg:i<2&&s.extras&&s.extras.leg&&LG[0]&&LG[1]?{w:s.extras.leg,k:i?.65:.35}:null,ax:null,len:0,cur:null,prev:null});}});
+      out.springs.push({b,tail:t,st:x.stiffness??1,gp:x.gravityPower??0,gd:new TH.Vector3(...(x.gravityDir||[0,-1,0])),dr:x.dragForce??.5,hit,gr:gk?((out.grp||(out.grp={}))[gk+i]||(out.grp[gk+i]={i,m:[]})):null,r0:b.quaternion.clone(),lim:s.extras&&s.extras.limit||.6,push:s.extras&&s.extras.push||.7,no:s.extras&&s.extras.out?new TH.Vector3(...s.extras.out):null,hr:/^Coat_js\d/.test(b.name)?(x.hitRadius||0)*[0,.45,.7][Math.min(2,i)]:0,leg:i<2&&s.extras&&s.extras.leg&&LG[0]&&LG[1]?{w:s.extras.leg,k:i?.65:.35}:null,ax:null,len:0,cur:null,prev:null});}});
   const sa=ex.VRM&&ex.VRM.secondaryAnimation;
   if(sa&&sa.boneGroups)sa.boneGroups.forEach(g=>{const gd=g.gravityDir||{x:0,y:-1,z:0},p={st:g.stiffiness??g.stiffness??1,gp:g.gravityPower??0,gd:[gd.x,gd.y,gd.z],dr:g.dragForce??.4};
     (g.bones||[]).forEach(ri=>{const root=N[ri];if(!root)return;root.traverse(b=>{if(!b.isBone)return;const t=b.children.find(c=>c.isBone)||null;
@@ -51,12 +51,12 @@ export function applySprings(V,dt){dt=Math.min(dt,1/30);if(dt<=0)return;const f6
     const stiff=VX.v3.copy(s.ax).applyQuaternion(VX.q2).multiplyScalar(Math.max(1.2,s.st)*1.6*f2);
     const next=s.cur.clone().add(_i).add(stiff).addScaledVector(s.gd,s.gp*f2);
     // 限制最多偏離原本方向 35 度，頭髮不會被甩成水平（模型可以自己指定更小的，節數多的長髮才不會整把炸開）
-    next.sub(VX.v1).normalize();bend(next,s,s.lim||.6);
+    next.sub(VX.v1).normalize();bend(next,s,s.lim||.6);if(s.no)outOnly(next,s);
     // 長髮一束一串骨頭：每一束只跟旁邊幾束互相牽動（只補上一格「鄰居跟自己的差」，整把一起動的部分不會被拖慢），髮根牽得緊、髮尾放得開。
     // 要在擋身體之前做：先擋再牽動的話，會被鄰居拉回身體裡
     if(s.nb&&s.nb.length){VX.v4.set(0,0,0,0);for(const e of s.nb){const p=e.s.old;VX.v4.x+=p.x*e.w;VX.v4.y+=p.y*e.w;VX.v4.z+=p.z*e.w;VX.v4.w+=p.w*e.w;}
       VX.q4.set(VX.v4.x,VX.v4.y,VX.v4.z,VX.v4.w).normalize().multiply(VX.q5.copy(s.old).invert());if(VX.q4.w<0)VX.q4.set(-VX.q4.x,-VX.q4.y,-VX.q4.z,-VX.q4.w);
-      /* 跟鄰居最多差幾度：髮根 2 度、越往髮尾越多。沒有上限的話甩大動作時一束一束散開像觸手，束跟束中間的面也會被拉開 */const df=2*Math.acos(Math.min(1,VX.q4.w)),mx=(2+1.6*s.gr.i)*Math.PI/180;VX.q3.identity().slerp(VX.q4,Math.max(s.gr.i<4?.62:.62-.1*(s.gr.i-3),df>mx?1-mx/df:0));VX.q5.copy(VX.q1).invert();next.applyQuaternion(VX.q5).applyQuaternion(VX.q3).applyQuaternion(VX.q1);bend(next,s,s.lim);}   /* 牽動完一定要再限制一次：不然兩束互相拉，角度每格放大，17 度的上限會轉到 127 度（晴的側髮橫在臉前就是這樣） */
+      /* 跟鄰居最多差幾度：髮根 2 度、越往髮尾越多。沒有上限的話甩大動作時一束一束散開像觸手，束跟束中間的面也會被拉開 */const df=2*Math.acos(Math.min(1,VX.q4.w)),mx=(2+1.6*s.gr.i)*Math.PI/180;VX.q3.identity().slerp(VX.q4,Math.max(s.gr.i<4?.62:.62-.1*(s.gr.i-3),df>mx?1-mx/df:0));VX.q5.copy(VX.q1).invert();next.applyQuaternion(VX.q5).applyQuaternion(VX.q3).applyQuaternion(VX.q1);bend(next,s,s.lim);if(s.no)outOnly(next,s);}   /* 牽動完一定要再限制一次：不然兩束互相拉，角度每格放大，17 度的上限會轉到 127 度（晴的側髮橫在臉前就是這樣） */
     next.multiplyScalar(len).add(VX.v1);
     if(s.hit)for(const c of V.cols){const d=VX.v2.copy(c.z).sub(c.a),L=d.lengthSq(),k=L>1e-10?Math.max(0,Math.min(1,VX.v3.copy(next).sub(c.a).dot(d)/L)):0;d.multiplyScalar(k).add(c.a);VX.v3.copy(next).sub(d);const m=VX.v3.length(),R=(c.r+(s.hr||0))*ws;if(m<R&&m>1e-6){next.addScaledVector(VX.v3,(R-m)/m);next.sub(VX.v1).normalize().multiplyScalar(len).add(VX.v1);}}
     if(s.hit){next.sub(VX.v1).normalize();bend(next,s,s.lim+s.push);next.multiplyScalar(len).add(VX.v1);}   // 被身體推開最多再多幾度：模型自己可以寫（extras.push），沒寫是 40 度
@@ -71,6 +71,8 @@ function legSwing(V,g){if(!LS1){LS1=new TH.Vector3();LS2=new TH.Vector3();}const
   LS2.set(D[0],-1+D[1],D[2]).normalize();return VX.q3.setFromUnitVectors(o,LS2);}
 // 方向 d（單位向量）最多偏離原本方向 lim；VX.q2＝骨頭原本的世界旋轉
 function bend(d,s,lim){const rd=VX.v3.copy(s.ax).applyQuaternion(VX.q2),a=d.angleTo(rd);if(a>lim)d.lerp(rd,1-lim/a).normalize();}
+// 外層頭髮不往頭的方向塌（模型自己寫 extras.out＝這一束朝外的方向）：往外、往旁邊照樣甩，往內最多約 1 度，內層才不會從外層穿出來
+function outOnly(d,s){const n=VX.v2.copy(s.no).applyQuaternion(VX.q2),k=d.dot(n)-VX.v3.copy(s.ax).applyQuaternion(VX.q2).dot(n);if(k<-.015)d.addScaledVector(n,-.015-k).normalize();}
 // 找相鄰的髮束：照原始姿勢的距離給權重，太遠的不算
 function link(s,m){const at=x=>x.home||(x.home=restAt(x.b));const a=at(s),D=m.filter(x=>x!==s).map(x=>({s:x,d:at(x).distanceTo(a)})).sort((p,q)=>p.d-q.d).slice(0,4),k=(D[1]||D[0]||{d:1}).d||1e-3;
   s.nb=D.map(e=>({s:e.s,w:Math.exp(-((e.d/k)**2)*.7)}));}

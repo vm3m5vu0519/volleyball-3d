@@ -18,7 +18,7 @@ import { kitDress } from './dress.js';
 import { jerseyDress, mouthOf } from './jersey.js';
 import { TH } from '../renderer.js';
 import { hairCut, tailDress } from './tails.js';
-import { profCur } from '../../model/profile.js';
+import { profCur, profSave } from '../../model/profile.js';
 
 // 模型存在瀏覽器的 IndexedDB（檔案太大放不進 localStorage），不會上傳到任何地方。
 // 骨架對應：VRM 自帶的人形對照表 → Mixamo／Unreal／VRoid 常見命名 → 關鍵字猜測。
@@ -57,7 +57,10 @@ function wearChar(b){ORIG_CH[b.ch]=b.id;if(+S.roster!==0&&XIDS.length)return;CHA
 // 內建的範例角色：這個遊戲的畫面不做亮度轉換，貼圖照原色讀，才不會偏深偏橘。玩家自己上傳的不動（他看慣的樣子）
 function plainTex(sc){sc.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))for(const t of[m.map,m.emissiveMap])if(t&&t.encoding!==TH.LinearEncoding){t.encoding=TH.LinearEncoding;t.needsUpdate=true;}});}
 export async function loadBuiltins(){for(const r of SK_ROLES)if(OFF_COURT.includes(prep.skins[r])&&!(prep.skinPin&&prep.skinPin[r])&&CHAR_SKIN[prep.chars[r]])prep.skins[r]=CHAR_SKIN[prep.chars[r]];   /* 以前存的預設是洋裝、便服的那幾位：換成現在的對應（自己指定過的不動） */
+  /* 存檔指定的內建外觀已經從遊戲移除：換回這位球員現在的外觀（伺服器額外角色 b-x- 晚點才載，不算） */
+  const gone=id=>id&&/^b-(?!x-)/.test(id)&&![...BUILTIN,...TEMP_SKINS].some(b=>b.id===id);let fix=0;for(const r of SK_ROLES)if(gone(prep.skins[r])){prep.skins[r]=CHAR_SKIN[prep.chars[r]];if(prep.skinPin)delete prep.skinPin[r];fix=1;}
   for(const b of TEMP_SKINS)if(b.ch)wearChar(b);
+  if(fix)savePrep();setTimeout(()=>{const q=profCur();if(q&&gone(q.skin)){delete q.skin;profSave();}});   // 角色檔案在這之後才讀進來
   const pf=profCur(),use=new Set([pf&&(pf.skin||CHAR_SKIN[pf.look]),prep.skins[prep.role],...Object.values(prep.skins||{}),...SK_ROLES.map(mateSkin),...Object.values(OPP_SKIN)].filter(id=>[...BUILTIN,...TEMP_SKINS].some(b=>b.id===id))),Q=[...use],rank=b=>{const i=Q.indexOf(b.id);return i<0?99:i;},L=[...BUILTIN,...TEMP_SKINS].sort((a,b)=>rank(a)-rank(b));   // 自己先載，再來是隊友、對手，其他的最後
   let up=0;for(const b of L){if(window.__skinOnlyUsed&&!use.has(b.id))continue;try{const s=await loadOne(b);s.builtin=1;s.credit=b.credit;if(b.flatHair)s.flatHair=1;if(b.tall)s.tall=b.tall;if(b.temp)s.temp=1;if(b.opp)s.opp=1;for(const k of['hair','eye','acc','iris','ahoge','cap','smile','jersey','mouth'])if(b[k]!=null)s[k]=b[k];if(!b.of&&!TEMP_SKINS.includes(b)&&s.gltf){plainTex(s.gltf.scene);s.plain=1;if(!s.mouth){const L=[];s.gltf.scene.traverse(o=>{if(o.isMesh&&o.geometry.index)L.push(o);});s.mouth=mouthOf(L);}}if(b.cut&&s.gltf)s.gltf=hairCut(s.gltf,...b.cut);if(b.jersey&&s.gltf)s.gltf=jerseyDress(s.gltf,b);if(b.tails&&s.gltf)s.gltf=tailDress(s.gltf,b.tails);/* 清單裡標了 flatHair 的角色：頭髮用自己的顏色、不算光不描邊（見 rig.js） */if(!s.gltf)throw 0;SKINS[b.id]=s;}catch(e){if(b.ch)dropChar(b,use);else use.delete(b.id);}
     // 場上用到的角色都載好就先換上，其他角色在背景慢慢載

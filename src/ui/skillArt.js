@@ -58,7 +58,6 @@ const icons=s=>{const L=[];for(const e in s.ev||{})for(const k in s.ev[e]){const
 const PICK={};
 function pickAll(ch){const M=PICK[ch]={},used={},kit=(SKSETS[ch]?SKSETS[ch].kits:[]).flatMap(k=>k.ids),L=SKC[ch],ord=[...new Set(kit.map(n=>L[n-1]).filter(Boolean).concat(L))];
   for(const s of ord){let b='star',bc=1e9;icons(s).forEach((k,i)=>{const c=(used[k]|0)+i*.75;if(c<bc){bc=c;b=k;}});used[b]=(used[b]|0)+1;M[s.id]=b;}return M;}
-export const cardIconName=s=>(PICK[s.ch]||pickAll(s.ch))[s.id];
 export function cardIcon(s){return EMB[(PICK[s.ch]||pickAll(s.ch))[s.id]]||EMB.star;}
 // 卡片的代表色：主動技能自己的顏色；對策用它剋的第一個特質的顏色；其他用分支的顏色
 export function cardCol(s){if(s.col)return s.col;if(s.br==='cnt'){const t=Object.keys(TRAITS).find(k=>TRAITS[k].counter.includes(s.id));if(t)return TRAITS[t].col;}return(TB.find(b=>b.id===s.br)||{}).col||'#ffd23f';}
