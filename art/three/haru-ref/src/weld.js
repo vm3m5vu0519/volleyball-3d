@@ -38,7 +38,7 @@ function build(T, arm, r0, r1, rA, slim) {
   // 手臂做到 rA 為止，下面接原本的手臂
   const arms = P.map(p => p.m > 0), D = P.map((p, i) => arms[i] ? endD(p[0], p[1]) : -99), tri = Q.filter(t => t.every(i => D[i] < 1.5)), N = P.map(() => new Set())
   for (const t of tri) for (let e = 0; e < 3; e++) { N[t[e]].add(t[(e + 1) % 3]); N[t[e]].add(t[(e + 2) % 3]) }
-  for (let k = 0; k < 12; k++) { const S = P.map((p, i) => { const n = [...p.n]; for (const j of N[i]) for (let e = 0; e < 3; e++) n[e] += P[j].n[e] * .7; if (p[3] === 0) n[0] = 0; const l = hyp(...n) || 1; return n.map(v => v / l) }); P.forEach((p, i) => { p.n = S[i] }) }
+  for (let k = 0; k < 24; k++) { const S = P.map((p, i) => { const n = [...p.n]; for (const j of N[i]) for (let e = 0; e < 3; e++) n[e] += P[j].n[e] * .7; if (p[3] === 0) n[0] = 0; const l = hyp(...n) || 1; return n.map(v => v / l) }); P.forEach((p, i) => { p.n = S[i] }) }
   return { P, tri, N: N.map(s => [...s]), yTop, yLow }
 }
 // skinT(row, u, p)、skinA(row)：身體和手臂各自的跟動；mid：兩邊交接處跟的骨頭
@@ -46,7 +46,8 @@ export function weldTorso(b, { torso, arm, r0 = 168, r1 = 332, rA = 244, slim = 
   const key = [r0, r1, rA, slim].join(), M = cache.get(key) || build(torso, arm, r0, r1, rA, slim); cache.set(key, M)
   const { P, tri, N } = M, used = new Uint8Array(P.length); for (const t of tri) for (const i of t) used[i] = 1
   // 跟誰動：先照離誰近分，再沿著皮膚抹開，腋下和肩頭才會平均拉開
-  let w = P.map(p => smooth(-width, width, p.m)); const hold = P.map(p => p[1] >= M.yTop - .1 || p[1] <= M.yLow + .1 ? 1 : 0)
+  //   越靠近關節轉得越少（上限），舉高時根部才會彎過去，不會整坨垂下來；領口附近固定跟身體
+  const J = [51, Y(192)], cap = P.map(p => .5 + .5 * smooth(-4, 44, (p[0] - J[0]) * .47 + (p[1] - J[1]) * -.88)); let w = P.map((p, i) => Math.min(cap[i], smooth(-width, width, p.m))); const hold = P.map(p => p[1] >= M.yTop - .1 || p[1] <= M.yLow + .1 || p[0] < 27 ? 1 : 0); w = w.map((v, i) => hold[i] ? 0 : v)
   for (let k = 0; k < iter; k++) w = w.map((v, i) => !used[i] || hold[i] || !N[i].length ? v : lerp(v, N[i].reduce((s, j) => s + w[j], 0) / N[i].length, .7))
   const armRow = p => { let lo = 181, hi = 262; for (let k = 0; k < 14; k++) { const r = (lo + hi) / 2, [x] = arm(r), x0 = arm(r - 3)[0], x1 = arm(r + 3)[0]; (p[0] - x) * (x1 - x0) + (p[1] - Y(r)) * -6 > 0 ? lo = r : hi = r } return (lo + hi) / 2 }
   const mix = (L, k, o) => { for (const [n, v] of L) o.set(n, (o.get(n) || 0) + v * k) }

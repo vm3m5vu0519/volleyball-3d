@@ -1,12 +1,14 @@
 import { table, clamp } from './geo.js'
 // One static canvas holds the painted parts: the sports top unrolled round the body, and the side of the sneaker
 export const SIZE = 2048, T = { r0: 164, r1: 396, h: 1160 }, SH = { y: 1200, h: 800, z0: -40, z1: 64, top: 68 }
-export const torsoUV = (row, u) => [u >= 1 ? 1 : u, 1 - (row - T.r0) / (T.r1 - T.r0) * T.h / SIZE]
+// 肩膀那幾列幾乎是平的，照高度攤會糊掉，多給三倍半的版面，往下漸漸回到正常（轉太急線會變波浪）
+const wide = r => r + 30 * (1 - Math.exp(-(r - T.r0) / 12)), rowPx = r => (wide(r) - T.r0) / (wide(T.r1) - T.r0) * T.h
+export const torsoUV = (row, u) => [u >= 1 ? 1 : u, 1 - rowPx(row) / SIZE]
 export const shoeUV = (z, y) => [(z - SH.z0) / (SH.z1 - SH.z0), 1 - (SH.y + (1 - y / SH.top) * SH.h) / SIZE]
 const WHITE = '#fbfbfa', BLACK = '#2b2a31', ORANGE = '#f5822c', SKIN = '#fde8da'
 const half = table([[164, 16], [170, 25], [174, 37], [178, 45], [186, 49], [196, 49.5], [206, 49], [226, 50], [236, 50], [246, 47.5], [256, 44.5], [266, 42], [278, 40.5], [290, 42], [300, 46], [310, 49.5], [320, 55], [396, 70]])
 export function paintAtlas(ctx) {
-  const X = u => u * SIZE, Yr = r => (r - T.r0) / (T.r1 - T.r0) * T.h, ang = (x, r) => Math.asin(Math.min(1, Math.abs(x) / half(r)[0]) ** 1.1) / (Math.PI * 2)
+  const X = u => u * SIZE, Yr = rowPx, ang = (x, r) => Math.asin(Math.min(1, Math.abs(x) / half(r)[0]) ** 1.1) / (Math.PI * 2)
   ctx.fillStyle = WHITE; ctx.fillRect(0, 0, SIZE, SIZE); ctx.lineJoin = ctx.lineCap = 'round'
   // front lines are [x, row] on the sheet; back lines likewise, measured from the back view
   const F = (x, r, s) => [X(s > 0 ? ang(x, r) : 1 - ang(x, r)), Yr(r)], B = (x, r, s) => [X(s > 0 ? .5 - ang(x, r) : .5 + ang(x, r)), Yr(r)]
