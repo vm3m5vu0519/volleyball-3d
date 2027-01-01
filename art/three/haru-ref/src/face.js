@@ -77,11 +77,11 @@ const closing = (e, s) => { const blink = clamp(Math.max((s > 0 ? e.blinkL : e.b
 const warp = u => { const s = u < .5 ? 1 : -1, a = (u < .5 ? u : 1 - u) * 2, w = a < .72 ? a / .72 * .52 : .52 + (a - .72) / .28 * .48; return s > 0 ? w / 2 : 1 - w / 2 } // most columns go to the face
 export function face(b) {
   b.tag('base'); const V0 = b.p.length / 3, I0 = b.ix.length
-  b.loft({ ts: [76, 77.5, 80, 84, ...range(88, 328, 4), ...range(330, 531, 2), ...range(532, 543, 1), 544, 544.9, 545.5, 545.85], nA: 216, caps: [true, true], bands: [[0, 'face']], line: r => lerp(1.35, 1, smooth(520, 540, r)), skin: (r, u) => faceSkin(r, warp(u)),
+  b.loft({ ts: [76, 77.5, 80, 84, ...range(88, 328, 4), ...range(330, 531, 2), ...range(532, 543, 1), 544, 544.9, 545.5, 545.85], nA: 216, caps: [true, true], bands: [[0, 'face']], shade: r => -1.2 * smooth(520, 532, r), line: r => lerp(1.35, 1, smooth(520, 540, r)), skin: (r, u) => faceSkin(r, warp(u)),
     extra: (r, q) => { const u = warp(q), [x] = pt(r, u); return [.5 + x / MAPW, u > .27 && u < .73 ? -1 : 1 - (r - MAP0) / MAPW] },
     point: (r, q) => { const u = warp(q), [x, z] = pt(r, u), under = 5 * smooth(503, 530, r) * smooth(545.5, 534, r) * Math.max(0, -Math.cos(u * Math.PI * 2)); return [x * FX(r), FY(r - under), z * S + DZ] },
     // 下顎線以上的嘴和下巴當成朝前、不朝下，側面看時影子才不會爬到嘴邊；下顎線以下照舊
-    normalFrom: (p, n) => { const low = p[2] > 0 ? smooth(118, 132, 746 - p[1]) * smooth(157, 153, 746 - p[1]) : 0, q = [p[0] / 36 * (1 + .8 * low), (p[1] - Y(108)) / 58 * (1 - 1.15 * low), p[2] / 40 * (p[2] > 0 ? LK.flat * (1 - .6 * low) : 1)], l = Math.hypot(...q), w = .12 * (1 - .9 * low), m = q.map((v, i) => v / l * (1 - w) + n[i] * w), k = Math.hypot(...m); return m.map(v => v / k) } })
+    normalFrom: (p, n) => { const low = p[2] > 0 ? smooth(118, 132, 746 - p[1]) * smooth(157, 153, 746 - p[1]) : 0, q = [p[0] / 36 * (1 + .8 * low), (p[1] - Y(108)) / 58 * (1 - 1.15 * low), p[2] / 40 * (p[2] > 0 ? LK.flat * (1 - .6 * low) : 1)], l = Math.hypot(...q), w = .12 * (1 - .9 * low), under = smooth(-.82, -.97, n[1]) * smooth(153, 156, 746 - p[1]), w1 = Math.max(w, under), m = q.map((v, i) => v / l * (1 - w1) + n[i] * w1), k = Math.hypot(...m); return m.map(v => v / k) } })
   eyes(b, V0, I0)
   // drawn line of the jaw, from under the ear to the chin
   for (const mirror of [false, true]) b.strand({ id: 0, mat: 'jaw', nA: 5, mirror, line: 0, calm: .9, skin: q => faceSkin(q.r, .25), pts: range(0, 1, .04).map(t => { const r = lerp(468, 527, t), [x, z] = pt(r, .252); return { r, p: [x * FX(r) + .1, FY(r), z * S + DZ], n: [.9, -.35, .1], w: .3 * Math.sin(Math.PI * lerp(.04, .96, t ** .8)), th: .22, row: 0 } }) })
