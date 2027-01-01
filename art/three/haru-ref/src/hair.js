@@ -14,7 +14,7 @@ const ang = (x, row) => { const s = clamp(Math.abs(x) / vol(row)[0], 0, .999) **
 // CUT：[角度, 切口頂的高度, 髮尾處的半寬（度）, 陰影在哪一邊]，從背面、左側、右側三張圖量來
 const CUT = [[118, 119, 4.2, 1], [133, 120, 5, -1], [153, 100, 7.4, 1], [168, 118, 5, -1], [187, 131, 3.4, 1], [200, 138, 2.6, 1], [211, 124, 4.4, -1], [223, 134, 2.6, 1], [237, 120, 4.6, -1], [251, 130, 3.4, 1], [265, 136, 2.6, -1], [283, 110, 5.2, 1], [296, 102, 6.4, -1]]
 // 每一塊（第一塊在 CUT[0] 之前）：[髮尾高度, 尖端偏哪邊 0～1, 往外浮多少, 尖端兩側收高多少]
-const PIECE = [[156, .5, .6, 9], [157.5, .4, 1.5, 6], [153, .7, .3, 8], [158, .3, 1.7, 7], [152.5, .62, .5, 8.5], [158, .45, 1.5, 7], [151.5, .35, .2, 5.5], [157, .7, 1.6, 6.5], [152.5, .35, .5, 7.5], [158, .6, 1.6, 7], [153, .3, .4, 7], [157, .65, 1.5, 9], [153, .35, .4, 6], [155, .5, 1, 3]]
+const PIECE = [[152.5, .5, .6, 8], [157.5, .4, 1.5, 6], [153, .7, .3, 8], [158, .3, 1.7, 7], [152.5, .62, .5, 8.5], [158, .45, 1.5, 7], [151.5, .35, .2, 5.5], [157, .7, 1.6, 6.5], [152.5, .35, .5, 7.5], [158, .6, 1.6, 7], [153, .3, .4, 7], [157, .65, 1.5, 9], [153, .35, .4, 6], [155, .5, 1, 3]]
 // 寬的那幾塊尾巴再剪一刀小的：[角度, 頂, 半寬]
 const NICK = [[127, 145, 1], [139, 147, 1], [146.5, 141, 1.5], [159, 146, 1.1], [174.5, 142, 1.5], [181, 148, .9], [193, 145, 1.1], [217.5, 146, 1], [229, 144, 1.1], [243.5, 142, 1.4], [258, 146, 1.1], [272.5, 139, 1.6], [278, 146, 1]]
 const pieceOf = a => { let k = 0; while (k < CUT.length && a > CUT[k][0]) k++; return k }
@@ -22,7 +22,7 @@ function backHem(a) {
   const k = pieceOf(a), L = CUT[k - 1] || [110, 150, 1], R = CUT[k] || [304, 146, 2], [tip, m, , drop] = PIECE[k], s = clamp((a - L[0]) / (R[0] - L[0])), end = tip - drop * 1.9 * (s < m ? ((m - s) / m) ** .95 : ((s - m) / (1 - m)) ** .95); let h = end
   for (const [c, top, w] of [...CUT, ...NICK]) { const d = Math.abs(a - c) / w; if (d < 1) h = Math.min(h, lerp(top, end, d)) } return h
 }
-const HEM = [[13, 78], [16, 84.5], [21, 88], [27, 92.5], [33, 97.5], [38, 102], [46, 105], [58, 107.5], [72, 108.5], [82, 110], [90, 112.5], [96, 118], [99.5, 127], [102, 137], [104.5, 147], [108, 152], ...[...range(112, 300, .6), ...[...CUT, ...NICK].map(c => c[0])].sort((p, q) => p - q).filter((a, i, A) => !i || a - A[i - 1] > .05).map(a => [a, backHem(a)]), [300.8, 128], [302.5, 145], [306, 154.5], [308.5, 147], [310.5, 130], [312.5, 110], [318, 103], [326, 102], [329, 101], [336, 97], [348, 97], [357, 96], [364, 90], [370, 81], [374, 73], [376.5, 66], [378, 60], [380, 56]]
+const HEM = [[13, 78], [16, 84.5], [21, 88], [27, 92.5], [33, 97.5], [38, 102], [46, 105], [58, 107.5], [72, 108.5], [82, 110], [90, 112.5], [96, 118], [99.5, 127], [102, 137], [104.5, 147], [108, 152], ...[...range(112, 300, .6), ...[...CUT, ...NICK].map(c => c[0])].sort((p, q) => p - q).filter((a, i, A) => !i || a - A[i - 1] > .05).map(a => [a, backHem(a)]), [300.8, 128], [302.5, 145], [306, 154.5], [308.5, 147], [310.5, 130], [312.5, 110], [318, 103], [326, 101], [329, 100], [336, 95], [344, 89], [351, 82], [357, 76], [364, 70], [370, 65], [374, 62], [376.5, 60], [378, 58], [380, 56]]
 // 立體：切口往上延伸成淺溝，切口以下相鄰兩塊一前一後，中間微鼓，髮尾往脖子收
 function relief(a, row) {
   if (a < 112 || a > 304) return 0; const k = pieceOf(a), on = smooth(112, 119, a) * smooth(304, 299, a); let up = PIECE[k][2], g = 0
@@ -106,13 +106,16 @@ const above = (p, n) => { let h = 0; for (const L of TOP) for (const q of L.pts)
 // 橘色長條：貼在白髮外面、越往下越寬的尖束。照正面圖（她右側兩道）和左側面圖（後方兩道）量：[角度, 高度]，w 最寬的半寬
 const STREAK = [
   { w: 3.1, up: 3.4, slab: 1, P: [[-41, 96], [-42.6, 110], [-42.2, 124], [-39.6, 139], [-34, 155]].map(([x, r]) => [ang(x, r), r]) },
+  // 她右臉旁的內層：從側面看會垂在臉前和下巴下（原圖側面的特徵），藏在白色長髮裡側
+  { w: 4.2, up: -2.6, in: 1, P: [[-34, 108], [-33.5, 122], [-31, 137], [-27.5, 151], [-24.5, 161]].map(([x, r]) => [ang(x, r), r]) },
+  { w: 4, up: -3.4, in: 1, P: [[-38, 112], [-38, 126], [-36, 140], [-32.5, 153], [-30, 162]].map(([x, r]) => [ang(x, r), r]) },
   { w: 2.5, up: 1.5, P: [[-48.2, 108], [-50.4, 121], [-51.2, 134], [-50, 150]].map(([x, r]) => [ang(x, r), r]) },
   { w: 4.6, up: 1.3, P: [[146, 97], [149, 112], [151, 127], [151, 142], [149, 158]] },
   { w: 4, up: 1.3, P: [[132, 116], [133, 128], [133.5, 142], [132, 157]] },
   { w: 1.7, up: 1.2, P: [[110, 124], [111, 133], [111.5, 142], [111, 151]] }]
 function streaks(b) {
-  for (const { P, w, up, slab } of STREAK) { const T = table(P.map((q, i) => [i, ...q])), m = P.length - 1, end = P[m][0]
-    b.strand({ id: .4, mat: 'inner', nA: 9, calm: .9, line: .7, shade: () => -.32, skin: q => bandSkin(CH, end, q.row), pts: range(0, m, m / 30).map(i => { const [a, row] = T(i), t = i / m, { p, n } = sheetPoint(a, row); if (slab) p[2] *= lerp(1, .9, smooth(106, 152, row)); return { p: add(p, n, lerp(-.8, up, smooth(0, slab ? .5 : .15, t))), n, a, row, w: w * Math.min(smooth(-.05, .8, t), 1 - smooth(.8, 1.02, t) * .96), th: .5 } }) }) }
+  for (const { P, w, up, slab, in: inner } of STREAK) { const T = table(P.map((q, i) => [i, ...q])), m = P.length - 1, end = P[m][0]
+    b.strand({ id: .4, mat: 'inner', nA: 9, calm: .9, line: .7, shade: () => -.32, skin: q => bandSkin(CH, end, q.row), pts: range(0, m, m / 30).map(i => { const [a, row] = T(i), t = i / m, { p, n } = sheetPoint(a, row); if (slab || inner) p[2] *= lerp(1, 1.2, smooth(108, 152, row)); return { p: add(p, n, lerp(-.8, up, smooth(0, slab ? .5 : .15, t))), n, a, row, w: w * Math.min(smooth(-.05, .8, t), 1 - smooth(.8, 1.02, t) * .96), th: .5 } }) }) }
 }
 export function hair(b) {
   b.tag('hair')
@@ -136,7 +139,7 @@ function sheet(b) {
     for (const t of T) { const row = lerp(51.6, h, t), { p, n: nn } = sheetPoint(a, row); q.push({ p, nn, row }) }
     // the rim points away from the hair: down at a tip, sideways along a steep cut
     const last = q[n], e = .3, left = sheetPoint(a - e, last.row).p, right = sheetPoint(a + e, last.row).p, along = unit(add(right, left, -1)), down = unit(add(sheetPoint(a, last.row + .6).p, sheetPoint(a, last.row - .6).p, -1)), arc = Math.hypot(...add(right, left, -1)) / (2 * e), sl = E1(a) / arc, rim = unit(add(down, along, -sl))
-    q.forEach(({ p, nn, row }, i) => { const ink = 1.1 * smooth(54, 66, row), end = i === n; O.push(put(end ? add(p, rim, .0) : p, end ? unit(add(rim, nn, .75)) : nn, a, row, h, ink, sheetShade(a, row))) })
+    q.forEach(({ p, nn, row }, i) => { const ink = 1.1 * smooth(51.6, 57, row), end = i === n; O.push(put(end ? add(p, rim, .0) : p, end ? unit(add(rim, nn, .75)) : nn, a, row, h, ink, sheetShade(a, row))) })
     for (let i = n; i >= 16; i--) { const { p, nn, row } = q[i], end = i === n; I.push(put(add(add(p, nn, end ? -.9 : -1.9), rim, end ? -.1 : 0), end ? unit(add(rim, nn, -.75)) : nn.map(v => -v), a, row, h, 1.6 * smooth(66, 90, row), 2)) }
     outer.push(O); inner.push(I)
   }
@@ -148,7 +151,7 @@ function sheet(b) {
 // 橘色內層：貼在外層裡面的一整片，跟外層同一個角度用同一組骨頭，所以不會晃到外面去。TIP：尖端的[角度, 高度]，兩個尖端之間凹進去
 function innerSheet(b) {
   const TIP = [[111, 150], [119, 155.5], [123, 152], [133, 157.5], [145, 153.5], [150, 156], [164, 158.5], [170, 153], [184, 157], [189, 154], [203, 158.5], [212, 153.5], [216, 156], [231, 157.5], [240, 152.5], [252, 158], [257, 154], [272, 157.5], [279, 153], [292, 157.5], [298, 153.5], [310, 156.5], [318, 153], [326, 149]]
-  const low = a => { let i = 0; while (i < TIP.length - 2 && TIP[i + 1][0] < a) i++; const [a0, r0] = TIP[i], [a1, r1] = TIP[i + 1], t = clamp((a - a0) / (a1 - a0)); const e = 1 - Math.abs(2 * t - 1); return lerp(r0, r1, t) + 2 - 6 * Math.max(smooth(146, 116, a), smooth(276, 306, a)) - 9 * smooth(266, 282, a) - 5 * smooth(300, 318, a) - Math.min(10, 2 + .62 * (a1 - a0)) * e ** 1.2 }
+  const low = a => { let i = 0; while (i < TIP.length - 2 && TIP[i + 1][0] < a) i++; const [a0, r0] = TIP[i], [a1, r1] = TIP[i + 1], t = clamp((a - a0) / (a1 - a0)); const e = 1 - Math.abs(2 * t - 1); return lerp(r0, r1, t) + 2 - 9 * Math.max(smooth(150, 118, a), smooth(276, 306, a)) - 9 * smooth(266, 282, a) - 5 * smooth(300, 318, a) - Math.min(10, 2 + .62 * (a1 - a0)) * e ** 1.2 }
   const vein = (a, row) => { let v = 0; for (let i = 0; i + 1 < TIP.length; i++) { const c = (TIP[i][0] + TIP[i + 1][0]) / 2, w = (i % 3 === 1 ? 2.6 : 1.5) * smooth(i % 2 ? 112 : 124, 152, row); if (w) v = Math.max(v, clamp(.5 + (w - Math.abs(a - c)) * .9)) } return v }
   const A = range(111, 326, .5), n = 16, O = [], I = []
   // 在她右臉旁往回折，面的方向要照折過的曲面算，不然描邊會翻到前面變成一塊深褐色
@@ -177,14 +180,14 @@ function leftSlab(b) {
 const FRONT = [
   { uv: 435, up: 1.5, guides: [[[7, 56.5], [9.8, 67], [11.2, 81], [8.5, 98], [1, 113]], [[4.5, 56.5], [4.6, 68], [2.6, 84], [-4, 102], [-12.5, 121]], [[2, 56.5], [-2.6, 67], [-7.5, 83], [-14, 101], [-21, 120]], [[-.5, 56.5], [-9.5, 66], [-16.5, 82], [-21.5, 100], [-26.5, 117.5]], [[-3, 56.5], [-16.5, 65.5], [-25, 82], [-29, 101], [-30.5, 122]]],
     tips: [[0, .72], [.05, .84], [.075, .79], [.2, .99], [.235, .82], [.27, .92], [.29, .87], [.41, 1.04], [.47, .74], [.52, .90], [.54, .86], [.66, 1.03], [.71, .78], [.76, .93], [.78, .87], [.9, 1.02], [.94, .88], [1, .93]] },
-  { uv: 482, up: .9, back: 1, guides: [[[-3.4, 56.5], [-16, 65], [-25.5, 82], [-30, 104], [-30, 128], [-24.5, 152]], [[-5, 56.5], [-22, 65], [-32.5, 83], [-36, 105], [-35, 130], [-29, 153.5]], [[-6.5, 56.5], [-26.5, 65.5], [-37, 85], [-41, 104], [-39.5, 130], [-33.5, 152]]],
+  { uv: 482, up: .9, back: 1, guides: [[[-3.4, 56.5], [-16, 65], [-25.5, 82], [-30, 104], [-30, 128], [-24, 155]], [[-5, 56.5], [-22, 65], [-32.5, 83], [-36, 105], [-35, 130], [-28.5, 159]], [[-6.5, 56.5], [-26.5, 65.5], [-37, 85], [-41, 104], [-39.5, 130], [-33, 155]]],
     tips: [[0, .93], [.12, .99], [.2, 1], [.27, .90], [.36, .97], [.5, 1], [.57, .99], [.62, .86], [.74, .96], [.84, .985], [.93, .96], [1, .88]] }]
 function guideSlab(b, { guides: G, tips, uv, up, back }) {
   const T = G.map(g => table(g.map((q, i) => [i, ...q]))), m = G[0].length - 1, U = range(0, 1, .0125), n = 40, O = [], I = []
   const len = u => { let k = 0; while (k < tips.length - 2 && tips[k + 1][0] < u) k++; return lerp(tips[k][1], tips[k + 1][1], clamp((u - tips[k][0]) / (tips[k + 1][0] - tips[k][0]))) }
   const at2 = (u, t) => { const g = clamp(u) * (G.length - 1), k = Math.min(G.length - 2, Math.floor(g)), A = T[k](t * m), B = T[k + 1](t * m); return mixv([...A], [...B], g - k) }
   const put = (u, t, out) => {
-    const L = len(u), [x, row] = at2(u, t * L), a = ang(x, row), q = at(row, a / 360); if (back) q[2] *= lerp(1, .86, smooth(106, 152, row))
+    const L = len(u), [x, row] = at2(u, t * L), a = ang(x, row), q = at(row, a / 360); if (back) q[2] *= lerp(1, 1.2, smooth(108, 152, row))
     const nn = normal(q), rim = Math.min(smooth(0, .05, u), smooth(1, .95, u)), on = smooth(0, .12, t), notch = Math.max(...tips.slice(1, -1).map(([c, l], i) => l < tips[i][1] && l < tips[i + 2][1] ? Math.exp(-(((u - c) / .035) ** 2)) * smooth(l - .45, l, t * L) : 0)), lift0 = lift(a, row)
     const h = lift0 + lerp(-1.6, up + 1.1, on) + .9 * Math.sin(Math.PI * u) * on - 1.3 * notch - 1.2 * smooth(.75, 1, t) ** 1.5, th = .8 * (.1 + .9 * rim * smooth(0, .05, 1 - t))
     let dark = 0; tips.forEach(([c, l], i) => { if (i && i < tips.length - 1 && l < tips[i - 1][1] && l < tips[i + 1][1]) { const d = u - c, W = .035 * smooth(l - .4, 1, t * L); dark = Math.max(dark, clamp(.6 + (d < 0 ? d * 25 : (W - d) * 12) - (W ? 0 : .3))) } })
