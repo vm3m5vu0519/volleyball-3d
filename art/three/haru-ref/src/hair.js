@@ -148,7 +148,7 @@ function sheet(b) {
 // 橘色內層：貼在外層裡面的一整片，跟外層同一個角度用同一組骨頭，所以不會晃到外面去。TIP：尖端的[角度, 高度]，兩個尖端之間凹進去
 function innerSheet(b) {
   const TIP = [[111, 150], [119, 155.5], [123, 152], [133, 157.5], [145, 153.5], [150, 156], [164, 158.5], [170, 153], [184, 157], [189, 154], [203, 158.5], [212, 153.5], [216, 156], [231, 157.5], [240, 152.5], [252, 158], [257, 154], [272, 157.5], [279, 153], [292, 157.5], [298, 153.5], [310, 156.5], [318, 153], [326, 149]]
-  const low = a => { let i = 0; while (i < TIP.length - 2 && TIP[i + 1][0] < a) i++; const [a0, r0] = TIP[i], [a1, r1] = TIP[i + 1], t = clamp((a - a0) / (a1 - a0)); const e = 1 - Math.abs(2 * t - 1); return lerp(r0, r1, t) + 2 - 6 * Math.max(smooth(146, 116, a), smooth(276, 306, a)) - 4 * smooth(280, 294, a) - 5 * smooth(300, 318, a) - Math.min(10, 2 + .62 * (a1 - a0)) * e ** 1.2 }
+  const low = a => { let i = 0; while (i < TIP.length - 2 && TIP[i + 1][0] < a) i++; const [a0, r0] = TIP[i], [a1, r1] = TIP[i + 1], t = clamp((a - a0) / (a1 - a0)); const e = 1 - Math.abs(2 * t - 1); return lerp(r0, r1, t) + 2 - 6 * Math.max(smooth(146, 116, a), smooth(276, 306, a)) - 9 * smooth(266, 282, a) - 5 * smooth(300, 318, a) - Math.min(10, 2 + .62 * (a1 - a0)) * e ** 1.2 }
   const vein = (a, row) => { let v = 0; for (let i = 0; i + 1 < TIP.length; i++) { const c = (TIP[i][0] + TIP[i + 1][0]) / 2, w = (i % 3 === 1 ? 2.6 : 1.5) * smooth(i % 2 ? 112 : 124, 152, row); if (w) v = Math.max(v, clamp(.5 + (w - Math.abs(a - c)) * .9)) } return v }
   const A = range(111, 326, .5), n = 16, O = [], I = []
   // 在她右臉旁往回折，面的方向要照折過的曲面算，不然描邊會翻到前面變成一塊深褐色
