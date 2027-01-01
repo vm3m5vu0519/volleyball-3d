@@ -16,7 +16,7 @@ const smin = (a, b, K) => { const h = clamp(.5 + .5 * (b - a) / K); return lerp(
 const cache = new Map()
 // torso／arm 是量好的表；r0～r1 是身體的範圍，rA 是手臂做到哪一列
 function build(T, arm, r0, r1, rA, slim) {
-  const A = []; for (let r = 181; r <= rA + 8; r += .75) { const [x, z, rx, rz] = arm(r), x0 = arm(r - 3)[0], x1 = arm(r + 3)[0], k = smooth(188, 202, r), l0 = hyp(x1 - x0, 6); let ax = lerp(.52, (x1 - x0) / l0, k), ay = lerp(-.85, -6 / l0, k); const l = hyp(ax, ay); A.push({ x, y: Y(r), z, rx, rz, ax: ax / l, ay: ay / l, r, fit: lerp(.34, 1, smooth(192, 238, r)) }) }
+  const A = []; for (let r = 181; r <= rA + 8; r += .75) { const [x, z, rx, rz] = arm(r), x0 = arm(r - 3)[0], x1 = arm(r + 3)[0], k = smooth(188, 202, r), l0 = hyp(x1 - x0, 6); let ax = lerp(.52, (x1 - x0) / l0, k), ay = lerp(-.85, -6 / l0, k); const l = hyp(ax, ay); A.push({ x, y: Y(r), z, rx, rz, ax: ax / l, ay: ay / l, r, fit: lerp(.3, 1, smooth(190, 256, r)) }) }
   const last = A.findIndex(q => q.r >= rA), E = A[last], endD = (x, y) => (x - E.x) * E.ax + (y - E.y) * E.ay
   const both = (x, y, z) => [torsoD(T, x, 746 - y, z) + slim, armD(A, x, y, z)], F = (x, y, z) => { const [a, b] = both(x, y, z); return smin(a, b, lerp(12, 2, smooth(196, 214, 746 - y))) }
   const X1 = 92, nx = Math.ceil(X1 / V) + 1, yTop = Y(r0), yLow = Y(r1), ny = Math.ceil((yTop - yLow) / V) + 1, z0 = -50, nz = Math.ceil(112 / V) + 1, dy = (yTop - yLow) / (ny - 1)
@@ -47,7 +47,8 @@ export function weldTorso(b, { torso, arm, r0 = 168, r1 = 332, rA = 244, slim = 
   const { P, tri, N } = M, used = new Uint8Array(P.length); for (const t of tri) for (const i of t) used[i] = 1
   // 跟誰動：先照離誰近分，再沿著皮膚抹開，腋下和肩頭才會平均拉開
   //   越靠近關節轉得越少（上限），舉高時根部才會彎過去，不會整坨垂下來；領口附近固定跟身體
-  const J = [51, Y(192)], cap = P.map(p => .5 + .5 * smooth(-4, 44, (p[0] - J[0]) * .47 + (p[1] - J[1]) * -.88)); let w = P.map((p, i) => Math.min(cap[i], smooth(-width, width, p.m))); const hold = P.map(p => p[1] >= M.yTop - .1 || p[1] <= M.yLow + .1 || p[0] < 27 ? 1 : 0); w = w.map((v, i) => hold[i] ? 0 : v)
+  const J = [51, Y(192)], cap = P.map(p => .68 + .32 * smooth(-4, 34, (p[0] - J[0]) * .47 + (p[1] - J[1]) * -.88)); // 側胸到腋下那片也跟著拉開一點，舉手時手臂外緣和身體才接成斜線，不會鼓一坨
+  const lat = P.map(p => p.m < 0 ? .36 * smooth(262, 208, 746 - p[1]) * smooth(-36, -5, p.m) * smooth(30, 44, p[0]) : 0); let w = P.map((p, i) => Math.max(lat[i], Math.min(cap[i], smooth(-width, width, p.m)))); const hold = P.map(p => p[1] >= M.yTop - .1 || p[1] <= M.yLow + .1 || p[0] < 27 ? 1 : 0); w = w.map((v, i) => hold[i] ? 0 : v)
   for (let k = 0; k < iter; k++) w = w.map((v, i) => !used[i] || hold[i] || !N[i].length ? v : lerp(v, N[i].reduce((s, j) => s + w[j], 0) / N[i].length, .7))
   const armRow = p => { let lo = 181, hi = 262; for (let k = 0; k < 14; k++) { const r = (lo + hi) / 2, [x] = arm(r), x0 = arm(r - 3)[0], x1 = arm(r + 3)[0]; (p[0] - x) * (x1 - x0) + (p[1] - Y(r)) * -6 > 0 ? lo = r : hi = r } return (lo + hi) / 2 }
   const mix = (L, k, o) => { for (const [n, v] of L) o.set(n, (o.get(n) || 0) + v * k) }

@@ -61,7 +61,7 @@ const LOCKS = []
 const lock = (name, path, { joints, stiff = 135, mat = 'hair', calm = .85, line = 1.3, byT = false }) => LOCKS.push({ name, path, joints, stiff, mat, calm, line, byT, id: rnd() })
 lock('tress', range(60, 152, 4).map(r => { const p = at(r, 78 / 360); return { p, n: normal(p), w: 1, th: 1, row: r } }), { joints: [92, 108, 124, 138, 151], stiff: 150 }) // 只用它的骨頭，形狀在 leftSlab
 // 頭頂的圈：一條扁髮帶，照正面圖描。根部收尖貼在頭髮上，往上變寬，繞過頂端到左邊再捲回來。[t, 離中線, 高度, 前後, 半寬]
-lock('ahoge', (() => { const K = table([[0, 3.4, 60, 23, .3], [1, 3.8, 55, 20, 2.1], [2, 2.2, 49.6, 18.6, 3], [3, -2, 46.2, 19.8, 2.6], [4, -7.4, 47.4, 22.6, 1.8], [5, -9.6, 51, 24, 1.6], [6, -9, 54.6, 23.4, 1.4], [7, -7, 57.6, 21.5, .6]])
+lock('ahoge', (() => { const K = table([[0, 3.4, 60, 23, .3], [1, 3.8, 55, 20, 2.3], [2, 2.2, 49.8, 18.6, 3.7], [3, -2, 46.8, 19.8, 3.3], [4, -7.2, 48, 22.6, 2.1], [5, -9.2, 51.4, 24, 1.5], [6, -8, 54.8, 23.4, 1], [7, -4.6, 57.4, 21.5, .25]])
   const P = range(0, 7, .1).map(t => { const [x, r, z0, w] = K(t), z = z0 - .6 * (x + 2); return { p: [x, Y(r), z], n: [0, 0, 1], w, th: .7 * Math.min(1, w / 1.5), row: 60, t } })
   for (let q = 0; q < 40; q++) { const C = P.map(v => v.p); for (let m = 1; m < P.length - 1; m++) P[m].p = C[m].map((v, e) => lerp(v, (C[m - 1][e] + C[m + 1][e]) / 2, .5)) }
   for (const v of P) { const k = smooth(0, 1.5, v.t); v.n = unit([.45 * k * (v.p[0] + 2.4) / 6.5, .45 * k * (v.p[1] - Y(50)) / 5 + .5 * (1 - k), 1]); v.n = unit([v.n[0] + .5 * k, v.n[1], v.n[2]]) } return P })(), { joints: [0, 1.4, 2.8, 4.2, 5.6, 7], byT: true, stiff: 230, calm: .3 })
@@ -113,13 +113,15 @@ const STREAK = [
   // 她右臉旁的內層：從側面看會垂在臉前和下巴下（原圖側面的特徵），藏在白色長髮裡側
   { w: 4.2, up: -2.6, in: 1, P: [[-34, 108], [-33.5, 122], [-31, 137], [-27.5, 151], [-25, 156.5]].map(([x, r]) => [ang(x, r), r]) },
   { w: 4, up: -3.4, in: 1, P: [[-38, 112], [-38, 126], [-36, 140], [-32.5, 153], [-30.5, 157]].map(([x, r]) => [ang(x, r), r]) },
+  // 右側髮片之間的底：轉到側面時縫裡看到的是頭髮，不是臉
+  { w: 7, up: -1.3, mat: 'hair', P: [[306, 90], [305, 106], [304, 122], [303, 137], [302, 152]] }, { w: 6, up: -1.8, mat: 'hair', P: [[316, 92], [315, 108], [314, 124], [312, 138], [310, 150]] },
   { w: 2.5, up: 1.5, P: [[-48.2, 108], [-50.4, 121], [-51.2, 134], [-50, 150]].map(([x, r]) => [ang(x, r), r]) },
   { w: 4.6, up: 1.3, P: [[146, 97], [149, 112], [151, 127], [151, 142], [149, 158]] },
   { w: 4, up: 1.3, P: [[132, 116], [133, 128], [133.5, 142], [132, 157]] },
   { w: 1.7, up: 1.2, P: [[110, 124], [111, 133], [111.5, 142], [111, 151]] }]
 function streaks(b) {
-  for (const { P, w, up, slab, in: inner } of STREAK) { const T = table(P.map((q, i) => [i, ...q])), m = P.length - 1, end = P[m][0]
-    b.strand({ id: .4, mat: 'inner', nA: 9, calm: .9, line: .7, shade: () => -.32, skin: q => bandSkin(CH, end, q.row), pts: range(0, m, m / 30).map(i => { const [a, row] = T(i), t = i / m, { p, n } = sheetPoint(a, row); if (slab || inner) p[2] *= lerp(1, 1.2, smooth(108, 152, row)); return { p: add(p, n, lerp(-.8, up, smooth(0, slab ? .5 : .15, t))), n, a, row, w: w * Math.min(smooth(-.05, .8, t), 1 - smooth(.8, 1.02, t) * .96), th: .5 } }) }) }
+  for (const { P, w, up, slab, mat = 'inner', in: inner } of STREAK) { const T = table(P.map((q, i) => [i, ...q])), m = P.length - 1, end = P[m][0]
+    b.strand({ id: .4, mat, nA: 9, calm: .9, line: .7, shade: () => -.32, skin: q => bandSkin(CH, end, q.row), pts: range(0, m, m / 30).map(i => { const [a, row] = T(i), t = i / m, { p, n } = sheetPoint(a, row); if (slab || inner) p[2] *= lerp(1, 1.2, smooth(108, 152, row)); return { p: add(p, n, lerp(-.8, up, smooth(0, slab ? .5 : .15, t))), n, a, row, w: w * Math.min(smooth(-.05, .8, t), 1 - smooth(.8, 1.02, t) * .96), th: .5 } }) }) }
 }
 export function hair(b) {
   b.tag('hair')
@@ -132,7 +134,7 @@ export function hair(b) {
     b.strand({ id: 0, mat, line: 0, nA: 5, calm: .95, skin: q => sheetSkin(q.a, q.row), pts: L.map((q, i) => ({ p: add(q.p, q.n, hs[i] * (1 - .2 * smooth(.7, 1, q.t)) + (mat === 'ink' ? .10 : .02)), n: q.n, a: q.a, row: q.row, w: w * Math.sin(Math.PI * lerp(.02, .98, q.t ** .85)), th: .28 })) })
   }
   for (const P of STRAY) b.strand({ id: .4, mat: 'hair', pts: P, nA: 5, calm: .6, line: .6, skin: () => [['head', 1]] })
-  for (const L of LOCKS) if (L.name !== 'tress') b.strand({ shade: q => L.byT ? -1.1 * smooth(3.9, 4.3, q.t) : 0, id: L.id, mat: L.mat, pts: L.path, calm: L.calm, nA: 12, line: L.line, skin: q => { const v = key(L, q), R = L.joints; if (!L.byT) return rowSkin(L.name, R, v); const m = R.length - 1; let k = 0; while (k < m - 1 && v > R[k + 1]) k++; const s = clamp((v - R[k]) / (R[k + 1] - R[k])), p = clamp(.5 - s), n = k < m - 1 ? clamp(s - .5) : 0, out = [[L.name + '_' + k, 1 - p - n]]; if (p) out.push(k ? [L.name + '_' + (k - 1), p] : ['head', p]); if (n) out.push([L.name + '_' + (k + 1), n]); return out }, more: (q, i, n) => [i / n, 0] })
+  for (const L of LOCKS) if (L.name !== 'tress') b.strand({ shade: q => L.byT ? 1.1 * smooth(3.3, 3.5, q.t) : 0, id: L.id, mat: L.mat, pts: L.path, calm: L.calm, nA: 12, line: L.line, skin: q => { const v = key(L, q), R = L.joints; if (!L.byT) return rowSkin(L.name, R, v); const m = R.length - 1; let k = 0; while (k < m - 1 && v > R[k + 1]) k++; const s = clamp((v - R[k]) / (R[k + 1] - R[k])), p = clamp(.5 - s), n = k < m - 1 ? clamp(s - .5) : 0, out = [[L.name + '_' + k, 1 - p - n]]; if (p) out.push(k ? [L.name + '_' + (k - 1), p] : ['head', p]); if (n) out.push([L.name + '_' + (k + 1), n]); return out }, more: (q, i, n) => [i / n, 0] })
 }
 // outer face, rounded rim, inner face
 function sheet(b) {
