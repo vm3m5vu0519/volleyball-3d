@@ -54,6 +54,6 @@ export function weldTorso(b, { torso, arm, r0 = 168, r1 = 332, rA = 244, slim = 
   for (const mirror of [false, true]) { const s = mirror ? -1 : 1, map = new Map(), side = n => mirror ? n.replace(/L$/, 'R') : n
     const put = (i, kind) => { const k = i * 2 + kind; if (map.has(k)) return map.get(k); const p = P[i], row = 746 - p[1], a = Math.atan2(Math.abs(p[0]) / torso(row)[0], p[2] / (p[2] > 0 ? torso(row)[1] : torso(row)[2])), q = n => Math.sign(n) * Math.abs(n) ** 1.1, u0 = clamp(Math.atan2(q(Math.sin(a)), q(Math.cos(a))) / (Math.PI * 2), 0, .5), u = mirror ? 1 - u0 : u0, v = w[i], o = new Map(), ar = armRow(p)
       if (v < .5) mix(skinT(row, u, [s * p[0], p[1], p[2]]), 1 - 2 * v, o), mix(mid.map(([n, e]) => [side(n), e]), 2 * v, o); else mix(mid.map(([n, e]) => [side(n), e]), 2 - 2 * v, o), mix(skinA(ar).map(([n, e]) => [side(n), e]), 2 * v - 1, o)
-      const h = b.vert([s * p[0], p[1], p[2]], kind ? 'skin' : matT(row), [kind ? ar : row, 0, 1 - smooth(9, 3, Math.abs(p.m)) * smooth(222, 210, row)], kind ? [0, 0] : extraT(row, u), [...o]); b.n.splice(h * 3, 3, s * p.n[0], p.n[1], p.n[2]); map.set(k, h); return h }
+      const h = b.vert([s * p[0], p[1], p[2]], kind ? 'skin' : matT(row), [kind ? ar : row, 0, 1], kind ? [0, 0] : extraT(row, u), [...o]); b.n.splice(h * 3, 3, s * p.n[0], p.n[1], p.n[2]); map.set(k, h); return h }
     for (const t of tri) { const kind = (P[t[0]].m + P[t[1]].m + P[t[2]].m) / 3 > 0 ? 1 : 0, [A, B, C] = t.map(i => put(i, kind)); mirror ? b.ix.push(A, C, B) : b.ix.push(A, B, C) } }
 }
