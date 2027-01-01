@@ -38,7 +38,7 @@ const hem = a => { let i = 0; while (i < HEM.length - 2 && HEM[i + 1][0] < a) i+
 const A0 = HEM[0][0], A1 = HEM[HEM.length - 1][0]
 const lift = (a, row) => (2.2 * smooth(318, 340, a) - 2.2) * smooth(51.5, 57, row)
 // on her left the hair is combed close to the skull and tucked behind the ear
-const tuck = (a, row) => 1 - (.20 * smooth(54, 112, row) + .065 * smooth(82, 106, row) * smooth(44, 62, a)) * smooth(16, 38, a) * smooth(116, 84, a)
+const tuck = (a, row) => 1 - (.20 * smooth(54, 112, row) + .065 * smooth(82, 106, row) * smooth(44, 62, a)) * smooth(16, 38, a) * smooth(106, 82, a)
 const E1 = a => (hem(a + .4) - hem(a - .4)) / .8
 function sheetPoint(a, row, out = 0) { const p = at(row, a / 360, a < 180 ? tuck(a, row) : 1), n = normal(p); return { p: add(p, n, lift(a, row) + relief(a, row) + out), n } }
 
@@ -154,7 +154,7 @@ function leftSlab(b) {
   const H = [[0, 130], [.1, 139], [.17, 141], [.2, 133], [.24, 141], [.42, 151], [.5, 153.5], [.6, 149], [.64, 143], [.69, 148], [.8, 152], [.9, 147], [1, 136]]
   const low = u => { let k = 0; while (k < H.length - 2 && H[k + 1][0] < u) k++; const t = clamp((u - H[k][0]) / (H[k + 1][0] - H[k][0])); return lerp(H[k][1], H[k + 1][1], t) }
   const U = range(0, 1, .02), n = 34, O = [], I = []
-  const put = (u, t, out) => { const h = low(u), row = lerp(58, h, t), [a0, a1] = E(row), a = lerp(a0, a1, u), q = at(row, a / 360), nn = normal(q), rim = Math.min(smooth(0, .07, u), smooth(1, .93, u)), on = smooth(58, 68, row), up = -1.5 + 2.6 * on + 1.1 * Math.sin(Math.PI * u) * on - 2.5 * smooth(136, 156, row) ** 1.4, th = .9 * (.1 + .9 * rim * smooth(0, .06, 1 - t))
+  const put = (u, t, out) => { const h = low(u), row = lerp(58, h, t), [a0, a1] = E(row), a = lerp(a0, a1, u), q = at(row, a / 360, 1 - smooth(64, 100, row) * (.05 + .09 * u ** 1.6)), nn = normal(q), rim = Math.min(smooth(0, .07, u), smooth(1, .93, u)), on = smooth(58, 68, row), up = -1.5 + 2.6 * on + 1.1 * Math.sin(Math.PI * u) * on - 2.5 * smooth(136, 156, row) ** 1.4, th = .9 * (.1 + .9 * rim * smooth(0, .06, 1 - t))
     const dark = clamp(.6 + (u - lerp(1.04, .80, smooth(84, 150, row))) * 6), v = b.vert(add(q, nn, up + (out ? th : -th)), 'hair', [row, out ? -.32 + 1.5 * dark : 2, 1.2 * smooth(60, 74, row)], [.77, a - 90, h - row, 0], rowSkin('tress', [92, 108, 124, 138, 151], row)); b.n.splice(v * 3, 3, ...(out ? nn : nn.map(x => -x))); return v }
   for (const u of U) { O.push(range(0, 1, 1 / n).map(t => put(u, t, 1))); I.push(range(0, 1, 1 / n).map(t => put(u, t, 0))) }
   const quad = (a, b_, c, d) => b.ix.push(a, c, b_, b_, c, d), m = U.length - 1
