@@ -18,7 +18,7 @@ const br = await chromium.launch({ args: ['--use-gl=angle', '--enable-webgl', '-
 // 模型程式只准連自己和 three.js 函式庫：別人給的檔案就算夾帶別的連線也送不出去
 await page.route(u => u.hostname !== '127.0.0.1' && !(u.hostname === 'cdn.jsdelivr.net' && u.pathname.startsWith('/npm/three@')), r => { console.log('擋掉對外連線', r.request().url().slice(0, 120)); return r.abort(); });
 await page.route('**/src/hair.js', async r => { const t = fs.readFileSync(process.env.HAIR || pick('src/hair.js'), 'utf8'); if (LITE && !t.includes('n = 40,')) throw Error('hair.js 改版了，找不到髮片段數'); await r.fulfill({ contentType: 'text/javascript', body: LITE ? t.replace('n = 40,', 'n = 20,') : t }); });
-await page.goto(`http://127.0.0.1:${srv.address().port}/?still`); await page.waitForFunction('window.lab', { timeout: 90000 });
+await page.goto(`http://127.0.0.1:${srv.address().port}/?still`, { timeout: 180000 }); await page.waitForFunction('window.lab', { timeout: 180000 });
 const D = await page.evaluate(async ({ LITE, COAT, FACEPX, EXPR }) => {
   const THREE = await import('three'), { Builder, MAT, COVER } = await import('./src/geo.js'), B = await import('./src/body.js'), { hair } = await import('./src/hair.js'), { face } = await import('./src/face.js'), { shared, cel } = await import('./src/cel.js'), { jacket } = await import('./src/jacket.js');
   const ch = lab.ch, rig = ch.rig, rest = rig.rest, V = THREE.Vector3;
