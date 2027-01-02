@@ -88,9 +88,11 @@ export function face(b) {
   // ear: helix, inner fold and concha
   const E = table([[0, 1, 31, 0], [.16, 1.06, 36.2, 0], [.30, .98, 38.3, 0], [.42, .86, 37.6, 0], [.52, .76, 36.6, 0], [.64, .62, 36.4, 0], [.76, .46, 35.2, .8], [.9, .22, 33.6, .9], [1, .02, 33.2, .9]])
   // 右耳整個在頭髮底下，做小一點、貼近頭，仰視時才不會從髮片下緣露出半截
-  const earAt = (t, a, mirror) => { const [k0, x0] = E(t), k = mirror ? k0 * .6 : k0, x = mirror ? x0 - 3 : x0, c = Math.cos(a), s = Math.sin(a), low = clamp(-c), y = 12 * c * k, z = -(6.6 - 2.3 * low) * s * k - .16 * y; return [x - .16 * (z + 2) - (1.6 + 2.6 * low) * low * (1 - t) - 1.6 * clamp(c) ** 2 * (1 - t), Y(120.5) + y, -8.5 + z] }
+  const earAt = (t, a, mirror) => { const [k0, x0] = E(t), k = mirror ? k0 * .6 : k0, x = mirror ? x0 - 3 : x0, c = Math.cos(a), s = Math.sin(a), low = clamp(-c), y = 12 * c * k * (1 - .3 * low * smooth(.04, .3, t)), z = -(6.6 - 2.3 * low) * s * k - .16 * y; return [x - .16 * (z + 2) - (1.6 + 2.6 * low) * low * (1 - t) - 1.6 * clamp(c) ** 2 * (1 - t), Y(120.5) + y, -8.5 + z] }
   for (const mirror of [false, true]) b.loft({ ts: range(0, 1, .04), nA: 30, mirror, bands: [[-1, 'skin']], line: t => t < .35 ? .9 : 0, shade: (t, u) => E(t)[2] + .8 * smooth(.4, .5, t) * smooth(.62, .54, t) * smooth(-.1, .5, Math.cos(u * Math.PI * 2 + .7)), skin: () => [['head', 1]],
     point: (t, u) => earAt(t, u * Math.PI * 2, mirror) })
+  // 正面看得到的耳廓線：少了它，耳朵跟臉頰同色會像臉多出一塊方角
+  { const P = range(0, 1, .05).map(q => { const p = earAt(.13, lerp(325, 205, q) / 57.3, false); return { p: [p[0], p[1], p[2] + .25], n: [.3, 0, .95], w: .3 * Math.sin(Math.PI * lerp(.06, .94, q)) ** .6, th: .14, row: 0 } }); b.strand({ id: 0, mat: 'fold', nA: 5, line: 0, calm: .9, skin: () => [['head', 1]], pts: P }) }
   // 左耳的內折線，照左側面原圖描：[前後 0～1, 上下 0～1]。外圈內緣、下方收線、中間的「)」、耳屏
   const EAR = []; for (let t = .1; t <= 1; t += .02) for (let a = 0; a < 360; a += 4) { const p = earAt(t, a / 57.3, false); EAR.push(p) } const lim = k => [Math.min(...EAR.map(p => p[k])), Math.max(...EAR.map(p => p[k]))], [y0, y1] = lim(1), [z0, z1] = lim(2)
   const onEar = (u, v) => { const y = lerp(y1, y0, v), z = lerp(z1, z0, u), q = EAR.reduce((m, p) => { const d = (p[1] - y) ** 2 + (p[2] - z) ** 2 - p[0] * .02; return d < m[0] ? [d, p] : m }, [1e9])[1]; return [q[0], y, z] }

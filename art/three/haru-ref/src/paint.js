@@ -34,7 +34,7 @@ export function paintAtlas(ctx) {
     area([...g([[0, 212], [14, 213], [30, 222], [49, 234]]), ...g([[46, 244], [34, 247], [20, 254], [8, 264], [0, 268]])], '#e0e3ee'); area(g([[38, 280], [18, 290], [5, 300], [20, 297], [40, 292]]), '#cfd3e3')
     area([F(0, 164, s), ...seam, E(.25, 330), E(.25, 164)], BLACK); area([B(0, 164, s), B(0, 204, s), E(.462, 204), ...[...back].reverse().filter(q => q[1] < Yr(204))], BLACK) // 領口到袖口的黑布
     area([...rear, E(.25, 330), E(.25, 226)], BLACK)
-    area(cur([F(15, 177, s), F(21, 175, s), F(28, 180, s), F(34, 189, s), F(33, 191, s), F(26, 184, s), F(19, 180, s), F(15, 177, s)]), '#4d4b55'); area(cur([F(5, 170, s), F(9, 169, s), F(11, 176, s), F(8, 184, s), F(6, 178, s), F(5, 170, s)]), s > 0 ? '#45434d' : '#3b3a43'); line(seam, '#5a2a14', 15); line(seam, ORANGE, 10); line(rear, '#5a2a14', 7); line([B(0, 204, s), E(.462, 204)], '#232226', 8)
+    area(cur([F(15, 177, s), F(21, 175, s), F(28, 180, s), F(34, 189, s), F(33, 191, s), F(26, 184, s), F(19, 180, s), F(15, 177, s)]), '#4d4b55'); area(cur([F(5, 170, s), F(9, 169, s), F(11, 176, s), F(8, 184, s), F(6, 178, s), F(5, 170, s)]), s > 0 ? '#45434d' : '#3b3a43'); line(seam, '#5a2a14', 15); line(seam, ORANGE, 10); line(rear, BLACK, 7); line([B(0, 204, s), E(.462, 204)], '#232226', 8)
     area([...front, ...[...back].reverse()], SKIN); for (const q of [front, back]) line(q, '#2b2a30', 15)
     ctx.fillStyle = BLACK; ctx.fillRect(0, Yr(322), SIZE, T.h - Yr(322) + 20); ctx.fillRect(0, 0, SIZE, Yr(169.6)); ctx.fillStyle = '#1f1e23'; ctx.fillRect(0, Yr(333), SIZE, 14)
   }
