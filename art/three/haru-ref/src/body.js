@@ -126,7 +126,7 @@ function shoe(b, mirror) {
   b.loft({ ts: range(-37, 61, 3.2), nA: 30, mirror, caps: [true, true], bands: [[-99, 'paint']], skin: sole, extra: (z, u) => shoeUV(z, pt(z, u)[1]), point: pt })
   const base = (z, u, h0, h1, g) => { const [w] = last(clamp(z, -37, 61)), a = u * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), toe = 7 * smooth(30, 64, z) ** 2 + 2 * smooth(-22, -40, z) ** 2; return [37.5 + (w + g) * Math.sign(s) * Math.abs(s) ** .62 + Math.max(0, z) * .06, lerp(h0, h1, .5 + .5 * Math.sign(c) * Math.abs(c) ** .6) + toe, z * 1.03] }
   b.loft({ ts: range(-37, 61, 4), nA: 22, mirror, caps: [true, true], bands: [[-99, 'white']], line: .8, skin: sole, point: (z, u) => base(z, u, 2.6, 12 + 2 * smooth(0, -30, z), 1.7) })
-  b.loft({ ts: range(-37, 61, 4), nA: 18, mirror, caps: [true, true], bands: [[-99, 'white']], line: .8, skin: sole, point: (z, u) => base(z, u, .3, 4.4, 1.5) })
+  b.loft({ ts: range(-37, 61, 4), nA: 18, mirror, caps: [true, true], bands: [[-99, 'soleLow']], line: .8, skin: sole, point: (z, u) => base(z, u, .3, 5.6, 2.1) })
   const top = z => last(z)[1] + .6, S = pts => b.strand({ id: 0, mat: 'orange', mirror, nA: 6, line: .5, calm: .3, skin: q => sole(q.p[2]), pts: pts.map(([x, z, up = 0, w = 1.7]) => ({ p: [38.5 + x + z * .04, top(z) - Math.abs(x) * .22 + up, z], n: [0, .8, .6], w, th: 1.1, row: 0 })) })
   for (const z of [16, 22, 28, 34]) for (const s of [1, -1]) S([[-8 * s, z - 2], [-4 * s, z], [0, z + 1.5, .8], [4 * s, z + 3], [8 * s, z + 4]])
   for (const s of [1, -1]) { S([[0, 13, 1.5, 1.4], [5 * s, 12, 4, 1.8], [10 * s, 13, 3, 1.8], [11 * s, 17, 0, 1.6], [6 * s, 17, 1, 1.4], [0, 14, 1.8, 1.2]]); S([[0, 14, 2, 1.4], [4 * s, 19, 2, 1.4], [8 * s, 25, 1.5, 1.4], [10 * s, 30, 1, 1.2]]) }

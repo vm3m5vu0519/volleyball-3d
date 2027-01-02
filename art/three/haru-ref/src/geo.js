@@ -28,7 +28,7 @@ const rgb = hex => [(hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255)
 // material = [lit colour, shadow colour, kind]; kind 0 cloth, 1 skin, 2 hair, 3 face, 4 metal, 5 painted cloth, 6 ball, 7 jacket (orange inside)
 export const MAT = {
   under: [0xaeb4c2, 0x838a9c, 0], skin: [0xfde8da, 0xe0b2a6, 1], hair: [0xfafafd, 0xc2cce6, 2], inner: [0xf47c24, 0xbd5316, 2], black: [0x2b2a31, 0x17161b, 0], pad: [0x3c3b44, 0x201f25, 0], orange: [0xf5822c, 0xc0581a, 0],
-  white: [0xfbfbfa, 0xbcbfd0, 0], metal: [0xb4b7c0, 0x74767f, 4], paint: [0xffffff, 0xffffff, 5], jacket: [0x3b3a42, 0x222126, 7], lining: [0xf5822c, 0xc0581a, 7], face: [0xfde8da, 0xe0b2a6, 3], nail: [0xf6b7a4, 0xd9958a, 1], lash: [0x36151b, 0x25101a, 8], ink: [0xa3add0, 0xa3add0, 8], soft: [0xbccaea, 0xa3b2d6, 8], throat: [0xfde8da, 0xdba99d, 1], jaw: [0x9a5a50, 0x82463f, 8], fold: [0xbd8074, 0xb87c72, 8], seam: [0x232226, 0x18171a, 8], ball: [0xfcfcfb, 0xc3c6d4, 6]
+  white: [0xfbfbfa, 0xbcbfd0, 0], soleLow: [0xc3cadb, 0x9aa2b8, 0], metal: [0xb4b7c0, 0x74767f, 4], paint: [0xffffff, 0xffffff, 5], jacket: [0x3b3a42, 0x222126, 7], lining: [0xf5822c, 0xc0581a, 7], face: [0xfde8da, 0xe0b2a6, 3], nail: [0xf6b7a4, 0xd9958a, 1], lash: [0x36151b, 0x25101a, 8], ink: [0xa3add0, 0xa3add0, 8], soft: [0xbccaea, 0xa3b2d6, 8], throat: [0xfde8da, 0xdba99d, 1], jaw: [0x9a5a50, 0x82463f, 8], fold: [0xbd8074, 0xb87c72, 8], seam: [0x232226, 0x18171a, 8], ball: [0xfcfcfb, 0xc3c6d4, 6]
 }
 // 套件：穿上這一件時，底下素體的哪一塊要收起來（才不會穿出來）
 export const COVER = { top: ['under.top'], shorts: ['under.hip'], gloves: ['hand'], shoes: ['foot'] }
