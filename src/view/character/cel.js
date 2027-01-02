@@ -20,7 +20,7 @@ uniform vec3 hairA, hairB, acc; uniform vec3 cap; uniform float hairOn, accOn, n
 // 頭髮離底下的肩膀多高（離「脖子根→肩關節」越遠，肩膀越低）：片段著色器的 trim 用它把髮尾修尖
 varying vec4 vCut;
 float overShoulder(vec3 p, vec3 a, vec3 b, float on){ vec2 e = b.xz - a.xz; float t = clamp(dot(p.xz - a.xz, e) / max(dot(e, e), 1e-6), 0., 1.); vec2 d = p.xz - a.xz - e * t; return p.y - mix(a.y, b.y, t) - .085 * (1. - dot(d, d) / .02) + .3 * (1. - on); }
-vec3 unpack3(float p){ float a = floor(p / 65536.), b = floor((p - a * 65536.) / 256.); return vec3(a / 127., b / 255., (p - a * 65536. - b * 256.) / 255.); }
+vec3 unpack3(float p){ float a = floor(p / 65536.), b = floor((p - a * 65536.) / 256.); vec3 q = vec3((a - 64.) / 63., (b - 128.) / 127., (p - a * 65536. - b * 256. - 128.) / 127.); return q * abs(q); }
 `,celBody=`
 #include <beginnormal_vertex>
 #include <skinbase_vertex>
@@ -31,7 +31,7 @@ transformed += morphTarget0 * morphTargetInfluences[0] + morphTarget1 * morphTar
 #endif
 #include <skinning_vertex>
 vec4 world = modelMatrix * vec4(transformed, 1.);
-if (aEx.z > 9.5 && aAux.x < 5.5 && (aAux.x < 1.5 || aAux.x > 3.5)) { vec3 a = unpack3(aEx.z - 10.), b = unpack3(aEx.w); world.xyz += position.x > 0. ? mat3(push[0], push[1], push[2]) * a + mat3(push[3], push[4], push[5]) * b : mat3(push[6], push[7], push[8]) * a + mat3(push[9], push[10], push[11]) * b; }   // 舉手的修正形狀：見 armPush.js
+if (aEx.z > 9.5 && aAux.x < 5.5 && (aAux.x < 1.5 || aAux.x > 3.5)) { vec3 a = unpack3(aEx.z - 10.), b = unpack3(aEx.w); world.xyz += position.x > 0. ? mat3(push[0], push[1], push[2]) * (a * push[3].x + b * push[3].y) : mat3(push[6], push[7], push[8]) * (a * push[9].x + b * push[9].y); }   // 舉手的修正形狀：見 armPush.js
 #ifdef USE_SKINNING
 if (aAux.x > 2.5 && aAux.x < 3.5 && push[18].y > .5) {   // 從低處斜看時鼻尖會擋住遠側眼睛的下半，眼睛剩一個勾形：這個角度把鼻子壓平一點（正面、正側面、平視都不動）
   mat3 H = mat3(modelMatrix) * mat3(skinMatrix); vec3 f = normalize(H * vec3(0., 0., 1.)), h = normalize(cameraPosition - world.xyz) * mat3(normalize(H[0]), normalize(H[1]), f); float s = abs(h.x);
@@ -96,7 +96,7 @@ void main(){ trim(0.);
   float shade = vAux.z + (kind < .5 ? vEx.y * capeShade : 0.);
   float d = dot(n, light) - shade, edge = kind > 2.5 && kind < 3.5 ? .02 : kind > .5 && kind < 1.5 ? .05 : .16;
   if (kind > 1.5 && kind < 2.5 && abs(vEx.x - .77) < .001) d += .03 * (abs(fract(vEx.y / 11.) - .5) - .25) * smoothstep(86., 60., vAux.y); // drawn jags where the light ends near the crown
-  float w = max(fwidth(d) * .75, .004), lit = smoothstep(edge - w, edge + w, d); if (kind > 2.5 && kind < 3.5 && vCut.x > 1.5) { float q = max(fwidth(vCut.w), .004); lit = mix(lit, 1., .8) * smoothstep(-.64 - q, -.64 + q, vCut.w); }   // 下顎底面一定是影子，不然仰視時像多一層下巴   // 臉側的影子淡一點，原圖臉上沒有硬邊的影子
+  float w = max(fwidth(d) * .75, .004), lit = smoothstep(edge - w, edge + w, d); if (kind > 2.5 && kind < 3.5 && vCut.x > 1.5) { float q = max(fwidth(vCut.w), .004); lit = mix(lit, 1., .8) * smoothstep(-.52 - q, -.52 + q, vCut.w); if (vEx.y < 0. && vAux.y > 430. || vAux.y > 530. && vCut.w < -.15) lit = 0.; }   // 下顎底面一定是影子，不然仰視時像多一層下巴   // 臉側的影子淡一點，原圖臉上沒有硬邊的影子
   vec3 base = vCol, dark = vTint;
   if (kind > 2.5 && kind < 3.5 && vEx.y > 0. && vEx.z > -.001) { vec2 P = vec2(vEx.x, 1. - vEx.y);   // z 是負的＝從臉側接到後腦的那一格：不取圖，不然會掃到貼圖下方存的眼珠，下顎角出現小黑點
     if (smile > .5) { // 平常也帶笑：把嘴巴的圖彎成嘴角往上，眉頭抬高
@@ -116,7 +116,7 @@ void main(){ trim(0.);
   if (mode > .5) { if (coat && inner) dark = vec3(.40, .48, .60); base = vec3(.72, .79, .86); dark = vec3(.47, .56, .68); if (kind > 2.5 && kind < 3.5 && vEx.y > 0.) { float g = dot(texture2D(face, vec2(vEx.x, 1. - vEx.y)).rgb, vec3(.3, .6, .1)); float m = smoothstep(.62, .5, g); base = mix(base, vec3(.25, .32, .42), m); dark = mix(dark, vec3(.2, .26, .36), m); } }
   vec3 col = mix(dark, base, lit), hiC = hairOn > .5 ? min(base * 1.22 + .15, vec3(1.)) : vec3(1.);   // hiC：頭髮亮絲的顏色，換過髮色的用淺一階的同色
   if (inner && !coat) col = dark * .82;
-  if (kind > 1.5 && kind < 2.5 && push[18].y > .5 && vAux.y > 94. && (inner || (gl_FrontFacing ? vCut.w : -vCut.w) < -.3)) col = abs(vEx.x - .77) < .001 && vEx.y < 400. ? mix(mix(dark, base, lit), mix(vec3(.80, .38, .11), vec3(.93, .47, .15), lit), step(104. + 18. * abs(fract(atan(vCut.y, vCut.z) * 4.) - .5), vAux.y)) : mix(dark, base, lit);   // 頭髮看得到裡面的地方（修尖的髮尾、仰視）：整片頭髮的內面跟內層一樣是橘色，不看離肩膀多遠，不然白橘交界是硬切的，一束一束的用自己的顏色（染成橘色的話外側會有橘白碎塊）
+  if (kind > 1.5 && kind < 2.5 && push[18].y > .5 && vAux.y > 94. && (inner || (gl_FrontFacing ? vCut.w : -vCut.w) < -.3)) col = abs(vEx.x - .77) < .001 && vEx.y < 400. && !(vCut.y > 0. && vCut.z > -.01) ? mix(mix(dark, base, lit), mix(vec3(.80, .38, .11), vec3(.93, .47, .15), lit), step(104. + 18. * abs(fract(atan(vCut.y, vCut.z) * 4.) - .5), vAux.y)) : mix(dark, base, lit);   // 頭髮看得到裡面的地方（修尖的髮尾、仰視）：整片頭髮的內面跟內層一樣是橘色，不看離肩膀多遠，不然白橘交界是硬切的，一束一束的用自己的顏色（染成橘色的話外側會有橘白碎塊）
   else if (mode < .5) {
     if (kind > 1.5 && kind < 2.5 && abs(vEx.x - .77) < .001) { // the continuous sheet: angle, distance to the cut edge
       float a = vEx.y, r = vAux.y; col = mix(col, col * vec3(.972, .984, 1.), smoothstep(84., 138., r)); col = mix(col, min(col * 1.03, vec3(1.)), smoothstep(70., 56., r));
