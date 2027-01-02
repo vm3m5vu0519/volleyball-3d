@@ -3,6 +3,7 @@
 //   跟原版不同的只有三處：光和高光帶改成在著色器裡照鏡頭算（原版由網頁每格更新）、描邊照畫面高度和模型大小換算、多了透明度 op 和亮度 lum（比賽有泛光，全白會過曝）
 import { FX } from '../post.js';
 import { TH, scene } from '../renderer.js';
+import { pushOf } from './armPush.js';
 
 const celHead=`#include <common>
 #include <skinning_pars_vertex>
@@ -15,7 +16,7 @@ attribute vec3 aTint;
 #endif
 attribute vec4 aAux; attribute vec4 aEx;
 varying vec3 vN, vCol, vTint, vView, vL; varying vec4 vAux; varying vec4 vEx; varying float vRing;
-uniform vec3 hairA, hairB, acc; uniform vec3 cap; uniform float hairOn, accOn, noAhoge, capOn;
+uniform vec3 hairA, hairB, acc; uniform vec3 cap; uniform float hairOn, accOn, noAhoge, capOn; uniform vec3 push[4];
 `,celBody=`
 #include <beginnormal_vertex>
 #include <skinbase_vertex>
@@ -26,6 +27,7 @@ transformed += morphTarget0 * morphTargetInfluences[0] + morphTarget1 * morphTar
 #endif
 #include <skinning_vertex>
 vec4 world = modelMatrix * vec4(transformed, 1.);
+if (aEx.z > 9.5 && aAux.x < 5.5 && (aAux.x < 1.5 || aAux.x > 3.5)) world.xyz += position.x > 0. ? (aEx.z - 10.) * push[0] + aEx.w * push[1] : (aEx.z - 10.) * push[2] + aEx.w * push[3];   // 舉手的修正形狀：見 armPush.js
 vN = normalize(mat3(modelMatrix) * objectNormal);
 vCol = aCol; vTint = aTint;
 if (hairOn > .5 && aAux.x > 1.5 && aAux.x < 2.5) { float sat = max(aCol.r, max(aCol.g, aCol.b)) - min(aCol.r, min(aCol.g, aCol.b)); vCol = mix(hairA, hairB, smoothstep(.22, .38, sat)); if (aAux.x < 2.1) vCol = mix(vCol, hairA * .72, smoothstep(.60, .72, sat) * smoothstep(1.448, 1.492, position.y)); /* 內層挑染（原本是很鮮的顏色）的髮根是平的，往上漸漸變回主色的暗面，斜側才不會看到一塊一塊的方塊；自己加的髮束（種類記成 2.2）不變 */ vTint = vCol * vec3(.74, .70, .80); }   // 替身換髮色：主色和挑染各一個
@@ -149,7 +151,7 @@ export function celGeo(g){for(const[a,b]of[['color','aCol'],['_atint','aTint'],[
 // 貼圖是原本的顏色值，直接拿來用，不做色彩空間轉換
 export function celTex(t){t.encoding=TH.LinearEncoding;t.anisotropy=8;t.needsUpdate=true;return t;}
 // look：替身的換色（data/skins.js）。hair [主色, 挑染]、eye 眼睛、acc 配件、ahoge 0＝拿掉呆毛、cap 頭皮塗成什麼顏色、smile 嘴角上揚、iris 虹膜在臉部貼圖的哪裡 [離中線, 高度, 半徑]
-function celMake(o){const k=o.look||{},col=c=>({value:new TH.Color(c||0)}),m=new TH.ShaderMaterial({uniforms:{face:{value:o.tex&&o.tex.face},paint:{value:o.tex&&o.tex.paint},op:{value:1},lum:{value:1},un:{value:o.un},hairOn:{value:k.hair?1:0},hairA:col(k.hair&&k.hair[0]),hairB:col(k.hair&&(k.hair[1]||k.hair[0])),accOn:{value:k.acc?1:0},acc:col(k.acc),eyeOn:{value:k.eye?1:0},eyeC:col(k.eye),iris:{value:new TH.Vector3(...(k.iris||[.2275,.36,.082]))},noAhoge:{value:k.ahoge===0?1:0},capOn:{value:k.cap?1:0},cap:col(k.cap),smile:{value:k.smile?1:0}},skinning:true,morphTargets:!!o.morph,extensions:{derivatives:true},side:o.line?TH.BackSide:TH.DoubleSide,vertexShader:celHead+(o.line?celLine:'void main(){'+celBody+'}'),fragmentShader:o.line?celLineFrag:celFrag});
+function celMake(o){const k=o.look||{},col=c=>({value:new TH.Color(c||0)}),m=new TH.ShaderMaterial({uniforms:{face:{value:o.tex&&o.tex.face},paint:{value:o.tex&&o.tex.paint},op:{value:1},lum:{value:1},push:{value:pushOf({})},un:{value:o.un},hairOn:{value:k.hair?1:0},hairA:col(k.hair&&k.hair[0]),hairB:col(k.hair&&(k.hair[1]||k.hair[0])),accOn:{value:k.acc?1:0},acc:col(k.acc),eyeOn:{value:k.eye?1:0},eyeC:col(k.eye),iris:{value:new TH.Vector3(...(k.iris||[.2275,.36,.082]))},noAhoge:{value:k.ahoge===0?1:0},capOn:{value:k.cap?1:0},cap:col(k.cap),smile:{value:k.smile?1:0}},skinning:true,morphTargets:!!o.morph,extensions:{derivatives:true},side:o.line?TH.BackSide:TH.DoubleSide,vertexShader:celHead+(o.line?celLine:'void main(){'+celBody+'}'),fragmentShader:o.line?celLineFrag:celFrag});
   m.name='cel';m.userData.cel=1;if(o.soft){m.transparent=true;m.depthWrite=false;m.userData.wasT=true;m.userData.op0=1;}m.clone=()=>{const c=celMake(o);c.opacity=m.opacity;c.transparent=m.transparent;Object.assign(c.userData,m.userData);return c;};   // 預設的 clone 會把貼圖也複製一份（還沒上傳，畫面會變黑）
   return m;}
 // morph：這塊有表情的變形目標；soft：半透明的那幾塊（眼影、睫毛的陰影、薄布），每個點的透明度在 aEx.z
@@ -157,4 +159,4 @@ export const celMat=(tex,un,look,x)=>celMake({tex,un,look,...x});
 export const celOutline=(tex,un,look,x)=>celMake({tex,un,look,line:1,...x});
 export const celKind=o=>({morph:!!(o.geometry.morphAttributes.position||[]).length,soft:/^(soft|film)/.test(o.name)});
 // 每次畫之前更新：靠近鏡頭時的半透明、比賽畫面（有泛光）的亮度
-export function celHook(o){o.onBeforeRender=(r,s,c,g,mt)=>{o.geometry=g;   /* 投影子時暫時換成省面版，畫本體前換回來（lod.js） */const u=mt.uniforms;if(!u||!u.op)return;u.op.value=mt.transparent?mt.opacity:1;u.lum.value=s===scene&&FX.comp?.93:1;mt.uniformsNeedUpdate=true;};}
+export function celHook(o){o.onBeforeRender=(r,s,c,g,mt)=>{o.geometry=g;   /* 投影子時暫時換成省面版，畫本體前換回來（lod.js） */const u=mt.uniforms;if(!u||!u.op)return;u.op.value=mt.transparent?mt.opacity:1;u.push.value=pushOf(o);u.lum.value=s===scene&&FX.comp?.93:1;mt.uniformsNeedUpdate=true;};}

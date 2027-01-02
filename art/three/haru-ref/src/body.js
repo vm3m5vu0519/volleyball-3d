@@ -3,6 +3,7 @@ import { torsoUV, shoeUV } from './paint.js'
 import { along } from './rig.js'
 import { at, FINGERS, fingerAxis } from './hand.js'
 import { weldTorso } from './weld.js'
+export { PUSH } from './weld.js'
 // Measured from the turnaround sheet: [row, half width, front, back]
 export const torso = table([
   [156, 12.4, 8.6, 17], [166, 15, 10, 21], [170, 22.5, 12.6, 26], [174, 35, 16, 29], [178, 45, 19, 31], [186, 49, 24, 33], [196, 49.5, 31, 34], [206, 49, 40, 35.5], [216, 49.5, 48, 35.5], [226, 50, 54, 33], [236, 50, 55, 30], [246, 47.5, 51.5, 28],
@@ -20,7 +21,7 @@ export const legSkin = along([[386, 'hips'], [406, 'hipL'], [432, 'upperLegL'], 
 const thighSkin = along([[362, 'hips'], [402, 'hipL'], [440, 'upperLegL'], [700, 'upperLegL']]), legTop = r => r < 440 ? thighSkin(r) : legSkin(r)
 const sole = z => { const k = smooth(16, 40, z); return [['footL', 1 - k], ['toeL', k]] }
 // 上臂根部跟手臂轉
-const ROOT = along([[178, 'upT0L'], [206, 'upT0L'], [238, 'upTwL']]), armTop = r => r < 238 ? ROOT(r) : armSkin(r)
+const ROOT = along([[178, 'upT0L'], [204, 'upT0L'], [266, 'upTwL']]), armTop = r => r < 266 ? ROOT(r) : armSkin(r)
 const SHOULDER = [['clavicleL', .3], ['shoulderL', .7]]
 export function armPoint(row, u, grow = 0, deep = grow) {
   const [x, z, rx, rz] = arm(row), x0 = arm(row - 3)[0], x1 = arm(row + 3)[0]; let dx = x1 - x0, dy = -6, l = Math.hypot(dx, dy); if (row < 196) { dx = .52; dy = -.85; l = 1 } dx /= l; dy /= l

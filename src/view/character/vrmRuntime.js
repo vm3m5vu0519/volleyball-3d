@@ -2,6 +2,7 @@
 import { TH } from '../renderer.js';
 import { pxSync } from './bodyProxy.js';
 import { faceSetup } from './faceMotion.js';
+import { pushSetup, pushStep } from './armPush.js';
 export let VX;
 
 // 沒有這些，VRM 角色的頭髮會僵住、有些配件會停在 T 字姿勢。演算法照 VRM 規格（VRMC_springBone、VRMC_node_constraint、VRM0 secondaryAnimation）。
@@ -9,7 +10,7 @@ export function tagNodes(g){const as=g.parser&&g.parser.associations;if(!as)retu
 export const AXIS={PositiveX:[1,0,0],NegativeX:[-1,0,0],PositiveY:[0,1,0],NegativeY:[0,-1,0],PositiveZ:[0,0,1],NegativeZ:[0,0,-1],X:[1,0,0],Y:[0,1,0],Z:[0,0,1]};
 export function vrmSetup(R,m,src){
   const j=src&&src.parser&&src.parser.json;if(!j)return null;const N={};m.traverse(o=>{if(o.userData.ni!=null&&!N[o.userData.ni])N[o.userData.ni]=o;});
-  faceSetup(R,m,src,N);const ex=j.extensions||{},out={springs:[],cons:[],grp:null};
+  faceSetup(R,m,src,N);const ex=j.extensions||{},out={springs:[],cons:[],grp:null,push:pushSetup(m,ex,TH)};
   // 約束
   (j.nodes||[]).forEach((nd,i)=>{const c=nd.extensions&&nd.extensions.VRMC_node_constraint&&nd.extensions.VRMC_node_constraint.constraint;if(!c||!N[i])return;
     const k=c.rotation?'rotation':c.roll?'roll':c.aim?'aim':null;if(!k)return;const d=c[k],s=N[d.source];if(!s)return;
@@ -81,7 +82,7 @@ export function b0(s){return s.b;}
 export function vrmPost(R,dt,aux){pxSync(R);const V=R.glb&&R.glb.vx;if(!V)return;R.glb.m.updateMatrixWorld(true);if(!V.ord){const set=new Set(V.springs.map(x=>x.b));V.springs.forEach(x=>{x.pOk=true;});V.ord=1;}if(V.cons.length)applyCons(V);if(aux)aux(R);/* 肩蓋、肩胛：約束的公式不夠用，照最後的手臂重算（cast.js 的 castAux） */if(V.springs.length)applySprings(V,dt);
   // 骨頭的位置到這裡都算好了：約束、搖擺骨底下沒有人管的小節點補算一次，接下來畫圖時就不用整副再算一遍（lod.js）
   if(!V.rest){const S=new Set(V.springs.map(x=>x.b));V.rest=[...new Set([...S,...V.cons.map(x=>x.dst)])].flatMap(b=>b.children.filter(c=>!S.has(c)&&(c.children.length||!/_end$/.test(c.name))));}
-  for(const o of V.rest)o.updateMatrixWorld(true);V.at=(V.at||new TH.Matrix4()).copy(R.g.matrixWorld);V.ok=1;}
+  for(const o of V.rest)o.updateMatrixWorld(true);if(V.push)pushStep(V.push);V.at=(V.at||new TH.Matrix4()).copy(R.g.matrixWorld);V.ok=1;}
 
 
 export function init_view_character_vrmRuntime(){

@@ -7036,8 +7036,8 @@ function diffApply(start) {
     if (k > 0 && !was) say(`${COL[t].name}背水一戰！`, "#ff5a7a", true);
     else if (!k && was) say(`${COL[t].name}的背水一戰結束`, "#a9b6cb");
     R5[t] = k;
-    const df = MATCH.diff && MATCH.diff[t], sm2 = SMART[df] || 0, b02 = df === "god" ? DIFF.god : DIFF.normal, base = df === "god" || sm2 ? { ...b02, smart: sm2 } : null;
-    for (const p of team(t)) p.dk = p.human ? null : k > 0 ? { ...diffMix(b02, DIFF.rage, k * RAGE.mix), smart: sm2, trick: b02.trick } : base;
+    const df = MATCH.diff && MATCH.diff[t], sm3 = SMART[df] || 0, b02 = df === "god" ? DIFF.god : DIFF.normal, base = df === "god" || sm3 ? { ...b02, smart: sm3 } : null;
+    for (const p of team(t)) p.dk = p.human ? null : k > 0 ? { ...diffMix(b02, DIFF.rage, k * RAGE.mix), smart: sm3, trick: b02.trick } : base;
   }
 }
 function init_sim_modes_match() {
@@ -7374,9 +7374,9 @@ function kDone(p, ev, x) {
     if (w2 === "bad" && s.stk && s.stk.rst === "bad") Mm(p).stk[s.id] = 0;
   }
   r.ev[ev] = null;
-  const Z = r.z && r.z[ev];
-  if (Z) {
-    for (const s of Z) if (s.stk.w === "used" || s.stk.w === w2) Mm(p).stk[s.id] = 1;
+  const Z2 = r.z && r.z[ev];
+  if (Z2) {
+    for (const s of Z2) if (s.stk.w === "used" || s.stk.w === w2) Mm(p).stk[s.id] = 1;
     r.z[ev] = null;
   }
 }
@@ -8903,15 +8903,15 @@ function blockResolve(zc, yc, atkT, defT) {
   const R5 = blockRects(defT);
   if (!R5.length) return false;
   const sS = WORLD.ball.spS || 0, sT = WORLD.ball.spT || 0;
-  const sh = WORLD.ball.atk ? (WORLD.ball.spS || 0) * BLK.spinZ * (Math.sign(WORLD.ball.vx) || -sd(defT)) : 0, Z = blockZone(R5, zc + sh, yc);
-  if (!Z) {
+  const sh = WORLD.ball.atk ? (WORLD.ball.spS || 0) * BLK.spinZ * (Math.sign(WORLD.ball.vx) || -sd(defT)) : 0, Z2 = blockZone(R5, zc + sh, yc);
+  if (!Z2) {
     if (sh && blockZone(R5, zc, yc)) {
       WORLD.ball.vz += sh * 4;
       say("球轉彎，繞過攔網！", "#c9bde0", true);
     }
     return false;
   }
-  const { r, k, u } = Z, b = r.b, au = Math.abs(u), v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz) || 1, ang = Math.min(1, Math.atan2(Math.abs(WORLD.ball.vz), Math.abs(WORLD.ball.vx))), steep = clamp(-WORLD.ball.vy / v, 0, 1), hpos = clamp((yc - r.hb) / (r.top - r.hb), 0, 1);
+  const { r, k, u } = Z2, b = r.b, au = Math.abs(u), v = Math.hypot(WORLD.ball.vx, WORLD.ball.vy, WORLD.ball.vz) || 1, ang = Math.min(1, Math.atan2(Math.abs(WORLD.ball.vz), Math.abs(WORLD.ball.vx))), steep = clamp(-WORLD.ball.vy / v, 0, 1), hpos = clamp((yc - r.hb) / (r.top - r.hb), 0, 1);
   const X2 = K(b, "blk", blkCtx(b, r.apex)), att = WORLD.ball.lastP;
   const P0 = WORLD.ball.tip ? 2 : (WORLD.ball.power || 6) + clamp((v - 22) * 0.12, -1, 1.5);
   const P3 = X2.hush && !WORLD.ball.tip ? P0 - Math.max(0, WORLD.ball.kPow || 0) : P0;
@@ -12034,8 +12034,8 @@ function aiPlan(p) {
   if (PS.add) for (const k in PS.add) w[k] = (w[k] || 0) + PS.add[k];
   for (const k in w) w[k] *= shotMul(p, k);
   if (!wing) w.line = 0;
-  const sm2 = seamOf(t);
-  if (!sm2 || sm2.w < 2.4) w.seam = 0;
+  const sm3 = seamOf(t);
+  if (!sm3 || sm3.w < 2.4) w.seam = 0;
   const mul = hasT2(p, "multi"), iq = clamp(attackIQ(p) + (mul ? 0.4 : 0), 0.3, 1.4), st2 = styleOf(p);
   if (mul) {
     for (const k of KINDS) if (w[k] || k === "tip" || k === "roll" || k === "tool" && B2.up) w[k] = (w[k] || 0) * 0.55 + 0.07;
@@ -12047,7 +12047,7 @@ function aiPlan(p) {
     w[k] *= st2[k];
   }
   kLean(p, w);
-  if (sm2 && w.seam) w.seam *= clamp(sm2.w / 4, 0.6, 1.7);
+  if (sm3 && w.seam) w.seam *= clamp(sm3.w / 4, 0.6, 1.7);
   const ag = aiMul(p, "atk", 0.4, 1.8);
   if (ag !== 1) {
     w.power *= ag;
@@ -12135,11 +12135,11 @@ function aiReadBlock(p, d, z, t) {
   const R5 = readRects(1 - t);
   if (!R5.length) return { d, z, k: "noblock" };
   const hx = Math.abs(p.x) || 0.5, cross = (zz) => p.z + (zz - p.z) * hx / (hx + d), aimFor = (zc2) => p.z + (zc2 - p.z) * (hx + d) / hx;
-  const zc = cross(z), yc = WORLD.ball.y - WORLD.ball.y * hx / (hx + d) * 0.85, Z = blockZone(R5, zc, yc);
-  if (!Z) return { d, z, k: "clear" };
+  const zc = cross(z), yc = WORLD.ball.y - WORLD.ball.y * hx / (hx + d) * 0.85, Z2 = blockZone(R5, zc, yc);
+  if (!Z2) return { d, z, k: "clear" };
   const iq = clamp(attackIQ(p), 0.3, 1.1);
   if (rnd() > (D(p).smart ? Math.max(SMARTR.gap, 0.35 + iq * 0.45) : 0.35 + iq * 0.45)) return { d, z, k: "none" };
-  const r = Z.r, roll = rnd();
+  const r = Z2.r, roll = rnd();
   if (roll < 0.45) {
     const side = Math.abs(r.cz - r.hw - 1) < Math.abs(r.cz + r.hw + 1) ? -1 : 1, tz = r.cz + side * (r.hw + 0.25 + rnd() * 0.3);
     return { d, z: clamp(aimFor(tz), -M.wid + 0.5, M.wid - 0.5), k: "gap" };
@@ -23478,14 +23478,14 @@ function diveStep(p, R5, dt, s, Y, M2, Kw, T) {
     const tx = D3.sure ? D3.bx - D3.x : p.vx, tz = D3.sure ? D3.bz - D3.z : p.vz;
     if (Math.hypot(tx, tz) > 0.35 && Tm > 0.06) dvTurn(D3, Math.atan2(tx, tz), clamp(4 / Tm, 9, 17), h, 13);
     if (D3.sure) {
-      const a = D3.y, c = Math.cos(a), n = Math.sin(a), o = D3.off || [0, 0], sx = p.x + p.vx * D3.T, sz = p.z + p.vz * D3.T, ox = D3.bx - (o[0] * c + o[1] * n) - sx, oz = D3.bz - (o[1] * c - o[0] * n) - sz, ol = Math.min(1, 0.8 / (Math.hypot(ox, oz) || 1)), X2 = sx + ox * ol, Z = sz + oz * ol, T22 = Math.max(Tm, 0.05), lim = 80, kk = Math.max(8, 2.4 / T22), fx = clamp(kk * ((X2 - D3.x) / T22 - D3.vx), -lim, lim), fz = clamp(kk * ((Z - D3.z) / T22 - D3.vz), -lim, lim);
+      const a = D3.y, c = Math.cos(a), n = Math.sin(a), o = D3.off || [0, 0], sx = p.x + p.vx * D3.T, sz = p.z + p.vz * D3.T, ox = D3.bx - (o[0] * c + o[1] * n) - sx, oz = D3.bz - (o[1] * c - o[0] * n) - sz, ol = Math.min(1, 0.8 / (Math.hypot(ox, oz) || 1)), X2 = sx + ox * ol, Z2 = sz + oz * ol, T22 = Math.max(Tm, 0.05), lim = 80, kk = Math.max(8, 2.4 / T22), fx = clamp(kk * ((X2 - D3.x) / T22 - D3.vx), -lim, lim), fz = clamp(kk * ((Z2 - D3.z) / T22 - D3.vz), -lim, lim);
       D3.vx += fx * h;
       D3.vz += fz * h;
       D3.x += D3.vx * h;
       D3.z += D3.vz * h;
       {
         const m = 5 * Math.max(0, D3.T - h);
-        D3.lf = [clamp(X2 - D3.x, -m, m), 0, clamp(Z - D3.z, -m, m)];
+        D3.lf = [clamp(X2 - D3.x, -m, m), 0, clamp(Z2 - D3.z, -m, m)];
       }
     } else dvSpring(D3, g2.x, g2.z, p.vx, p.vz, 9, h);
   } else if (h > 0 && !hs) {
@@ -24846,18 +24846,18 @@ var bmUnit = (v) => {
 }, bmSub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], bmAdd = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], bmMid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], bmCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], bmLen = (v) => Math.hypot(v[0], v[1], v[2]);
 var bmScale = [20, 20, 20, ...Array(12).fill(3e4), ...[0, 1].flatMap(() => [20, 20, 20, ...Array(9).fill(1e4), 20, 20, 20, ...Array(4).fill(3e4), ...Array(6).fill(1e4)]), 16, 16, 16, 1e4, 400, ...Array(9).fill(1e4)];
 function bmFrame(x, y, z) {
-  let X2, Y_, Z;
+  let X2, Y_, Z2;
   if (z) {
-    Z = bmUnit(z);
-    X2 = bmUnit(bmCross(y, Z));
-    Y_ = bmCross(Z, X2);
+    Z2 = bmUnit(z);
+    X2 = bmUnit(bmCross(y, Z2));
+    Y_ = bmCross(Z2, X2);
   } else {
     Y_ = bmUnit(y);
-    Z = bmUnit(bmCross(x, Y_));
-    X2 = bmCross(Y_, Z);
+    Z2 = bmUnit(bmCross(x, Y_));
+    X2 = bmCross(Y_, Z2);
   }
   if (!bmT) bmT = bmTmp();
-  bmT.m1.set(X2[0], Y_[0], Z[0], 0, X2[1], Y_[1], Z[1], 0, X2[2], Y_[2], Z[2], 0, 0, 0, 0, 1);
+  bmT.m1.set(X2[0], Y_[0], Z2[0], 0, X2[1], Y_[1], Z2[1], 0, X2[2], Y_[2], Z2[2], 0, 0, 0, 0, 1);
   const q3 = bmT.qd.setFromRotationMatrix(bmT.m1);
   return [q3.x, q3.y, q3.z, q3.w];
 }
@@ -24868,7 +24868,7 @@ var bmTurn = (q3, v) => {
 function bodyFromPoints(frames, key, fps, flip3) {
   const rows = [], med = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1], D3 = (f, a, b) => bmLen(bmSub(f[a], f[b])), leg = med(frames.map((f) => (D3(f, 23, 25) + D3(f, 25, 27) + D3(f, 24, 26) + D3(f, 26, 28)) / 2)), arm = med(frames.map((f) => (D3(f, 11, 13) + D3(f, 13, 15) + D3(f, 12, 14) + D3(f, 14, 16)) / 2)), k = bmLeg / Math.max(1e-3, leg), ka = 197 / Math.max(1e-3, arm);
   for (const f of frames) {
-    const hm = bmMid(f[23], f[24]), sm3 = bmMid(f[11], f[12]), sp2 = bmUnit(bmSub(sm3, hm)), P3 = (i) => bmSub(f[i], hm).map((v) => v * k), lo = Math.min(P3(29)[1], P3(30)[1], P3(31)[1], P3(32)[1]), base = [0, 348 - Math.max(0, 348 + lo - 3), 0];
+    const hm = bmMid(f[23], f[24]), sm4 = bmMid(f[11], f[12]), sp2 = bmUnit(bmSub(sm4, hm)), P3 = (i) => bmSub(f[i], hm).map((v) => v * k), lo = Math.min(P3(29)[1], P3(30)[1], P3(31)[1], P3(32)[1]), base = [0, 348 - Math.max(0, 348 + lo - 3), 0];
     base[1] = -lo + 3;
     const o = { hp: [0, base[1] + 20, 0], hq: bmFrame(bmSub(f[23], f[24]), bmUnit(bmAdd([0, 1, 0], sp2))), cq: bmFrame(bmSub(f[11], f[12]), sp2) }, ear = bmMid(f[7], f[8]), hz = bmUnit(bmSub(f[0], ear));
     {
@@ -24881,9 +24881,9 @@ function bodyFromPoints(frames, key, fps, flip3) {
     }
     rows.push(flip3 ? mirrorBody(o) : o);
   }
-  const n = rows.length, sm2 = rows.map((r, i) => mixBody(mixBody(rows[Math.max(0, i - 1)], rows[Math.min(n - 1, i + 1)], 0.5), r, 0.5)), out2 = new Int16Array(n * BODY_W);
+  const n = rows.length, sm3 = rows.map((r, i) => mixBody(mixBody(rows[Math.max(0, i - 1)], rows[Math.min(n - 1, i + 1)], 0.5), r, 0.5)), out2 = new Int16Array(n * BODY_W);
   let prev = null;
-  sm2.forEach((r, i) => {
+  sm3.forEach((r, i) => {
     const v = [...r.hp, ...r.hq, ...r.cq, ...r.nq];
     for (const s of "LR") {
       const g2 = r[s];
@@ -25052,12 +25052,12 @@ function bmLimb(up, lo, end, goal, pole, Y, key, dt) {
   qa2.multiply(lo.quaternion);
 }
 var bmBasis = (m, d, n) => {
-  const { X: X2, Z, P: P3 } = bmT;
+  const { X: X2, Z: Z2, P: P3 } = bmT;
   X2.set(d[0], d[1], d[2]).normalize();
-  Z.set(n[0], n[1], n[2]);
-  Z.addScaledVector(X2, -Z.dot(X2)).normalize();
-  P3.crossVectors(Z, X2);
-  return m.makeBasis(X2, P3, Z);
+  Z2.set(n[0], n[1], n[2]);
+  Z2.addScaledVector(X2, -Z2.dot(X2)).normalize();
+  P3.crossVectors(Z2, X2);
+  return m.makeBasis(X2, P3, Z2);
 };
 var bmHeel = [[0, -62, -26], [2, -62, 14]], bmToe = [[0, -7, 4], [1, -7, 32]];
 function bmSolve(Y, p, dt = 0) {
@@ -25191,15 +25191,15 @@ function bmAct(X2, c, t0, t1) {
       }
       r.push(s);
     }
-    const sm2 = r.map((_, i2) => {
+    const sm3 = r.map((_, i2) => {
       let s = 0, n = 0;
       for (let j = -2; j <= 2; j++) if (r[i2 + j] !== void 0) {
         s += r[i2 + j];
         n++;
       }
       return s / n;
-    }), av = sm2.reduce((x2, y) => x2 + y, 0) / sm2.length;
-    M2[K2] = A = { i0, v: sm2.map((x2) => t1 > X2.key ? 0.5 + 1.9 * Math.min(2.2, x2 / av) : 0.2 + 0.8 * Math.min(2, x2 / av)) };
+    }), av = sm3.reduce((x2, y) => x2 + y, 0) / sm3.length;
+    M2[K2] = A = { i0, v: sm3.map((x2) => t1 > X2.key ? 0.5 + 1.9 * Math.min(2.2, x2 / av) : 0.2 + 0.8 * Math.min(2, x2 / av)) };
   }
   const x = clamp(c * X2.fps - A.i0, 0, A.v.length - 1), i = Math.floor(x);
   return lerp(A.v[i], A.v[Math.min(i + 1, A.v.length - 1)], x - i);
@@ -25612,8 +25612,8 @@ function bmRoot(Y, R5, p, k, t, dt, Kw) {
       Y.ca = { m, x: x * cs2 + z * sn, y, z: z * cs2 - x * sn };
       const kx2 = Y.st.kx;
       if (m === "spike" && p.human && kx2 > c.key + 0.012) {
-        const e = bmLateBall(c, kx2), X2 = e[0] * mir * Kw, Z = e[2] * Kw;
-        Y.ca = { m, x: X2 * cs2 + Z * sn, y: e[1] * Kw, z: Z * cs2 - X2 * sn };
+        const e = bmLateBall(c, kx2), X2 = e[0] * mir * Kw, Z2 = e[2] * Kw;
+        Y.ca = { m, x: X2 * cs2 + Z2 * sn, y: e[1] * Kw, z: Z2 * cs2 - X2 * sn };
       }
       const hit = p.hit && WORLD.time - p.hit.t < 1.2 && (S2.hk === p.hit || WORLD.time - p.hit.t < 0.1 && p.hit.k === m) && (t >= h.t - 0.06 || p.human && m === "spike");
       if (hit && S2.hk !== p.hit) {
@@ -25640,19 +25640,19 @@ function bmRoot(Y, R5, p, k, t, dt, Kw) {
         });
         on2 = true;
       } else if (pr && !pr.end) {
-        let X2 = pr.x - Y.ca.x, Z = pr.z - Y.ca.z;
-        const l = Math.hypot(X2, Z), cap2 = m === "dig" ? 1.1 : m === "spike" ? 0.55 : 0.62;
+        let X2 = pr.x - Y.ca.x, Z2 = pr.z - Y.ca.z;
+        const l = Math.hypot(X2, Z2), cap2 = m === "dig" ? 1.1 : m === "spike" ? 0.55 : 0.62;
         if (l > cap2) {
           X2 *= cap2 / l;
-          Z *= cap2 / l;
+          Z2 *= cap2 / l;
         }
         const q3 = dt > 0 ? Math.min(1, dt / Math.max(pr.tau + (1 - PRES.ALPHA) / 60, dt)) : 0, v = (m === "dig" ? 6 : m === "spike" && Y.st.kx > c.key + 0.012 ? 4.2 : 3) * dt;
-        [X2, m === "spike" ? O[1] : 0, Z].forEach((T, i) => {
+        [X2, m === "spike" ? O[1] : 0, Z2].forEach((T, i) => {
           O[i] += clamp((T - O[i]) * q3, -v, v);
         });
         if (m !== "spike") {
           const c2 = 3 * pr.tau;
-          Y.left = [clamp(X2 - O[0], -c2, c2), 0, clamp(Z - O[2], -c2, c2)];
+          Y.left = [clamp(X2 - O[0], -c2, c2), 0, clamp(Z2 - O[2], -c2, c2)];
         }
         on2 = true;
       } else if (hit) {
@@ -25787,9 +25787,9 @@ function bmNeck(q3, M2) {
   let z = 2 * Math.atan2(o[2], o[3]) * 57.3;
   if (z > 180) z -= 360;
   if (z < -180) z += 360;
-  const Y = bmSoft(y, 45), P3 = bmSoft(p, p < 0 ? 36 : 30), Z = bmSoft(z, 16);
-  M2.nk = [Y, P3, Z, y, p, z];
-  return { ...q3, nq: bmMul(q3.cq, bmEul([P3, Y, Z])) };
+  const Y = bmSoft(y, 45), P3 = bmSoft(p, p < 0 ? 36 : 30), Z2 = bmSoft(z, 16);
+  M2.nk = [Y, P3, Z2, y, p, z];
+  return { ...q3, nq: bmMul(q3.cq, bmEul([P3, Y, Z2])) };
 }
 var bmSee = { stand: 0.9, loco: 0.75, ready: 0.6, jump: 0.6, bump: 0.8, bumpLow: 0.8 }, bmDip = (k) => /^bump/.test(k) ? 9 : 30;
 function bmLook(Y, R5, q3, k, dt, Kw) {
@@ -25944,16 +25944,16 @@ function bmOrder(st2, S2, T, s, b, hp, c, n, no, dt) {
   }
 }
 function bmPlant(Y, R5, q3, dt, Kw, off2, k, start, GM) {
-  const st2 = Y.pl2 || (Y.pl2 = { L: { o: [0, 0], on: 0, u: 1 }, R: { o: [0, 0], on: 0, u: 1 } }), g2 = R5.g.position, yaw = R5.g.rotation.y, c = Math.cos(yaw), n = Math.sin(yaw), X2 = g2.x / Kw, Z = g2.z / Kw, r = { ...q3 };
+  const st2 = Y.pl2 || (Y.pl2 = { L: { o: [0, 0], on: 0, u: 1 }, R: { o: [0, 0], on: 0, u: 1 } }), g2 = R5.g.position, yaw = R5.g.rotation.y, c = Math.cos(yaw), n = Math.sin(yaw), X2 = g2.x / Kw, Z2 = g2.z / Kw, r = { ...q3 };
   {
-    const go = st2.X === void 0 || !(dt > 0) || Math.hypot(X2 - st2.X, Z - st2.Z) > 200, vx = go ? 0 : (X2 - st2.X) / dt, vz = go ? 0 : (Z - st2.Z) / dt, v = Math.hypot(vx, vz) * Kw, e = 1 - Math.exp(-dt * 30);
+    const go = st2.X === void 0 || !(dt > 0) || Math.hypot(X2 - st2.X, Z2 - st2.Z) > 200, vx = go ? 0 : (X2 - st2.X) / dt, vz = go ? 0 : (Z2 - st2.Z) / dt, v = Math.hypot(vx, vz) * Kw, e = 1 - Math.exp(-dt * 30);
     st2.v = v > (st2.v || 0) ? v : lerp(st2.v || 0, v, 1 - Math.exp(-dt * 4));
     st2.dc = v < (st2.v1 || 0) * 0.97;
     st2.v1 = v;
     st2.vx = lerp(st2.vx || 0, vx, e);
     st2.vz = lerp(st2.vz || 0, vz, e);
     st2.X = X2;
-    st2.Z = Z;
+    st2.Z = Z2;
   }
   {
     const w = st2.yw === void 0 || !(dt > 0) ? 0 : Math.abs(Math.atan2(Math.sin(yaw - st2.yw), Math.cos(yaw - st2.yw))) / dt;
@@ -25967,17 +25967,17 @@ function bmPlant(Y, R5, q3, dt, Kw, off2, k, start, GM) {
   else if (GM.br > 0.22 && !st2.bk && GM.bw && !big) {
     st2.bk = 1;
     const [x, z] = GM.bw, e = (a2) => {
-      const S3 = st2[a2], w = S3.w || [X2, Z];
-      return (w[0] - X2) * x + (w[1] - Z) * z;
+      const S3 = st2[a2], w = S3.w || [X2, Z2];
+      return (w[0] - X2) * x + (w[1] - Z2) * z;
     }, a = e("L") > e("R") ? "L" : "R", S2 = st2[a], m = (a === "L" ? 1 : -1) * 34;
     GM.bs = a;
-    S2.f = S2.w || [X2, Z];
+    S2.f = S2.w || [X2, Z2];
     S2.u = 0;
     S2.du = 0.075;
     S2.hd = 0.2;
     S2.on = 0;
     S2.wait = 0;
-    S2.tg = [X2 + x * 118 + c * m, Z + z * 118 - n * m];
+    S2.tg = [X2 + x * 118 + c * m, Z2 + z * 118 - n * m];
     S2.l = 60;
   }
   const last3 = st2.k0 === "loco" && k !== "loco" && !big && !off2;
@@ -26000,7 +26000,7 @@ function bmPlant(Y, R5, q3, dt, Kw, off2, k, start, GM) {
       S2.wait = 0;
       S2.w = S2.a = S2.f = null;
     }
-    const b = st2.tw > 0 ? [b02[0], lerp(b02[1], Math.min(b02[1], 8), st2.tw), b02[2] * (1 - 0.75 * st2.tw)] : st2.sq > 0 && b02[1] > 10 ? [b02[0], lerp(b02[1], 10, st2.sq * st2.sq * (3 - 2 * st2.sq)), b02[2]] : b02, wx = b[0] * c + b[2] * n + X2, wz = b[2] * c - b[0] * n + Z, d0 = Math.hypot(S2.o[0], S2.o[1]);
+    const b = st2.tw > 0 ? [b02[0], lerp(b02[1], Math.min(b02[1], 8), st2.tw), b02[2] * (1 - 0.75 * st2.tw)] : st2.sq > 0 && b02[1] > 10 ? [b02[0], lerp(b02[1], 10, st2.sq * st2.sq * (3 - 2 * st2.sq)), b02[2]] : b02, wx = b[0] * c + b[2] * n + X2, wz = b[2] * c - b[0] * n + Z2, d0 = Math.hypot(S2.o[0], S2.o[1]);
     if (off2 || d0 > 600) {
       S2.on = 0;
       S2.u = 1;
@@ -26121,7 +26121,7 @@ function bmPlant(Y, R5, q3, dt, Kw, off2, k, start, GM) {
   return r;
 }
 function bmFlex(Y, R5, p, q3, sp2, dt, Kw) {
-  const F = Y.fx || (Y.fx = new BodyFlex()), g2 = R5.g.position, yaw = R5.g.rotation.y, X2 = g2.x / Kw, H = g2.y / Kw, Z = g2.z / Kw, go = (o2, a, x, y, z, inv) => {
+  const F = Y.fx || (Y.fx = new BodyFlex()), g2 = R5.g.position, yaw = R5.g.rotation.y, X2 = g2.x / Kw, H = g2.y / Kw, Z2 = g2.z / Kw, go = (o2, a, x, y, z, inv) => {
     const c2 = Math.cos(a), n2 = Math.sin(a), h = bmEul([0, a * 57.29578, 0]), d = (v) => [v[0] * c2 + v[2] * n2, v[1], v[2] * c2 - v[0] * n2], m = (v) => {
       if (inv) return d([v[0] - x, v[1] - y, v[2] - z]);
       const e = d(v);
@@ -26130,9 +26130,9 @@ function bmFlex(Y, R5, p, q3, sp2, dt, Kw) {
     for (const s of "LR") r[s] = { ...o2[s], w: m(o2[s].w), e: d(o2[s].e), d: d(o2[s].d) };
     return r;
   };
-  const b = WORLD.ball, W6 = go(q3, yaw, X2, H, Z);
+  const b = WORLD.ball, W6 = go(q3, yaw, X2, H, Z2);
   F.update(dt, W6, sp2 / Kw, b ? [b.x / Kw, b.y / Kw, b.z / Kw] : null, PRES.hitstop > 0, R5.g.position.y > 0.02 || /^(spike|serve|block|set|bump)/.test(Y.st.k) ? 1 : 0);
-  const o = go(W6, -yaw, X2, H, Z, 1), c = Math.cos(yaw), n = Math.sin(yaw);
+  const o = go(W6, -yaw, X2, H, Z2, 1), c = Math.cos(yaw), n = Math.sin(yaw);
   if (W6.bend) o.bend = W6.bend.map((v) => new TH.Vector3(v.x * c - v.z * n, v.y, v.z * c + v.x * n));
   o.shrug = W6.shrug;
   return { ...q3, cq: o.cq, nq: o.nq, bend: o.bend, shrug: o.shrug, L: { ...q3.L, w: o.L.w, e: o.L.e, d: o.L.d, curl: o.L.curl }, R: { ...q3.R, w: o.R.w, e: o.R.e, d: o.R.d, curl: o.R.curl } };
@@ -26553,15 +26553,15 @@ function buildClip(world, a, k, b, fps, slot2, mirror) {
     }
     return pts;
   });
-  const sm2 = out2.map((pts, i) => pts.map((p, j) => {
+  const sm3 = out2.map((pts, i) => pts.map((p, j) => {
     const A_ = out2[Math.max(0, i - 1)][j], C_ = out2[Math.min(out2.length - 1, i + 1)][j];
     return [(A_.x + 2 * p.x + C_.x) / 4, (A_.y + 2 * p.y + C_.y) / 4, (A_.z + 2 * p.z + C_.z) / 4].map((v) => Math.round(v * 1e3));
   }));
-  const key = clamp(k - a, 0, sm2.length - 1), body = bodyFromPoints(fr.map((f) => f.map((p) => {
+  const key = clamp(k - a, 0, sm3.length - 1), body = bodyFromPoints(fr.map((f) => f.map((p) => {
     const v = V4(p).applyMatrix4(m);
     return [v.x, v.y, v.z];
   })), key, fps, mirror);
-  return { slot: slot2, name: MSLOT[slot2].n, fps, key, f: sm2, body, created: Date.now() };
+  return { slot: slot2, name: MSLOT[slot2].n, fps, key, f: sm3, body, created: Date.now() };
 }
 function sampleClip(c, t, out2 = _mp) {
   const x = clamp(t * c.fps, 0, c.f.length - 1), i = Math.floor(x), j = Math.min(c.f.length - 1, i + 1), u = x - i, A_ = c.f[i], B_ = c.f[j];
@@ -26617,10 +26617,10 @@ function blendMocap(R5, P3, p, w) {
   const pts = sampleClip(MOCAP[p.act.slot], p.act.t), W6 = clipWorld(R5, p, pts);
   const map = { Ls: 1, Rs: 2, Le: 3, Re: 4, Lw: 5, Rw: 6, Lt: 7, Rt: 8, Lh: 9, Rh: 10, Lk: 11, Rk: 12, La: 13, Ra: 14, Lo: 15, Ro: 16 };
   for (const k in map) P3[k].lerp(W6[map[k]], w);
-  const hm = RT.mid.addVectors(W6[9], W6[10]).multiplyScalar(0.5), sm2 = RT.w.addVectors(W6[1], W6[2]).multiplyScalar(0.5);
+  const hm = RT.mid.addVectors(W6[9], W6[10]).multiplyScalar(0.5), sm3 = RT.w.addVectors(W6[1], W6[2]).multiplyScalar(0.5);
   P3.hips.lerp(hm, w);
-  P3.neck.lerp(RT.x.copy(sm2).lerp(hm, -0.08), w);
-  P3.spine.lerp(RT.y.copy(hm).lerp(sm2, 0.08), w);
+  P3.neck.lerp(RT.x.copy(sm3).lerp(hm, -0.08), w);
+  P3.spine.lerp(RT.y.copy(hm).lerp(sm3, 0.08), w);
   P3.hipX.lerp(RT.z.subVectors(W6[9], W6[10]).normalize(), w).normalize();
   P3.chestX.subVectors(P3.Ls, P3.Rs);
 }
@@ -27226,6 +27226,51 @@ function jerseyTex(sk, part, c, num) {
   return jKeep(key, t);
 }
 
+// src/view/character/armPush.js
+var Z = new Array(12).fill(0);
+var AX = [47, -87, -6].map((v) => v / Math.hypot(47, 87, 6));
+var pushOf = (o) => o.skeleton && o.skeleton.push || Z;
+var sm = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+function pushSetup(m, ex, TH2) {
+  const co = ex.VB_cel && ex.VB_cel.push;
+  if (!co) return null;
+  const P3 = { co, v: [0, 1, 2, 3].map(() => new TH2.Vector3()), sides: [], c: new TH2.Matrix4(), u: new TH2.Matrix4(), d: new TH2.Vector3(), t: new TH2.Vector3() };
+  m.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    o.skeleton.push = P3.v;
+    if (P3.sides.length) return;
+    const B2 = o.skeleton.bones, at = (n) => {
+      const i = B2.findIndex((b) => b.name === n);
+      return i < 0 ? null : { b: B2[i], inv: o.skeleton.boneInverses[i] };
+    };
+    for (const [s, k] of [["L", 1], ["R", -1]]) {
+      const c = at("J_Bip_C_UpperChest"), u = at("J_Bip_" + s + "_UpperArm");
+      if (c && u) P3.sides.push({ c, u, k, i: s === "L" ? 0 : 2 });
+    }
+  });
+  return P3.sides.length === 2 ? P3 : null;
+}
+function pushStep(P3) {
+  for (const S2 of P3.sides) {
+    const C2 = P3.c.multiplyMatrices(S2.c.b.matrixWorld, S2.c.inv), c = C2.elements, u = P3.u.multiplyMatrices(S2.u.b.matrixWorld, S2.u.inv).elements, q3 = c[0] * c[0] + c[1] * c[1] + c[2] * c[2];
+    const X2 = AX[0] * S2.k, a0 = u[0] * X2 + u[4] * AX[1] + u[8] * AX[2], a1 = u[1] * X2 + u[5] * AX[1] + u[9] * AX[2], a2 = u[2] * X2 + u[6] * AX[1] + u[10] * AX[2];
+    const x = (c[0] * a0 + c[1] * a1 + c[2] * a2) / q3 * S2.k, y = (c[4] * a0 + c[5] * a1 + c[6] * a2) / q3, z = (c[8] * a0 + c[9] * a1 + c[10] * a2) / q3, h = sm(-0.2, 0.75, y), f = [h, h * x, h * z, h * h, h * h * z];
+    for (let b = 0; b < 2; b++) {
+      const K2 = P3.co[b], t = P3.t.set(0, 0, 0);
+      for (let i = 0; i < 5; i++) {
+        t.x += f[i] * K2[i][0];
+        t.y += f[i] * K2[i][1];
+        t.z += f[i] * K2[i][2];
+      }
+      t.x *= S2.k;
+      P3.v[S2.i + b].set(c[0] * t.x + c[4] * t.y + c[8] * t.z, c[1] * t.x + c[5] * t.y + c[9] * t.z, c[2] * t.x + c[6] * t.y + c[10] * t.z);
+    }
+  }
+}
+
 // src/view/character/cel.js
 var celHead = `#include <common>
 #include <skinning_pars_vertex>
@@ -27238,7 +27283,7 @@ attribute vec3 aTint;
 #endif
 attribute vec4 aAux; attribute vec4 aEx;
 varying vec3 vN, vCol, vTint, vView, vL; varying vec4 vAux; varying vec4 vEx; varying float vRing;
-uniform vec3 hairA, hairB, acc; uniform vec3 cap; uniform float hairOn, accOn, noAhoge, capOn;
+uniform vec3 hairA, hairB, acc; uniform vec3 cap; uniform float hairOn, accOn, noAhoge, capOn; uniform vec3 push[4];
 `, celBody = `
 #include <beginnormal_vertex>
 #include <skinbase_vertex>
@@ -27249,6 +27294,7 @@ transformed += morphTarget0 * morphTargetInfluences[0] + morphTarget1 * morphTar
 #endif
 #include <skinning_vertex>
 vec4 world = modelMatrix * vec4(transformed, 1.);
+if (aEx.z > 9.5 && aAux.x < 5.5 && (aAux.x < 1.5 || aAux.x > 3.5)) world.xyz += position.x > 0. ? (aEx.z - 10.) * push[0] + aEx.w * push[1] : (aEx.z - 10.) * push[2] + aEx.w * push[3];   // 舉手的修正形狀：見 armPush.js
 vN = normalize(mat3(modelMatrix) * objectNormal);
 vCol = aCol; vTint = aTint;
 if (hairOn > .5 && aAux.x > 1.5 && aAux.x < 2.5) { float sat = max(aCol.r, max(aCol.g, aCol.b)) - min(aCol.r, min(aCol.g, aCol.b)); vCol = mix(hairA, hairB, smoothstep(.22, .38, sat)); if (aAux.x < 2.1) vCol = mix(vCol, hairA * .72, smoothstep(.60, .72, sat) * smoothstep(1.448, 1.492, position.y)); /* 內層挑染（原本是很鮮的顏色）的髮根是平的，往上漸漸變回主色的暗面，斜側才不會看到一塊一塊的方塊；自己加的髮束（種類記成 2.2）不變 */ vTint = vCol * vec3(.74, .70, .80); }   // 替身換髮色：主色和挑染各一個
@@ -27380,7 +27426,7 @@ function celTex(t) {
   return t;
 }
 function celMake(o) {
-  const k = o.look || {}, col = (c) => ({ value: new TH.Color(c || 0) }), m = new TH.ShaderMaterial({ uniforms: { face: { value: o.tex && o.tex.face }, paint: { value: o.tex && o.tex.paint }, op: { value: 1 }, lum: { value: 1 }, un: { value: o.un }, hairOn: { value: k.hair ? 1 : 0 }, hairA: col(k.hair && k.hair[0]), hairB: col(k.hair && (k.hair[1] || k.hair[0])), accOn: { value: k.acc ? 1 : 0 }, acc: col(k.acc), eyeOn: { value: k.eye ? 1 : 0 }, eyeC: col(k.eye), iris: { value: new TH.Vector3(...k.iris || [0.2275, 0.36, 0.082]) }, noAhoge: { value: k.ahoge === 0 ? 1 : 0 }, capOn: { value: k.cap ? 1 : 0 }, cap: col(k.cap), smile: { value: k.smile ? 1 : 0 } }, skinning: true, morphTargets: !!o.morph, extensions: { derivatives: true }, side: o.line ? TH.BackSide : TH.DoubleSide, vertexShader: celHead + (o.line ? celLine : "void main(){" + celBody + "}"), fragmentShader: o.line ? celLineFrag : celFrag });
+  const k = o.look || {}, col = (c) => ({ value: new TH.Color(c || 0) }), m = new TH.ShaderMaterial({ uniforms: { face: { value: o.tex && o.tex.face }, paint: { value: o.tex && o.tex.paint }, op: { value: 1 }, lum: { value: 1 }, push: { value: pushOf({}) }, un: { value: o.un }, hairOn: { value: k.hair ? 1 : 0 }, hairA: col(k.hair && k.hair[0]), hairB: col(k.hair && (k.hair[1] || k.hair[0])), accOn: { value: k.acc ? 1 : 0 }, acc: col(k.acc), eyeOn: { value: k.eye ? 1 : 0 }, eyeC: col(k.eye), iris: { value: new TH.Vector3(...k.iris || [0.2275, 0.36, 0.082]) }, noAhoge: { value: k.ahoge === 0 ? 1 : 0 }, capOn: { value: k.cap ? 1 : 0 }, cap: col(k.cap), smile: { value: k.smile ? 1 : 0 } }, skinning: true, morphTargets: !!o.morph, extensions: { derivatives: true }, side: o.line ? TH.BackSide : TH.DoubleSide, vertexShader: celHead + (o.line ? celLine : "void main(){" + celBody + "}"), fragmentShader: o.line ? celLineFrag : celFrag });
   m.name = "cel";
   m.userData.cel = 1;
   if (o.soft) {
@@ -27407,6 +27453,7 @@ function celHook(o) {
     const u = mt.uniforms;
     if (!u || !u.op) return;
     u.op.value = mt.transparent ? mt.opacity : 1;
+    u.push.value = pushOf(o);
     u.lum.value = s === scene && FX.comp ? 0.93 : 1;
     mt.uniformsNeedUpdate = true;
   };
@@ -27431,7 +27478,7 @@ function vrmSetup(R5, m, src) {
     if (o.userData.ni != null && !N[o.userData.ni]) N[o.userData.ni] = o;
   });
   faceSetup(R5, m, src, N);
-  const ex = j.extensions || {}, out2 = { springs: [], cons: [], grp: null };
+  const ex = j.extensions || {}, out2 = { springs: [], cons: [], grp: null, push: pushSetup(m, ex, TH) };
   (j.nodes || []).forEach((nd, i) => {
     const c = nd.extensions && nd.extensions.VRMC_node_constraint && nd.extensions.VRMC_node_constraint.constraint;
     if (!c || !N[i]) return;
@@ -27664,6 +27711,7 @@ function vrmPost(R5, dt, aux) {
     V4.rest = [.../* @__PURE__ */ new Set([...S2, ...V4.cons.map((x) => x.dst)])].flatMap((b) => b.children.filter((c) => !S2.has(c) && (c.children.length || !/_end$/.test(c.name))));
   }
   for (const o of V4.rest) o.updateMatrixWorld(true);
+  if (V4.push) pushStep(V4.push);
   V4.at = (V4.at || new TH.Matrix4()).copy(R5.g.matrixWorld);
   V4.ok = 1;
 }
@@ -29491,11 +29539,11 @@ function castTurn(q3, r, abs) {
     o.lq = h1.clone().invert().multiply(t.multiply(w)).normalize().toArray();
   }
   for (const s of "LR") {
-    const g2 = q3[s], A = csArm(q3, s), Z = csArm(r, s), E = A.uq.clone().invert().multiply(new csL.Quaternion(...g2.uq)), k = abs ? 1 - csSm(0.15, 0.9, A.uq.angleTo(Z.uq)) : 1;
+    const g2 = q3[s], A = csArm(q3, s), Z2 = csArm(r, s), E = A.uq.clone().invert().multiply(new csL.Quaternion(...g2.uq)), k = abs ? 1 - csSm(0.15, 0.9, A.uq.angleTo(Z2.uq)) : 1;
     if (k < 1) E.slerp(new csL.Quaternion(), 1 - k);
-    const d = [0, 1, 2, 3].map((i) => (g2.el[i] - A.el[i]) * k), e = Z.el.map((v, i) => v + d[i]), L = CS_LIM;
-    o[s].cl = [0, 1].map((i) => Z.cl[i] + (g2.cl[i] - A.cl[i]) * k);
-    o[s].uq = Z.uq.multiply(E).normalize().toArray();
+    const d = [0, 1, 2, 3].map((i) => (g2.el[i] - A.el[i]) * k), e = Z2.el.map((v, i) => v + d[i]), L = CS_LIM;
+    o[s].cl = [0, 1].map((i) => Z2.cl[i] + (g2.cl[i] - A.cl[i]) * k);
+    o[s].uq = Z2.uq.multiply(E).normalize().toArray();
     o[s].el = [clamp(e[0], Math.min(g2.el[0], 0.14), 2.6), csKeep(e[1], L.tw, g2.el[1]), csKeep(e[2], L.fl, g2.el[2]), csKeep(e[3], L.sd, g2.el[3])];
   }
   return o;
@@ -30512,8 +30560,8 @@ function armClear(p, R5, dt) {
       } else continue;
       const rp = (n === 0 ? 0.03 : n === 3 ? 0.016 : 0.024) * k;
       for (let c = 0; c < 4; c++) {
-        const A = C2[c][0], Z = C2[c][1];
-        CLR_.d.subVectors(Z, A);
+        const A = C2[c][0], Z2 = C2[c][1];
+        CLR_.d.subVectors(Z2, A);
         const u = Math.min(1, Math.max(0, CLR_.s.subVectors(CLR_.p, A).dot(CLR_.d) / (CLR_.d.lengthSq() || 1)));
         CLR_.w.copy(A).addScaledVector(CLR_.d, u);
         CLR_.s.subVectors(CLR_.p, CLR_.w);
@@ -30945,14 +30993,14 @@ function pvThumb(r, cid, sid) {
   const g2 = cv.getContext("2d"), im = g2.createImageData(512, 512);
   for (let y = 0; y < 512; y++) im.data.set(px.subarray((511 - y) * 2048, (512 - y) * 2048), y * 2048);
   g2.putImageData(im, 0, 0);
-  const sm2 = document.createElement("canvas");
-  sm2.width = sm2.height = 256;
+  const sm3 = document.createElement("canvas");
+  sm3.width = sm3.height = 256;
   {
-    const q3 = sm2.getContext("2d");
+    const q3 = sm3.getContext("2d");
     q3.imageSmoothingQuality = "high";
     q3.drawImage(cv, 0, 0, 256, 256);
   }
-  PV.thumbs[sid] = sm2.toDataURL("image/jpeg", 0.9);
+  PV.thumbs[sid] = sm3.toDataURL("image/jpeg", 0.9);
   document.querySelectorAll(`img[data-th="${sid}"]`).forEach((img) => {
     img.src = PV.thumbs[sid];
     img.hidden = false;
@@ -31133,7 +31181,7 @@ var tailRow = (y) => 85 + (1.57 - y) / 237e-5;
 var tailG = {};
 function tailGeo(kind) {
   if (tailG[kind]) return tailG[kind];
-  const P3 = [], N = [], C2 = [], T = [], A = [], E = [], I = [], sm2 = (a2, b, x) => {
+  const P3 = [], N = [], C2 = [], T = [], A = [], E = [], I = [], sm3 = (a2, b, x) => {
     const t = Math.min(1, Math.max(0, (x - a2) / (b - a2)));
     return t * t * (3 - 2 * t);
   };
@@ -31153,7 +31201,7 @@ function tailGeo(kind) {
     for (let k = 0; k <= K2; k++) {
       const t = k / K2, p = pts[k], tg2 = pts[Math.min(K2, k + 1)].clone().sub(pts[Math.max(0, k - 1)]).normalize(), n2 = outAt(p, t);
       n2.addScaledVector(tg2, -n2.dot(tg2)).normalize();
-      const sd22 = tg2.clone().cross(n2).normalize(), w = w0 * (root + (1 - root) * sm2(0, 0.3, t)) * Math.pow(Math.max(0, 1 - Math.pow(t, 2.6)), 0.85) + 3e-4, sat = sat0 + (sat1 - sat0) * sm2(0.3, 0.95, t), c2 = [1, 1 - sat, 1 - sat * 0.8];
+      const sd22 = tg2.clone().cross(n2).normalize(), w = w0 * (root + (1 - root) * sm3(0, 0.3, t)) * Math.pow(Math.max(0, 1 - Math.pow(t, 2.6)), 0.85) + 3e-4, sat = sat0 + (sat1 - sat0) * sm3(0.3, 0.95, t), c2 = [1, 1 - sat, 1 - sat * 0.8];
       for (const q4 of [-1, -0.5, 0, 0.5, 1]) {
         const pp = p.clone().addScaledVector(sd22, q4 * w).addScaledVector(n2, -0.3 * w * q4 * q4), nn = n2.clone().addScaledVector(sd22, q4 * 0.7).normalize();
         put3(pp, nn, c2, c2.map((x) => x * 0.78), [2, tailRow(pp.y), 0, 1.05 * (t < 0.97 ? 1 : 0.4)], [id, q4, 0.16 + 0.84 * t, side]);
@@ -31167,7 +31215,7 @@ function tailGeo(kind) {
   if (kind === "flip") for (let m = 3; m < 14; m++) {
     const a2 = (-128 + m * 16) * Math.PI / 180 + (rnd2() - 0.5) * 0.08, hi2 = m % 2, d2 = V32(-Math.sin(a2), 0, -Math.cos(a2)), y0 = 1.555 + 0.012 * rnd2() + (hi2 ? 0.012 : 0), y1 = 1.462 + 0.014 * rnd2() + (hi2 ? 0.028 : 0), r12 = 0.036 + 0.016 * rnd2(), pts = [];
     for (let k = 0; k <= 14; k++) {
-      const t = k / 14, y = y0 + (y1 - y0) * Math.sin(t * 1.75) / Math.sin(1.57), r = 0.088 + 0.03 * sm2(0, 0.55, t) + r12 * Math.pow(t, 2.2);
+      const t = k / 14, y = y0 + (y1 - y0) * Math.sin(t * 1.75) / Math.sin(1.57), r = 0.088 + 0.03 * sm3(0, 0.55, t) + r12 * Math.pow(t, 2.2);
       pts.push(V32(d2.x * r * 0.98 - 4e-3, y, d2.z * r * 1.08 - 0.014));
     }
     strip(pts, () => d2.clone().add(V32(0, 0.25, 0)), 0.0165 + 4e-3 * rnd2(), 0.05 + 0.9 * rnd2(), m % 2 ? 1 : -1, hi2 ? 0.12 : 0.16, hi2 ? 0.24 : 0.5, 0.4);
@@ -31253,15 +31301,15 @@ function tailGeo(kind) {
       const inner = m >= 11, a2 = m % 11 / 11 * Math.PI * 2 + (inner ? 0.3 : 0), ring3 = inner ? 0.45 : 1, sp2 = u.clone().multiplyScalar(Math.cos(a2)).addScaledVector(v, Math.sin(a2)), len = 0.142 + 0.026 * rnd2() + (inner ? 0.012 : 0), id = 0.05 + 0.9 * rnd2(), w0 = (inner ? 0.017 : 0.0205) * (0.9 + 0.25 * rnd2()), K2 = 16, pts = [], mid = tie.clone().addScaledVector(out2, 0.036).add(V32(0, -0.055, 0));
       for (let k = 0; k <= K2; k++) {
         const t = k / K2, puff = Math.sin(Math.min(1, t * 1.12) * Math.PI * 0.86);
-        const p = tie.clone().addScaledVector(out2, 0.012 + 0.034 * sm2(0, 0.38, t)).add(V32(s * (0.01 * Math.sin(t * 3) + 0.016 * sm2(0.7, 1, t) * (1 + 0.8 * Math.cos(a2 * 2))), 0.02 * Math.sin(Math.min(1, t * 2.4) * Math.PI) * 0.6 - len * Math.pow(t, 1.35), 0));
-        p.addScaledVector(V32(sp2.x, sp2.y * 0.25, sp2.z), ring3 * (8e-3 + 0.036 * puff + 6e-3 * sm2(0.75, 1, t)));
+        const p = tie.clone().addScaledVector(out2, 0.012 + 0.034 * sm3(0, 0.38, t)).add(V32(s * (0.01 * Math.sin(t * 3) + 0.016 * sm3(0.7, 1, t) * (1 + 0.8 * Math.cos(a2 * 2))), 0.02 * Math.sin(Math.min(1, t * 2.4) * Math.PI) * 0.6 - len * Math.pow(t, 1.35), 0));
+        p.addScaledVector(V32(sp2.x, sp2.y * 0.25, sp2.z), ring3 * (8e-3 + 0.036 * puff + 6e-3 * sm3(0.75, 1, t)));
         pts.push(p);
       }
       const b2 = P3.length / 3, U = [-1, -0.5, 0, 0.5, 1];
       for (let k = 0; k <= K2; k++) {
         const t = k / K2, p = pts[k], tg2 = pts[Math.min(K2, k + 1)].clone().sub(pts[Math.max(0, k - 1)]).normalize(), n0 = p.clone().sub(mid.clone().setY(p.y * 0.7 + mid.y * 0.3));
         if (n0.lengthSq() < 1e-7) n0.copy(out2);
-        const n2 = n0.addScaledVector(tg2, -n0.dot(tg2)).normalize(), sd22 = tg2.clone().cross(n2).normalize(), w = w0 * (0.35 + 0.65 * sm2(0, 0.3, t)) * Math.pow(Math.max(0, 1 - Math.pow(t, 3.2)), 0.8) + 3e-4, sat = 0.18 + 0.34 * sm2(0.35, 0.95, t) + (inner ? 0.12 : 0), c2 = [1, 1 - sat, 1 - sat * 0.8];
+        const n2 = n0.addScaledVector(tg2, -n0.dot(tg2)).normalize(), sd22 = tg2.clone().cross(n2).normalize(), w = w0 * (0.35 + 0.65 * sm3(0, 0.3, t)) * Math.pow(Math.max(0, 1 - Math.pow(t, 3.2)), 0.8) + 3e-4, sat = 0.18 + 0.34 * sm3(0.35, 0.95, t) + (inner ? 0.12 : 0), c2 = [1, 1 - sat, 1 - sat * 0.8];
         for (const q4 of U) {
           const pp = p.clone().addScaledVector(sd22, q4 * w).addScaledVector(n2, -0.32 * w * q4 * q4), nn = n2.clone().addScaledVector(sd22, q4 * 0.75).normalize();
           put3(pp, nn, c2, c2.map((x) => x * 0.78), [2, tailRow(pp.y), 0, 1.05 * (t < 0.97 ? 1 : 0.4)], [id, q4, 0.16 + 0.84 * t, m % 2 ? 1 : -1]);
@@ -31408,16 +31456,16 @@ function hairCut(g2, y0, f) {
           p[i * 3 + 2] = fl[2];
         } else if (hit && K2) {
           const w = jSmT((y0 - y) / 0.1);
-          let X2 = p[i * 3], Z = p[i * 3 + 2];
-          if (Z > -0.03) {
-            Z = Math.min(Z, 0.012);
+          let X2 = p[i * 3], Z2 = p[i * 3 + 2];
+          if (Z2 > -0.03) {
+            Z2 = Math.min(Z2, 0.012);
             X2 = Math.sign(X2) * Math.max(Math.abs(X2), 0.1);
           }
-          const r = Math.hypot(X2, Z + 0.02), r12 = r > 0.125 ? 0.125 + (r - 0.125) * 0.12 : r;
+          const r = Math.hypot(X2, Z2 + 0.02), r12 = r > 0.125 ? 0.125 + (r - 0.125) * 0.12 : r;
           X2 *= r12 / (r || 1);
-          Z = (Z + 0.02) * r12 / (r || 1) - 0.02;
+          Z2 = (Z2 + 0.02) * r12 / (r || 1) - 0.02;
           p[i * 3] += (X2 - p[i * 3]) * w;
-          p[i * 3 + 2] += (Z - p[i * 3 + 2]) * w;
+          p[i * 3 + 2] += (Z2 - p[i * 3 + 2]) * w;
         }
         const J = [A.skinIndex.getX(i), A.skinIndex.getY(i), A.skinIndex.getZ(i), A.skinIndex.getW(i)], W6 = [A.skinWeight.getX(i), A.skinWeight.getY(i), A.skinWeight.getZ(i), A.skinWeight.getW(i)];
         if (hit || fl) {
@@ -35746,7 +35794,7 @@ Object.assign(SHOW_POSE, { oh2: { ...SHOW_POSE._, ...flip2, n: [-6, 0, 0], hw: [
 var RAD = Math.PI / 180, LOOP = 10, BALL_R = 37;
 var lib = null;
 var shLib = () => lib || (lib = castLib(TH, BIO));
-var V3 = () => new TH.Vector3(), Q2 = () => new TH.Quaternion(), sm = (a, b, v) => {
+var V3 = () => new TH.Vector3(), Q2 = () => new TH.Quaternion(), sm2 = (a, b, v) => {
   const t = clamp((v - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
@@ -35821,7 +35869,7 @@ var Join = class {
   }
   get left() {
     const x = this.x / this.len;
-    return x < 1 ? 1 - sm(0, 1, x) : 0;
+    return x < 1 ? 1 - sm2(0, 1, x) : 0;
   }
 };
 var Showcase = class {
@@ -36026,7 +36074,7 @@ var Showcase = class {
       S2.hips.updateWorldMatrix(true, true);
       local = {};
       for (const s of "LR") {
-        const g4 = o[s], hr = this.S.mirror ? s === "L" : s === "R", hip2 = !(a && a.clip) && hr, k = !hr ? 0 : hip2 ? 1 : 1 - sm(0.05, 0.45, t) + sm(this.lenOf(a) - 1.1, this.lenOf(a) - 0.5, t), M2 = S2[hip2 ? "hips" : "chest2"].matrixWorld, I = new TH.Matrix4().copy(M2).invert(), w = V3().set(g4.w[0], g4.w[1] + Y.riseW, g4.w[2]).applyMatrix4(I), d = (v) => V3().set(...v).transformDirection(I).toArray();
+        const g4 = o[s], hr = this.S.mirror ? s === "L" : s === "R", hip2 = !(a && a.clip) && hr, k = !hr ? 0 : hip2 ? 1 : 1 - sm2(0.05, 0.45, t) + sm2(this.lenOf(a) - 1.1, this.lenOf(a) - 0.5, t), M2 = S2[hip2 ? "hips" : "chest2"].matrixWorld, I = new TH.Matrix4().copy(M2).invert(), w = V3().set(g4.w[0], g4.w[1] + Y.riseW, g4.w[2]).applyMatrix4(I), d = (v) => V3().set(...v).transformDirection(I).toArray();
         local[s] = { M: M2, at: hip2 ? "hips" : "chest2", w: w.toArray().map((v, i2) => v + (this.S.hw ? this.S.hw[i2] * k * (i2 || s === "L" ? 1 : -1) : 0)), e: d(g4.e), d: d(g4.d), p: d(g4.n), g: [g4.curl, g4.fan], pt: g4.pt };
       }
     }
@@ -36110,7 +36158,7 @@ var Showcase = class {
     const X2 = this.R.glb.vx, o = [];
     if (!X2 || !X2.cols) return o;
     for (const s of "LR") {
-      const S2 = this.Y.S, k = sm(-60, 30, S2["hand" + s].matrixWorld.elements[13] - S2["upperArm" + s].matrixWorld.elements[13]);
+      const S2 = this.Y.S, k = sm2(-60, 30, S2["hand" + s].matrixWorld.elements[13] - S2["upperArm" + s].matrixWorld.elements[13]);
       if (k > 0) {
         for (const c of X2.cols) if (new RegExp(`_${s}_(Upper|Lower)?(Arm|Hand)|_${s}_(Fore|Hand)`, "i").test(c.b.name)) {
           o.push([c, c.r]);
@@ -36178,7 +36226,7 @@ var Showcase = class {
       set("f4b", 0, 0, -m * 0.25, g2.th);
       set("f4c", 0, 0, -m * 0.2, g2.th);
     }
-    const f = sm(0.95, 1.35, g2.curl) * (1 - g2.v);
+    const f = sm2(0.95, 1.35, g2.curl) * (1 - g2.v);
     if (f > 0) {
       for (let i = 0; i < 4; i++) {
         set("f" + i + "a", 0, 0, -m * (1.2 + 0.05 * i), f);
@@ -36207,7 +36255,7 @@ var Showcase = class {
     const S2 = this.Y.S, c = shLib().CLIPS[A && A.clip || this.S.clip].pose(A && A.clip ? this.act.t : this.T % LOOP), o = this.S.mirror ? mirrorBody(c) : c, off2 = V3();
     let sum2 = 0;
     for (const s of "LR") {
-      const w = o[s].w, k = sm(175, 100, Math.hypot(b.p[0] - w[0], b.p[1] - w[1], b.p[2] - w[2])), h = V3().setFromMatrixPosition(S2["hand" + s].matrixWorld);
+      const w = o[s].w, k = sm2(175, 100, Math.hypot(b.p[0] - w[0], b.p[1] - w[1], b.p[2] - w[2])), h = V3().setFromMatrixPosition(S2["hand" + s].matrixWorld);
       off2.addScaledVector(h.sub(V3().set(...w)), k);
       sum2 += k;
     }
@@ -36315,12 +36363,12 @@ function assign(ps, zs, cost) {
   return best;
 }
 function defPlan(t, hz, blk, def, o = {}) {
-  const sdt = sd(t), Z = defZones(hz), bz = blk.map((b) => b.human || b.y > 0 ? b.z : b.tz ?? b.z);
+  const sdt = sd(t), Z2 = defZones(hz), bz = blk.map((b) => b.human || b.y > 0 ? b.z : b.tz ?? b.z);
   const cover = (d, z) => {
     const zn = hz + (z - hz) * HITX / (HITX + d);
     return bz.some((b) => Math.abs(b - zn) < BLKW);
   };
-  for (const zn of Z) {
+  for (const zn of Z2) {
     zn.sh = !zn.soft && cover(zn.d, zn.z);
     if (zn.soft) zn.w *= (bz.length ? 1.25 : 0.6) * (1 + TIPR.fwd * Math.max(0, (o.tipM || 0) - TIPR.fwd0) / (1 - TIPR.fwd0));
     else if (zn.sh) zn.w *= 0.55;
@@ -36343,15 +36391,15 @@ function defPlan(t, hz, blk, def, o = {}) {
     }
     if (o.memo && o.memo.includes(zn.k)) zn.w *= 1.2;
   }
-  for (const g2 of o.guess ? [o.guess, o.guess.g2] : []) if (g2) Z.push({ k: g2 === o.guess ? "guess" : "guess2", d: clamp(g2.d, 1.5, M.half - 0.6), z: clamp(g2.z, -M.wid + 0.5, M.wid - 0.5), w: g2 === o.guess ? 3 : 2.2 });
-  const ln = Z.find((z) => z.k === "line");
+  for (const g2 of o.guess ? [o.guess, o.guess.g2] : []) if (g2) Z2.push({ k: g2 === o.guess ? "guess" : "guess2", d: clamp(g2.d, 1.5, M.half - 0.6), z: clamp(g2.z, -M.wid + 0.5, M.wid - 0.5), w: g2 === o.guess ? 3 : 2.2 });
+  const ln = Z2.find((z) => z.k === "line");
   if (ln && ln.sh) {
     ln.d = 4.6;
     ln.z *= 0.8;
     ln.w = Math.max(ln.w, 0.45);
   }
   const hum = def.filter((p) => p.human), ai = def.filter((p) => !p.human && p.stun <= 0);
-  let free = Z.slice();
+  let free = Z2.slice();
   for (const h of hum) {
     let bi = -1, bd = CLAIM;
     free.forEach((zn, i) => {
@@ -37085,20 +37133,20 @@ function bodyHitTest(b, r, skip2) {
       if (d2 >= R5 * R5) continue;
       let lo = 0, hi2 = s;
       for (let i = 0; i < 12; i++) {
-        const m2 = (lo + hi2) / 2, X3 = b.px + (b.x - b.px) * m2, Y2 = b.py + (b.y - b.py) * m2, Z2 = b.pz + (b.z - b.pz) * m2, [, , e2] = segSeg(X3, Y2, Z2, X3, Y2, Z2, q3[0], q3[1], q3[2], q3[3], q3[4], q3[5]);
+        const m2 = (lo + hi2) / 2, X3 = b.px + (b.x - b.px) * m2, Y2 = b.py + (b.y - b.py) * m2, Z3 = b.pz + (b.z - b.pz) * m2, [, , e2] = segSeg(X3, Y2, Z3, X3, Y2, Z3, q3[0], q3[1], q3[2], q3[3], q3[4], q3[5]);
         if (e2 < R5 * R5) hi2 = m2;
         else lo = m2;
       }
       const m = hi2;
       if (best && best.s <= m) continue;
-      const X2 = b.px + (b.x - b.px) * m, Y = b.py + (b.y - b.py) * m, Z = b.pz + (b.z - b.pz) * m, [, tt] = segSeg(X2, Y, Z, X2, Y, Z, q3[0], q3[1], q3[2], q3[3], q3[4], q3[5]);
+      const X2 = b.px + (b.x - b.px) * m, Y = b.py + (b.y - b.py) * m, Z2 = b.pz + (b.z - b.pz) * m, [, tt] = segSeg(X2, Y, Z2, X2, Y, Z2, q3[0], q3[1], q3[2], q3[3], q3[4], q3[5]);
       const cx = q3[0] + (q3[3] - q3[0]) * tt, cy = q3[1] + (q3[4] - q3[1]) * tt, cz = q3[2] + (q3[5] - q3[2]) * tt;
-      let nx = X2 - cx, ny = Y - cy, nz = Z - cz;
+      let nx = X2 - cx, ny = Y - cy, nz = Z2 - cz;
       const L = Math.hypot(nx, ny, nz) || 1;
       nx /= L;
       ny /= L;
       nz /= L;
-      best = { p, s: m, x: X2, y: Y, z: Z, n: [nx, ny, nz], part: q3 === P3[2] ? "head" : q3 === P3[0] ? "leg" : "torso" };
+      best = { p, s: m, x: X2, y: Y, z: Z2, n: [nx, ny, nz], part: q3 === P3[2] ? "head" : q3 === P3[0] ? "leg" : "torso" };
     }
   }
   return best;
