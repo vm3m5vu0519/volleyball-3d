@@ -168,7 +168,7 @@ function corrective(M, fit, armRow) {
   const Bn = idx.map((_, i) => range(0, nf - 1, 1).flatMap(k => [0, 1, 2].map(e => T.reduce((a, q, t) => a + G[t][k] * q.nr[i][e], 0))))
   { let a = 0, b = 0; T.forEach(q => q.nr.forEach((d, i) => { for (let e = 0; e < 3; e++) { let v = d[e]; a += v * v; for (let k = 0; k < nf; k++) v -= Bn[i][k * 3 + e] * q.f[k]; b += v * v } })); console.log('法線 還原', Math.round(100 - 100 * b / a) + '%') }
   // 抹勻：離腋下折點越近抹越少（折點兩側本來就往不同方向移，抹了會留一顆結），越遠抹越多（不抹的話領口的邊會變成波浪）
-  const at = new Map(idx.map((i, q) => [i, q])), sm = idx.map(i => .7 * smooth(12, 30, hyp(P[i][0] - 51, P[i][1] - 546, (P[i][2] + 5) * .6)))
+  const at = new Map(idx.map((i, q) => [i, q])), sm = idx.map(i => .7 * smooth(12, 30, hyp(P[i][0] - 51, P[i][1] - 546, (P[i][2] + 5) * .6)) * (1 - smooth(-4, 8, P[i].m)) /* 手臂那側不抹：那裡的位移有一部分是在抵銷骨頭彎出來的小波浪，抹掉的話上臂下緣會起毛 */)
   for (let k = 0; k < 6; k++) { const O = B.map(q => q.map(v => [...v])); idx.forEach((i, q) => { if (!sm[q]) return; const L = N[i].map(j => at.get(j)).filter(j => j !== undefined) /* 範圍外的鄰居位移就是 0，要算進去，不然邊界會有鋸齒 */; for (let b = 0; b < nf; b++) for (let e = 0; e < 3; e++) B[q][b][e] = lerp(O[q][b][e], L.reduce((a, j) => a + O[j][b][e], 0) / N[i].length, sm[q]) }) }
   const out = P.map(() => 0); idx.forEach((i, k) => { out[i] = PUSH.tab.length; PUSH.tab.push(B[k].flat()); PUSH.nor.push(Bn[k]) }); T.forEach(q => q.r.forEach((d, i) => { for (let e = 0; e < 3; e++) for (let b = 0; b < nf; b++) d[e] -= B[i][b][e] * q.f[b] }))
   console.log('修正形狀 還原', Math.round(100 - 100 * sum() / s0) + '%', idx.length, '點'); return out

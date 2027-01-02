@@ -112,7 +112,7 @@ const INK = [[Fx([2, 62], [-5, 60.6], [-12, 64], [-19, 72], [-24.5, 82]), .34, '
   ...[[80, .13], [90, .3], [96, .15], [102, .24]].map(([r, w], i) => [An([88.5, r], [93.5 - i * .3, lerp(r, 106.5, .5)], [98.5 - i * .6, lerp(r, 106.5, .84)], [103 - i * .9, 107.3]), w, 'ink']),   // 全部往耳朵上緣同一點收攏，間距和粗細都不一樣，才不像一排等距的短線
   ...CUT.flatMap(([a, top, w], i) => { const q = a + (180 - a) * .03, u = top - [46, 24, 36][i % 3], L = An([q, u], [lerp(q, a, .33), lerp(u, top, .33)], [lerp(q, a, .67), lerp(u, top, .67)], [a, top + 1]); return [[L, i % 2 ? .22 : .3, 'ink']] }),
   // 她右側那片的髮線：從上面一路連到髮尾的凹口，不然側面看是一整塊白板
-  ...[[.28, [299, 78], [301, 100], [303, 126], [304.2, 150]], [.2, [306, 88], [307, 108], [308, 130], [308.4, 150]], [.26, [314, 82], [313.4, 104], [313, 128], [312.7, 151]], [.18, [290, 84], [289.5, 104], [290, 124], [290.5, 142]]].map(([w, ...q]) => [An(...q), w, 'ink']),
+  ...[[.28, [299, 78], [301, 100], [303, 126], [304.2, 150]], [.18, [290, 84], [289.5, 104], [290, 124], [290.5, 142]]].map(([w, ...q]) => [An(...q), w, 'ink']),
   [Bk([2, 57.6], [9, 59], [16, 65], [22, 75]), .9, 'soft'], [Bk([-6, 57.8], [-13, 60], [-21, 69]), .9, 'soft']]
 // single hairs that stand off the outline
 const STRAY = [].map(([a, r, len]) => { const { p, n } = sheetPoint(a, r); return range(0, 1, .125).map(t => ({ p: add(add(p, n, 1 + len * .5 * t * t), [0, -len * 1.5 * t, 0]), n, w: .7 * (1 - t) + .08, th: .35, row: 60, a, t })) })
@@ -204,8 +204,8 @@ function leftSlab(b) {
   for (let k = 0; k < m; k++) { for (let i = 0; i < n; i++) { quad(O[k][i], O[k + 1][i], O[k][i + 1], O[k + 1][i + 1]); quad(I[k + 1][i], I[k][i], I[k + 1][i + 1], I[k][i + 1]) } quad(O[k][n], O[k + 1][n], I[k][n], I[k + 1][n]) }
   for (let i = 0; i < n; i++) { quad(I[0][i], O[0][i], I[0][i + 1], O[0][i + 1]); quad(O[m][i], I[m][i], O[m][i + 1], I[m][i + 1]) }
   // 後緣往臉頰收的內側：沒有這一面，從左後方看整片只剩一條細邊、後面露出一大塊臉頰。正側面看藏在長片後面，不會蓋到耳朵
-  const V = range(0, 1, .125), lip = f => V.map(v => range(0, 1, 1 / n).map(t => { const h = low(1) + 16 * Math.sin(Math.PI * Math.min(1, .12 + v)) ** .8 - 6 * v, row = lerp(108, h, t), a = E(row)[1], q = at(row, a / 360, 1), wide = vol(row)[0] * .985 - 1.5, D = 17 * smooth(110, 124, row) * (1 - .55 * smooth(.8, 1, t)), p = [lerp(q[0], wide, smooth(62, 82, row)) - .6 - 2.5 * smooth(104, 92, row) - D * v, q[1], q[2] + 1.2 + 4 * v], nn = [.35 * f, 0, -.94 * f]
-    const i = b.vert(add(p, [0, 0, -1], f > 0 ? .35 : -.35), 'hair', [row, f > 0 ? -.5 + 1.1 * smooth(.55, 1, v) : 2, .7 * smooth(112, 126, row)], [.7705, a - 90 + v * 6, h - row, 0], rowSkin('tress', [92, 108, 124, 138, 151], row)); b.n.splice(i * 3, 3, ...nn); return i }))
+  const V = range(0, 1, .125), lip = f => V.map(v => range(0, 1, 1 / n).map(t => { const h = low(1) + 27 * Math.max(0, Math.sin(Math.PI * Math.min(1, .05 + v))) ** 1.5 - 6 * v, row = lerp(108, h, t), a = E(row)[1], q = at(row, a / 360, 1), wide = vol(row)[0] * .985 - 1.5, D = 17 * smooth(110, 124, row) * (1 - .55 * smooth(.8, 1, t)), p = [lerp(q[0], wide, smooth(62, 82, row)) - .6 - 2.5 * smooth(104, 92, row) - D * v, q[1], q[2] + 1.2 + 4 * v], nn = [.35 * f, 0, -.94 * f]
+    const i = b.vert(add(p, [0, 0, -1], f > 0 ? .35 : -.35), 'hair', [row, f > 0 ? -.5 + 1.1 * smooth(.55, 1, v) : 2, .7 * smooth(112, 126, row) * smooth(.97, .8, t)], [.7705, a - 90 + v * 6, h - row, 0], rowSkin('tress', [92, 108, 124, 138, 151], row)); b.n.splice(i * 3, 3, ...nn); return i }))
   const A = lip(1), B = lip(-1), w = V.length - 1
   for (let k = 0; k < w; k++) { for (let i = 0; i < n; i++) { quad(A[k][i], A[k + 1][i], A[k][i + 1], A[k + 1][i + 1]); quad(B[k + 1][i], B[k][i], B[k + 1][i + 1], B[k][i + 1]) } quad(A[k][n], A[k + 1][n], B[k][n], B[k + 1][n]) }
 }

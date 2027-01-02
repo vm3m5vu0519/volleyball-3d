@@ -42,6 +42,7 @@ if (aAux.x > 2.5 && aAux.x < 3.5 && push[24].y > .5) {   // 從低處斜看時�
 #endif
 vCut = vec4(1., position.x, position.z, dot(normalize(normal.xz + 1e-4), normalize(position.xz + 1e-4))); if (aAux.x > 2.5 && aAux.x < 3.5 && push[24].y > .5) { vCut.x = 2.; vCut.w = normal.y; }   // 2＝帶修正形狀的角色的臉（平常是 1；不能借用位置那兩欄，其他角色的單位不同會撞到）
  if (aAux.x > 1.5 && aAux.x < 2.5 && push[24].x > 0.) vCut.x = min(overShoulder(world.xyz, push[18], push[19], push[20].x), overShoulder(world.xyz, push[21], push[22], push[23].x));
+ if (abs(aEx.x - .7705) < .0002 && aAux.x > 1.5 && aAux.x < 2.5 && push[24].y > .5 && vCut.x < .2) vCut.x -= .055 * abs(fract(aEx.y / 9. + .3) - .5) * 2.;   // 左耳前那片很窄，照角度排的尖髮尾落不到上面，會被切成平口：照它自己的寬度再分三束
  // 手臂舉到臉旁會穿過頭髮：白髮的內側面（看起來是深橘色）離手臂近的整片不畫，不然臉旁剩一塊浮在手臂上的碎片
  bool ink = aAux.x > 7.5 && aAux.x < 8.5 && aCol.b > .8 && aAux.y > 70.;   // 髮絲線跟著它底下那片白髮一起收
  vArm = 1.; if ((ink || aAux.x > 1.5 && aAux.x < 2.5) && push[24].x > 0.) { for (int s = 0; s < 2; s++) { vec3 q = world.xyz - (s == 0 ? push[19] : push[22]), ax = s == 0 ? push[25] : push[26]; float up = s == 0 ? push[20].x : push[23].x; vArm = min(vArm, length(q - ax * clamp(dot(q, ax), 0., .3)) - .05 + .3 * (1. - smoothstep(.6, 1., up))); } if (aCol.r - aCol.b > .3 || !ink && abs(aEx.x - .77) > .001 || position.x > 0.) vArm = 1.; /* 只管她右側那片：左邊臉旁的長片要留著內側，不然會破洞 */ }
@@ -162,9 +163,9 @@ void main(){ trim(0.); if (vArm < .06 && vAux.x > 1.5 && (vAux.x > 7.5 || !gl_Fr
       // fine drawn strands: thin lines that start and stop along the lock
       float w1 = fwidth(u) * .75 + .002, near = smoothstep(.22, .07, fwidth(u)); for (int i = 0; i < 3; i++) { float fi = float(i), r1 = fract(id * (23.7 + 11.3 * fi)), r2 = fract(id * (57.1 + 7.9 * fi)), u0 = (r1 - .5) * 1.35 + .10 * sin(t * 5. + r2 * 6.), a0 = .10 + .45 * r2, a1 = a0 + .22 + .35 * r1, w = w1 * smoothstep(a0, a0 + .1, t) * smoothstep(a1, a1 - .12, t); if (abs(sd) > .001) col = mix(col, dark * vec3(.74, .74, .80), smoothstep(w, w * .4, abs(u - u0)) * step(.0021, w) * (i == 2 ? .22 : .42) * near); }
     }
-    if (kind > .5 && kind < 1.5 && push[24].y > .5 && vArm > 1.15 && abs(vCut.y) > .06) { // 舉手時的腋下摺線：手臂和身體是連續的一片皮膚，不畫這條線會像手臂粗了一倍。用舉起後的位置描（肩關節＋手臂方向；放下手時那塊皮膚擠在一起，照原本的座標描會碎），從外側往裡彎上去、收尖
+    if (kind > .5 && kind < 1.5 && push[24].y > .5 && vArm > 1.05 && abs(vCut.y) > .06) { // 舉手時的腋下摺線：手臂和身體是連續的一片皮膚，不畫這條線會像手臂粗了一倍。用舉起後的位置描（肩關節＋手臂方向；放下手時那塊皮膚擠在一起，照原本的座標描會碎），從外側往裡彎上去、收尖
       bool lf = vCut.y > 0.; float up = lf ? push[20].x : push[23].x; vec3 A = lf ? push[18] : push[21], J = lf ? push[19] : push[22], ax = lf ? push[25] : push[26], q = cameraPosition - vView - J, S = normalize(vec3(J.x - A.x, 0., J.z - A.z) + 1e-5), m = normalize(ax + vec3(0., 1.02, 0.));
-      float l = (.085 - dot(q, S)) / .125, s = dot(q, m) + .047 - .04 * l * l, wd = .0015 * (1. - smoothstep(.35, 1., l)) * smoothstep(.6, 1., up), aa = fwidth(s) * .7 + 1e-5; col = mix(col, vec3(.74, .48, .44), smoothstep(wd + aa, wd - aa, abs(s)) * step(1e-4, wd) * step(l, 1.)); }
+      float l = (.085 - dot(q, S)) / .125, s = dot(q, m) + .047 - .04 * l * l, wd = .0013 * (1. - smoothstep(-.1, .72, l)) * smoothstep(.6, 1., up), aa = fwidth(s) * .7 + 1e-5; col = mix(col, vec3(.84, .62, .56), smoothstep(wd + aa, wd - aa, abs(s)) * step(1e-4, wd) * step(l, 1.)); }
     if (kind > .5 && kind < 1.5) { // 皮膚：明暗交界靠暗的那側帶一點血色，亮面中間一道很淡的長條光，手腳才不會像平塗
       float q = dot(n, normalize(light * .55 + normalize(vView))); col = mix(col, vec3(.925, .60, .52), smoothstep(edge - .22, edge, d) * (1. - lit) * .38 * step(vAux.z, .3)); col = mix(col, vec3(1., .972, .955), smoothstep(.93, .985, q) * lit * .6); }
     if (kind > 3.5 && kind < 4.5) { float s = dot(n, normalize(light + normalize(vView))); col = mix(col, vec3(1.), smoothstep(.93, .94, s)) ; }

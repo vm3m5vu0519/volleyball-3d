@@ -131,7 +131,7 @@ async function pageState(page) {
     const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); }
     // DOM 比對不含 <script> 的內容（程式碼本身一定會變），只比畫面結構和文字
     const body = document.body.cloneNode(true); body.querySelectorAll('script').forEach(s => s.textContent = '');
-    return { dom: body.innerHTML.split(location.host).join('HOST'), ls: JSON.stringify(Object.keys(ls).sort().map(k => [k, ls[k]])) };
+    return { dom: body.innerHTML.split(location.host).join('HOST'), ls: JSON.stringify(Object.keys(ls).sort().map(k => [k, String(ls[k]).replace(/("at":)1\d{12}(?=[,}])/g, "$1T")])) };   // 存檔時間（毫秒）每次跑都不同，只拿掉這一格，其他內容照樣嚴格比
   }).then(async r => ({ dom: FNV(r.dom), ls: FNV(r.ls), shot: FNV((await page.screenshot({ animations: 'disabled', caret: 'hide' })).toString('base64')), raw: r }));
 }
 
