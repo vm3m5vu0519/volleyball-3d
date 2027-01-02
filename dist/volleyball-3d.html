@@ -27311,7 +27311,7 @@ if (aAux.x > 2.5 && aAux.x < 3.5 && push[18].y > .5) {   // 從低處斜看時�
   mat3 H = mat3(modelMatrix) * mat3(skinMatrix); vec3 f = normalize(H * vec3(0., 0., 1.)), h = normalize(cameraPosition - world.xyz) * mat3(normalize(H[0]), normalize(H[1]), f); float s = abs(h.x);
   world.xyz -= f * .013 * smoothstep(.2, .45, s) * (1. - smoothstep(.72, .88, s)) * smoothstep(.1, .35, -h.y) * step(0., h.z) * exp(-position.x * position.x / .000169 - (position.y - 1.467) * (position.y - 1.467) / .000196) * step(0., position.z); }
 #endif
-vCut = vec4(1., position.x, position.z, dot(normalize(objectNormal.xz + 1e-4), normalize(position.xz + 1e-4))); if (aAux.x > 2.5 && aAux.x < 3.5 && push[18].y > .5) vCut.x = 2.;   // 2＝帶修正形狀的角色的臉（平常是 1；不能借用位置那兩欄，其他角色的單位不同會撞到）
+vCut = vec4(1., position.x, position.z, dot(normalize(normal.xz + 1e-4), normalize(position.xz + 1e-4))); if (aAux.x > 2.5 && aAux.x < 3.5 && push[18].y > .5) vCut.x = 2.;   // 2＝帶修正形狀的角色的臉（平常是 1；不能借用位置那兩欄，其他角色的單位不同會撞到）
  if (aAux.x > 1.5 && aAux.x < 2.5 && push[18].x > 0.) vCut.x = min(overShoulder(world.xyz, push[12], push[13], push[14].x), overShoulder(world.xyz, push[15], push[16], push[17].x));   // 頭髮碰到抬高的肩膀
 vN = normalize(mat3(modelMatrix) * objectNormal);
 vCol = aCol; vTint = aTint;
@@ -27389,7 +27389,7 @@ void main(){ trim(0.);
   if (mode > .5) { if (coat && inner) dark = vec3(.40, .48, .60); base = vec3(.72, .79, .86); dark = vec3(.47, .56, .68); if (kind > 2.5 && kind < 3.5 && vEx.y > 0.) { float g = dot(texture2D(face, vec2(vEx.x, 1. - vEx.y)).rgb, vec3(.3, .6, .1)); float m = smoothstep(.62, .5, g); base = mix(base, vec3(.25, .32, .42), m); dark = mix(dark, vec3(.2, .26, .36), m); } }
   vec3 col = mix(dark, base, lit), hiC = hairOn > .5 ? min(base * 1.22 + .15, vec3(1.)) : vec3(1.);   // hiC：頭髮亮絲的顏色，換過髮色的用淺一階的同色
   if (inner && !coat) col = dark * .82;
-  if (kind > 1.5 && kind < 2.5 && push[18].x > 0. && vCut.x < .08 && (inner || (gl_FrontFacing ? vCut.w : -vCut.w) < -.3)) col = mix(vec3(.93, .47, .15), vec3(.80, .38, .11), 1. - lit);   // 修尖的髮尾看得到裡面：跟內層一樣是橘色，不是空心的深色或一圈白邊
+  if (kind > 1.5 && kind < 2.5 && push[18].y > .5 && vAux.y > 94. && (inner || (gl_FrontFacing ? vCut.w : -vCut.w) < -.3)) col = abs(vEx.x - .77) < .001 && vEx.y < 400. ? mix(mix(dark, base, lit), mix(vec3(.80, .38, .11), vec3(.93, .47, .15), lit), smoothstep(94., 112., vAux.y)) : mix(dark, base, lit);   // 頭髮看得到裡面的地方（修尖的髮尾、仰視）：整片頭髮的內面跟內層一樣是橘色，不看離肩膀多遠，不然白橘交界是硬切的，一束一束的用自己的顏色（染成橘色的話外側會有橘白碎塊）
   else if (mode < .5) {
     if (kind > 1.5 && kind < 2.5 && abs(vEx.x - .77) < .001) { // the continuous sheet: angle, distance to the cut edge
       float a = vEx.y, r = vAux.y; col = mix(col, col * vec3(.972, .984, 1.), smoothstep(84., 138., r)); col = mix(col, min(col * 1.03, vec3(1.)), smoothstep(70., 56., r));
@@ -27433,7 +27433,7 @@ var celLine = `uniform float un; void main(){` + celBody + `
   if (l > 1e-6) gl_Position.xy += dir / l / view * 2. * aAux.w * far * gl_Position.w * min(1., l * 40.);
   gl_Position.z += (aAux.x > 13.5 ? .0007 : .00012) * gl_Position.w;   // 皮膚：肩膀、膝蓋彎、下顎的小皺褶不描線
   if (aAux.x > 2.5 && aAux.x < 3.5 && push[18].y > .5) gl_Position.z -= mix(.036, .008, smoothstep(.45, .8, -vN.y)) * projectionMatrix[3][2] / gl_Position.w;   // 臉（只有帶修正形狀的角色，其他人照原本的畫法）：往後退固定 3.6 公分（不隨遠近變），下顎的小皺褶不冒黑點，斜仰時鼻樑的線不會橫在遠側眼睛上；外輪廓照畫
-  else if (aEx.z > 9.5 && (aAux.x > .5 && aAux.x < 1.5 || aAux.x > 4.5 && aAux.x < 5.5)) gl_Position.z -= .022 * projectionMatrix[3][2] / gl_Position.w;   // 有修正形狀的軀幹和手臂根部：腋下的擠壓小褶同理
+  else if (aEx.z > 9.5 && (aAux.x > .5 && aAux.x < 1.5 || aAux.x > 4.5 && aAux.x < 5.5)) gl_Position.z -= .035 * projectionMatrix[3][2] / gl_Position.w;   // 有修正形狀的軀幹和手臂根部：腋下的擠壓小褶同理
 }`;
 var celLineFrag = `` + celTrim + `uniform float op, lum; uniform sampler2D paint; varying vec3 vTint, vCol; varying vec4 vAux; varying vec4 vEx; vec3 inkOf(){ vec3 c = texture2D(paint, vec2(vEx.x, 1. - vEx.y)).rgb; float hi = max(c.r, max(c.g, c.b)), sa = (hi - min(c.r, min(c.g, c.b))) / max(hi, .01); vec3 k = c / max(hi, .01); return mix(vec3(.17, .15, .18), k * k * vec3(.40, .27, .33) * smoothstep(.1, .6, hi), smoothstep(c.r > c.b ? .04 : .10, c.r > c.b ? .11 : .28, sa) * smoothstep(.25, .5, hi)); } void main(){ trim(-.005); if (vAux.x > 11.5) { float k0 = floor(fract(vAux.x) / .012 + .5); gl_FragColor = vec4((k0 == 5. ? vec3(.19, .18, .24) : k0 == 10. || k0 == 11. ? vec3(.36, .42, .58) : vAux.x > 14.5 && vAux.x < 15.5 ? vTint * vec3(.24, .16, .18) : k0 > 19.5 ? (min(vTint.r, vTint.b) > .5 ? vec3(.23, .19, .27) : vTint * vec3(.36, .28, .32)) : vTint * vec3(.36, .28, .34)) * lum, op); return; } gl_FragColor = vec4((vAux.x > 4.5 && vAux.x < 5.5 ? inkOf() : vAux.x > 1.5 && vAux.x < 2.5 ? vTint * vec3(.52, .46, .54) : vTint * vec3(.36, .28, .32)) * lum, op); }`;
 var isCel = (o) => !!(o.geometry && o.geometry.attributes && (o.geometry.attributes._aaux || o.geometry.attributes.aAux));
