@@ -45,8 +45,8 @@ export function paintAtlas(ctx) {
   for (const [s, ...L] of [[-1, [41, 356], [30, 361], [14, 372]], [-1, [38, 362], [27, 367], [12, 376]], [1, [52, 353], [36, 361], [13, 374]], [1, [46, 361], [32, 367], [14, 378]]]) line(cur(L.map(([x, r]) => F(x, r, s))), BLACK, 9)
   for (const [x, r, c] of [[46, 337.5, '#e6e7ef'], [48.4, 337, '#e6e7ef'], [51, 337.6, ORANGE], [53.4, 337, ORANGE]]) line([F(x, r, 1), F(x + 1.4, r + 3, 1)], c, 5) // 左上角的小字
   for (const [x, r, w] of [[40, 343, 7], [47, 360, 6], [50, 366, 4]]) area([F(x, r, 1), F(x + w, r - 1, 1), F(x + w - 1, r + 1.2, 1), F(x, r + 2, 1)], '#d8d9e2')
-  for (const [x, r, w, h] of [[48.5, 364, 4.6, 4.6], [43.5, 364, 2.2, 4.4]]) area([F(x, r, -1), F(x + w, r + .4, -1), F(x + w, r + h, -1), F(x, r + h - .5, -1)], '#e6e7ef')
-  area(range(0, 7).map(i => { const a = i * Math.PI / 4 + .2, k = i % 2 ? 1.1 : 3; return F(44 + Math.cos(a) * k, 356.5 + Math.sin(a) * k, -1) }), '#e6e7ef') // 四角星
+  for (const [x, r, w, h] of [[49, 364.5, 4.4, 4.3], [44, 364.5, 2.2, 4.2]]) area([F(x, r, -1), F(x + w, r + .4, -1), F(x + w, r + h, -1), F(x, r + h - .5, -1)], '#e6e7ef')
+  area(range(0, 7).map(i => { const a = i * Math.PI / 4 + .2, k = i % 2 ? 1 : 2.8; return F(47 + Math.cos(a) * k, 360 + Math.sin(a) * k, -1) }), '#e6e7ef') // 四角星
   line([F(0, 334, 1), F(0, 396, 1)], '#232226', 5); line([[X(1) - 1, Yr(334)], [X(1) - 1, Yr(396)]], '#232226', 5); line([B(0, 334, 1), B(0, 396, 1)], '#232226', 6)
   // sneaker side: z runs left (heel) to right (toe)
   const P = (z, y) => [(z - SH.z0) / (SH.z1 - SH.z0) * SIZE, SH.y + (1 - y / SH.top) * SH.h], poly = (a, c) => area(a.map(q => P(...q)), c), ln = (a, c, w) => line(a.map(q => P(...q)), c, w)
