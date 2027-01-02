@@ -93,7 +93,7 @@ export function outfit(b) {
   for (const r0 of [316, 322]) b.loft({ ts: [r0, r0 + 1, r0 + 2], nA: 5, closed: false, bands: [[0, 'white']], line: 0, skin: torsoSkin, point: (r, u) => belt(r, .009 + (u - .5) * .014, 3.3) })
   both(mirror => {
     // short legs of the shorts with orange piping
-    const hem = u => 397 + 3 * Math.cos((u - .75) * Math.PI * 2)
+    const hem = u => 396.5 - 3 * Math.cos((u - .75) * Math.PI * 2)
     b.tag('shorts')
     b.loft({ ts: range(0, 1, .1), nA: 34, mirror, bands: [[-1, 'black']], skin: (t, u) => thighSkin(lerp(368, hem(u), t)), point: (t, u) => { const r = lerp(368, hem(u), t), q = legPoint(r, u, 2 + .8 * t), m = smooth(370, 394, r), [w, f, k] = torso(Math.min(r, 379)), x = Math.min(q[0], lerp(w + .6, q[0], m)), c = Math.max(0, 1 - Math.min(1, Math.abs(x) / (w + 1.2)) ** 2.2) ** (1 / 2.2), lim = (q[2] > 0 ? f + .6 : k + .6) * c; return [x, q[1], Math.sign(q[2]) * Math.min(Math.abs(q[2]), lerp(lim, Math.abs(q[2]), m))] } })
     const side = r => { const [w, f, k] = torso(Math.min(r, 380)), [x, z] = section(.245, w + 1.8, f + 1.8, k + 1.8, 2.2), q = legPoint(r, .25, 3.4), m = smooth(366, 394, r); return [lerp(x, q[0], m) + .9 * smooth(358, 372, r), Y(r), lerp(z, q[2], m)] }
