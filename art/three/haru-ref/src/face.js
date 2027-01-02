@@ -70,8 +70,8 @@ export function moveFace(rig, e) {
     put('mouth' + q, s * .35 * up, .55 * up - .5 * (e.frown || 0), 0); put('cheek' + q, s * .2 * up, 1.0 * up, .7 * up)
     const bu = e.browUp || 0, bs = e.browSad || 0, bf = e.frown || 0, j = e.joy || 0; put('browIn' + q, -s * .5 * bf, 1.6 * bu + 1.7 * bs - 2.1 * bf + .6 * j, .2 * bf); put('browMid' + q, 0, 2 * bu + .1 * bs - .9 * bf + .9 * j, 0); put('browOut' + q, 0, 1.6 * bu - 1.5 * bs + .5 * bf + .5 * j, 0)
     const [shut, joy] = closing(e, s), o = 1 - shut; rig.get('eye' + q).rotation.set(-.45 * (e.lookY || 0) * -1, .5 * (e.lookX || 0), 0)
-    LID.forEach(([lx], i) => { const t = 1 - (lx / 215) ** 2, y0 = topY(lx), end = joy ? 56 - 66 * t : shutY(lx) + 17, y = lerp(end, y0, o), b = rig.get(`lid${i}${q}`); put(`lid${i}${q}`, 0, -(y - y0) * EZY * S, .5 * shut); b.rotation.x = 0 })
-    put('lidLow' + q, 0, joy ? shut * 112 * EZY * S : shut * RISE * EZY * S, 0)
+    LID.forEach(([lx], i) => { const t = 1 - (lx / 215) ** 2, y0 = topY(lx), end = joy ? 56 - 66 * t + 26 * smooth(-60, -150, lx) : shutY(lx) + 17, y = lerp(end, y0, o), b = rig.get(`lid${i}${q}`); put(`lid${i}${q}`, 0, -(y - y0) * EZY * S, .5 * shut); b.rotation.x = 0 })
+    put('lidLow' + q, 0, joy ? shut * 120 * EZY * S : shut * RISE * EZY * S, 0)
   }
 }
 const closing = (e, s) => { const blink = clamp(Math.max((s > 0 ? e.blinkL : e.blinkR) || 0, 0)), joy = clamp(e.joy || 0); return [clamp(Math.max(blink, joy * 1.05, (e.sly || 0) * .20)), joy > blink ? joy : 0] }

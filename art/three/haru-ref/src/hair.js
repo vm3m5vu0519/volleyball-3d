@@ -108,7 +108,7 @@ const STRAY = [].map(([a, r, len]) => { const { p, n } = sheetPoint(a, r); retur
 // 左側往後梳的下緣：幾束細髮壓在硬邊上，收到耳後
 for (const [w, ...q] of [[1.5, [15, 80], [27, 92.5], [42, 103.5], [58, 106.5]], [1.1, [19, 88], [30, 97], [42, 103.5]], [1.3, [30, 86], [46, 97], [64, 104], [80, 107.5]]]) strandOn(q, w, { up: .15, th: .6, line: .7, taper: .6 })
 // 左耳上方：細髮從長片後面斜著往下收，壓過耳朵上緣和後半，不能是一條水平的邊
-for (const [w, up, ...q] of [[1.5, .5, [84, 88], [88, 98], [93, 107], [98.5, 116], [102, 126]], [1.2, .7, [88, 86], [93, 97], [98, 108], [102, 119], [104.5, 132]], [1, .4, [81, 92], [85, 101], [89, 109], [93.5, 116.5]], [1.3, .9, [93, 86], [98, 98], [102, 111], [105, 125], [106.5, 140]]]) strandOn(q, w, { up, th: .7, line: .7, taper: .65 })
+for (const [w, up, ...q] of [[1.5, .5, [84, 88], [88, 98], [93, 107], [98.5, 116], [102, 126]], [1.2, .7, [88, 86], [93, 97], [98, 108], [102, 119], [104.5, 132]], [1.3, .9, [93, 86], [98, 98], [102, 111], [105, 125], [106.5, 140]]]) strandOn(q, w, { up, th: .7, line: .7, taper: .65 })
 // height of the outermost lock over a point of the sheet
 const inkPoint = (a, row) => { const A = sheetPoint(a, row); if (a < 366) return A; const B = sheetPoint(a - 360, row), k = .55 * smooth(372, 392, a) * smooth(66, 80, row); return { p: mixv(A.p, B.p, k), n: unit(mixv(A.n, B.n, k)) } }
 const above = (p, n) => { let h = 0; for (const L of TOP) for (const q of L.pts) { const d = add(q.p, p, -1), up = d[0] * n[0] + d[1] * n[1] + d[2] * n[2], r2 = Math.max(0, d[0] ** 2 + d[1] ** 2 + d[2] ** 2 - up * up), k = r2 / (q.w * q.w); if (k < 1 && r2 < 60) h = Math.max(h, up + q.th * Math.sqrt(1 - k)) } return h }
@@ -186,6 +186,11 @@ function leftSlab(b) {
   const quad = (a, b_, c, d) => b.ix.push(a, c, b_, b_, c, d), m = U.length - 1
   for (let k = 0; k < m; k++) { for (let i = 0; i < n; i++) { quad(O[k][i], O[k + 1][i], O[k][i + 1], O[k + 1][i + 1]); quad(I[k + 1][i], I[k][i], I[k + 1][i + 1], I[k][i + 1]) } quad(O[k][n], O[k + 1][n], I[k][n], I[k + 1][n]) }
   for (let i = 0; i < n; i++) { quad(I[0][i], O[0][i], I[0][i + 1], O[0][i + 1]); quad(O[m][i], I[m][i], O[m][i + 1], I[m][i + 1]) }
+  // 後緣往臉頰收的內側：沒有這一面，從左後方看整片只剩一條細邊、後面露出一大塊臉頰。正側面看藏在長片後面，不會蓋到耳朵
+  const V = range(0, 1, .125), lip = f => V.map(v => range(0, 1, 1 / n).map(t => { const h = low(1) + 16 * Math.sin(Math.PI * Math.min(1, .12 + v)) ** .8 - 6 * v, row = lerp(90, h, t), a = E(row)[1], q = at(row, a / 360, 1), wide = vol(row)[0] * .985 - 1.5, D = 15 * smooth(92, 108, row) * (1 - .55 * smooth(.8, 1, t)), p = [lerp(q[0], wide, smooth(62, 82, row)) - .6 - 2.5 * smooth(104, 92, row) - D * v, q[1], q[2] + 1.2 + 4 * v], nn = [.35 * f, 0, -.94 * f]
+    const i = b.vert(add(p, [0, 0, -1], f > 0 ? .35 : -.35), 'hair', [row, f > 0 ? -.5 + 1.1 * smooth(.55, 1, v) : 2, .7 * smooth(80, 100, row)], [.77, a - 90 + v * 6, h - row, 0], rowSkin('tress', [92, 108, 124, 138, 151], row)); b.n.splice(i * 3, 3, ...nn); return i }))
+  const A = lip(1), B = lip(-1), w = V.length - 1
+  for (let k = 0; k < w; k++) { for (let i = 0; i < n; i++) { quad(A[k][i], A[k + 1][i], A[k][i + 1], A[k + 1][i + 1]); quad(B[k + 1][i], B[k][i], B[k + 1][i + 1], B[k][i + 1]) } quad(A[k][n], A[k + 1][n], B[k][n], B[k + 1][n]) }
 }
 // 瀏海和她右臉旁的長髮：各是一整片，照正面圖描導線（[離中線, 高度]），尖端之間才切開。tips：[橫向位置, 留多長]
 const FRONT = [
