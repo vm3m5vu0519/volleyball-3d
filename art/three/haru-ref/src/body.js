@@ -62,7 +62,7 @@ export function neck(b) {
   b.tag('top')
   // turned-over edge of the collar: thickness, lining, and one row of stitching
   const edge = (t, u) => { const [g, r] = table([[0, .3, 158], [.25, .75, 155], [.45, .35, 153.1], [.6, -.9, 152.7], [.75, -1.9, 154.4], [1, -2.2, 168]])(t), [x, z] = section(u, 13.6 + g, 9.7 + g, 18.4 + g); return [x, Y(r + 2.6 + 1.5 * Math.cos(u * Math.PI * 2)), z] }
-  b.loft({ ts: range(0, 1, .05), nA: 44, flip: true, bands: [[-1, 'black']], line: t => t < .7 ? 1 : 0, shade: t => t > .72 ? 2 : 0, skin: (t, u, p) => torsoSkin(746 - p[1]), point: edge })
+  b.loft({ ts: range(0, 1, .05), nA: 44, flip: true, bands: [[-1, 'collar']], line: t => t < .7 ? 1 : 0, shade: t => t > .72 ? 2 : 0, skin: (t, u, p) => torsoSkin(746 - p[1]), point: edge })
   b.loft({ ts: [0, .5, 1], nA: 44, bands: [[-1, 'seam']], line: 0, skin: () => torsoSkin(160), point: (t, u) => { const [x, z] = section(u, 13.85, 9.95, 18.65); return [x, Y(163 + 1.5 * Math.cos(u * Math.PI * 2) + t * .7), z] } })
 }
 // 素體：衣服底下的身體，穿著貼身衣物。衣服穿上時這幾塊會收起來（geo.js 的 COVER）
