@@ -16,7 +16,9 @@ attribute vec3 aTint;
 #endif
 attribute vec4 aAux; attribute vec4 aEx;
 varying vec3 vN, vCol, vTint, vView, vL; varying vec4 vAux; varying vec4 vEx; varying float vRing;
-uniform vec3 hairA, hairB, acc; uniform vec3 cap; uniform float hairOn, accOn, noAhoge, capOn; uniform vec3 push[12];
+uniform vec3 hairA, hairB, acc; uniform vec3 cap; uniform float hairOn, accOn, noAhoge, capOn; uniform vec3 push[19];
+// 頭髮底下的肩膀有多高（離「脖子根→肩關節」越遠越低）；低於這個高度的髮尾往上收，越低收越多但保留先後順序，尖尾還在
+float overShoulder(vec3 p, vec3 a, vec3 b, float on){ vec2 e = b.xz - a.xz; float t = clamp(dot(p.xz - a.xz, e) / max(dot(e, e), 1e-6), 0., 1.); vec2 d = p.xz - a.xz - e * t; float f = mix(a.y, b.y, t) + .045 * (1. - dot(d, d) / .0064) - .3 * (1. - on), m = f + .05; return p.y < m ? f + .05 * exp((p.y - m) / .05) : p.y; }
 vec3 unpack3(float p){ float a = floor(p / 65536.), b = floor((p - a * 65536.) / 256.); return vec3(a / 127., b / 255., (p - a * 65536. - b * 256.) / 255.); }
 `,celBody=`
 #include <beginnormal_vertex>
@@ -29,6 +31,7 @@ transformed += morphTarget0 * morphTargetInfluences[0] + morphTarget1 * morphTar
 #include <skinning_vertex>
 vec4 world = modelMatrix * vec4(transformed, 1.);
 if (aEx.z > 9.5 && aAux.x < 5.5 && (aAux.x < 1.5 || aAux.x > 3.5)) { vec3 a = unpack3(aEx.z - 10.), b = unpack3(aEx.w); world.xyz += position.x > 0. ? mat3(push[0], push[1], push[2]) * a + mat3(push[3], push[4], push[5]) * b : mat3(push[6], push[7], push[8]) * a + mat3(push[9], push[10], push[11]) * b; }   // 舉手的修正形狀：見 armPush.js
+if (aAux.x > 1.5 && aAux.x < 2.5 && push[18].x > 0.) { world.y = overShoulder(world.xyz, push[12], push[13], push[14].x); world.y = overShoulder(world.xyz, push[15], push[16], push[17].x); }   // 頭髮碰到抬高的肩膀：髮尾往上收
 vN = normalize(mat3(modelMatrix) * objectNormal);
 vCol = aCol; vTint = aTint;
 if (hairOn > .5 && aAux.x > 1.5 && aAux.x < 2.5) { float sat = max(aCol.r, max(aCol.g, aCol.b)) - min(aCol.r, min(aCol.g, aCol.b)); vCol = mix(hairA, hairB, smoothstep(.22, .38, sat)); if (aAux.x < 2.1) vCol = mix(vCol, hairA * .72, smoothstep(.60, .72, sat) * smoothstep(1.448, 1.492, position.y)); /* 內層挑染（原本是很鮮的顏色）的髮根是平的，往上漸漸變回主色的暗面，斜側才不會看到一塊一塊的方塊；自己加的髮束（種類記成 2.2）不變 */ vTint = vCol * vec3(.74, .70, .80); }   // 替身換髮色：主色和挑染各一個
