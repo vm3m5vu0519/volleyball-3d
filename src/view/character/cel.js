@@ -33,7 +33,8 @@ transformed += morphTarget0 * morphTargetInfluences[0] + morphTarget1 * morphTar
 #endif
 #include <skinning_vertex>
 vec4 world = modelMatrix * vec4(transformed, 1.);
-if (aEx.z > 10.5 && aAux.x < 5.5 && (aAux.x < 1.5 || aAux.x > 3.5)) { if (position.x > 0.) { if (push[3] != vec3(0.)) world.xyz += mat3(push[0], push[1], push[2]) * bent(aEx.z - 10., 0); } else if (push[12] != vec3(0.)) world.xyz += mat3(push[9], push[10], push[11]) * bent(aEx.z - 10., 1); }
+vec3 nAdd = vec3(0.);
+if (aEx.z > 10.5 && aAux.x < 5.5 && (aAux.x < 1.5 || aAux.x > 3.5)) { if (position.x > 0.) { if (push[3] != vec3(0.)) { mat3 F = mat3(push[0], push[1], push[2]); world.xyz += F * bent(aEx.z * 2. - 20., 0); nAdd = F * bent(aEx.z * 2. - 19., 0); } } else if (push[12] != vec3(0.)) { mat3 F = mat3(push[9], push[10], push[11]); world.xyz += F * bent(aEx.z * 2. - 20., 1); nAdd = F * bent(aEx.z * 2. - 19., 1); } }
 #ifdef USE_SKINNING
 if (aAux.x > 2.5 && aAux.x < 3.5 && push[24].y > .5) {   // 從低處斜看時鼻尖會擋住遠側眼睛的下半，眼睛剩一個勾形：這個角度把鼻子壓平一點（正面、正側面、平視都不動）
   mat3 H = mat3(modelMatrix) * mat3(skinMatrix); vec3 f = normalize(H * vec3(0., 0., 1.)), h = normalize(cameraPosition - world.xyz) * mat3(normalize(H[0]), normalize(H[1]), f); float s = abs(h.x);
@@ -41,14 +42,16 @@ if (aAux.x > 2.5 && aAux.x < 3.5 && push[24].y > .5) {   // 從低處斜看時�
 #endif
 vCut = vec4(1., position.x, position.z, dot(normalize(normal.xz + 1e-4), normalize(position.xz + 1e-4))); if (aAux.x > 2.5 && aAux.x < 3.5 && push[24].y > .5) { vCut.x = 2.; vCut.w = normal.y; }   // 2＝帶修正形狀的角色的臉（平常是 1；不能借用位置那兩欄，其他角色的單位不同會撞到）
  if (aAux.x > 1.5 && aAux.x < 2.5 && push[24].x > 0.) vCut.x = min(overShoulder(world.xyz, push[18], push[19], push[20].x), overShoulder(world.xyz, push[21], push[22], push[23].x));   // 頭髮碰到抬高的肩膀
-vN = normalize(mat3(modelMatrix) * objectNormal);
+vN = normalize(normalize(mat3(modelMatrix) * objectNormal) + nAdd);
 vCol = aCol; vTint = aTint;
 if (hairOn > .5 && aAux.x > 1.5 && aAux.x < 2.5) { float sat = max(aCol.r, max(aCol.g, aCol.b)) - min(aCol.r, min(aCol.g, aCol.b)); vCol = mix(hairA, hairB, smoothstep(.22, .38, sat)); if (aAux.x < 2.1) vCol = mix(vCol, hairA * .72, smoothstep(.60, .72, sat) * smoothstep(1.448, 1.492, position.y)); /* 內層挑染（原本是很鮮的顏色）的髮根是平的，往上漸漸變回主色的暗面，斜側才不會看到一塊一塊的方塊；自己加的髮束（種類記成 2.2）不變 */ vTint = vCol * vec3(.74, .70, .80); }   // 替身換髮色：主色和挑染各一個
 if (hairOn > .5 && aAux.x > 7.5 && aAux.x < 11.5 && aCol.r > .5 && aCol.b > .7) vCol = vTint = hairA * .72;
 if (capOn > .5 && aAux.x > 2.5 && aAux.x < 3.5 && aEx.y <= 0. && position.y > 1.472 && position.z < -.03) { vCol = cap; vTint = cap * vec3(.74, .70, .80); }   // 綁馬尾的人耳後露出的頭皮塗成髮色
 //   // 頭髮分線的淺灰線也跟著換
 if (accOn > .5 && (aAux.x < .5 || aAux.x > 3.5 && aAux.x < 4.5)) { float s = max(aCol.r, max(aCol.g, aCol.b)) - min(aCol.r, min(aCol.g, aCol.b)), k = smoothstep(.3, .45, s); vCol = mix(vCol, acc, k); vTint = mix(vTint, acc * vec3(.76, .68, .74), k); }   // 衣服上有顏色的配件換成這個人的代表色
- vAux = aAux; vEx = aEx; vView = cameraPosition - world.xyz;
+ vAux = aAux; vEx = aEx;
+if (aAux.x > .5 && aAux.x < 1.5 && aAux.z < 0. && push[24].y > .5 && position.y > 1.) vAux.z *= 1. - (position.x > 0. ? push[20].x : push[23].x);   // 肩膀平常不吃影子（放下手時一彎就碎）；手舉起來後法線有修正，恢復正常明暗，腋窩和手臂根部才看得出來
+ vView = cameraPosition - world.xyz;
 if (aAux.x > 7.5 && aAux.x < 11.5 && aCol.r > .23 && aCol.r < .27 && aCol.g > .18 && aCol.b > .22) { // 晴頭頂的深色分線：離遠了比一個畫素還細，會斷成一點一點的黑點，越遠越淡（近看不變）
   float k = .8 * smoothstep(1.8, 4., length(vView)); vCol = mix(vCol, hairOn > .5 ? hairA : vec3(.93, .93, .95), k); vTint = mix(vTint, hairOn > .5 ? hairA * vec3(.74, .70, .80) : vec3(.71, .71, .78), k); }
 vRing = -normalize(vView).y * 16.;

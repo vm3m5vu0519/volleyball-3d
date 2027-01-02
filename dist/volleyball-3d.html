@@ -27238,8 +27238,14 @@ var BW = 1008;
 function bendTex(src, d, TH2) {
   while (src.from) src = src.from;
   if (src.bendT) return src.bendT;
-  const p = src.parser, bin = p.extensions.KHR_binary_glTF.body, b = p.json.bufferViews[d.view], s = new Int16Array(bin.slice(b.byteOffset || 0, (b.byteOffset || 0) + d.n * 108)), H = Math.ceil(d.n / 56), f = new Float32Array(BW * H * 4);
-  for (let i = 0; i < d.n * 18; i++) for (let k = 0; k < 3; k++) f[i * 4 + k] = s[i * 3 + k] * d.k;
+  const p = src.parser, bin = p.extensions.KHR_binary_glTF.body, b = p, get = (v) => {
+    const o = b.json.bufferViews[v].byteOffset || 0;
+    return new Int16Array(bin.slice(o, o + d.n * 108));
+  }, H = Math.ceil(d.n * 2 / 56), f = new Float32Array(BW * H * 4);
+  for (const [v, m, o] of [[d.view, d.k, 0], [d.nview, d.nk, 18]]) if (v !== void 0) {
+    const s = get(v);
+    for (let r = 0; r < d.n; r++) for (let i = 0; i < 18; i++) for (let k = 0; k < 3; k++) f[(r * 36 + o + i) * 4 + k] = s[(r * 18 + i) * 3 + k] * m;
+  }
   const t = new TH2.DataTexture(f, BW, H, TH2.RGBAFormat, TH2.FloatType);
   t.needsUpdate = true;
   return src.bendT = t;
@@ -27275,9 +27281,9 @@ function pushStep(P3) {
   for (const S2 of P3.sides) {
     const C2 = P3.c.multiplyMatrices(S2.c.b.matrixWorld, S2.c.inv), c = C2.elements, u = P3.u.multiplyMatrices(S2.u.b.matrixWorld, S2.u.inv).elements, q3 = c[0] * c[0] + c[1] * c[1] + c[2] * c[2];
     const X2 = AX[0] * S2.k, a0 = u[0] * X2 + u[4] * AX[1] + u[8] * AX[2], a1 = u[1] * X2 + u[5] * AX[1] + u[9] * AX[2], a2 = u[2] * X2 + u[6] * AX[1] + u[10] * AX[2];
-    const x = (c[0] * a0 + c[1] * a1 + c[2] * a2) / q3 * S2.k, y = (c[4] * a0 + c[5] * a1 + c[6] * a2) / q3, z = (c[8] * a0 + c[9] * a1 + c[10] * a2) / q3, h = sm(0.93, 0.62, x * AX[0] + y * AX[1] + z * AX[2]) * (1 - sm(0.1, 0.45, z) * sm(-0.05, -0.4, y)), f = P3.f.fill(0);
+    const x = (c[0] * a0 + c[1] * a1 + c[2] * a2) / q3 * S2.k, y = (c[4] * a0 + c[5] * a1 + c[6] * a2) / q3, z = (c[8] * a0 + c[9] * a1 + c[10] * a2) / q3, h = sm(0.93, 0.62, x * AX[0] + y * AX[1] + z * AX[2]) * (1 - sm(0.1, 0.45, z) * sm(-0.05, -0.4, y)), tw = 0.6325 / q3, t0 = (c[0] * u[8] + c[1] * u[9] + c[2] * u[10]) * tw * S2.k, t1 = (c[4] * u[8] + c[5] * u[9] + c[6] * u[10]) * tw, t2 = (c[8] * u[8] + c[9] * u[9] + c[10] * u[10]) * tw, f = P3.f.fill(0);
     if (h > 0) for (let i = 0; i < P3.at.length; i++) {
-      const p = P3.at[i], w = h * Math.exp(-5 * ((p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2));
+      const p = P3.at[i], w = h * Math.exp(-2 * ((p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2 + (p[3] - t0) ** 2 + (p[4] - t1) ** 2 + (p[5] - t2) ** 2));
       if (w > 1e-4) for (let b = 0; b < 18; b++) f[b] += w * P3.co[i][b];
     }
     for (let b = 0; b < 3; b++) P3.v[S2.i + b].set(c[b * 4], c[b * 4 + 1], c[b * 4 + 2]).multiplyScalar(b ? 1 : S2.k);
@@ -27318,7 +27324,8 @@ transformed += morphTarget0 * morphTargetInfluences[0] + morphTarget1 * morphTar
 #endif
 #include <skinning_vertex>
 vec4 world = modelMatrix * vec4(transformed, 1.);
-if (aEx.z > 10.5 && aAux.x < 5.5 && (aAux.x < 1.5 || aAux.x > 3.5)) { if (position.x > 0.) { if (push[3] != vec3(0.)) world.xyz += mat3(push[0], push[1], push[2]) * bent(aEx.z - 10., 0); } else if (push[12] != vec3(0.)) world.xyz += mat3(push[9], push[10], push[11]) * bent(aEx.z - 10., 1); }
+vec3 nAdd = vec3(0.);
+if (aEx.z > 10.5 && aAux.x < 5.5 && (aAux.x < 1.5 || aAux.x > 3.5)) { if (position.x > 0.) { if (push[3] != vec3(0.)) { mat3 F = mat3(push[0], push[1], push[2]); world.xyz += F * bent(aEx.z * 2. - 20., 0); nAdd = F * bent(aEx.z * 2. - 19., 0); } } else if (push[12] != vec3(0.)) { mat3 F = mat3(push[9], push[10], push[11]); world.xyz += F * bent(aEx.z * 2. - 20., 1); nAdd = F * bent(aEx.z * 2. - 19., 1); } }
 #ifdef USE_SKINNING
 if (aAux.x > 2.5 && aAux.x < 3.5 && push[24].y > .5) {   // 從低處斜看時鼻尖會擋住遠側眼睛的下半，眼睛剩一個勾形：這個角度把鼻子壓平一點（正面、正側面、平視都不動）
   mat3 H = mat3(modelMatrix) * mat3(skinMatrix); vec3 f = normalize(H * vec3(0., 0., 1.)), h = normalize(cameraPosition - world.xyz) * mat3(normalize(H[0]), normalize(H[1]), f); float s = abs(h.x);
@@ -27326,14 +27333,16 @@ if (aAux.x > 2.5 && aAux.x < 3.5 && push[24].y > .5) {   // 從低處斜看時�
 #endif
 vCut = vec4(1., position.x, position.z, dot(normalize(normal.xz + 1e-4), normalize(position.xz + 1e-4))); if (aAux.x > 2.5 && aAux.x < 3.5 && push[24].y > .5) { vCut.x = 2.; vCut.w = normal.y; }   // 2＝帶修正形狀的角色的臉（平常是 1；不能借用位置那兩欄，其他角色的單位不同會撞到）
  if (aAux.x > 1.5 && aAux.x < 2.5 && push[24].x > 0.) vCut.x = min(overShoulder(world.xyz, push[18], push[19], push[20].x), overShoulder(world.xyz, push[21], push[22], push[23].x));   // 頭髮碰到抬高的肩膀
-vN = normalize(mat3(modelMatrix) * objectNormal);
+vN = normalize(normalize(mat3(modelMatrix) * objectNormal) + nAdd);
 vCol = aCol; vTint = aTint;
 if (hairOn > .5 && aAux.x > 1.5 && aAux.x < 2.5) { float sat = max(aCol.r, max(aCol.g, aCol.b)) - min(aCol.r, min(aCol.g, aCol.b)); vCol = mix(hairA, hairB, smoothstep(.22, .38, sat)); if (aAux.x < 2.1) vCol = mix(vCol, hairA * .72, smoothstep(.60, .72, sat) * smoothstep(1.448, 1.492, position.y)); /* 內層挑染（原本是很鮮的顏色）的髮根是平的，往上漸漸變回主色的暗面，斜側才不會看到一塊一塊的方塊；自己加的髮束（種類記成 2.2）不變 */ vTint = vCol * vec3(.74, .70, .80); }   // 替身換髮色：主色和挑染各一個
 if (hairOn > .5 && aAux.x > 7.5 && aAux.x < 11.5 && aCol.r > .5 && aCol.b > .7) vCol = vTint = hairA * .72;
 if (capOn > .5 && aAux.x > 2.5 && aAux.x < 3.5 && aEx.y <= 0. && position.y > 1.472 && position.z < -.03) { vCol = cap; vTint = cap * vec3(.74, .70, .80); }   // 綁馬尾的人耳後露出的頭皮塗成髮色
 //   // 頭髮分線的淺灰線也跟著換
 if (accOn > .5 && (aAux.x < .5 || aAux.x > 3.5 && aAux.x < 4.5)) { float s = max(aCol.r, max(aCol.g, aCol.b)) - min(aCol.r, min(aCol.g, aCol.b)), k = smoothstep(.3, .45, s); vCol = mix(vCol, acc, k); vTint = mix(vTint, acc * vec3(.76, .68, .74), k); }   // 衣服上有顏色的配件換成這個人的代表色
- vAux = aAux; vEx = aEx; vView = cameraPosition - world.xyz;
+ vAux = aAux; vEx = aEx;
+if (aAux.x > .5 && aAux.x < 1.5 && aAux.z < 0. && push[24].y > .5 && position.y > 1.) vAux.z *= 1. - (position.x > 0. ? push[20].x : push[23].x);   // 肩膀平常不吃影子（放下手時一彎就碎）；手舉起來後法線有修正，恢復正常明暗，腋窩和手臂根部才看得出來
+ vView = cameraPosition - world.xyz;
 if (aAux.x > 7.5 && aAux.x < 11.5 && aCol.r > .23 && aCol.r < .27 && aCol.g > .18 && aCol.b > .22) { // 晴頭頂的深色分線：離遠了比一個畫素還細，會斷成一點一點的黑點，越遠越淡（近看不變）
   float k = .8 * smoothstep(1.8, 4., length(vView)); vCol = mix(vCol, hairOn > .5 ? hairA : vec3(.93, .93, .95), k); vTint = mix(vTint, hairOn > .5 ? hairA * vec3(.74, .70, .80) : vec3(.71, .71, .78), k); }
 vRing = -normalize(vView).y * 16.;

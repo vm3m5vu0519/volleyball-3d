@@ -5,7 +5,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const S = await serve([...(process.env.ROOT ? [path.resolve(process.env.ROOT)] : []), ROOT]), br = await chromium.launch({ args: [...(process.env.GPU ? ['--use-gl=angle', '--use-angle=d3d11'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist'] }), page = await br.newPage({ viewport: { width: +(process.env.PX || 600), height: +(process.env.PX || 600) } });
 page.on('pageerror', e => console.log('頁面錯誤', e.message)); await page.addInitScript(INIT); await page.goto(`http://127.0.0.1:${S.port}/test.html`); await page.waitForTimeout(2000);
 for (let k = 0; k < 90 && !await page.evaluate('Object.values(OPP_SKIN).concat(Object.values(prep.skins)).every(i=>SKINS[i]&&SKINS[i].gltf)'); k++) await page.waitForTimeout(1000);
-await page.evaluate('S.gfx=1;applyGfx()'); await page.click('#mStart'); await page.click('#pGo'); await page.waitForTimeout(300); await page.evaluate('human.human=false');
+// 開賽前就停掉畫面迴圈、固定亂數：不然開場跑了幾格看電腦快慢，每次拍到的瞬間都不同，改前改後沒辦法比
+await page.evaluate('S.gfx=1;applyGfx();window.requestAnimationFrame=()=>0'); await page.waitForTimeout(100); await page.evaluate(n => __seed(n), SEED); await page.click('#mStart'); await page.click('#pGo'); await page.waitForTimeout(300); await page.evaluate('human.human=false');
 await page.evaluate(async id => { if (!SKINS[id] || !SKINS[id].gltf) { const b = [...BUILTIN, ...TEMP_SKINS].find(x => x.id === id); SKINS[id] = Object.assign(await loadOne(b), { builtin: 1, flatHair: b.flatHair, tall: b.tall }); } for (const p of players) if (p.team === 0) { p.skinId = id; p.noSkin = false; } rebuildRigs(); }, SKIN);
 const r = await page.evaluate(({ seed, steps, PX }) => {
   const J = players.map((p, j) => j).filter(j => !players[j].team && rigs[j]), M = new Map(), worst = {}, shots = []; __seed(seed);

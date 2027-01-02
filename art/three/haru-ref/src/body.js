@@ -3,7 +3,7 @@ import { torsoUV, shoeUV } from './paint.js'
 import { along } from './rig.js'
 import { at, FINGERS, fingerAxis } from './hand.js'
 import { weldTorso, armShade } from './weld.js'
-export { PUSH } from './weld.js'
+export { PUSH, solvedOut } from './weld.js'
 // Measured from the turnaround sheet: [row, half width, front, back]
 export const torso = table([
   [156, 12.4, 8.6, 17], [166, 15, 10, 21], [170, 22.5, 12.6, 26], [174, 35, 16, 29], [178, 45, 19, 31], [186, 49, 24, 33], [196, 49.5, 31, 34], [206, 49, 40, 35.5], [216, 49.5, 48, 35.5], [226, 50, 54, 33], [236, 50, 55, 30], [246, 47.5, 51.5, 28],
