@@ -36,7 +36,7 @@ export function paintAtlas(ctx) {
     area([...rear, E(.25, 330), E(.25, 226)], BLACK)
     line(seam, '#5a2a14', 15); line(seam, ORANGE, 10); line(rear, '#5a2a14', 7); line([B(0, 204, s), E(.462, 204)], '#232226', 8)
     area([...front, ...[...back].reverse()], SKIN); for (const q of [front, back]) line(q, '#2b2a30', 15)
-    ctx.fillStyle = BLACK; ctx.fillRect(0, Yr(322), SIZE, T.h - Yr(322) + 20); ctx.fillRect(0, 0, SIZE, Yr(168.6)); ctx.fillStyle = '#1f1e23'; ctx.fillRect(0, Yr(333), SIZE, 14)
+    ctx.fillStyle = BLACK; ctx.fillRect(0, Yr(322), SIZE, T.h - Yr(322) + 20); ctx.fillRect(0, 0, SIZE, Yr(169.6)); ctx.fillStyle = '#1f1e23'; ctx.fillRect(0, Yr(333), SIZE, 14)
   }
   // 胸前的標誌：一筆連著的斜向字樣
   const Lg = (x, r) => F(14 + (x - 11) * .78, 200 + (r - 202) * .7, 1); area([[10, 203.4], [31, 200.4], [34, 201], [30, 202.6], [11, 204.6]].map(q => Lg(...q)), BLACK); for (const [x, w, h] of [[12.5, 4, 2.6], [17.6, 3.6, 3.4], [22.4, 3.4, 3.2], [26.8, 3, 2.4]]) area([[x + 2.2, 203 - h], [x + w + 2.2, 202.6 - h], [x + w, 203], [x, 203.4]].map(q => Lg(...q)), BLACK)

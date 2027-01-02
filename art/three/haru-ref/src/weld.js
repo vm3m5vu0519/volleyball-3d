@@ -105,10 +105,12 @@ const PARTS = 6, pack = (a, b, c) => Math.round(clamp(a, 0, 1) * 127) * 65536 + 
 export const pushFeat = (x, y, z) => { const h = smooth(-.2, .75, y); return [h, h * x, h * z, h * h, h * h * z] }
 function corrective(M, fit, armRow) {
   const { P, N } = M, n = P.length, mask = P.map(p => { const r = hyp(p[0] - 51, p[1] - 540, p[2] + 9), row = 746 - p[1]; return (1 - smooth(50, 84, r)) * smooth(12, 24, p[0]) * smooth(168, 173, row) * (p.m > 0 ? 1 - smooth(226, 243, armRow(p)) : 1) }), idx = []; P.forEach((p, i) => { if (mask[i] > 0 && N[i].length && fit[i].size) idx.push(i) })
-  const TRI = M.tri, FILL = 260, ISO = 130, low = P.map((p, i) => mask[i] * smooth(198, 214, 746 - p[1])) // 只抹腋下到側身，肩膀上面不動
+  const TRI = M.tri, FILL = 260, ISO = 130, UP = 260, top = P.map((p, i) => mask[i] * smooth(208, 190, 746 - p[1])), low = P.map((p, i) => mask[i] * smooth(198, 214, 746 - p[1])) // 只抹腋下到側身，肩膀上面不動
   const mul = (m, p) => [0, 1, 2].map(e => m[e] * p[0] + m[3 + e] * p[1] + m[6 + e] * p[2] + m[9 + e])
   const T = [...POSES, ...RAISED].map(o => { const B = { ...o, pitL: partTurn(o.clavicleL, o.upperArmL, .25), brachL: partTurn(o.clavicleL, o.upperArmL, .75), upT0L: rootTurn(o.clavicleL, o.upperArmL), upT1L: rootTurn(o.clavicleL, o.upperArmL, 1, HALF) }; let X = new Float64Array(n * 3); P.forEach((p, i) => { for (const [k, w] of fit[i]) { const q = B[k] ? mul(B[k], p) : p; for (let e = 0; e < 3; e++) X[i * 3 + e] += w * q[e] } }); const X0 = X
     for (let k = 0; k < ISO; k++) { const Z = Float64Array.from(X); for (const i of idx) for (let e = 0; e < 3; e++) { let s = 0; for (const j of N[i]) s += X[j * 3 + e]; Z[i * 3 + e] = lerp(X[i * 3 + e], s / N[i].length, .7 * mask[i]) } X = Z }
+    // 肩膀上面（手臂根部到脖子）另外多抹：手抬高時脖子旁不動，中間要像斜方肌一樣是斜坡，不能是一個方角
+    for (let k = 0; k < UP; k++) { const Z = Float64Array.from(X); for (const i of idx) { if (!top[i]) continue; for (let e = 0; e < 3; e++) { let s = 0; for (const j of N[i]) s += X[j * 3 + e]; Z[i * 3 + e] = lerp(X[i * 3 + e], s / N[i].length, .7 * top[i]) } } X = Z }
     // 手臂根部是馬鞍形（沿手臂往身體是凹的、繞著手臂是凸的），一般的抹平兩個方向互相抵消：看不到台階，只會越抹越細像柱子。
     //   所以再加一段「只看手臂→身體那個方向的鄰點、只沿法線移動」的抹平，台階攤成斜坡而手臂不變細
     const ax = [0, 1, 2].map(e => o.upperArmL[e] * AXIS[0] + o.upperArmL[3 + e] * AXIS[1] + o.upperArmL[6 + e] * AXIS[2]), al = hyp(ax[0], ax[1] + 1, ax[2]) || 1, LG = [ax[0] / al, (ax[1] + 1) / al, ax[2] / al]
@@ -122,7 +124,7 @@ function corrective(M, fit, armRow) {
         C = solve(R.map((_, i) => R.map((_, j) => T.reduce((a, q) => a + q.f[i] * q.f[j], 0) * ww + (i === j ? .004 * T.length * ww : 0))), R) }
       const t = T.map(q => at(C, q.f)), tt = t.reduce((a, v) => a + v[0] ** 2 + v[1] ** 2 + v[2] ** 2, 0); w = idx.map((_, i) => clamp(T.reduce((a, q, p) => a + q.r[i][0] * t[p][0] + q.r[i][1] * t[p][1] + q.r[i][2] * t[p][2], 0) / tt, 0, 1)) }
     // 份量是一個點一個點算的，鄰點之間會有雜訊，衣服的邊會變成鋸齒：沿著皮膚抹順
-    { let o = new Float64Array(n); idx.forEach((i, k) => { o[i] = w[k] }); for (let k = 0; k < 24; k++) { const z = Float64Array.from(o); for (const i of idx) { let q = 0; for (const j of N[i]) q += o[j]; z[i] = o[i] * .4 + q / N[i].length * .6 } o = z } w = idx.map(i => o[i]) }
+    { let o = new Float64Array(n); idx.forEach((i, k) => { o[i] = w[k] }); for (let k = 0; k < 40; k++) { const z = Float64Array.from(o); for (const i of idx) { let q = 0; for (const j of N[i]) q += o[j]; z[i] = o[i] * .4 + q / N[i].length * .6 } o = z } w = idx.map(i => o[i]) }
     T.forEach(q => { const t = at(C, q.f); q.r.forEach((d, i) => { for (let e = 0; e < 3; e++) d[e] -= w[i] * t[e] }) }); co.push(C); idx.forEach((i, k) => { out[i][b] = w[k] }) }
   console.log('修正形狀 還原', Math.round(100 - 100 * sum() / s0) + '%', idx.length, '點'); PUSH.co = co; return out
 }
