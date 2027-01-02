@@ -4,7 +4,7 @@ import { ROW0, STEP, HALF_WIDTH, DEPTH } from './face-depth.js'
 // The head sheet is drawn 1/0.208 times larger than the body sheet
 export const S = .208, bodyRow = r => 59.5 + (r - 76) * S
 const low = r => r > 340 ? 340 + (r - 340) * LK.chin : r, FY = r => Y(bodyRow(low(r))), // 下巴：照正面參考圖量的半寬（高度, 半寬），收成尖的
-  CHIN = table([[122, 30.2], [130, 28.2], [138, 24.4], [144, 19.8], [149, 14.2], [152.5, 9], [155.3, 4.4], [157, 1.8]]),
+  CHIN = table([[122, 30.2], [130, 28.2], [138, 24.4], [144, 19.8], [149, 14.2], [152.5, 9.2], [155.3, 5], [156.5, 3], [157, 1.2]]),
   FX = r => { const k = smooth(440, 480, r), j = lerp(1, LK.jaw, smooth(380, 500, r)); return S * (k ? lerp(j, clamp(CHIN(bodyRow(low(r)))[0] / (S * Math.max(hw(r), 1)), .35, 1.1), k) : j) }
 const DZ = 2, MAPW = 352, MAP0 = 230
 // 下巴尖端放圓：最下面一段的半寬照橢圓收，不照原始資料的 V 字
@@ -26,8 +26,8 @@ const g2 = (x, r, cx, cr, sx, sr) => Math.exp(-(((Math.abs(x) - cx) / sx) ** 2) 
 const full = (x, r) => 21 * g2(x, r, 122, 400, 46, 42) + 6 * g2(x, r, 116, 346, 34, 24) + 14 * g2(x, r, 86, 460, 38, 34) + 5 * g2(x, r, 52, 502, 26, 24)
 // 嘴角往後收，側面才看得到嘴在笑。要在下半臉放圓之後才減，不然會被填回去
 const nook = (x, r) => 20 * g2(x, r, 44, 470, 24, 15)
-// 下半臉的橫切面放圓：原始資料的切面是三角形（中間高、兩邊直直斜下去），正面看不出來，但從上往下看、斜著看時下巴就是尖的。往橢圓靠
-const calm = (x, r) => { const v = calm0(x, r) + full(x, r), k = smooth(412, 484, r); if (!k || r > 545) return v - nook(x, r); const e = edge(r), q = calm0(0, r), t = clamp(Math.abs(x) / Math.max(hw(r), 1)); return v + k * Math.max(0, e + (q - e) * Math.sqrt(1 - t * t) - v) - nook(x, r) }
+// 下半臉的橫切面放圓：原始資料的切面是三角形（中間高、兩邊直直斜下去），正面看不出來，但從上往下看、斜著看時下巴就是尖的。往橢圓靠；嘴以下再比橢圓更飽滿（P 越大越方），不然每一層都圓、疊起來的外框往下看還是 V 字
+const calm = (x, r) => { const v = calm0(x, r) + full(x, r), k = smooth(412, 484, r); if (!k || r > 545) return v - nook(x, r); const e = edge(r), q = calm0(0, r), t = clamp(Math.abs(x) / Math.max(hw(r), 1)), P = 2 + .25 * smooth(425, 462, r) + .7 * smooth(478, 518, r); return v + k * Math.max(0, e + (q - e) * (1 - t ** P) ** (1 / P) - v) - nook(x, r) }
 const calm0 = (x, r) => { const e = Math.exp(-(((Math.abs(x) - 82) / 50) ** 2) - ((r - 360) / 42) ** 2), k = clamp(e * 1.5); if (k < .02) return depth(x, r); let s = 0, n = 0; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const w = Math.exp(-(i * i + j * j) / 9); s += w * depth(x + i * 9, r + j * 9); n += w } return lerp(depth(x, r), s / n, k) }
 const surf = (x, r, out = 0) => [x * FX(r), FY(r), calm(x, r) * S + DZ + out]
 const jaw = table([[418, -6], [440, -1], [462, 6], [482, 15], [500, 33], [514, 56], [525, 82], [534, 104], [545, 118]]), edge = r => jaw(r)[0]
@@ -88,8 +88,14 @@ export function face(b) {
   // ear: helix, inner fold and concha
   const E = table([[0, 1, 31, 0], [.16, 1.06, 36.2, 0], [.30, .98, 38.3, 0], [.42, .86, 37.6, 0], [.52, .76, 36.6, 0], [.64, .62, 36.4, 0], [.76, .46, 35.2, .8], [.9, .22, 33.6, .9], [1, .02, 33.2, .9]])
   // 右耳整個在頭髮底下，做小一點、貼近頭，仰視時才不會從髮片下緣露出半截
+  const earAt = (t, a, mirror) => { const [k0, x0] = E(t), k = mirror ? k0 * .6 : k0, x = mirror ? x0 - 3 : x0, c = Math.cos(a), s = Math.sin(a), low = clamp(-c), y = 12 * c * k, z = -(6.6 - 2.3 * low) * s * k - .16 * y; return [x - .16 * (z + 2) - (1.6 + 2.6 * low) * low * (1 - t) - 1.6 * clamp(c) ** 2 * (1 - t), Y(120.5) + y, -8.5 + z] }
   for (const mirror of [false, true]) b.loft({ ts: range(0, 1, .04), nA: 30, mirror, bands: [[-1, 'skin']], line: t => t < .35 ? .9 : 0, shade: (t, u) => E(t)[2] + .8 * smooth(.4, .5, t) * smooth(.62, .54, t) * smooth(-.1, .5, Math.cos(u * Math.PI * 2 + .7)), skin: () => [['head', 1]],
-    point: (t, u) => { const a = u * Math.PI * 2, [k0, x0] = E(t), k = mirror ? k0 * .6 : k0, x = mirror ? x0 - 3 : x0, c = Math.cos(a), s = Math.sin(a), low = clamp(-c), y = 12 * c * k, z = -(6.6 - 2.3 * low) * s * k - .16 * y; return [x - .16 * (z + 2) - (1.6 + 2.6 * low) * low * (1 - t) - 1.6 * clamp(c) ** 2 * (1 - t), Y(120.5) + y, -8.5 + z] } })
+    point: (t, u) => earAt(t, u * Math.PI * 2, mirror) })
+  // 左耳的內折線，照左側面原圖描：[前後 0～1, 上下 0～1]。外圈內緣、下方收線、中間的「)」、耳屏
+  const EAR = []; for (let t = .1; t <= 1; t += .02) for (let a = 0; a < 360; a += 4) { const p = earAt(t, a / 57.3, false); EAR.push(p) } const lim = k => [Math.min(...EAR.map(p => p[k])), Math.max(...EAR.map(p => p[k]))], [y0, y1] = lim(1), [z0, z1] = lim(2)
+  const onEar = (u, v) => { const y = lerp(y1, y0, v), z = lerp(z1, z0, u), q = EAR.reduce((m, p) => { const d = (p[1] - y) ** 2 + (p[2] - z) ** 2 - p[0] * .02; return d < m[0] ? [d, p] : m }, [1e9])[1]; return [q[0], y, z] }
+  for (const [w, ...q] of [[.3, [.32, .24], [.38, .14], [.57, .08], [.70, .10], [.84, .21], [.89, .27], [.82, .37], [.84, .45], [.74, .56]], [.24, [.86, .49], [.68, .62], [.41, .67], [.13, .75]], [.3, [.21, .34], [.33, .34], [.49, .37], [.58, .45], [.57, .54], [.46, .63], [.40, .66]], [.24, [.22, .37], [.30, .52], [.28, .60], [.15, .74]]]) { const T = table(q.map(([u, v], i) => [i, u, v])), m = q.length - 1, X = range(0, m, .2).map(i => onEar(...T(i))), sx = X.map((_, i) => { const S = X.slice(Math.max(0, i - 3), i + 4); return S.reduce((a, p) => a + p[0], 0) / S.length })
+    b.strand({ id: 0, mat: 'fold', nA: 5, line: 0, calm: .9, skin: () => [['head', 1]], pts: X.map((p, i) => ({ p: [Math.max(sx[i], p[0]) + .2, p[1], p[2]], n: [1, 0, 0], w: w * Math.sin(Math.PI * lerp(.08, .92, i / (X.length - 1))) ** .6, th: .14, row: 0 })) }) }
 }
 // 挖開眼眶、補上眼白、虹膜、睫毛、眉毛
 function eyes(b, V0, I0) {
@@ -134,7 +140,7 @@ export function paintFace(ctx, e, hairShadow = 1) {
     if (e.joy > .3) for (const i of [-1, 0, 1]) taper(ctx, [[s * (100 + i * 11) + 5, 402], [s * (100 + i * 11) - 4, 414]], 2, `rgba(222,104,86,${(.18 + .5 * e.joy) * LK.blush})`) }
   blob(ctx, 0, 520, 40, '240,170,150', .22, .5)
   if (hairShadow) { // shadow of the swept fringe, one step off its real tips
-    const f = c => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-180, 200); for (const [x, y] of BANGS) ctx.lineTo(x, y); ctx.closePath(); ctx.fill() }; f('rgba(232,172,156,.5)') }
+    const f = c => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-180, 200); for (const [x, y] of BANGS) ctx.lineTo(x, y); ctx.closePath(); ctx.fill() }; f('rgba(232,172,156,.28)') }
   for (const s of [-1, 1]) { fold(ctx, e, s); iris(ctx, e, s) } white(ctx)
   ctx.save(); ctx.translate(0, LK.nose); nose(ctx); ctx.restore(); ctx.save(); ctx.translate(0, LK.mouthY); mouth(ctx, e); ctx.restore()
 }

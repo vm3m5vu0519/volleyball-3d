@@ -2,7 +2,7 @@ import { table, range, section, Y, lerp, clamp, smooth } from './geo.js'
 import { torsoUV, shoeUV } from './paint.js'
 import { along } from './rig.js'
 import { at, FINGERS, fingerAxis } from './hand.js'
-import { weldTorso } from './weld.js'
+import { weldTorso, armShade } from './weld.js'
 export { PUSH } from './weld.js'
 // Measured from the turnaround sheet: [row, half width, front, back]
 export const torso = table([
@@ -35,8 +35,8 @@ export function skin(b) {
   b.tag('base')
   both(mirror => {
     // 上臂根部和身體是同一片皮膚（weld.js），這裡只做 244 以下
-    b.loft({ ts: range(244, 350, 4), nA: 40, mirror, bands: [[0, 'skin']], skin: armTop, shade: r => -1.1 * smooth(340, 200, r), point: (r, u) => armPoint(r, u, -2.6 * smooth(343, 350, r)) }) // 末端收進手掌裡，手腕轉動時才不會露出管口
-    b.loft({ ts: range(384, 690, 6), nA: 34, mirror, bands: [[0, 'skin']], skin: legTop, shade: r => .8 * (1 - smooth(399, 404, r)), point: (r, u) => legPoint(r, u, -5 * (1 - smooth(386, 396, r))) })
+    b.loft({ ts: range(244, 350, 4), nA: 40, mirror, bands: [[0, 'skin']], skin: armTop, shade: armShade, point: (r, u) => armPoint(r, u, -2.6 * smooth(343, 350, r)) }) // 末端收進手掌裡，手腕轉動時才不會露出管口
+    b.loft({ ts: range(384, 690, 6), nA: 34, mirror, bands: [[0, 'skin']], skin: legTop, shade: r => .2 + .6 * (1 - smooth(399, 404, r)), point: (r, u) => legPoint(r, u, -5 * (1 - smooth(386, 396, r))) })
   })
 }
 export function hands(b) {

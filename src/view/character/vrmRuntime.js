@@ -10,7 +10,7 @@ export function tagNodes(g){const as=g.parser&&g.parser.associations;if(!as)retu
 export const AXIS={PositiveX:[1,0,0],NegativeX:[-1,0,0],PositiveY:[0,1,0],NegativeY:[0,-1,0],PositiveZ:[0,0,1],NegativeZ:[0,0,-1],X:[1,0,0],Y:[0,1,0],Z:[0,0,1]};
 export function vrmSetup(R,m,src){
   const j=src&&src.parser&&src.parser.json;if(!j)return null;const N={};m.traverse(o=>{if(o.userData.ni!=null&&!N[o.userData.ni])N[o.userData.ni]=o;});
-  faceSetup(R,m,src,N);const ex=j.extensions||{},out={springs:[],cons:[],grp:null,push:pushSetup(m,ex,TH)};
+  faceSetup(R,m,src,N);const ex=j.extensions||{},out={springs:[],cons:[],grp:null,push:pushSetup(m,ex,TH,src)};
   // 約束
   (j.nodes||[]).forEach((nd,i)=>{const c=nd.extensions&&nd.extensions.VRMC_node_constraint&&nd.extensions.VRMC_node_constraint.constraint;if(!c||!N[i])return;
     const k=c.rotation?'rotation':c.roll?'roll':c.aim?'aim':null;if(!k)return;const d=c[k],s=N[d.source];if(!s)return;

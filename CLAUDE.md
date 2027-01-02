@@ -9,7 +9,7 @@
 | `docs/ARCHITECTURE.md` | 改遊戲程式（`src/` 除了 `studio/`）之前。分層規則、模組邊界、事件、Intent |
 | `docs/SPEC.md` | 改玩法、規則、手感之前 |
 | `docs/chara-pipeline.md` | 做或修 3D 角色（頭型、臉、頭髮、身體、衣服）之前。角色製作只看這一份 |
-| `docs/ai-3d-guide.md` | 使用者要看懂 AI 怎麼做 3D 角色時（白話）；`docs/ai-3d-sources.md` 是逐篇來源和學到什麼 |
+| `docs/ai-3d-guide.md` | 使用者要看懂 AI 怎麼做 3D 角色時（白話）；`docs/ai-3d-sources.md`、`docs/ai-3d-sources-2.md` 是逐篇來源和學到什麼 |
 | `docs/motion.md` | 改人物動作、踩地、貼球之前 |
 | `docs/studio-design.md` | 做角色工作室、匯入角色、立繪、大招演出時。做完同步更新「實作紀錄」和分期狀態 |
 | `docs/tournament-design.md` | 做全國大賽、合作關卡、角色檔案／熟練度、技能帶上場、特殊敵人（特質）時。照它的分期做，做完更新「實作紀錄」 |

@@ -1,6 +1,6 @@
 # AI 做 3D 角色：讀過的資料和學到什麼
 
-這是 [AI 做 3D 角色：白話說明](ai-3d-guide.md) 的來源清單，2026-12-31～2027-01-01 讀的，共 229 條。先看那一份就好，想查某一句話是誰說的再來這裡找。
+這是 [AI 做 3D 角色：白話說明](ai-3d-guide.md) 的來源清單，2026-12-31～2027-01-01 讀的，共 231 條（230 起是之後補的）。第二批 252 篇在 [第二份清單](ai-3d-sources-2.md)。先看那一份就好，想查某一句話是誰說的再來這裡找。
 
 **可信程度**
 
@@ -520,6 +520,13 @@ Threads 沒登入看不到回覆，只讀到主文。同一個專案的不同文
    - 好的版本先凍結，只改標記處；參考圖每 30 度一張；瀏海縫不要硬填；叫 AI 直接拉頂點會出鋸齒；改正面一定要回頭看側面。
 229. [seal309midorin：修角色的順序](https://note.com/seal309midorin/n/n2b6a6581576d)
    - 同鏡頭前後比；底色、影子、線、法線一個一個關掉找原因；碰撞半徑和外觀寬度分開；匯出後再讀回來檢查。
+
+## 之後補的（2027-01-02）
+
+230. [NVlabs Nanolize 的 Code2Video](https://github.com/NVlabs/nanolize)（[介紹文章](https://www.aiposthub.com/nvlabs-nanolize-code2video-blender-agent-guide/)、[審查說明](https://raw.githubusercontent.com/NVlabs/nanolize/main/nano-code2video/harness/docs/PHOTO.md)）
+   - AI 寫程式搭 Blender 場景、輸出影片，不做角色、不比對參考圖，完整流程要四張顯示卡的叢集，所以不採用。學到兩件事：審查的人先用已知答案的圖考過才採用；審查改口說可以，不代表真的修好，要重看原本的問題。文章把精簡程式碼的論文當成它的技術報告，是搞混了。
+231. [VIGA：看圖寫程式重建場景](https://arxiv.org/html/2601.11109v2)（只看到搜尋摘要，沒讀全文）
+   - 寫程式 → 拍圖 → 跟參考圖比 → 再改，跟我們的做法同一個路子。
 
 ## 沒讀到的（不算在內）
 
