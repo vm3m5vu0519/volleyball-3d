@@ -2,9 +2,9 @@
 //   node tools/chara/three/weld_pre.mjs [來源資料夾，預設 art/three/haru-ref]
 import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { spawn } from 'node:child_process'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..'), BASE = path.join(ROOT, 'art', 'three', 'haru')
-// 跟身體形狀有關的原始檔，任何一個改了就要重算
+// 跟身體形狀有關的原始檔，任何一個改了就要重算。body.js 只看腰帶以前（軀幹、手臂、領子）：腰帶、短褲、護膝、鞋子不影響肩膀
 const KEYF = ['weld.js', 'poses.js', 'body.js', 'rig.js', 'geo.js', 'hand.js', 'look.js']
-export const weldFile = src => path.join(ROOT, 'out', 'weld-cache', createHash('sha1').update(KEYF.map(f => [src, BASE].map(d => path.join(d, 'src', f)).find(fs.existsSync)).filter(Boolean).map(f => fs.readFileSync(f)).join('\0')).digest('hex').slice(0, 16) + '.json')
+export const weldFile = src => path.join(ROOT, 'out', 'weld-cache', createHash('sha1').update(KEYF.map(f => [src, BASE].map(d => path.join(d, 'src', f)).find(fs.existsSync)).filter(Boolean).map(f => { const t = fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'); return path.basename(f) === 'body.js' ? t.split('  // belt with orange loops')[0] : t }).join('\0')).digest('hex').slice(0, 16) + '.json')
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const SRC = path.resolve(process.argv[2] || path.join(ROOT, 'art', 'three', 'haru-ref')), F = weldFile(SRC), t = Date.now()
   if (!fs.existsSync(F)) {

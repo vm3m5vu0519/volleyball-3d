@@ -27231,7 +27231,7 @@ function jerseyTex(sk, part, c, num) {
 }
 
 // src/view/character/armPush.js
-var Z = new Array(75).fill(0);
+var Z = new Array(81).fill(0);
 var AX = [47, -87, -6].map((v) => v / Math.hypot(47, 87, 6));
 var pushOf = (o) => o.skeleton && o.skeleton.push || Z, bendOf = (o) => o.skeleton && o.skeleton.bend || null;
 var BW = 1008;
@@ -27257,7 +27257,7 @@ var sm = (a, b, x) => {
 function pushSetup(m, ex, TH2, src) {
   const d = ex.VB_cel && ex.VB_cel.push;
   if (!d || !d.n) return null;
-  const T = bendTex(src, d, TH2), P3 = { at: d.at, co: d.co, f: new Float64Array(18), v: Array.from({ length: 25 }, () => new TH2.Vector3()), sides: [], c: new TH2.Matrix4(), u: new TH2.Matrix4(), d: new TH2.Vector3() };
+  const T = bendTex(src, d, TH2), P3 = { at: d.at, co: d.co, f: new Float64Array(18), v: Array.from({ length: 27 }, () => new TH2.Vector3()), sides: [], c: new TH2.Matrix4(), u: new TH2.Matrix4(), d: new TH2.Vector3() };
   m.traverse((o) => {
     if (!o.isSkinnedMesh) return;
     o.skeleton.push = P3.v;
@@ -27291,6 +27291,7 @@ function pushStep(P3) {
     P3.v[S2.j].copy(S2.a).applyMatrix4(P3.c);
     P3.v[S2.j + 1].copy(S2.r).applyMatrix4(P3.u);
     P3.v[S2.j + 2].set(sm(-0.5, 0.3, y), 0, 0);
+    P3.v[S2.i ? 26 : 25].set(a0, a1, a2).normalize();
   }
   P3.v[24].set(Math.max(P3.v[20].x, P3.v[23].x), 1, 0);
 }
@@ -27307,10 +27308,10 @@ attribute vec3 aTint;
 #endif
 attribute vec4 aAux; attribute vec4 aEx;
 varying vec3 vN, vCol, vTint, vView, vL; varying vec4 vAux; varying vec4 vEx; varying float vRing;
-uniform vec3 hairA, hairB, acc; uniform vec3 cap; uniform float hairOn, accOn, noAhoge, capOn; uniform vec3 push[25];
+uniform vec3 hairA, hairB, acc; uniform vec3 cap; uniform float hairOn, accOn, noAhoge, capOn; uniform vec3 push[27];
 // 頭髮離底下的肩膀多高（離「脖子根→肩關節」越遠，肩膀越低）：片段著色器的 trim 用它把髮尾修尖
 varying vec4 vCut;
-float overShoulder(vec3 p, vec3 a, vec3 b, float on){ vec2 e = b.xz - a.xz; float t = clamp(dot(p.xz - a.xz, e) / max(dot(e, e), 1e-6), 0., 1.); vec2 d = p.xz - a.xz - e * t; return p.y - mix(a.y, b.y, t) - .085 * (1. - dot(d, d) / .02) + .3 * (1. - on); }
+float overShoulder(vec3 p, vec3 a, vec3 b, float on){ vec2 e = b.xz - a.xz; float t = clamp(dot(p.xz - a.xz, e) / max(dot(e, e), 1e-6), 0., 1.); vec2 d = p.xz - a.xz - e * t; return p.y - mix(a.y, b.y, t) + .06 * (1. - smoothstep(0., .6, t)) - .085 * (1. - dot(d, d) / .02) + .3 * (1. - on); }
 uniform highp sampler2D bend; uniform float bendH;
 vec3 bent(float id, int s){ float r = floor((id + .5) / 56.), x = (id - r * 56.) * 18. + .5, y = (r + .5) / bendH; vec3 v = vec3(0.);
  for (int i = 0; i < 6; i++) { vec3 f = s == 0 ? push[i + 3] : push[i + 12]; float k = x + float(i * 3); v += f.x * texture2D(bend, vec2(k / 1008., y)).xyz + f.y * texture2D(bend, vec2((k + 1.) / 1008., y)).xyz + f.z * texture2D(bend, vec2((k + 2.) / 1008., y)).xyz; } return v; }
@@ -27334,6 +27335,9 @@ if (aAux.x > 2.5 && aAux.x < 3.5 && push[24].y > .5) {   // 從低處斜看時�
 vCut = vec4(1., position.x, position.z, dot(normalize(normal.xz + 1e-4), normalize(position.xz + 1e-4))); if (aAux.x > 2.5 && aAux.x < 3.5 && push[24].y > .5) { vCut.x = 2.; vCut.w = normal.y; }   // 2＝帶修正形狀的角色的臉（平常是 1；不能借用位置那兩欄，其他角色的單位不同會撞到）
  if (aAux.x > 1.5 && aAux.x < 2.5 && push[24].x > 0.) vCut.x = min(overShoulder(world.xyz, push[18], push[19], push[20].x), overShoulder(world.xyz, push[21], push[22], push[23].x));   // 頭髮碰到抬高的肩膀
 vN = normalize(normalize(mat3(modelMatrix) * objectNormal) + nAdd);
+// 舉手時上臂的受光方向用「從手臂軸心往外」：皮膚格子的法線有雜訊、兩段皮膚接縫也對不齊，影子會碎成鋸齒；圓柱的方向一定是一條直的影子。肩頭是球，到手肘前交回原本的法線
+if (aAux.x > .5 && aAux.x < 1.5 && push[24].y > .5 && position.y > 1. && abs(position.x) > .085) { bool lf = position.x > 0.; vec3 q = world.xyz - (lf ? push[19] : push[22]), ax = lf ? push[25] : push[26]; float t = dot(q, ax), up = lf ? push[20].x : push[23].x; vec3 r = q - ax * max(t, 0.);
+  vN = normalize(mix(vN, normalize(r + 1e-5), smoothstep(.1, .5, up) * smoothstep(-.015, .035, t) * (1. - smoothstep(.17, .24, t)))); }
 vCol = aCol; vTint = aTint;
 if (hairOn > .5 && aAux.x > 1.5 && aAux.x < 2.5) { float sat = max(aCol.r, max(aCol.g, aCol.b)) - min(aCol.r, min(aCol.g, aCol.b)); vCol = mix(hairA, hairB, smoothstep(.22, .38, sat)); if (aAux.x < 2.1) vCol = mix(vCol, hairA * .72, smoothstep(.60, .72, sat) * smoothstep(1.448, 1.492, position.y)); /* 內層挑染（原本是很鮮的顏色）的髮根是平的，往上漸漸變回主色的暗面，斜側才不會看到一塊一塊的方塊；自己加的髮束（種類記成 2.2）不變 */ vTint = vCol * vec3(.74, .70, .80); }   // 替身換髮色：主色和挑染各一個
 if (hairOn > .5 && aAux.x > 7.5 && aAux.x < 11.5 && aCol.r > .5 && aCol.b > .7) vCol = vTint = hairA * .72;
@@ -27355,7 +27359,7 @@ var celTrim = `varying vec4 vCut;
 void trim(float more){ if (vCut.x < .06) { float a = atan(vCut.y, vCut.z) * 5.2, k = fract(a + .22 * sin(a * 1.9)); if (vCut.x < .004 + .036 * abs(k - .5) * 2. - more) discard; } }
 `;
 var celFrag = `` + celTrim + `
-uniform sampler2D face, paint; uniform float op, lum; uniform vec3 push[25]; varying vec3 vL; varying float vRing; uniform vec3 hairA, acc, eyeC, iris; uniform float eyeOn, accOn, hairOn, smile;
+uniform sampler2D face, paint; uniform float op, lum; uniform vec3 push[27]; varying vec3 vL; varying float vRing; uniform vec3 hairA, acc, eyeC, iris; uniform float eyeOn, accOn, hairOn, smile;
 #define light vL
 #define ringShift vRing
 #ifdef CEL_CLAY
@@ -27391,7 +27395,7 @@ void main(){ trim(0.);
   float shade = vAux.z + (kind < .5 ? vEx.y * capeShade : 0.);
   float d = dot(n, light) - shade, edge = kind > 2.5 && kind < 3.5 ? .02 : kind > .5 && kind < 1.5 ? .05 : .16;
   if (kind > 1.5 && kind < 2.5 && abs(vEx.x - .77) < .001) d += .03 * (abs(fract(vEx.y / 11.) - .5) - .25) * smoothstep(86., 60., vAux.y); // drawn jags where the light ends near the crown
-  float w = max(fwidth(d) * .75, .004), lit = smoothstep(edge - w, edge + w, d); if (kind > 2.5 && kind < 3.5 && vCut.x > 1.5) { lit = mix(lit, 1., .8); if (vEx.y < 0. && vAux.y > 430.) lit = 0.; }   // 臉側的影子淡一點，原圖臉上沒有硬邊的影子。下顎線後面的底面一定是影子，不然仰視時像多一層下巴；只照下顎線切一刀，照面的方向判斷的話下巴尖會碎成污漬
+  float w = max(fwidth(d) * .75, .004), lit = smoothstep(edge - w, edge + w, d); if (kind > 2.5 && kind < 3.5 && vCut.x > 1.5) { lit = mix(lit, 1., .8); if (vEx.y < 0. && (vAux.y > 430. || vCut.z < .03 && vCut.w < -.12)) lit = 0.; }   // 臉側的影子淡一點，原圖臉上沒有硬邊的影子。下顎線後面的底面一定是影子，不然仰視時像多一層下巴；只照下顎線切一刀，照面的方向判斷的話下巴尖會碎成污漬
   vec3 base = vCol, dark = vTint;
   if (kind > 2.5 && kind < 3.5 && vEx.y > 0. && vEx.z > -.001) { vec2 P = vec2(vEx.x, 1. - vEx.y);   // z 是負的＝從臉側接到後腦的那一格：不取圖，不然會掃到貼圖下方存的眼珠，下顎角出現小黑點
     if (smile > .5) { // 平常也帶笑：把嘴巴的圖彎成嘴角往上，眉頭抬高
@@ -27438,7 +27442,7 @@ void main(){ trim(0.);
     if (kind > .5 && kind < 1.5) { // 皮膚：明暗交界靠暗的那側帶一點血色，亮面中間一道很淡的長條光，手腳才不會像平塗
       float q = dot(n, normalize(light * .55 + normalize(vView))); col = mix(col, vec3(.925, .60, .52), smoothstep(edge - .22, edge, d) * (1. - lit) * .38 * step(vAux.z, .3)); col = mix(col, vec3(1., .972, .955), smoothstep(.93, .985, q) * lit * .6); }
     if (kind > 3.5 && kind < 4.5) { float s = dot(n, normalize(light + normalize(vView))); col = mix(col, vec3(1.), smoothstep(.93, .94, s)) ; }
-    if (dot(base, vec3(1.)) < .95 && kind != 2. && !(kind < .5 && vEx.x < -.5) && !(painted && vEx.z < -.5)) { float g = dot(n, normalize(light * vec3(1.3, .8, .7) + normalize(vView))); col = mix(col, col * 1.32 + .01, smoothstep(.966, .971, g)); } // satin glint on black cloth
+    if (push[24].y < .5 && dot(base, vec3(1.)) < .95 && kind != 2. && !(kind < .5 && vEx.x < -.5) && !(painted && vEx.z < -.5)) { float g = dot(n, normalize(light * vec3(1.3, .8, .7) + normalize(vView))); col = mix(col, col * 1.32 + .01, smoothstep(.966, .971, g)); } // satin glint on black cloth
     float f = 1. - abs(dot(n, normalize(vView))); // thin rim from the horizon behind her
     if (kind < 2.5) col = mix(col, min(col * 1.18 + vec3(.07), vec3(1.)), smoothstep(.80, .83, f) * step(0., n.x * .9 + .35) * .55 * (kind > .5 && kind < 1.5 ? .5 : 1.));
   }
