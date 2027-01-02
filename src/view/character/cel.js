@@ -54,10 +54,12 @@ vRing = -normalize(vView).y * 16.;
 gl_Position = projectionMatrix * viewMatrix * world;
 if (noAhoge > .5 && aAux.x > 1.5 && aAux.x < 2.5 && abs(aEx.x - .0874) < .0004) gl_Position = vec4(3., 3., 3., 1.);   // 呆毛那一束（編號 .0874）只有晴有
 `;
-const celFrag=`varying vec4 vCut;
+// 本體和描邊共用
+const celTrim=`varying vec4 vCut;
 // 頭髮離抬高的肩膀太近就修掉，切口是一束一束的尖髮尾（不是沿肩膀一刀切平）。more：描邊要跟著修掉（多修一點點），留著會在髮尾內側冒出一段段黑短線
 void trim(float more){ if (vCut.x < .06) { float a = atan(vCut.y, vCut.z) * 5.2, k = fract(a + .22 * sin(a * 1.9)); if (vCut.x < .004 + .036 * abs(k - .5) * 2. - more) discard; } }
-
+`;
+const celFrag=``+celTrim+`
 uniform sampler2D face, paint; uniform float op, lum; uniform vec3 push[19]; varying vec3 vL; varying float vRing; uniform vec3 hairA, acc, eyeC, iris; uniform float eyeOn, accOn, hairOn, smile;
 #define light vL
 #define ringShift vRing
@@ -94,7 +96,7 @@ void main(){ trim(0.);
   float shade = vAux.z + (kind < .5 ? vEx.y * capeShade : 0.);
   float d = dot(n, light) - shade, edge = kind > 2.5 && kind < 3.5 ? .02 : kind > .5 && kind < 1.5 ? .05 : .16;
   if (kind > 1.5 && kind < 2.5 && abs(vEx.x - .77) < .001) d += .03 * (abs(fract(vEx.y / 11.) - .5) - .25) * smoothstep(86., 60., vAux.y); // drawn jags where the light ends near the crown
-  float w = max(fwidth(d) * .75, .004), lit = smoothstep(edge - w, edge + w, d); if (kind > 2.5 && kind < 3.5 && vCut.x > 1.5) lit = mix(lit, 1., .55);   // 臉側的影子淡一點，原圖臉上沒有硬邊的影子
+  float w = max(fwidth(d) * .75, .004), lit = smoothstep(edge - w, edge + w, d); if (kind > 2.5 && kind < 3.5 && vCut.x > 1.5) lit = mix(lit, 1., .8);   // 臉側的影子淡一點，原圖臉上沒有硬邊的影子
   vec3 base = vCol, dark = vTint;
   if (kind > 2.5 && kind < 3.5 && vEx.y > 0. && vEx.z > -.001) { vec2 P = vec2(vEx.x, 1. - vEx.y);   // z 是負的＝從臉側接到後腦的那一格：不取圖，不然會掃到貼圖下方存的眼珠，下顎角出現小黑點
     if (smile > .5) { // 平常也帶笑：把嘴巴的圖彎成嘴角往上，眉頭抬高
@@ -161,10 +163,7 @@ const celLine=`uniform float un; void main(){`+celBody+`
   else if (aEx.z > 9.5 && (aAux.x > .5 && aAux.x < 1.5 || aAux.x > 4.5 && aAux.x < 5.5)) gl_Position.z -= .022 * projectionMatrix[3][2] / gl_Position.w;   // 有修正形狀的軀幹和手臂根部：腋下的擠壓小褶同理
 }`;
 // 畫在貼圖上的部位（頭髮、衣服）：顏色鮮豔的地方描邊跟著底色走（粉色頭髮配深莓紅），黑白灰的布料照舊用墨色
-const celLineFrag=`varying vec4 vCut;
-// 頭髮離抬高的肩膀太近就修掉，切口是一束一束的尖髮尾（不是沿肩膀一刀切平）。more：描邊要跟著修掉（多修一點點），留著會在髮尾內側冒出一段段黑短線
-void trim(float more){ if (vCut.x < .06) { float a = atan(vCut.y, vCut.z) * 5.2, k = fract(a + .22 * sin(a * 1.9)); if (vCut.x < .004 + .036 * abs(k - .5) * 2. - more) discard; } }
-uniform float op, lum; uniform sampler2D paint; varying vec3 vTint, vCol; varying vec4 vAux; varying vec4 vEx; vec3 inkOf(){ vec3 c = texture2D(paint, vec2(vEx.x, 1. - vEx.y)).rgb; float hi = max(c.r, max(c.g, c.b)), sa = (hi - min(c.r, min(c.g, c.b))) / max(hi, .01); vec3 k = c / max(hi, .01); return mix(vec3(.17, .15, .18), k * k * vec3(.40, .27, .33) * smoothstep(.1, .6, hi), smoothstep(c.r > c.b ? .04 : .10, c.r > c.b ? .11 : .28, sa) * smoothstep(.25, .5, hi)); } void main(){ trim(-.005); if (vAux.x > 11.5) { float k0 = floor(fract(vAux.x) / .012 + .5); gl_FragColor = vec4((k0 == 5. ? vec3(.19, .18, .24) : k0 == 10. || k0 == 11. ? vec3(.36, .42, .58) : vAux.x > 14.5 && vAux.x < 15.5 ? vTint * vec3(.24, .16, .18) : k0 > 19.5 ? (min(vTint.r, vTint.b) > .5 ? vec3(.23, .19, .27) : vTint * vec3(.36, .28, .32)) : vTint * vec3(.36, .28, .34)) * lum, op); return; } gl_FragColor = vec4((vAux.x > 4.5 && vAux.x < 5.5 ? inkOf() : vAux.x > 1.5 && vAux.x < 2.5 ? vTint * vec3(.52, .46, .54) : vTint * vec3(.36, .28, .32)) * lum, op); }`;
+const celLineFrag=``+celTrim+`uniform float op, lum; uniform sampler2D paint; varying vec3 vTint, vCol; varying vec4 vAux; varying vec4 vEx; vec3 inkOf(){ vec3 c = texture2D(paint, vec2(vEx.x, 1. - vEx.y)).rgb; float hi = max(c.r, max(c.g, c.b)), sa = (hi - min(c.r, min(c.g, c.b))) / max(hi, .01); vec3 k = c / max(hi, .01); return mix(vec3(.17, .15, .18), k * k * vec3(.40, .27, .33) * smoothstep(.1, .6, hi), smoothstep(c.r > c.b ? .04 : .10, c.r > c.b ? .11 : .28, sa) * smoothstep(.25, .5, hi)); } void main(){ trim(-.005); if (vAux.x > 11.5) { float k0 = floor(fract(vAux.x) / .012 + .5); gl_FragColor = vec4((k0 == 5. ? vec3(.19, .18, .24) : k0 == 10. || k0 == 11. ? vec3(.36, .42, .58) : vAux.x > 14.5 && vAux.x < 15.5 ? vTint * vec3(.24, .16, .18) : k0 > 19.5 ? (min(vTint.r, vTint.b) > .5 ? vec3(.23, .19, .27) : vTint * vec3(.36, .28, .32)) : vTint * vec3(.36, .28, .34)) * lum, op); return; } gl_FragColor = vec4((vAux.x > 4.5 && vAux.x < 5.5 ? inkOf() : vAux.x > 1.5 && vAux.x < 2.5 ? vTint * vec3(.52, .46, .54) : vTint * vec3(.36, .28, .32)) * lum, op); }`;
 export const isCel=o=>!!(o.geometry&&o.geometry.attributes&&(o.geometry.attributes._aaux||o.geometry.attributes.aAux));
 // 模型檔裡的自訂欄位改成著色器用的名字（同一份幾何只做一次）
 export function celGeo(g){for(const[a,b]of[['color','aCol'],['_atint','aTint'],['_aaux','aAux'],['_aex','aEx']])if(g.attributes[a]){g.setAttribute(b,g.attributes[a]);g.deleteAttribute(a);}return g;}
