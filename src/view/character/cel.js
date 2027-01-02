@@ -183,7 +183,8 @@ const celLine=`uniform float un; void main(){`+celBody+`
   // 畫在貼圖上的頭髮和衣服：線加粗，粗細順著身體高低慢慢變（像筆壓），不要一條均勻的細線；近看才明顯，比賽距離照舊
   if (aAux.x > 4.5 && aAux.x < 5.5) { float s = sin(position.y * 34. + position.x * 21.) * sin(position.y * 13. - position.z * 17.); far *= mix(1., 1.75 + .75 * s, smoothstep(.55, 1.2, 900. / W0)); }
   if (aAux.x > 13. && aAux.x < 13.5) far *= clamp(1100. / W0, .55, 1.); else if (aAux.x > 14.5 && aAux.x < 15.5) far = clamp(2900. / W0, .5, 3.2); else if (aAux.x > 13.5 && aAux.x < 14.5) far = clamp(1300. / W0, .45, 1.6);   // 同事那包：遠近怎麼變細照他的
-  if (l > 1e-6) gl_Position.xy += dir / l / view * 2. * aAux.w * far * gl_Position.w * min(1., l * 40.);
+  float lw = aAux.w; if (aAux.x > .5 && aAux.x < 1.5 && push[24].y > .5 && position.y > 1.12 && abs(position.x) > .09) lw = max(lw, .8 * smoothstep(.45, .85, position.x > 0. ? push[20].x : push[23].x));   // 腋下的線平常收細（不然皺摺冒黑線）；手舉起來那裡變成外輪廓，要補回來才不會斷成虛線
+  if (l > 1e-6) gl_Position.xy += dir / l / view * 2. * lw * far * gl_Position.w * min(1., l * 40.);
   gl_Position.z += (aAux.x > 13.5 ? .0007 : .00012) * gl_Position.w;   // 皮膚：肩膀、膝蓋彎、下顎的小皺褶不描線
   if (aAux.x > 2.5 && aAux.x < 3.5 && push[24].y > .5) gl_Position.z -= mix(.036, .008, smoothstep(.45, .8, -vN.y)) * projectionMatrix[3][2] / gl_Position.w;   // 臉（只有帶修正形狀的角色，其他人照原本的畫法）：往後退固定 3.6 公分（不隨遠近變），下顎的小皺褶不冒黑點，斜仰時鼻樑的線不會橫在遠側眼睛上；外輪廓照畫
   else if (aEx.z > 9.5 && (aAux.x > .5 && aAux.x < 1.5 || aAux.x > 4.5 && aAux.x < 5.5)) gl_Position.z -= .035 * projectionMatrix[3][2] / gl_Position.w;   // 有修正形狀的軀幹和手臂根部：腋下的擠壓小褶同理
