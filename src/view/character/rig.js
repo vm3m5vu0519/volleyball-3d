@@ -1,6 +1,7 @@
 // 建立角色模型（內建人偶／VRM）、重定向、手部、頭部朝向
 import { angDiff, clamp } from '../../core/math.js';
 import { COL } from '../../data/court.js';
+import { BODYV } from '../size.js';
 import { ROLES } from '../../data/roles.js';
 import { SCHOOLS } from '../../data/tournament.js';
 import { MATCH } from '../../sim/modes/config.js';
@@ -84,7 +85,7 @@ export function attachGLB(R,p,hair){
   let body=sk?bodySetup(m):null,px=null;const RB=B;   // 照新骨架規格做的角色（見 bodyMotion.js）
   if(sk&&!body&&!window.__noProxy){px=pxBuild(R,m,B);if(px){pxLink(px);body=bodySetup(px.root,px);if(body)B=px.B;else{m.remove(px.root);px=null;}}}   // 一般模型：搭一副中介骨架來用同一套動作（見 bodyProxy.js）
   // 一般角色照腿長縮放（姿勢是照隱形骨架的腿算的）；新規格的角色自己會踩地，照身高縮放，才不會因為腳踝高、腿的比例不同變成巨人
-  m.scale.multiplyScalar(body?(sk.tall||1.78)/(body.top*body.u):(L1+L2)/Math.max(1e-4,legLen));m.updateMatrixWorld(true);
+  m.scale.multiplyScalar(body?(sk.tall||1.78)*BODYV/(body.top*body.u):(L1+L2)/Math.max(1e-4,legLen));m.updateMatrixWorld(true);
   // 描邊會讓蒙皮網格多畫一次，只在「高」畫質開
   if(S.gfx>=2&&!sk)outl.forEach(o=>{const k=o.clone();k.material=outlineMat(.012/m.scale.x);o.parent.add(k);});
   // 自訂角色的描邊：「中」畫質以上（每個蒙皮網格多畫一次）

@@ -10762,6 +10762,10 @@ function init_view_crowd() {
   })();
 }
 
+// src/view/size.js
+var BODYV = 1.1;
+var BALLV = 1.22;
+
 // src/view/ball.js
 var bTex, ballM, ballMesh, glow, _sq, _sa, ballOut;
 function ballOrder(cx) {
@@ -10877,7 +10881,7 @@ function init_view_ball_2() {
   _sa = new THREE.Vector3();
 }
 function init_view_ball_3() {
-  ballMesh.scale.setScalar(1.55);
+  ballMesh.scale.setScalar(BALLV);
 }
 
 // src/view/hudCanvas.js
@@ -22566,7 +22570,7 @@ var sstep = (x) => {
   x = clamp(x, 0, 1);
   return x * x * (3 - 2 * x);
 };
-var ballR = (dt) => BR * 1.55 * (1 + 0.35 * Math.max(0, (PRES.ballPop || 0) - (dt || 0) * 7));
+var ballR = (dt) => BR * BALLV * (1 + 0.35 * Math.max(0, (PRES.ballPop || 0) - (dt || 0) * 7));
 var hitHand = (p) => p.lefty || p.traits && p.traits.includes("lefty") ? 1 : 0;
 function armChain(R5, i) {
   const B2 = R5.glb && R5.glb.B, sdn = i ? "Left" : "Right";
@@ -28380,7 +28384,7 @@ function attachGLB(R5, p, hair) {
       }
     }
   }
-  m.scale.multiplyScalar(body ? (sk.tall || 1.78) / (body.top * body.u) : (L1 + L2) / Math.max(1e-4, legLen));
+  m.scale.multiplyScalar(body ? (sk.tall || 1.78) * BODYV / (body.top * body.u) : (L1 + L2) / Math.max(1e-4, legLen));
   m.updateMatrixWorld(true);
   if (S.gfx >= 2 && !sk) outl.forEach((o) => {
     const k = o.clone();
@@ -30826,7 +30830,7 @@ function pvInit() {
   });
   c.addEventListener("pointercancel", () => PV.drag = null);
 }
-var PV_FOV = 23, PV_MIN = 1.8;
+var PV_FOV = 23, PV_MIN = 1.8 * BODYV;
 function pvAct() {
   PV.act = null;
   if (!PV.rig) return;
@@ -34729,7 +34733,7 @@ function ballScreen(cw, ch) {
   const bx = lerp(WORLD.ball.ox, WORLD.ball.x, PRES.ALPHA), by = lerp(WORLD.ball.oy, WORLD.ball.y, PRES.ALPHA), bz = lerp(WORLD.ball.oz, WORLD.ball.z, PRES.ALPHA);
   const q3 = proj(bx, by, bz, cw, ch);
   if (!q3.ok) return null;
-  const d = cam.position.distanceTo(_v.set(bx, by, bz)), r = BR * 1.15 * 1.55 / Math.max(0.1, d) * (ch / 2) / Math.tan(cam.fov * Math.PI / 360);
+  const d = cam.position.distanceTo(_v.set(bx, by, bz)), r = BR * 1.15 * BALLV / Math.max(0.1, d) * (ch / 2) / Math.tan(cam.fov * Math.PI / 360);
   return { x: q3.x, y: q3.y, r: Math.max(4, r) };
 }
 function mineToHit() {
@@ -40449,7 +40453,7 @@ function render(dt) {
   if (vis) {
     if (PRES.ballPop > 0) PRES.ballPop = Math.max(0, PRES.ballPop - dt * 7);
     {
-      const bd = Math.hypot(WORLD.ball.x - cam.position.x, WORLD.ball.y - cam.position.y, WORLD.ball.z - cam.position.z), fk = clamp(bd / 10, 1, 1.6), s2 = 1.55 * (1 + 0.35 * PRES.ballPop), q3 = PRES.hitstop > 0 ? Math.min(1, PRES.hitstop / 0.06) * 0.08 : 0;
+      const bd = Math.hypot(WORLD.ball.x - cam.position.x, WORLD.ball.y - cam.position.y, WORLD.ball.z - cam.position.z), fk = clamp(bd / 10, 1, 1.6), s2 = BALLV * (1 + 0.35 * PRES.ballPop), q3 = PRES.hitstop > 0 ? Math.min(1, PRES.hitstop / 0.06) * 0.08 : 0;
       ballMesh.scale.set(s2 * (1 + q3), s2 * (1 - q3), s2 * (1 + q3));
       ballMesh.children[0].scale.setScalar(1.08 + 0.13 * (fk - 1));
     }
@@ -41993,11 +41997,11 @@ function frame3(dt) {
   if (W6.ev === "big" && vis) {
     const k = PWC.ballK;
     ballMesh.scale.multiplyScalar(k);
-    bp.y += BR * 1.55 * (k - 1) * 0.75;
+    bp.y += BR * BALLV * (k - 1) * 0.75;
     blob.scale.multiplyScalar(k * 0.85);
     for (const m of PV3.fake) if (m && m.visible) {
       m.scale.copy(ballMesh.scale);
-      m.position.y += BR * 1.55 * (k - 1) * 0.75;
+      m.position.y += BR * BALLV * (k - 1) * 0.75;
     }
   }
   if (pwFakes()) {

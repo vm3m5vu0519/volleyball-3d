@@ -2,6 +2,7 @@
 //   接法：包住 HOOKS.fx2Frame，每一畫格在原本的特效之後、真的畫出來之前跑一次
 import { lerp } from '../../core/math.js';
 import { BR, M } from '../../data/court.js';
+import { BALLV } from '../size.js';
 import { PWC, PWR } from '../../data/powers.js';
 import { doShake } from '../../sim/feedback.js';
 import { HOOKS } from '../../sim/hooks.js';
@@ -88,7 +89,7 @@ function frame3(dt){const W=WORLD.pw,B=WORLD.ball;if(PV3.pw!==W){PV3.pw=W;PV3.n=
   iceStep(dt);shardStep(dt);fakeStep();
   const live=WORLD.state==='play'||WORLD.state==='serve'||WORLD.state==='point',vis=ballMesh.visible,bp=ballMesh.position;
   // 巨大球：往上墊一點，球底跟平常一樣高，不會沉進地板
-  if(W.ev==='big'&&vis){const k=PWC.ballK;ballMesh.scale.multiplyScalar(k);bp.y+=BR*1.55*(k-1)*.75;blob.scale.multiplyScalar(k*.85);for(const m of PV3.fake)if(m&&m.visible){m.scale.copy(ballMesh.scale);m.position.y+=BR*1.55*(k-1)*.75;}}
+  if(W.ev==='big'&&vis){const k=PWC.ballK;ballMesh.scale.multiplyScalar(k);bp.y+=BR*BALLV*(k-1)*.75;blob.scale.multiplyScalar(k*.85);for(const m of PV3.fake)if(m&&m.visible){m.scale.copy(ballMesh.scale);m.position.y+=BR*BALLV*(k-1)*.75;}}
   // 分身球：對手打過來、還分不出真假的時候，落點圈、預測線、拖尾都收起來，只剩真球底下的影子
   if(pwFakes()){ribbon.visible=false;for(const g of FX2.ghosts)g.visible=false;}   // 三顆要長得一模一樣：拖尾改成每顆都噴紫光（tick3）
   if(pwHide()){ring.visible=disc.visible=ring2.visible=dropL.visible=false;trjI.count=0;blob.scale.multiplyScalar(1.5);}

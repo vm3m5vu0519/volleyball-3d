@@ -1,6 +1,7 @@
 // 球的模型、光暈、旋轉
 import { rnd } from '../core/math.js';
 import { BR } from '../data/court.js';
+import { BALLV } from './size.js';
 import { WORLD } from '../sim/world.js';
 import { OUTM, TH, ctex, scene } from './renderer.js';
 export let bTex, ballM, ballMesh, glow, _sq, _sa, ballOut;
@@ -51,5 +52,5 @@ export function init_view_ball_2(){_sq=new THREE.Quaternion();_sa=new THREE.Vect
 }
 
 export function init_view_ball_3(){
-ballMesh.scale.setScalar(1.55);
+ballMesh.scale.setScalar(BALLV);
 }

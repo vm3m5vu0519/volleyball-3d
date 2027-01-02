@@ -8,6 +8,7 @@
 // 手臂不夠長時整個人往球的方向補一小段（R.g 的位置，最多 WARP_MAX），所以結果一定貼合。
 import { clamp } from '../../core/math.js';
 import { BR, BUMPY, G, HANDUP, OVERY, PG, SRVY } from '../../data/court.js';
+import { BALLV } from '../size.js';
 import { diveReachMul, passReach, passReachUp } from '../../model/mechanics.js';
 import { PRES } from '../../sim/pres.js';
 import { humanEta } from '../../sim/player/control.js';
@@ -27,7 +28,7 @@ const init=()=>{V={s:new TH.Vector3(),e:new TH.Vector3(),p:new TH.Vector3(),t:ne
   q:new TH.Quaternion(),q1:new TH.Quaternion(),pq:new TH.Quaternion(),T:[new TH.Vector3(),new TH.Vector3()],sh:new TH.Vector3()};FT=[new TH.Vector3(),new TH.Vector3()];FQ=[new TH.Quaternion(),new TH.Quaternion()];EX=[new TH.Vector3(),new TH.Vector3()];};
 const sstep=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 // 畫出來的球半徑（碰球瞬間球會放大一下）；render() 在擺完姿勢之後才把 ballPop 往下減，這裡先減好
-export const ballR=dt=>BR*1.55*(1+.35*Math.max(0,(PRES.ballPop||0)-(dt||0)*7));
+export const ballR=dt=>BR*BALLV*(1+.35*Math.max(0,(PRES.ballPop||0)-(dt||0)*7));
 // 用哪隻手扣球、發球：0＝真正的右手、1＝左手（左撇子）。骨架面向 +Z 時 +X 是人的左手邊，隱形骨架的「aR」其實在左邊：
 // 2026-12-25 使用者問左右手扣球才發現全部的人都用左手打。隱形骨架不動（模擬會讀它），只在看得到的模型上左右翻過來
 export const hitHand=p=>p.lefty||p.traits&&p.traits.includes('lefty')?1:0;

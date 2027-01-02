@@ -1,6 +1,7 @@
 // HUD：跟球有關的指標（擊球圈、準星、球在畫面外的水滴）
 import { lerp } from '../../core/math.js';
 import { BR, BUMPY, HANDUP, OVERY } from '../../data/court.js';
+import { BALLV } from '../size.js';
 import { mouse } from '../../input/devices.js';
 import { srvHand } from '../../sim/actions/serve.js';
 import { setPhase } from '../../sim/actions/set.js';
@@ -37,7 +38,7 @@ export function drawBallPin(g,cw,ch,sc){
 }
 // 球在畫面上的位置和半徑
 export function ballScreen(cw,ch){if(!WORLD.ball)return null;const bx=lerp(WORLD.ball.ox,WORLD.ball.x,PRES.ALPHA),by=lerp(WORLD.ball.oy,WORLD.ball.y,PRES.ALPHA),bz=lerp(WORLD.ball.oz,WORLD.ball.z,PRES.ALPHA);const q=proj(bx,by,bz,cw,ch);if(!q.ok)return null;
-  const d=cam.position.distanceTo(_v.set(bx,by,bz)),r=(BR*1.15*1.55)/Math.max(.1,d)*(ch/2)/Math.tan(cam.fov*Math.PI/360);return{x:q.x,y:q.y,r:Math.max(4,r)};}
+  const d=cam.position.distanceTo(_v.set(bx,by,bz)),r=(BR*1.15*BALLV)/Math.max(.1,d)*(ch/2)/Math.tan(cam.fov*Math.PI/360);return{x:q.x,y:q.y,r:Math.max(4,r)};}
 // 這顆球現在是不是輪到你打
 export function mineToHit(){if(!WORLD.human)return false;
   if(WORLD.state==='serve')return WORLD.server===WORLD.human;

@@ -12,6 +12,7 @@ import { findChar, profCur, profLo, profStats } from '../model/profile.js';
 import { statBars } from './settings.js';
 import { liveArt, liveSet } from '../view/liveArt.js';
 import { ballGeo, bTex } from '../view/ball.js';
+import { BODYV } from '../view/size.js';
 import { poseRig } from '../view/character/animator.js';
 import { buildRig, dropRig } from '../view/character/rig.js';
 import { SKINS } from '../view/character/skins.js';
@@ -31,7 +32,7 @@ export function pvInit(){if(PV.rend||!renderer)return;const c=$('pView');try{PV.
   PV.cam=new TH.PerspectiveCamera(PV_FOV,1,.05,50);PV.rt=new TH.WebGLRenderTarget(512,512);
   c.addEventListener('pointerdown',e=>{PV.drag=e.clientX;PV.far=0;c.setPointerCapture(e.pointerId);});c.addEventListener('pointermove',e=>{if(PV.drag!==null){PV.far+=Math.abs(e.clientX-PV.drag);PV.orbit-=(e.clientX-PV.drag)*.01;PV.drag=e.clientX;}});
   c.addEventListener('pointerup',()=>{if(PV.drag!==null&&PV.far<6&&PV.act)PV.act.pick();PV.drag=null;});c.addEventListener('pointercancel',()=>PV.drag=null);}   // 沒有拖動＝點了一下模型：他有反應
-const PV_FOV=23,PV_MIN=1.8;   // 展示台鏡頭：約 60 mm；人高 1.8 公尺以下都用同一個距離，矮的人看起來就是比較矮
+const PV_FOV=23,PV_MIN=1.8*BODYV;   // 展示台鏡頭：約 60 mm；人高 1.8 公尺以下都用同一個距離，矮的人看起來就是比較矮
 // 人的展示動作（view/showcase.js，跟比賽的動作分開；app/wire.js 接上 PV.make，免得互相 import）、手上的球
 function pvAct(){PV.act=null;if(!PV.rig)return;const a=PV.make&&PV.make(PV.rig,PV.p);if(!a||!a.ok)return;a.still=matchMedia('(prefers-reduced-motion:reduce)').matches;PV.act=a;a.pick();if(PV.ball)PV.ball.visible=false;}
 // 球等真的要拿才建：比賽裡站著的人用 three.js 的物件編號錯開呼吸（R.g.id%7），選角時多建物件會讓編號位移
