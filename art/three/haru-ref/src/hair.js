@@ -129,13 +129,16 @@ function streaks(b) {
     b.strand({ id: .4, mat: 'inner', nA: 9, calm: .9, line: .7, shade: () => -.32, skin: q => bandSkin(CH, end, q.row), pts: range(0, m, m / 30).map(i => { const [a, row] = T(i), t = i / m, { p, n } = sheetPoint(a, row); if (slab || inner) p[2] *= lerp(1, 1.2, smooth(108, 152, row)); return { p: add(p, n, lerp(-.8, up, smooth(0, slab ? .5 : .15, t))), n, a, row, w: w * Math.min(smooth(-.05, .8, t), 1 - (inner ? smooth(.35, 1, t) : slab ? smooth(.62, 1, t) : smooth(.74, 1, t)) * .97), th: .5 } }) }) }
 }
 export function hair(b) {
-  b.tag('hair')
-  sheet(b); innerSheet(b); leftSlab(b); streaks(b); for (const q of FRONT) guideSlab(b, q)
+  b.tag('hair'); const I0 = b.ix.length
+  sheet(b); innerSheet(b); const I1 = b.ix.length; leftSlab(b); const I2 = b.ix.length; streaks(b); for (const q of FRONT) guideSlab(b, q)
   // 一片頭髮從頭到尾跟同一組骨頭走（用髮尾的角度），橫著掃過好幾束時才不會折
   for (const L of TOP) { const ea = L.pts[L.pts.length - 1].a; b.strand({ shade: () => -.32, id: L.id, mat: 'hair', pts: L.pts, nA: 9, calm: .93, line: r => L.line * lerp(.45, 1, smooth(74, 112, r)), skin: q => sheetSkin(ea, q.row), more: (q, i, n) => [i / n, L.side || .0001] }) }
+  // 頭頂的線要貼在頭髮真正的表面上：沿法線從外面打一條射線，量最外層多高（照公式抬高的話，俯視會看到線浮在空中）
+  const F = []; for (let f = I0; f < b.ix.length; f += 3) { if (f >= I1 && f < I2) continue; /* 左耳前長片蓋在這些線外面，不算 */ const q = [0, 1, 2].map(k => { const i = b.ix[f + k] * 3; return [b.p[i], b.p[i + 1], b.p[i + 2]] }); if (Math.max(q[0][1], q[1][1], q[2][1]) > Y(112)) F.push(q) }
+  const onTop = (p, n) => { const o = add(p, n, 14), d = n.map(v => -v); let best = 1e9; for (const [A, B, C] of F) { if (Math.abs(A[0] - p[0]) > 16 || Math.abs(A[2] - p[2]) > 16) continue; const u = add(B, A, -1), v = add(C, A, -1), h = [d[1] * v[2] - d[2] * v[1], d[2] * v[0] - d[0] * v[2], d[0] * v[1] - d[1] * v[0]], det = u[0] * h[0] + u[1] * h[1] + u[2] * h[2]; if (Math.abs(det) < 1e-9) continue; const s = add(o, A, -1), a = (s[0] * h[0] + s[1] * h[1] + s[2] * h[2]) / det; if (a < 0 || a > 1) continue; const q = [s[1] * u[2] - s[2] * u[1], s[2] * u[0] - s[0] * u[2], s[0] * u[1] - s[1] * u[0]], c = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det; if (c < 0 || a + c > 1) continue; const t = (v[0] * q[0] + v[1] * q[1] + v[2] * q[2]) / det; if (t > 0 && t < best) best = t } return best < 20 ? 14 - best : null }
   for (const [P, w, mat] of INK) {
-    const T = table(P.map((q, i) => [i, ...q])), m = P.length - 1, L = range(0, m, m / 28).map(i => { const [a, row] = T(i), { p, n } = inkPoint(a, row); return { a, row, p, n, t: i / m, h: row < 96 && a < 360.5 && a > 318 ? lerp(.8, 4.6, smooth(56, 64, row)) : above(p, n) } })
-    const H = L.map((_, i) => Math.max(...L.slice(Math.max(0, i - 1), i + 2).map(q => q.h))), hs = L.map((_, i) => { const S = H.slice(Math.max(0, i - 2), i + 3); return S.reduce((x, y) => x + y, 0) / S.length })
+    const T = table(P.map((q, i) => [i, ...q])), m = P.length - 1, L = range(0, m, m / 28).map(i => { const [a, row] = T(i), { p, n } = inkPoint(a, row); return { a, row, p, n, t: i / m, ...(row < 100 ? { hit: onTop(p, n) } : {}), h: above(p, n) } }); for (const q of L) if (q.hit != null) q.h = q.hit
+    const H = L.map((_, i) => Math.max(...L.slice(Math.max(0, i - 1), i + 2).map(q => q.h))), hs = L.map((_, i) => { const S = H.slice(Math.max(0, i - 2), i + 3); const v = S.reduce((x, y) => x + y, 0) / S.length; return L[i].hit != null ? Math.min(v, L[i].h + .3) : v })
     b.strand({ id: 0, mat, line: 0, nA: 5, calm: .95, skin: q => sheetSkin(q.a, q.row), pts: L.map((q, i) => ({ p: add(q.p, q.n, hs[i] * (1 - .2 * smooth(.7, 1, q.t)) + (mat === 'ink' ? .10 : .02)), n: q.n, a: q.a, row: q.row, w: w * Math.sin(Math.PI * lerp(.02, .98, q.t ** .85)), th: .28 })) })
   }
   for (const P of STRAY) b.strand({ id: .4, mat: 'hair', pts: P, nA: 5, calm: .6, line: .6, skin: () => [['head', 1]] })

@@ -1,4 +1,4 @@
-import { table, clamp } from './geo.js'
+import { table, clamp, range } from './geo.js'
 // One static canvas holds the painted parts: the sports top unrolled round the body, and the side of the sneaker
 export const SIZE = 2048, T = { r0: 164, r1: 396, h: 1160 }, SH = { y: 1200, h: 800, z0: -40, z1: 64, top: 68 }
 // 肩膀那幾列幾乎是平的，照高度攤會糊掉，多給三倍半的版面，往下漸漸回到正常（轉太急線會變波浪）
@@ -40,8 +40,13 @@ export function paintAtlas(ctx) {
   }
   // 胸前的標誌：一筆連著的斜向字樣
   const Lg = (x, r) => F(14 + (x - 11) * .78, 200 + (r - 202) * .7, 1); area([[10, 203.4], [31, 200.4], [34, 201], [30, 202.6], [11, 204.6]].map(q => Lg(...q)), BLACK); for (const [x, w, h] of [[12.5, 4, 2.6], [17.6, 3.6, 3.4], [22.4, 3.4, 3.2], [26.8, 3, 2.4]]) area([[x + 2.2, 203 - h], [x + w + 2.2, 202.6 - h], [x + w, 203], [x, 203.4]].map(q => Lg(...q)), BLACK)
+  // 短褲的亮皮反光：照全身正面圖，大腿外側一大塊，往胯下收成幾道摺痕
+  const GREY = '#4b4850'; for (const [s, ...L] of [[-1, [39, 354], [33, 352], [24, 361], [15, 372], [13, 380], [40, 380], [41, 366]], [-1, [33, 348], [27, 350], [17, 361], [21, 359], [30, 353]], [1, [57, 341], [50, 350], [38, 358], [25, 367], [14, 380], [54, 380], [59, 362]], [1, [46, 344], [38, 351], [43, 350], [47, 348]]]) area(cur([...L, L[0]].map(([x, r]) => F(x, r, s))), GREY)
+  for (const [s, ...L] of [[-1, [41, 356], [30, 361], [14, 372]], [-1, [38, 362], [27, 367], [12, 376]], [1, [52, 353], [36, 361], [13, 374]], [1, [46, 361], [32, 367], [14, 378]]]) line(cur(L.map(([x, r]) => F(x, r, s))), BLACK, 9)
+  for (const [x, r, c] of [[46, 337.5, '#e6e7ef'], [48.4, 337, '#e6e7ef'], [51, 337.6, ORANGE], [53.4, 337, ORANGE]]) line([F(x, r, 1), F(x + 1.4, r + 3, 1)], c, 5) // 左上角的小字
   for (const [x, r, w] of [[40, 343, 7], [47, 360, 6], [50, 366, 4]]) area([F(x, r, 1), F(x + w, r - 1, 1), F(x + w - 1, r + 1.2, 1), F(x, r + 2, 1)], '#d8d9e2')
-  for (const [x, r, w] of [[40, 352, 5], [44, 364, 3], [50, 364, 3], [46, 371, 6]]) area([F(x, r, -1), F(x + w, r, -1), F(x + w, r + 2.4, -1), F(x, r + 2.4, -1)], '#d8d9e2')
+  for (const [x, r, w, h] of [[48.5, 364, 4.6, 4.6], [43.5, 364, 2.2, 4.4]]) area([F(x, r, -1), F(x + w, r + .4, -1), F(x + w, r + h, -1), F(x, r + h - .5, -1)], '#e6e7ef')
+  area(range(0, 7).map(i => { const a = i * Math.PI / 4 + .2, k = i % 2 ? 1.1 : 3; return F(44 + Math.cos(a) * k, 356.5 + Math.sin(a) * k, -1) }), '#e6e7ef') // 四角星
   line([F(0, 334, 1), F(0, 396, 1)], '#232226', 5); line([[X(1) - 1, Yr(334)], [X(1) - 1, Yr(396)]], '#232226', 5); line([B(0, 334, 1), B(0, 396, 1)], '#232226', 6)
   // sneaker side: z runs left (heel) to right (toe)
   const P = (z, y) => [(z - SH.z0) / (SH.z1 - SH.z0) * SIZE, SH.y + (1 - y / SH.top) * SH.h], poly = (a, c) => area(a.map(q => P(...q)), c), ln = (a, c, w) => line(a.map(q => P(...q)), c, w)

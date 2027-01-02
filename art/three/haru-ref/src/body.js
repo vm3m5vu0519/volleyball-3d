@@ -99,7 +99,10 @@ export function outfit(b) {
     const side = r => { const [w, f, k] = torso(Math.min(r, 380)), [x, z] = section(.245, w + 1.8, f + 1.8, k + 1.8, 2.2), q = legPoint(r, .25, lerp(3.4, 1.7, smooth(376, 394, r))), m = smooth(366, 394, r); return [lerp(x, q[0], m) + .9 * smooth(358, 372, r), Y(r), lerp(z, q[2], m)] }
     if (!mirror) b.strand({ id: 0, mat: 'orange', mirror, nA: 6, line: .7, calm: .8, skin: q => q.row < 360 ? torsoSkin(q.row) : thighSkin(q.row), pts: range(334, 394, 3).map(r => ({ p: side(r), n: [1, 0, .15], w: lerp(5, 3.4, smooth(336, 392, r)), th: .7, row: r })) })
     if (mirror) { const K = table([[0, .078, 345, 2.6], [1, .096, 343, 3.6], [2, .118, 344, 3.8], [3, .140, 349, 4], [4, .158, 356, 4], [5, .168, 364, 3.6], [6, .170, 372, 2.8], [7, .162, 380, .4]])
-      b.strand({ id: 0, mat: 'orange', mirror, nA: 8, line: .6, calm: .8, skin: q => torsoSkin(q.row), pts: range(0, 7, .2).map(t => { const [u, r, w0] = K(t), [w, f, k] = torso(r), [x, z] = section(u, w + 1.6, f + 1.6, k + 1.6, 2.2); return { p: [x, Y(r), z], n: [Math.sin(u * 6.28), 0, Math.cos(u * 6.28)], w: w0, th: .6, row: r } }) }) }
+      b.strand({ id: 0, mat: 'orange', mirror, nA: 8, line: .6, calm: .8, skin: q => torsoSkin(q.row), pts: range(0, 7, .2).map(t => { const [u, r, w0] = K(t), [w, f, k] = torso(r), [x, z] = section(u, w + 1.6, f + 1.6, k + 1.6, 2.2); return { p: [x, Y(r), z], n: [Math.sin(u * 6.28), 0, Math.cos(u * 6.28)], w: w0, th: .6, row: r } }) })
+      // 內側的小勾：原圖的橘色圖案是兩道，外面一道長弧、裡面一個開口朝內的短勾
+      const K2 = table([[0, .124, 346, .5], [1, .114, 348, 1.9], [2, .112, 352, 2.5], [3, .117, 355.5, 2.3], [4, .126, 357.5, .5]])
+      b.strand({ id: 0, mat: 'orange', mirror, nA: 8, line: .6, calm: .8, skin: q => torsoSkin(q.row), pts: range(0, 4, .2).map(t => { const [u, r, w0] = K2(t), [w, f, k] = torso(r), [x, z] = section(u, w + 1.6, f + 1.6, k + 1.6, 2.2); return { p: [x, Y(r), z], n: [Math.sin(u * 6.28), 0, Math.cos(u * 6.28)], w: w0, th: .6, row: r } }) }) }
     // knee pads: sleeve, orange edge, moulded shield
     b.tag('knee')
     b.loft({ ts: range(496, 566, 4), nA: 34, mirror, bands: [[0, 'black'], [560, 'orange']], skin: legSkin, point: (r, u) => legPoint(r, u, 1.9 + .5 * Math.sin(r * .5 + 3 * Math.sin(u * 6.28)) * smooth(.25, .5, Math.abs(u - .5) < .3 ? .5 : 0)) })
