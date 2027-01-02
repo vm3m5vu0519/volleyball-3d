@@ -794,3 +794,21 @@ note 的 Ameli3 依規則沒有打開。
 - 打不開：en.rattibha.com/thread/2135367377093050517（403）、inside.com.tw/article/42949（403）、tripo3d.ai 中文小鹿角色頁（403）、pavankumart18.github.io/ai-blender-design-journey（憑證錯誤）、OpenAI「iterate on difficult problems」日文頁（404）。
 - 依規定沒開：note.com 的 Ameli3。
 - 沒找到：知乎的相關實作文；直接比較「開放式問」和「逐項問」在同一批 3D 角色圖上差多少的研究；專門量動漫角色臉的評審可靠度研究。
+
+## 2027-01-02 補讀：展示近看的畫質
+
+- [Guilty Gear 描邊控制（Arc System Works 簡報，英文）](https://www.docswell.com/s/ASW_Academy/5LVY67-GG-Toonline-Eng)
+  學到：線寬存在每個點上（一半是標準、0 是不畫）；凹處的線會浮起或斷開，要把那一段收細；描邊用的方向可以跟受光的方向分開存；線寬照鏡頭距離和視角換算。
+- [3D 模型的外框線（日文筆記）](https://scrapbox.io/motoso/3D%E3%83%A2%E3%83%87%E3%83%AB%E3%81%AE%E3%82%A2%E3%82%A6%E3%83%88%E3%83%A9%E3%82%A4%E3%83%B3)
+  學到：髮尾的線裂開是硬邊造成的，解法是極小的倒角，或另外存一組平滑的方向給描邊用。
+- [Blender 卡通著色（日文）](https://dskjal.com/blender/toon-shading.html)
+  學到：臉的影子用多張遮罩依光的角度切換，不直接算；頭的受光方向可以從一顆球轉過來。後段只讀到摘要。
+- [原神角色著色拆解（中文轉載）](https://juejin.cn/post/7206577654933569596)
+  學到：明暗交界留一點可調的寬度；臉影用貼圖；頭髮高光只在受光面出現。
+- [View-Dependent Geometry（Rademacher 1999，英文論文）](https://www.cs.princeton.edu/courses/archive/fall00/cs597b/papers/rademacher99.pdf)
+  學到：手繪角色各角度本來就互相矛盾，做法是每個關鍵角度存一份整個模型的變形，顯示時找最近的三個角度混合。只讀了方法相關的段落。
+- [852 話：用 Opus 5.6 做 3D 角色（日文）](https://note.com/852wa/n/n0a241de73fcd)
+  學到：頭髮逐條對參考重描、重做過；側面的鼻、嘴、下巴線疊在參考圖上對；穿模要在動的時候查。
+- [Opus 5.6 和 Fable 5.2 做同一隻怪物（英文）](https://teroxai.com/blog/opus-5-6-vs-fable-3d-blender/)
+  學到：不是動漫角色，幫助小；近看頭髮是平的條狀，跟我們的弱點一樣。
+- 沒讀到：arXiv 2504.05544、2609.00732（檔案太大）、HoyoToon 說明頁（只讀到首頁）。
