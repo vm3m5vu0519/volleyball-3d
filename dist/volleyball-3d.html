@@ -27275,7 +27275,7 @@ function pushStep(P3) {
     P3.v[S2.j + 1].copy(S2.r).applyMatrix4(P3.u);
     P3.v[S2.j + 2].set(sm(-0.5, 0.3, y), 0, 0);
   }
-  P3.v[18].set(Math.max(P3.v[14].x, P3.v[17].x), 0, 0);
+  P3.v[18].set(Math.max(P3.v[14].x, P3.v[17].x), 1, 0);
 }
 
 // src/view/character/cel.js
@@ -27422,7 +27422,7 @@ var celLine = `uniform float un; void main(){` + celBody + `
   far *= 1. - smoothstep(.002, .012, hairUp);   // 收短的髮尾擠在一起，描邊會糊成一排黑線
   if (l > 1e-6) gl_Position.xy += dir / l / view * 2. * aAux.w * far * gl_Position.w * min(1., l * 40.);
   gl_Position.z += (aAux.x > 13.5 ? .0007 : .00012) * gl_Position.w;   // 皮膚：肩膀、膝蓋彎、下顎的小皺褶不描線
-  if (aAux.x > 2.5 && aAux.x < 3.5) gl_Position.z -= .036 * projectionMatrix[3][2] / gl_Position.w;   // 臉：往後退固定 3.6 公分（不隨遠近變），下顎的小皺褶不冒黑點，斜仰時鼻樑的線不會橫在遠側眼睛上；外輪廓照畫
+  if (aAux.x > 2.5 && aAux.x < 3.5 && push[18].y > .5) gl_Position.z -= mix(.036, .008, smoothstep(.45, .8, -vN.y)) * projectionMatrix[3][2] / gl_Position.w;   // 臉（只有帶修正形狀的角色，其他人照原本的畫法）：往後退固定 3.6 公分（不隨遠近變），下顎的小皺褶不冒黑點，斜仰時鼻樑的線不會橫在遠側眼睛上；外輪廓照畫
   else if (aEx.z > 9.5 && (aAux.x > .5 && aAux.x < 1.5 || aAux.x > 4.5 && aAux.x < 5.5)) gl_Position.z -= .022 * projectionMatrix[3][2] / gl_Position.w;   // 有修正形狀的軀幹和手臂根部：腋下的擠壓小褶同理
 }`;
 var celLineFrag = `uniform float op, lum; uniform sampler2D paint; varying vec3 vTint, vCol; varying vec4 vAux; varying vec4 vEx; vec3 inkOf(){ vec3 c = texture2D(paint, vec2(vEx.x, 1. - vEx.y)).rgb; float hi = max(c.r, max(c.g, c.b)), sa = (hi - min(c.r, min(c.g, c.b))) / max(hi, .01); vec3 k = c / max(hi, .01); return mix(vec3(.17, .15, .18), k * k * vec3(.40, .27, .33) * smoothstep(.1, .6, hi), smoothstep(c.r > c.b ? .04 : .10, c.r > c.b ? .11 : .28, sa) * smoothstep(.25, .5, hi)); } void main(){ if (vAux.x > 11.5) { float k0 = floor(fract(vAux.x) / .012 + .5); gl_FragColor = vec4((k0 == 5. ? vec3(.19, .18, .24) : k0 == 10. || k0 == 11. ? vec3(.36, .42, .58) : vAux.x > 14.5 && vAux.x < 15.5 ? vTint * vec3(.24, .16, .18) : k0 > 19.5 ? (min(vTint.r, vTint.b) > .5 ? vec3(.23, .19, .27) : vTint * vec3(.36, .28, .32)) : vTint * vec3(.36, .28, .34)) * lum, op); return; } gl_FragColor = vec4((vAux.x > 4.5 && vAux.x < 5.5 ? inkOf() : vAux.x > 1.5 && vAux.x < 2.5 ? vTint * vec3(.52, .46, .54) : vTint * vec3(.36, .28, .32)) * lum, op); }`;

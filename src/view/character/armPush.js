@@ -1,7 +1,7 @@
 // 舉手時的修正形狀（業界叫 pose space deformation）：只靠骨頭比例，手臂根部一定會留一個台階，所以骨頭算完再加一小段位移。
 //   模型檔帶兩樣東西：每個點的六份份量（aEx.z＝10＋前三份、aEx.w＝後三份，各塞進一個數，cel.js 的著色器拆開）和係數（VB_cel.push，六份 × 5 個特徵 × xyz，公尺）。
 //   位移只看上臂相對上胸的方向，放下手就是 0。沒帶係數的角色整段跳過。算法跟 art/three/haru-ref/src/weld.js 的 pushFeat 要一模一樣
-const Z=new Array(57).fill(0);   // 沒有修正的角色用這組：19 個向量（修正形狀左 6、右 6；頭髮避開肩膀左 3、右 3；最後一個：有沒有在舉手）攤平的 0（three 可以直接吃數字陣列）
+const Z=new Array(57).fill(0);   // 沒有修正的角色用這組：19 個向量（修正形狀左 6、右 6；頭髮避開肩膀左 3、右 3；最後一個：有沒有在舉手、1＝有修正形狀）攤平的 0（three 可以直接吃數字陣列）
 const AX=[47,-87,-6].map(v=>v/Math.hypot(47,87,6));   // 上臂的軸（跟 weld.js 的 AXIS 一樣）
 export const pushOf=o=>o.skeleton&&o.skeleton.push||Z;
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -18,4 +18,4 @@ export function pushStep(P){for(const S of P.sides){const C=P.c.multiplyMatrices
   for(let b=0;b<6;b++){const K=P.co[b],t=P.t.set(0,0,0);for(let i=0;i<5;i++){t.x+=f[i]*K[i][0];t.y+=f[i]*K[i][1];t.z+=f[i]*K[i][2];}t.x*=S.k;
     P.v[S.i+b].set(c[0]*t.x+c[4]*t.y+c[8]*t.z,c[1]*t.x+c[5]*t.y+c[9]*t.z,c[2]*t.x+c[6]*t.y+c[10]*t.z);}
   // 頭髮避開肩膀：脖子根→肩關節這條線（世界座標），手舉起來才有作用。著色器把碰到肩膀的髮尾往上收，不會被肩膀切平
-  P.v[S.j].copy(S.a).applyMatrix4(P.c);P.v[S.j+1].copy(S.r).applyMatrix4(P.u);P.v[S.j+2].set(sm(-.5,.3,y),0,0);}P.v[18].set(Math.max(P.v[14].x,P.v[17].x),0,0);}
+  P.v[S.j].copy(S.a).applyMatrix4(P.c);P.v[S.j+1].copy(S.r).applyMatrix4(P.u);P.v[S.j+2].set(sm(-.5,.3,y),0,0);}P.v[18].set(Math.max(P.v[14].x,P.v[17].x),1,0);}

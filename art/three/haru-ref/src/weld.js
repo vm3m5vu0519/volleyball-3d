@@ -122,7 +122,7 @@ function corrective(M, fit, armRow) {
         C = solve(R.map((_, i) => R.map((_, j) => T.reduce((a, q) => a + q.f[i] * q.f[j], 0) * ww + (i === j ? .004 * T.length * ww : 0))), R) }
       const t = T.map(q => at(C, q.f)), tt = t.reduce((a, v) => a + v[0] ** 2 + v[1] ** 2 + v[2] ** 2, 0); w = idx.map((_, i) => clamp(T.reduce((a, q, p) => a + q.r[i][0] * t[p][0] + q.r[i][1] * t[p][1] + q.r[i][2] * t[p][2], 0) / tt, 0, 1)) }
     // 份量是一個點一個點算的，鄰點之間會有雜訊，衣服的邊會變成鋸齒：沿著皮膚抹順
-    { let o = new Float64Array(n); idx.forEach((i, k) => { o[i] = w[k] }); for (let k = 0; k < 8; k++) { const z = Float64Array.from(o); for (const i of idx) { let q = 0; for (const j of N[i]) q += o[j]; z[i] = o[i] * .4 + q / N[i].length * .6 } o = z } w = idx.map(i => o[i]) }
+    { let o = new Float64Array(n); idx.forEach((i, k) => { o[i] = w[k] }); for (let k = 0; k < 24; k++) { const z = Float64Array.from(o); for (const i of idx) { let q = 0; for (const j of N[i]) q += o[j]; z[i] = o[i] * .4 + q / N[i].length * .6 } o = z } w = idx.map(i => o[i]) }
     T.forEach(q => { const t = at(C, q.f); q.r.forEach((d, i) => { for (let e = 0; e < 3; e++) d[e] -= w[i] * t[e] }) }); co.push(C); idx.forEach((i, k) => { out[i][b] = w[k] }) }
   console.log('修正形狀 還原', Math.round(100 - 100 * sum() / s0) + '%', idx.length, '點'); PUSH.co = co; return out
 }

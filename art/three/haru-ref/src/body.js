@@ -103,8 +103,11 @@ export function outfit(b) {
     // knee pads: sleeve, orange edge, moulded shield
     b.tag('knee')
     b.loft({ ts: range(496, 566, 4), nA: 34, mirror, bands: [[0, 'black'], [560, 'orange']], skin: legSkin, point: (r, u) => legPoint(r, u, 1.9 + .5 * Math.sin(r * .5 + 3 * Math.sin(u * 6.28)) * smooth(.25, .5, Math.abs(u - .5) < .3 ? .5 : 0)) })
-    const shield = (t, u, k) => { const a = u * Math.PI * 2, r = 529 - 26 * k * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .55 * (1 - t), x = 17 * k * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** .6 * (1 - t) * (1 - .12 * (r - 530) / 21), [cx, w, cz, d] = leg(r), q = Math.sqrt(1 - Math.min(.9, Math.abs(x) / (w + 4)) ** 2); return [cx + x, Y(r), cz + (d + 1.5 + (k === 1 ? 5 : 6.6) * Math.min(1, t * 5)) * q] }
-    for (const [k, m] of [[1, 'black'], [.84, 'pad']]) b.loft({ ts: [0, .1, .2, .45, .75, 1], nA: 24, mirror, bands: [[-1, m]], line: .7, skin: (t, u, p) => legSkin(746 - p[1]), point: (t, u) => shield(t, u, k) })
+    const shield = (t, u, k) => { const a = u * Math.PI * 2, r = 529 - 26 * k * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .55 * (1 - t), x = 17 * k * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** .6 * (1 - t) * (1 - .12 * (r - 530) / 21), [cx, w, cz, d] = leg(r), q = Math.sqrt(1 - Math.min(.9, Math.abs(x) / (w + 4)) ** 2); return [cx + x, Y(r), cz + (d + 1.5 + (5 + (1 - k) * 9) * Math.min(1, t * 5)) * q] }
+    for (const [k, m] of [[1, 'black'], [.93, 'pad'], [.84, 'black'], [.76, 'pad']]) b.loft({ ts: [0, .1, .2, .45, .75, 1], nA: 24, mirror, bands: [[-1, m]], line: .7, skin: (t, u, p) => legSkin(746 - p[1]), point: (t, u) => shield(t, u, k) })
+    // 護墊照原圖：外框一圈、中間一道分塊的橫線、下方半圓、頂端反光。[離膝蓋中線, 高度]
+    const onPad = (x, r, g) => { const [cx, w, cz, d] = leg(r), q = Math.sqrt(1 - Math.min(.9, Math.abs(x) / (w + 4)) ** 2); return [cx + x, Y(r), cz + (d + 8.7 + g) * q] }
+    for (const [w0, m, ...L] of [[.55, 'black', [-11, 527], [-5, 525.4], [3, 525.2], [11, 527]], [.5, 'black', [-5, 545], [-3.6, 541.4], [0, 540], [3.6, 541.4], [5, 545]], [.75, 'white', [1, 512.4], [5, 512], [9, 512.8]]]) { const K = table(L.map((q, i) => [i, ...q])), e = L.length - 1; b.strand({ id: 0, mat: m, mirror, nA: 6, line: 0, calm: .8, skin: q => legSkin(q.row), pts: range(0, e, e / 16).map(t => { const [x, r] = K(t); return { p: onPad(x, r, .1), n: [0, 0, 1], w: w0 * Math.sin(Math.PI * lerp(.12, .88, t / e)), th: .3, row: r } }) }) }
     b.tag('shoes'); shoe(b, mirror)
   })
   // thigh strap, her left leg only

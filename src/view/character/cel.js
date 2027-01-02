@@ -148,7 +148,7 @@ const celLine=`uniform float un; void main(){`+celBody+`
   far *= 1. - smoothstep(.002, .012, hairUp);   // 收短的髮尾擠在一起，描邊會糊成一排黑線
   if (l > 1e-6) gl_Position.xy += dir / l / view * 2. * aAux.w * far * gl_Position.w * min(1., l * 40.);
   gl_Position.z += (aAux.x > 13.5 ? .0007 : .00012) * gl_Position.w;   // 皮膚：肩膀、膝蓋彎、下顎的小皺褶不描線
-  if (aAux.x > 2.5 && aAux.x < 3.5) gl_Position.z -= .036 * projectionMatrix[3][2] / gl_Position.w;   // 臉：往後退固定 3.6 公分（不隨遠近變），下顎的小皺褶不冒黑點，斜仰時鼻樑的線不會橫在遠側眼睛上；外輪廓照畫
+  if (aAux.x > 2.5 && aAux.x < 3.5 && push[18].y > .5) gl_Position.z -= mix(.036, .008, smoothstep(.45, .8, -vN.y)) * projectionMatrix[3][2] / gl_Position.w;   // 臉（只有帶修正形狀的角色，其他人照原本的畫法）：往後退固定 3.6 公分（不隨遠近變），下顎的小皺褶不冒黑點，斜仰時鼻樑的線不會橫在遠側眼睛上；外輪廓照畫
   else if (aEx.z > 9.5 && (aAux.x > .5 && aAux.x < 1.5 || aAux.x > 4.5 && aAux.x < 5.5)) gl_Position.z -= .022 * projectionMatrix[3][2] / gl_Position.w;   // 有修正形狀的軀幹和手臂根部：腋下的擠壓小褶同理
 }`;
 // 畫在貼圖上的部位（頭髮、衣服）：顏色鮮豔的地方描邊跟著底色走（粉色頭髮配深莓紅），黑白灰的布料照舊用墨色
