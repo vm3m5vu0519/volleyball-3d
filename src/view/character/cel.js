@@ -19,7 +19,7 @@ varying vec3 vN, vCol, vTint, vView, vL; varying vec4 vAux; varying vec4 vEx; va
 uniform vec3 hairA, hairB, acc; uniform vec3 cap; uniform float hairOn, accOn, noAhoge, capOn; uniform vec3 push[19];
 // 頭髮底下的肩膀有多高（離「脖子根→肩關節」越遠越低）；低於這個高度的髮尾往上收，越低收越多但保留先後順序，尖尾還在
 float hairUp = 0.;   // 髮尾往上收了多少
-float overShoulder(vec3 p, vec3 a, vec3 b, float on){ vec2 e = b.xz - a.xz; float t = clamp(dot(p.xz - a.xz, e) / max(dot(e, e), 1e-6), 0., 1.); vec2 d = p.xz - a.xz - e * t; float f = mix(a.y, b.y, t) + .034 * (1. - dot(d, d) / .0064) - .3 * (1. - on), m = f + .05; return p.y < m ? f + .05 * exp((p.y - m) / .05) : p.y; }
+float overShoulder(vec3 p, vec3 a, vec3 b, float on){ vec2 e = b.xz - a.xz; float t = clamp(dot(p.xz - a.xz, e) / max(dot(e, e), 1e-6), 0., 1.); vec2 d = p.xz - a.xz - e * t; float f = mix(a.y, b.y, t) + .041 * (1. - dot(d, d) / .0064) - .3 * (1. - on), m = f + .05; return p.y < m ? f + .05 * exp((p.y - m) / .05) : p.y; }
 vec3 unpack3(float p){ float a = floor(p / 65536.), b = floor((p - a * 65536.) / 256.); return vec3(a / 127., b / 255., (p - a * 65536. - b * 256.) / 255.); }
 `,celBody=`
 #include <beginnormal_vertex>
@@ -32,6 +32,11 @@ transformed += morphTarget0 * morphTargetInfluences[0] + morphTarget1 * morphTar
 #include <skinning_vertex>
 vec4 world = modelMatrix * vec4(transformed, 1.);
 if (aEx.z > 9.5 && aAux.x < 5.5 && (aAux.x < 1.5 || aAux.x > 3.5)) { vec3 a = unpack3(aEx.z - 10.), b = unpack3(aEx.w); world.xyz += position.x > 0. ? mat3(push[0], push[1], push[2]) * a + mat3(push[3], push[4], push[5]) * b : mat3(push[6], push[7], push[8]) * a + mat3(push[9], push[10], push[11]) * b; }   // 舉手的修正形狀：見 armPush.js
+#ifdef USE_SKINNING
+if (aAux.x > 2.5 && aAux.x < 3.5 && push[18].y > .5) {   // 從低處斜看時鼻尖會擋住遠側眼睛的下半，眼睛剩一個勾形：這個角度把鼻子壓平一點（正面、正側面、平視都不動）
+  mat3 H = mat3(modelMatrix) * mat3(skinMatrix); vec3 f = normalize(H * vec3(0., 0., 1.)), h = normalize(cameraPosition - world.xyz) * mat3(normalize(H[0]), normalize(H[1]), f); float s = abs(h.x);
+  world.xyz -= f * .013 * smoothstep(.2, .45, s) * (1. - smoothstep(.72, .88, s)) * smoothstep(.1, .35, -h.y) * step(0., h.z) * exp(-position.x * position.x / .000169 - (position.y - 1.467) * (position.y - 1.467) / .000196) * step(0., position.z); }
+#endif
 if (aAux.x > 1.5 && aAux.x < 2.5 && push[18].x > 0.) { hairUp = world.y; world.y = overShoulder(world.xyz, push[12], push[13], push[14].x); world.y = overShoulder(world.xyz, push[15], push[16], push[17].x); hairUp = world.y - hairUp; }   // 頭髮碰到抬高的肩膀：髮尾往上收
 vN = normalize(mat3(modelMatrix) * objectNormal);
 vCol = aCol; vTint = aTint;
