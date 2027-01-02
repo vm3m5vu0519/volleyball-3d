@@ -17,5 +17,5 @@ export function pushStep(P){for(const S of P.sides){const C=P.c.multiplyMatrices
   const x=(c[0]*a0+c[1]*a1+c[2]*a2)/q*S.k,y=(c[4]*a0+c[5]*a1+c[6]*a2)/q,z=(c[8]*a0+c[9]*a1+c[10]*a2)/q,h=sm(-.2,.75,y),f=[h,h*x,h*z,h*h,h*h*z];
   for(let b=0;b<6;b++){const K=P.co[b],t=P.t.set(0,0,0);for(let i=0;i<5;i++){t.x+=f[i]*K[i][0];t.y+=f[i]*K[i][1];t.z+=f[i]*K[i][2];}t.x*=S.k;
     P.v[S.i+b].set(c[0]*t.x+c[4]*t.y+c[8]*t.z,c[1]*t.x+c[5]*t.y+c[9]*t.z,c[2]*t.x+c[6]*t.y+c[10]*t.z);}
-  // 頭髮避開肩膀：脖子根→肩關節這條線（世界座標），手舉起來才有作用。著色器把碰到肩膀的髮尾往上收，不會被肩膀切平
+  // 頭髮避開肩膀：脖子根→肩關節這條線（世界座標），手舉起來才有作用。著色器把離肩膀太近的頭髮修成尖髮尾，不會被肩膀切平
   P.v[S.j].copy(S.a).applyMatrix4(P.c);P.v[S.j+1].copy(S.r).applyMatrix4(P.u);P.v[S.j+2].set(sm(-.5,.3,y),0,0);}P.v[18].set(Math.max(P.v[14].x,P.v[17].x),1,0);}

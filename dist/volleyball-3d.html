@@ -27291,9 +27291,9 @@ attribute vec3 aTint;
 attribute vec4 aAux; attribute vec4 aEx;
 varying vec3 vN, vCol, vTint, vView, vL; varying vec4 vAux; varying vec4 vEx; varying float vRing;
 uniform vec3 hairA, hairB, acc; uniform vec3 cap; uniform float hairOn, accOn, noAhoge, capOn; uniform vec3 push[19];
-// 頭髮底下的肩膀有多高（離「脖子根→肩關節」越遠越低）；低於這個高度的髮尾往上收，越低收越多但保留先後順序，尖尾還在
-float hairUp = 0.;   // 這一點被縮短了幾成
-float overShoulder(vec3 p, vec3 a, vec3 b, float on){ vec2 e = b.xz - a.xz; float t = clamp(dot(p.xz - a.xz, e) / max(dot(e, e), 1e-6), 0., 1.); vec2 d = p.xz - a.xz - e * t; float f = mix(a.y, b.y, t) + .02 * (1. - dot(d, d) / .0064) - .3 * (1. - on), m = f + .04, k = exp((p.y - m) / .04); hairUp = max(hairUp, 1. - k); return p.y < m ? f + .04 * k : p.y; }
+// 頭髮離底下的肩膀多高（離「脖子根→肩關節」越遠，肩膀越低）：片段著色器的 trim 用它把髮尾修尖
+varying vec3 vCut;
+float overShoulder(vec3 p, vec3 a, vec3 b, float on){ vec2 e = b.xz - a.xz; float t = clamp(dot(p.xz - a.xz, e) / max(dot(e, e), 1e-6), 0., 1.); vec2 d = p.xz - a.xz - e * t; return p.y - mix(a.y, b.y, t) - .085 * (1. - dot(d, d) / .02) + .3 * (1. - on); }
 vec3 unpack3(float p){ float a = floor(p / 65536.), b = floor((p - a * 65536.) / 256.); return vec3(a / 127., b / 255., (p - a * 65536. - b * 256.) / 255.); }
 `, celBody = `
 #include <beginnormal_vertex>
@@ -27311,7 +27311,7 @@ if (aAux.x > 2.5 && aAux.x < 3.5 && push[18].y > .5) {   // 從低處斜看時�
   mat3 H = mat3(modelMatrix) * mat3(skinMatrix); vec3 f = normalize(H * vec3(0., 0., 1.)), h = normalize(cameraPosition - world.xyz) * mat3(normalize(H[0]), normalize(H[1]), f); float s = abs(h.x);
   world.xyz -= f * .013 * smoothstep(.2, .45, s) * (1. - smoothstep(.72, .88, s)) * smoothstep(.1, .35, -h.y) * step(0., h.z) * exp(-position.x * position.x / .000169 - (position.y - 1.467) * (position.y - 1.467) / .000196) * step(0., position.z); }
 #endif
-if (aAux.x > 1.5 && aAux.x < 2.5 && push[18].x > 0.) { world.y = overShoulder(world.xyz, push[12], push[13], push[14].x); world.y = overShoulder(world.xyz, push[15], push[16], push[17].x); }   // 頭髮碰到抬高的肩膀：髮尾往上收
+vCut = vec3(1., position.x, position.z); if (aAux.x > 1.5 && aAux.x < 2.5 && push[18].x > 0.) vCut.x = min(overShoulder(world.xyz, push[12], push[13], push[14].x), overShoulder(world.xyz, push[15], push[16], push[17].x));   // 頭髮碰到抬高的肩膀
 vN = normalize(mat3(modelMatrix) * objectNormal);
 vCol = aCol; vTint = aTint;
 if (hairOn > .5 && aAux.x > 1.5 && aAux.x < 2.5) { float sat = max(aCol.r, max(aCol.g, aCol.b)) - min(aCol.r, min(aCol.g, aCol.b)); vCol = mix(hairA, hairB, smoothstep(.22, .38, sat)); if (aAux.x < 2.1) vCol = mix(vCol, hairA * .72, smoothstep(.60, .72, sat) * smoothstep(1.448, 1.492, position.y)); /* 內層挑染（原本是很鮮的顏色）的髮根是平的，往上漸漸變回主色的暗面，斜側才不會看到一塊一塊的方塊；自己加的髮束（種類記成 2.2）不變 */ vTint = vCol * vec3(.74, .70, .80); }   // 替身換髮色：主色和挑染各一個
@@ -27327,7 +27327,10 @@ vRing = -normalize(vView).y * 16.;
 gl_Position = projectionMatrix * viewMatrix * world;
 if (noAhoge > .5 && aAux.x > 1.5 && aAux.x < 2.5 && abs(aEx.x - .0874) < .0004) gl_Position = vec4(3., 3., 3., 1.);   // 呆毛那一束（編號 .0874）只有晴有
 `;
-var celFrag = `
+var celFrag = `varying vec3 vCut;
+// 頭髮離抬高的肩膀太近就修掉，切口是一束一束的尖髮尾（不是沿肩膀一刀切平）。more：描邊多留一點，尖端才有線
+void trim(float more){ if (vCut.x < .06) { float a = atan(vCut.y, vCut.z) * 5.2, k = fract(a + .22 * sin(a * 1.9)); if (vCut.x < .004 + .036 * abs(k - .5) * 2. - more) discard; } }
+
 uniform sampler2D face, paint; uniform float op, lum; varying vec3 vL; varying float vRing; uniform vec3 hairA, acc, eyeC, iris; uniform float eyeOn, accOn, hairOn, smile;
 #define light vL
 #define ringShift vRing
@@ -27340,7 +27343,7 @@ uniform sampler2D face, paint; uniform float op, lum; varying vec3 vL; varying f
 varying vec3 vN, vCol, vTint, vView; varying vec4 vAux; varying vec4 vEx;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float nz2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); }
-void main(){
+void main(){ trim(0.);
   float kind = vAux.x; vec3 n = normalize(vN); bool inner = !gl_FrontFacing; if (inner) n = -n;
   if (mode > 1.5) { gl_FragColor = vec4(normalize((viewMatrix * vec4(n, 0.)).xyz) * .5 + .5, 1.); return; }
   if (kind > 13.5 && inner) { n = -n; inner = false; }   // 皮膚和五官的貼片正反不一定，都當正面
@@ -27424,13 +27427,15 @@ var celLine = `uniform float un; void main(){` + celBody + `
   // 畫在貼圖上的頭髮和衣服：線加粗，粗細順著身體高低慢慢變（像筆壓），不要一條均勻的細線；近看才明顯，比賽距離照舊
   if (aAux.x > 4.5 && aAux.x < 5.5) { float s = sin(position.y * 34. + position.x * 21.) * sin(position.y * 13. - position.z * 17.); far *= mix(1., 1.75 + .75 * s, smoothstep(.55, 1.2, 900. / W0)); }
   if (aAux.x > 13. && aAux.x < 13.5) far *= clamp(1100. / W0, .55, 1.); else if (aAux.x > 14.5 && aAux.x < 15.5) far = clamp(2900. / W0, .5, 3.2); else if (aAux.x > 13.5 && aAux.x < 14.5) far = clamp(1300. / W0, .45, 1.6);   // 同事那包：遠近怎麼變細照他的
-  far *= 1. - smoothstep(.25, .6, hairUp);   // 收短的髮尾擠在一起，描邊會糊成一排黑線
   if (l > 1e-6) gl_Position.xy += dir / l / view * 2. * aAux.w * far * gl_Position.w * min(1., l * 40.);
   gl_Position.z += (aAux.x > 13.5 ? .0007 : .00012) * gl_Position.w;   // 皮膚：肩膀、膝蓋彎、下顎的小皺褶不描線
   if (aAux.x > 2.5 && aAux.x < 3.5 && push[18].y > .5) gl_Position.z -= mix(.036, .008, smoothstep(.45, .8, -vN.y)) * projectionMatrix[3][2] / gl_Position.w;   // 臉（只有帶修正形狀的角色，其他人照原本的畫法）：往後退固定 3.6 公分（不隨遠近變），下顎的小皺褶不冒黑點，斜仰時鼻樑的線不會橫在遠側眼睛上；外輪廓照畫
   else if (aEx.z > 9.5 && (aAux.x > .5 && aAux.x < 1.5 || aAux.x > 4.5 && aAux.x < 5.5)) gl_Position.z -= .022 * projectionMatrix[3][2] / gl_Position.w;   // 有修正形狀的軀幹和手臂根部：腋下的擠壓小褶同理
 }`;
-var celLineFrag = `uniform float op, lum; uniform sampler2D paint; varying vec3 vTint, vCol; varying vec4 vAux; varying vec4 vEx; vec3 inkOf(){ vec3 c = texture2D(paint, vec2(vEx.x, 1. - vEx.y)).rgb; float hi = max(c.r, max(c.g, c.b)), sa = (hi - min(c.r, min(c.g, c.b))) / max(hi, .01); vec3 k = c / max(hi, .01); return mix(vec3(.17, .15, .18), k * k * vec3(.40, .27, .33) * smoothstep(.1, .6, hi), smoothstep(c.r > c.b ? .04 : .10, c.r > c.b ? .11 : .28, sa) * smoothstep(.25, .5, hi)); } void main(){ if (vAux.x > 11.5) { float k0 = floor(fract(vAux.x) / .012 + .5); gl_FragColor = vec4((k0 == 5. ? vec3(.19, .18, .24) : k0 == 10. || k0 == 11. ? vec3(.36, .42, .58) : vAux.x > 14.5 && vAux.x < 15.5 ? vTint * vec3(.24, .16, .18) : k0 > 19.5 ? (min(vTint.r, vTint.b) > .5 ? vec3(.23, .19, .27) : vTint * vec3(.36, .28, .32)) : vTint * vec3(.36, .28, .34)) * lum, op); return; } gl_FragColor = vec4((vAux.x > 4.5 && vAux.x < 5.5 ? inkOf() : vAux.x > 1.5 && vAux.x < 2.5 ? vTint * vec3(.52, .46, .54) : vTint * vec3(.36, .28, .32)) * lum, op); }`;
+var celLineFrag = `varying vec3 vCut;
+// 頭髮離抬高的肩膀太近就修掉，切口是一束一束的尖髮尾（不是沿肩膀一刀切平）。more：描邊多留一點，尖端才有線
+void trim(float more){ if (vCut.x < .06) { float a = atan(vCut.y, vCut.z) * 5.2, k = fract(a + .22 * sin(a * 1.9)); if (vCut.x < .004 + .036 * abs(k - .5) * 2. - more) discard; } }
+uniform float op, lum; uniform sampler2D paint; varying vec3 vTint, vCol; varying vec4 vAux; varying vec4 vEx; vec3 inkOf(){ vec3 c = texture2D(paint, vec2(vEx.x, 1. - vEx.y)).rgb; float hi = max(c.r, max(c.g, c.b)), sa = (hi - min(c.r, min(c.g, c.b))) / max(hi, .01); vec3 k = c / max(hi, .01); return mix(vec3(.17, .15, .18), k * k * vec3(.40, .27, .33) * smoothstep(.1, .6, hi), smoothstep(c.r > c.b ? .04 : .10, c.r > c.b ? .11 : .28, sa) * smoothstep(.25, .5, hi)); } void main(){ trim(.0025); if (vAux.x > 11.5) { float k0 = floor(fract(vAux.x) / .012 + .5); gl_FragColor = vec4((k0 == 5. ? vec3(.19, .18, .24) : k0 == 10. || k0 == 11. ? vec3(.36, .42, .58) : vAux.x > 14.5 && vAux.x < 15.5 ? vTint * vec3(.24, .16, .18) : k0 > 19.5 ? (min(vTint.r, vTint.b) > .5 ? vec3(.23, .19, .27) : vTint * vec3(.36, .28, .32)) : vTint * vec3(.36, .28, .34)) * lum, op); return; } gl_FragColor = vec4((vAux.x > 4.5 && vAux.x < 5.5 ? inkOf() : vAux.x > 1.5 && vAux.x < 2.5 ? vTint * vec3(.52, .46, .54) : vTint * vec3(.36, .28, .32)) * lum, op); }`;
 var isCel = (o) => !!(o.geometry && o.geometry.attributes && (o.geometry.attributes._aaux || o.geometry.attributes.aAux));
 function celGeo(g2) {
   for (const [a, b] of [["color", "aCol"], ["_atint", "aTint"], ["_aaux", "aAux"], ["_aex", "aEx"]]) if (g2.attributes[a]) {
